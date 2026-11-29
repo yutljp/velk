@@ -185,6 +185,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                         instruction,
                         crate::ir::MachineInstruction::ArmSystem { .. }
                             | crate::ir::MachineInstruction::RiscvCsr { .. }
+                            | crate::ir::MachineInstruction::RiscvRounded { .. }
                             | crate::ir::MachineInstruction::ArmBarrier { .. }
                             | crate::ir::MachineInstruction::ArmLoadAcquire { .. }
                             | crate::ir::MachineInstruction::ArmExclusive { .. }
@@ -222,6 +223,7 @@ pub(crate) fn memory_ordering_barrier(stmt: &Stmt) -> bool {
             instruction: crate::ir::MachineInstruction::Atomic { .. }
                 | crate::ir::MachineInstruction::ArmSystem { .. }
                 | crate::ir::MachineInstruction::RiscvCsr { .. }
+                | crate::ir::MachineInstruction::RiscvRounded { .. }
                 | crate::ir::MachineInstruction::ArmBarrier { .. }
                 | crate::ir::MachineInstruction::ArmLoadAcquire { .. }
                 | crate::ir::MachineInstruction::ArmExclusive { .. }

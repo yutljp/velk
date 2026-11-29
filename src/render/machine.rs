@@ -112,6 +112,52 @@ fn render_inner(
                 )
             }
         }
+        MachineInstruction::RiscvRounded { mnemonic, mode } => {
+            let mode = match mode {
+                0 => "rne",
+                1 => "rtz",
+                2 => "rdn",
+                3 => "rup",
+                _ => "rmm",
+            };
+            // The operands pass through integer registers as their bits.
+            let single = |name: &str| name.ends_with(".s");
+            let from_integer = ["w", "wu", "l", "lu"]
+                .iter()
+                .any(|suffix| mnemonic.ends_with(&format!(".{suffix}")));
+            let source_single = match mnemonic {
+                "fcvt.s.d" => false,
+                other => single(other),
+            };
+            let result_single = mnemonic.starts_with("fcvt.s.") || single(mnemonic);
+            let mut template = String::new();
+            let mut operands = Vec::new();
+            for index in 0..inputs.len() {
+                if from_integer {
+                    operands.push(format!("%{}", index + 1));
+                } else {
+                    template.push_str(&format!(
+                        "fmv.{}.x ft{index}, %{}; ",
+                        if source_single { "w" } else { "d" },
+                        index + 1
+                    ));
+                    operands.push(format!("ft{index}"));
+                }
+            }
+            template.push_str(&format!(
+                "{mnemonic} ft0, {}, {mode}; fmv.x.{} %0, ft0",
+                operands.join(", "),
+                if result_single { "w" } else { "d" }
+            ));
+            let bound: Vec<String> = (0..inputs.len())
+                .map(|index| format!("\"r\"((uint64_t)({}))", input(index)))
+                .collect();
+            format!(
+                "__asm__ volatile (\"{template}\" : \"=&r\"({}) : {} : \"ft0\", \"ft1\", \"ft2\");",
+                output(0),
+                bound.join(", ")
+            )
+        }
         MachineInstruction::RiscvCsr { register, change } => {
             let name = match change {
                 1 => "w",

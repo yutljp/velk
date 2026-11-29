@@ -609,6 +609,11 @@ pub enum MachineInstruction {
     /// (3). There is no input when the instruction only reads, and no
     /// output when it discards the old value.
     RiscvCsr { register: u16, change: u8 },
+    /// A RISC-V float instruction that rounds as its mode field says (0 to
+    /// the nearest even, 1 toward zero, 2 down, 3 up, 4 to the nearest
+    /// away), not as the IR's arithmetic does. The inputs are the bits of
+    /// its operands, in order, and the output the bits of its result.
+    RiscvRounded { mnemonic: &'static str, mode: u8 },
     /// `AArch64` DMB (0), DSB (1), or ISB (2), with its domain/type option.
     ArmBarrier { kind: u8, option: u8 },
     /// DC ZVA: zero the cache block containing the input address.
