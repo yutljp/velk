@@ -235,6 +235,14 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             15 => "pc".into(),
             _ => format!("r{index}"),
         },
+        Isa::RiscV64 => match crate::arch::riscv64::NAMES.get(usize::from(index)) {
+            Some(name) => (*name).to_owned(),
+            None if (crate::arch::riscv64::F0..crate::arch::riscv64::F0 + 32).contains(&index) => {
+                crate::lift::riscv64::text::float_name((index - crate::arch::riscv64::F0) as u8)
+                    .to_owned()
+            }
+            None => format!("reg{index}"),
+        },
         Isa::Unsupported => format!("reg{index}"),
     }
 }

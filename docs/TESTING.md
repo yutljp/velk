@@ -38,6 +38,8 @@ BIN=target/release/velk bash tests/scripts/ladder.sh
   inputs; the results must match. These tests need a host of the same architecture (or Rosetta for x86-64 on Apple
   silicon). ARM32 and x86-32 integer checks use Docker `linux/arm/v7` and `linux/386`, clang with the
   corresponding targets and `ld.lld`; they print a skip message when the Docker platform is unavailable.
+  The RISC-V check uses Docker `linux/riscv64` and is also skipped when the `clang` on `PATH` has no RISC-V
+  target. `tests/riscv64.rs` compares listings with `llvm-objdump` when it is on `PATH`.
 - **Optimization passes.** Every function in the test binaries is interpreted before and after optimization; the
   results must match (`tests/golden/semantics.txt` must be empty).
 - **Recompilation.** The printed C of each test function is compiled and run, and its results are compared with
@@ -124,6 +126,8 @@ the recorded toolchain versions.
 
 Regenerate ARM32 A32/T32 fixtures with `sh tests/scripts/make_arm32_fixtures.sh` (requires clang with ARM targets
 and `ld.lld`) and x86-32 ELF/PE fixtures with `bash tests/scripts/make_i386_fixtures.sh`, both at `-O0` and `-O2`.
+Regenerate the RISC-V fixtures with `sh tests/scripts/make_riscv64_fixtures.sh` (requires clang with the RISC-V
+target, `ld.lld` and `llvm-strip`).
 
 ## Performance
 

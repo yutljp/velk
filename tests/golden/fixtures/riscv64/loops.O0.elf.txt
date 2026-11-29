@@ -1,0 +1,178 @@
+# riscv64/loops.O0.elf: elf riscv64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11214 56 count_bits symtab,dwarf,unwind
+0x1124c 58 sum_until symtab,dwarf,unwind
+0x11286 78 sum_till_neg symtab,dwarf,unwind
+0x112d4 100 sum_until_zero symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x11214 count_bits
+-- decompile
+/* velk pseudo-C: count_bits @ 0x11214 */
+int count_bits(unsigned int x) {
+    int32_t result = 0;
+    while (x != 0) {
+        result = result + (x & 0x1);
+        x >>= 1;
+    }
+    return result;
+}
+-- signature
+int (unsigned int x)
+-- references
+
+-- ir
+fn count_bits @ 0x11214 (size 56)
+  blk0 @ 0x11214:
+    v3 = #0x0
+    br 0x11224
+  blk1 @ 0x11224:
+    brif eq a0, #0x0 -> 0x11242
+  blk2 @ 0x11228:
+    br 0x1122a
+  blk3 @ 0x1122a:
+    v3 = (sext32((v3 + (a0 & #0x1))) & #0xffffffff)
+    a0 = (a0 >> #0x1)
+    br 0x11224
+  blk4 @ 0x11242:
+    ret sext32(v3)
+-- card
+{"addr":"0x11214","approxTokens":240,"blocks":5,"hardReasons":[],"name":"count_bits","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}
+
+== 0x1124c sum_until
+-- decompile
+/* velk pseudo-C: sum_until @ 0x1124c */
+int sum_until(int limit) {
+    int32_t result = 0;
+    for (int32_t i = 1; limit >= i; i = (uint32_t)i + 1) {
+        result = (uint32_t)result + i;
+    }
+    return result;
+}
+-- signature
+int (int limit)
+-- references
+
+-- ir
+fn sum_until @ 0x1124c (size 58)
+  blk0 @ 0x1124c:
+    v4 = #0x0
+    v5 = #0x1
+    br 0x11260
+  blk1 @ 0x11260:
+    brif lt a0, v5 -> 0x1127c
+  blk2 @ 0x11268:
+    br 0x1126a
+  blk3 @ 0x1126a:
+    v4 = (sext32((v4 + v5)) & #0xffffffff)
+    br 0x11274
+  blk4 @ 0x11274:
+    v5 = (sext32((v5 + #0x1)) & #0xffffffff)
+    br 0x11260
+  blk5 @ 0x1127c:
+    ret sext32(v4)
+-- card
+{"addr":"0x1124c","approxTokens":240,"blocks":6,"hardReasons":[],"name":"sum_until","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":58,"unsupported":0}
+
+== 0x11286 sum_till_neg
+-- decompile
+/* velk pseudo-C: sum_till_neg @ 0x11286 */
+int sum_till_neg(int *p, int n) {
+    int32_t result; /* [sp-20] */
+    int32_t i; /* [sp-24] */
+
+    result = 0;
+    for (i = 0; i < n; i++) {
+        int32_t v1 = p[i];
+        if (v1 < 0) {
+            return result;
+        }
+        result += v1;
+    }
+    return result;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn sum_till_neg @ 0x11286 (size 78)
+  blk0 @ 0x11286:
+    store32(#0x0, (sp + #0xffffffffffffffe0))
+    store32(#0x0, (sp + #0xffffffffffffffdc))
+    br 0x1129a
+  blk1 @ 0x1129a:
+    brif ge load32((sp + #0xffffffffffffffdc))s, sext32(a1) -> 0x112ca
+  blk2 @ 0x112a2:
+    br 0x112a4
+  blk3 @ 0x112a4:
+    v1 = load32((a0 + (load32((sp + #0xffffffffffffffdc))s << #0x2)))s
+    brif ge v1, #0x0 -> 0x112ba
+  blk4 @ 0x112b6:
+    br 0x112b8
+  blk5 @ 0x112b8:
+    br 0x112ca
+  blk6 @ 0x112ba:
+    store32((load32((sp + #0xffffffffffffffe0))s + v1), (sp + #0xffffffffffffffe0))
+    store32((load32((sp + #0xffffffffffffffdc))s + #0x1), (sp + #0xffffffffffffffdc))
+    br 0x1129a
+  blk7 @ 0x112ca:
+    ret sext32(load32((sp + #0xffffffffffffffe0))s)
+-- card
+{"addr":"0x11286","approxTokens":240,"blocks":8,"hardReasons":[],"name":"sum_till_neg","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":78,"unsupported":0}
+
+== 0x112d4 sum_until_zero
+-- decompile
+/* velk pseudo-C: sum_until_zero @ 0x112d4 */
+int sum_until_zero(int *p, int n) {
+    int32_t result; /* [sp-20] */
+    int32_t i; /* [sp-24] */
+
+    result = 0;
+    for (i = 0; i < n; i++) {
+        if (p[i] == 0) {
+            return result;
+        }
+        if (p[i] >= 0) {
+            result += p[i];
+        }
+    }
+    return result;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn sum_until_zero @ 0x112d4 (size 100)
+  blk0 @ 0x112d4:
+    store32(#0x0, (sp + #0xffffffffffffffe0))
+    store32(#0x0, (sp + #0xffffffffffffffdc))
+    br 0x112e8
+  blk1 @ 0x112e8:
+    brif ge load32((sp + #0xffffffffffffffdc))s, sext32(a1) -> 0x1132e
+  blk2 @ 0x112f0:
+    br 0x112f2
+  blk3 @ 0x112f2:
+    brif ne load32((a0 + (load32((sp + #0xffffffffffffffdc))s << #0x2)))s, #0x0 -> 0x11302
+  blk4 @ 0x112fe:
+    br 0x11300
+  blk5 @ 0x11300:
+    br 0x1132e
+  blk6 @ 0x11302:
+    brif ge load32((a0 + (load32((sp + #0xffffffffffffffdc))s << #0x2)))s, #0x0 -> 0x11314
+  blk7 @ 0x11310:
+    br 0x11312
+  blk8 @ 0x11312:
+    br 0x11326
+  blk9 @ 0x11314:
+    store32((load32((sp + #0xffffffffffffffe0))s + (load32((a0 + (load32((sp + #0xffffffffffffffdc))s << #0x2)))s & #0xffffffff)), (sp + #0xffffffffffffffe0))
+    br 0x11326
+  blk10 @ 0x11326:
+    store32((load32((sp + #0xffffffffffffffdc))s + #0x1), (sp + #0xffffffffffffffdc))
+    br 0x112e8
+  blk11 @ 0x1132e:
+    ret sext32(load32((sp + #0xffffffffffffffe0))s)
+-- card
+{"addr":"0x112d4","approxTokens":240,"blocks":12,"hardReasons":[],"name":"sum_until_zero","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":100,"unsupported":0}

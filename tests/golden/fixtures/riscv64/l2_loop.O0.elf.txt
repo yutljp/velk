@@ -1,0 +1,192 @@
+# riscv64/l2_loop.O0.elf: elf riscv64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1124c 68 sum_while symtab,dwarf,unwind
+0x11290 62 count_down symtab,dwarf,unwind
+0x112ce 80 sum_skip_odd symtab,dwarf,unwind
+0x1131e 80 find_first symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t sink; /* address: 0x12370 */
+/* end velk prelude */
+
+== 0x1124c sum_while
+-- decompile
+/* velk pseudo-C: sum_while @ 0x1124c */
+/* ref: 0x12370 .bss */
+int sum_while(int n) {
+    int32_t result; /* [sp-18] */
+    int32_t i; /* [sp-1c] */
+
+    result = 0;
+    for (i = 0; i < n; i++) {
+        result += i;
+        sink = result;
+    }
+    return result;
+}
+-- signature
+int (int n)
+-- references
+0x12370 .bss
+-- ir
+fn sum_while @ 0x1124c (size 68)
+  blk0 @ 0x1124c:
+    store32(a0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+    store32(#0x0, (sp + #0xffffffffffffffe4))
+    br 0x1125e
+  blk1 @ 0x1125e:
+    brif ge load32((sp + #0xffffffffffffffe4))s, load32((sp + #0xffffffffffffffec))s -> 0x11286
+  blk2 @ 0x11266:
+    br 0x11268
+  blk3 @ 0x11268:
+    store32((load32((sp + #0xffffffffffffffe8))s + load32((sp + #0xffffffffffffffe4))s), (sp + #0xffffffffffffffe8))
+    store32(load32((sp + #0xffffffffffffffe8))s, #0x12370)
+    br 0x1127e
+  blk4 @ 0x1127e:
+    store32((load32((sp + #0xffffffffffffffe4))s + #0x1), (sp + #0xffffffffffffffe4))
+    br 0x1125e
+  blk5 @ 0x11286:
+    ret sext32(load32((sp + #0xffffffffffffffe8))s)
+-- card
+{"addr":"0x1124c","approxTokens":240,"blocks":6,"hardReasons":[],"name":"sum_while","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"unsupported":0}
+
+== 0x11290 count_down
+-- decompile
+/* velk pseudo-C: count_down @ 0x11290 */
+/* ref: 0x12370 .bss */
+int count_down(int n) {
+    int32_t local_0; /* [sp-14] */
+    int32_t result; /* [sp-18] */
+
+    local_0 = n;
+    result = 0;
+    do {
+        result += 1;
+        local_0 += -1;
+        sink = result;
+    } while (0 < local_0);
+    return result;
+}
+-- signature
+int (int n)
+-- references
+0x12370 .bss
+-- ir
+fn count_down @ 0x11290 (size 62)
+  blk0 @ 0x11290:
+    store32(a0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+    br 0x112a0
+  blk1 @ 0x112a0:
+    store32((load32((sp + #0xffffffffffffffe8))s + #0x1), (sp + #0xffffffffffffffe8))
+    store32((load32((sp + #0xffffffffffffffec))s + #0xffffffffffffffff), (sp + #0xffffffffffffffec))
+    store32(load32((sp + #0xffffffffffffffe8))s, #0x12370)
+    br 0x112ba
+  blk2 @ 0x112ba:
+    brif lt #0x0, load32((sp + #0xffffffffffffffec))s -> 0x112a0
+  blk3 @ 0x112c2:
+    br 0x112c4
+  blk4 @ 0x112c4:
+    ret sext32(load32((sp + #0xffffffffffffffe8))s)
+-- card
+{"addr":"0x11290","approxTokens":240,"blocks":5,"hardReasons":[],"name":"count_down","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":62,"unsupported":0}
+
+== 0x112ce sum_skip_odd
+-- decompile
+/* velk pseudo-C: sum_skip_odd @ 0x112ce */
+/* ref: 0x12370 .bss */
+int sum_skip_odd(int n) {
+    int32_t result; /* [sp-18] */
+    int32_t i; /* [sp-1c] */
+
+    result = 0;
+    for (i = 0; i < n; i++) {
+        if ((*(uint8_t *)&i & 0x1) != 0) {
+            result += i;
+            sink = result;
+        }
+    }
+    return result;
+}
+-- signature
+int (int n)
+-- references
+0x12370 .bss
+-- ir
+fn sum_skip_odd @ 0x112ce (size 80)
+  blk0 @ 0x112ce:
+    store32(a0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+    store32(#0x0, (sp + #0xffffffffffffffe4))
+    br 0x112e0
+  blk1 @ 0x112e0:
+    brif ge load32((sp + #0xffffffffffffffe4))s, load32((sp + #0xffffffffffffffec))s -> 0x11314
+  blk2 @ 0x112e8:
+    br 0x112ea
+  blk3 @ 0x112ea:
+    brif ne (sext32((load8((sp + #0xffffffffffffffe4)) & #0xffffffff)) & #0x1), #0x0 -> 0x112f6
+  blk4 @ 0x112f2:
+    br 0x112f4
+  blk5 @ 0x112f4:
+    br 0x1130c
+  blk6 @ 0x112f6:
+    store32((load32((sp + #0xffffffffffffffe8))s + load32((sp + #0xffffffffffffffe4))s), (sp + #0xffffffffffffffe8))
+    store32(load32((sp + #0xffffffffffffffe8))s, #0x12370)
+    br 0x1130c
+  blk7 @ 0x1130c:
+    store32((load32((sp + #0xffffffffffffffe4))s + #0x1), (sp + #0xffffffffffffffe4))
+    br 0x112e0
+  blk8 @ 0x11314:
+    ret sext32(load32((sp + #0xffffffffffffffe8))s)
+-- card
+{"addr":"0x112ce","approxTokens":240,"blocks":9,"hardReasons":[],"name":"sum_skip_odd","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":80,"unsupported":0}
+
+== 0x1131e find_first
+-- decompile
+/* velk pseudo-C: find_first @ 0x1131e */
+int find_first(int *p, int n, int v) {
+    int32_t i; /* [sp-2c] */
+    int32_t result; /* [sp-14] */
+
+    for (i = 0; i < n; i++) {
+        if (p[i] == v) {
+            result = i;
+            return result;
+        }
+    }
+    result = 0xffffffff;
+    return result;
+}
+-- signature
+int (int * p, int n, int v)
+-- references
+
+-- ir
+fn find_first @ 0x1131e (size 80)
+  blk0 @ 0x1131e:
+    store32(#0x0, (sp + #0xffffffffffffffd4))
+    br 0x11332
+  blk1 @ 0x11332:
+    brif ge load32((sp + #0xffffffffffffffd4))s, sext32(a1) -> 0x1135e
+  blk2 @ 0x1133a:
+    br 0x1133c
+  blk3 @ 0x1133c:
+    brif ne load32((a0 + (load32((sp + #0xffffffffffffffd4))s << #0x2)))s, sext32(a2) -> 0x11354
+  blk4 @ 0x1134c:
+    br 0x1134e
+  blk5 @ 0x1134e:
+    store32(load32((sp + #0xffffffffffffffd4))s, (sp + #0xffffffffffffffec))
+    br 0x11364
+  blk6 @ 0x11354:
+    br 0x11356
+  blk7 @ 0x11356:
+    store32((load32((sp + #0xffffffffffffffd4))s + #0x1), (sp + #0xffffffffffffffd4))
+    br 0x11332
+  blk8 @ 0x1135e:
+    store32(#0xffffffff, (sp + #0xffffffffffffffec))
+    br 0x11364
+  blk9 @ 0x11364:
+    ret sext32(load32((sp + #0xffffffffffffffec))s)
+-- card
+{"addr":"0x1131e","approxTokens":240,"blocks":10,"hardReasons":[],"name":"find_first","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":80,"unsupported":0}

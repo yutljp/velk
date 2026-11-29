@@ -20,7 +20,7 @@ fn scratch(name: &str) -> PathBuf {
     path
 }
 
-fn cases() -> [(RawArchitecture, &'static str); 5] {
+fn cases() -> [(RawArchitecture, &'static str); 6] {
     [
         (
             RawArchitecture::X86_64,
@@ -42,6 +42,7 @@ fn cases() -> [(RawArchitecture, &'static str); 5] {
             RawArchitecture::Thumb,
             "../raw_fixtures/l0_arith.thumb.O2.nodebug.elf",
         ),
+        (RawArchitecture::Riscv64, "riscv64/l0_arith.O2.nodebug.elf"),
     ]
 }
 

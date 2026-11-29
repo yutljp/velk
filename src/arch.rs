@@ -34,6 +34,44 @@ pub mod aarch64 {
     pub const V0: u16 = 32;
 }
 
+pub mod riscv64 {
+    /// a0 to a7 come first, so that a0 is the return register; then the
+    /// temporaries t0 to t6, the saved s0 to s11, and ra, sp, gp and tp.
+    pub const RA: u16 = 27;
+    pub const SP: u16 = 28;
+    pub const GP: u16 = 29;
+    pub const TP: u16 = 30;
+    pub const S0: u16 = 15;
+    /// f0; each float register is one slot.
+    pub const F0: u16 = 32;
+    /// fa0, the first float argument and result.
+    pub const FA0: u16 = F0 + 10;
+
+    /// The slot of integer register `number`; None for x0, which is zero.
+    #[must_use]
+    pub fn slot(number: u8) -> Option<u16> {
+        let number = u16::from(number & 31);
+        Some(match number {
+            0 => return None,
+            1 => RA,
+            2 => SP,
+            3 => GP,
+            4 => TP,
+            5..=7 => number + 3,
+            8 | 9 => number + 7,
+            10..=17 => number - 10,
+            18..=27 => number - 1,
+            _ => number - 17,
+        })
+    }
+
+    pub const NAMES: [&str; 31] = [
+        "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "t0", "t1", "t2", "t3", "t4", "t5", "t6",
+        "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "ra", "sp", "gp",
+        "tp",
+    ];
+}
+
 pub mod arm32 {
     /// D0; each pair of D registers also forms one Q register.
     pub const D0: u16 = 64;
@@ -54,6 +92,11 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
         Isa::I386 | Isa::X86_64 => (x86::XMM0, 64),
         Isa::AArch64 => (aarch64::V0, 64),
         Isa::Arm32 => (arm32::D0, 32),
+        Isa::RiscV64 => {
+            return (riscv64::F0..riscv64::F0 + 32)
+                .contains(&index)
+                .then_some(false);
+        }
         Isa::Unsupported => return None,
     };
     (base..base + length)
@@ -66,6 +109,7 @@ pub fn frame_pointer(isa: Isa) -> u16 {
     match isa {
         Isa::AArch64 => 29,
         Isa::Arm32 => 11,
+        Isa::RiscV64 => riscv64::S0,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
 }
@@ -75,6 +119,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
     match isa {
         Isa::AArch64 => aarch64::SP,
         Isa::Arm32 => 13,
+        Isa::RiscV64 => riscv64::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
 }
@@ -87,11 +132,19 @@ pub(crate) fn code_address(isa: Isa, address: u64) -> u64 {
     }
 }
 
+/// Whether code keeps a 32-bit value sign-extended in its 64-bit register,
+/// as RISC-V does: there a sign extension from 32 bits is how any `int` is
+/// held, and does not show a 64-bit value.
+#[must_use]
+pub fn extends_words(isa: Isa) -> bool {
+    isa == Isa::RiscV64
+}
+
 /// The size of a pointer and an integer stack slot, in bytes.
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
         Isa::I386 | Isa::Arm32 => 4,
-        Isa::X86_64 | Isa::AArch64 | Isa::Unsupported => 8,
+        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Unsupported => 8,
     }
 }

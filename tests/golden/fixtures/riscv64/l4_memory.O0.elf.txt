@@ -1,0 +1,106 @@
+# riscv64/l4_memory.O0.elf: elf riscv64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1125c 42 point_dot symtab,dwarf,unwind
+0x11286 66 array_sum symtab,dwarf,unwind
+0x112c8 30 bump symtab,dwarf,unwind
+0x112e6 30 banner_first symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+
+extern int g_counter; /* address: 0x12310 */
+extern uint64_t banner; /* address: 0x12308 */
+/* end velk prelude */
+
+== 0x1125c point_dot
+-- decompile
+/* velk pseudo-C: point_dot @ 0x1125c */
+struct point { int x; int y; };
+int point_dot(struct point *a, struct point *b) {
+    return (uint32_t)a->x * b->x + (uint32_t)a->y * b->y;
+}
+-- signature
+int (struct point * a, struct point * b)
+-- references
+
+-- ir
+fn point_dot @ 0x1125c (size 42)
+  blk0 @ 0x1125c:
+    v1 = a0
+    v2 = a1
+    ret sext32(((load32(v1)s * (load32(v2)s & #0xffffffff)) + ((load32((v1 + #0x4))s & #0xffffffff) * load32((v2 + #0x4))s)))
+-- card
+{"addr":"0x1125c","approxTokens":210,"blocks":1,"hardReasons":[],"name":"point_dot","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":4,"type":"int32_t"},{"offset":"0x4","size":4,"type":"int32_t"}],"minimumSize":8,"name":"point_dot_s1","sourceFields":null,"sourceSize":null}],"structures":["struct point_dot_s1 { int32_t f_0; int32_t f_4; };"],"unsupported":0}
+
+== 0x11286 array_sum
+-- decompile
+/* velk pseudo-C: array_sum @ 0x11286 */
+int array_sum(int *a, int n) {
+    int32_t result; /* [sp-20] */
+    int32_t i; /* [sp-24] */
+
+    result = 0;
+    for (i = 0; i < n; i++) {
+        result += a[i];
+    }
+    return result;
+}
+-- signature
+int (int * a, int n)
+-- references
+
+-- ir
+fn array_sum @ 0x11286 (size 66)
+  blk0 @ 0x11286:
+    store32(#0x0, (sp + #0xffffffffffffffe0))
+    store32(#0x0, (sp + #0xffffffffffffffdc))
+    br 0x1129a
+  blk1 @ 0x1129a:
+    brif ge load32((sp + #0xffffffffffffffdc))s, sext32(a1) -> 0x112be
+  blk2 @ 0x112a2:
+    br 0x112a4
+  blk3 @ 0x112a4:
+    store32((load32((sp + #0xffffffffffffffe0))s + (load32((a0 + (load32((sp + #0xffffffffffffffdc))s << #0x2)))s & #0xffffffff)), (sp + #0xffffffffffffffe0))
+    br 0x112b6
+  blk4 @ 0x112b6:
+    store32((load32((sp + #0xffffffffffffffdc))s + #0x1), (sp + #0xffffffffffffffdc))
+    br 0x1129a
+  blk5 @ 0x112be:
+    ret sext32(load32((sp + #0xffffffffffffffe0))s)
+-- card
+{"addr":"0x11286","approxTokens":240,"blocks":6,"hardReasons":[],"name":"array_sum","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":66,"unsupported":0}
+
+== 0x112c8 bump
+-- decompile
+/* velk pseudo-C: bump @ 0x112c8 */
+/* ref: 0x12310 .bss */
+void bump(void) {
+    g_counter += 1;
+}
+-- signature
+void ()
+-- references
+0x12310 .bss
+-- ir
+fn bump @ 0x112c8 (size 30)
+  blk0 @ 0x112c8:
+    store32((load32(#0x12310)s + #0x1), #0x12310)
+    ret #0x0
+-- card
+{"addr":"0x112c8","approxTokens":174,"blocks":1,"hardReasons":[],"name":"bump","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":30,"unsupported":0}
+
+== 0x112e6 banner_first
+-- decompile
+/* velk pseudo-C: banner_first @ 0x112e6 */
+/* ref: 0x12308 -> 0x10190 "velk ladder" */
+int banner_first(void) {
+    return *(uint8_t *)(banner);
+}
+-- signature
+int ()
+-- references
+0x12308 -> 0x10190 "velk ladder"
+-- ir
+fn banner_first @ 0x112e6 (size 30)
+  blk0 @ 0x112e6:
+    ret sext32((load8(load64(#0x12308)) & #0xffffffff))
+-- card
+{"addr":"0x112e6","approxTokens":168,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":30,"strings":["velk ladder"],"unsupported":0}

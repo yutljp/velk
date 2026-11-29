@@ -90,6 +90,8 @@ pub enum Isa {
     AArch64,
     #[serde(rename = "arm32")]
     Arm32,
+    #[serde(rename = "riscv64")]
+    RiscV64,
     #[serde(rename = "unsupported")]
     Unsupported,
 }
@@ -101,6 +103,7 @@ impl fmt::Display for Isa {
             Isa::I386 => "i386",
             Isa::AArch64 => "aarch64",
             Isa::Arm32 => "arm32",
+            Isa::RiscV64 => "riscv64",
             Isa::Unsupported => "unsupported",
         })
     }
@@ -263,6 +266,8 @@ pub struct Image {
     pub unpacking: Option<crate::unpack::Report>,
     recovered: Option<Vec<u8>>,
     pub isa: Isa,
+    /// The address RISC-V code keeps in gp, when the image names it.
+    pub global_pointer: Option<u64>,
     /// ARM mapping symbols and function entry modes, keyed by physical address.
     pub arm_modes: BTreeMap<u64, ArmMode>,
     /// Immutable code sections of fixed-address ARM executables, which also hold literal pools.
@@ -582,11 +587,12 @@ impl Image {
             unpacking: None,
             recovered: None,
             isa,
+            global_pointer: None,
             arm_modes: BTreeMap::new(),
             literal_sections: Vec::new(),
             literal_relocations: Default::default(),
             byte_order: match isa {
-                Isa::I386 | Isa::X86_64 | Isa::AArch64 | Isa::Arm32 => {
+                Isa::I386 | Isa::X86_64 | Isa::AArch64 | Isa::Arm32 | Isa::RiscV64 => {
                     Some(object::Endianness::Little)
                 }
                 Isa::Unsupported => None,
@@ -740,6 +746,9 @@ impl Image {
                     section.vaddr,
                     if self.isa == Isa::I386 { 32 } else { 64 },
                 ),
+                crate::loader::Isa::RiscV64 => {
+                    crate::lift::riscv64::function_starts(bytes, section.vaddr)
+                }
                 crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => continue,
             };
             // Code begins with a function unless padding opens the section.
@@ -747,6 +756,7 @@ impl Image {
                 crate::loader::Isa::AArch64 => {
                     read_word(bytes, 0).is_some_and(|word| !is_aarch64_padding(word))
                 }
+                crate::loader::Isa::RiscV64 => crate::lift::riscv64::opens(bytes),
                 _ => bytes
                     .first()
                     .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00)),
@@ -1037,6 +1047,7 @@ fn isa_of(arch: object::Architecture) -> Isa {
         object::Architecture::I386 => Isa::I386,
         object::Architecture::Aarch64 => Isa::AArch64,
         object::Architecture::Arm => Isa::Arm32,
+        object::Architecture::Riscv64 => Isa::RiscV64,
         _ => Isa::Unsupported,
     }
 }
@@ -1307,7 +1318,18 @@ pub(crate) fn load_input_with_saved(
                             | object::elf::R_ARM_PC24
                     }
                 );
+            let riscv_branch = isa_of(file.architecture()) == Isa::RiscV64
+                && matches!(
+                    relocation.flags(),
+                    object::RelocationFlags::Elf {
+                        r_type: object::elf::R_RISCV_JAL | object::elf::R_RISCV_RVC_JUMP
+                    }
+                );
+            if isa_of(file.architecture()) == Isa::RiscV64 && !riscv_branch {
+                continue;
+            }
             if !arm_branch
+                && !riscv_branch
                 && !matches!(
                     relocation.kind(),
                     object::RelocationKind::Relative | object::RelocationKind::PltRelative
@@ -1499,6 +1521,10 @@ pub(crate) fn load_input_with_saved(
         unpacking: None,
         recovered,
         isa: isa_of(file.architecture()),
+        global_pointer: file
+            .symbols()
+            .find(|symbol| symbol.name() == Ok("__global_pointer$"))
+            .map(|symbol| symbol.address()),
         arm_modes,
         literal_sections,
         literal_relocations,
@@ -1556,6 +1582,9 @@ pub(crate) fn load_input_with_saved(
         classes: Default::default(),
         installs: Default::default(),
     };
+    if image.isa == Isa::RiscV64 && image.global_pointer.is_none() {
+        image.global_pointer = crate::lift::riscv64::global_pointer_at_entry(&image);
+    }
     for (address, binding) in bindings {
         image.imports.insert(address, binding.name);
         image.import_addends.insert(address, binding.addend);
@@ -1599,13 +1628,16 @@ pub(crate) fn load_input_with_saved(
             .push((region.start, region.end));
     }
     // Only an image without symbols, debug info or a Go pclntab needs the
-    // prologue scan, and only for the code no unwind entry covers.
+    // prologue scan, and only for the code no unwind entry covers. RISC-V
+    // images often carry no unwind entries, so the names they export do
+    // not stand for the functions inside.
+    let exported = image.isa == Isa::RiscV64;
     if image.functions.values().all(|function| {
         function.sources.iter().all(|source| {
             matches!(
                 source,
                 NameSource::Entry | NameSource::Unwind | NameSource::Plt | NameSource::Objc
-            )
+            ) || (exported && *source == NameSource::Dynamic)
         })
     }) {
         image.scan_prologues();

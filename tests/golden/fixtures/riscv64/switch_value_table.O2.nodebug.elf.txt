@@ -1,0 +1,34 @@
+# riscv64/switch_value_table.O2.nodebug.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1118c 28 dispatch symtab,unwind
+/* velk prelude */
+#include <stdint.h>
+
+extern uint8_t _Lswitch_table_dispatch[]; /* address: 0x10158 */
+/* end velk prelude */
+
+== 0x1118c dispatch
+-- decompile
+/* velk pseudo-C: dispatch @ 0x1118c */
+/* ref: 0x10158 .rodata */
+int32_t dispatch(uint32_t a0) {
+    int32_t v1 = a0 - 10;
+    if (4 < (uint32_t)v1) {
+        return 0;
+    }
+    return _Lswitch_table_dispatch[v1];
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+0x10158 .rodata
+-- ir
+fn dispatch @ 0x1118c (size 28)
+  blk0 @ 0x1118c:
+    v1 = (a0 + #0xfffffffffffffff6)
+    brif cc #0x4, v1 -> 0x111a4
+  blk1 @ 0x11194:
+    ret sext32((load8((sext32(v1) + #0x10158)) & #0xffffffff))
+  blk2 @ 0x111a4:
+    ret #0x0
+-- card
+{"addr":"0x1118c","approxTokens":144,"blocks":3,"hardReasons":[],"name":"dispatch","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}

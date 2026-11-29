@@ -1,0 +1,124 @@
+# riscv64/instruction_addresses.O2.elf: elf riscv64 no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1121c 10 address_effect symtab,dwarf,unwind
+0x11226 4 address_add symtab,dwarf,unwind
+0x1122a 10 address_store symtab,dwarf,unwind
+0x11234 24 address_branch symtab,dwarf,unwind
+0x1124c 28 address_call symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t address_effect_value; /* address: 0x12268 */
+
+uint64_t address_effect();
+/* end velk prelude */
+
+== 0x1121c address_effect
+-- decompile
+/* velk pseudo-C: address_effect @ 0x1121c */
+/* ref: 0x12268 .bss */
+unsigned long address_effect(unsigned long value) {
+    address_effect_value = value;
+    return value;
+}
+-- signature
+unsigned long (unsigned long value)
+-- references
+0x12268 .bss
+-- ir
+fn address_effect @ 0x1121c (size 10)
+  blk0 @ 0x1121c:
+    store32(a0, #0x12268)
+    ret a0
+-- card
+{"addr":"0x1121c","approxTokens":114,"blocks":1,"hardReasons":[],"name":"address_effect","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":10,"unsupported":0}
+
+== 0x11226 address_add
+-- decompile
+/* velk pseudo-C: address_add @ 0x11226 */
+unsigned int address_add(unsigned int value) {
+    return value + 7;
+}
+-- signature
+unsigned int (unsigned int value)
+-- references
+
+-- ir
+fn address_add @ 0x11226 (size 4)
+  blk0 @ 0x11226:
+    ret sext32((a0 + #0x7))
+-- card
+{"addr":"0x11226","approxTokens":108,"blocks":1,"hardReasons":[],"name":"address_add","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":4,"unsupported":0}
+
+== 0x1122a address_store
+-- decompile
+/* velk pseudo-C: address_store @ 0x1122a */
+unsigned int address_store(unsigned int *pointer, unsigned int value) {
+    int32_t v1 = value + 3;
+    *pointer = v1;
+    return v1;
+}
+-- signature
+unsigned int (unsigned int * pointer, unsigned int value)
+-- references
+
+-- ir
+fn address_store @ 0x1122a (size 10)
+  blk0 @ 0x1122a:
+    v1 = (a1 + #0x3)
+    store32(v1, a0)
+    ret sext32(v1)
+-- card
+{"accesses":["pointer +0x0:uint32_t"],"addr":"0x1122a","approxTokens":126,"blocks":1,"hardReasons":[],"name":"address_store","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":10,"unsupported":0}
+
+== 0x11234 address_branch
+-- decompile
+/* velk pseudo-C: address_branch @ 0x11234 */
+unsigned int address_branch(unsigned int *pointer, unsigned int value) {
+    int32_t v2;
+
+    if ((value & 0x1) == 0) {
+        v2 = value ^ 0x55;
+    } else {
+        v2 = value + 3;
+    }
+    *pointer = v2;
+    return (uint32_t)v2 + 7;
+}
+-- signature
+unsigned int (unsigned int * pointer, unsigned int value)
+-- references
+
+-- ir
+fn address_branch @ 0x11234 (size 24)
+  blk0 @ 0x11234:
+    v1 = a0
+    brif eq (a1 & #0x1), #0x0 -> 0x11240
+  blk1 @ 0x1123c:
+    v2 = (a1 + #0x3)
+    br 0x11244
+  blk2 @ 0x11240:
+    v2 = (a1 ^ #0x55)
+  blk3 @ 0x11244:
+    store32(v2, v1)
+    ret sext32((v2 + #0x7))
+-- card
+{"accesses":["pointer +0x0:uint32_t"],"addr":"0x11234","approxTokens":150,"blocks":4,"hardReasons":[],"name":"address_branch","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x1124c address_call
+-- decompile
+/* velk pseudo-C: address_call @ 0x1124c */
+unsigned int address_call(unsigned int value) {
+    address_effect((uint64_t)value << 32 >> 32);
+    return value + 7;
+}
+-- signature
+unsigned int (unsigned int value)
+-- references
+
+-- ir
+fn address_call @ 0x1124c (size 28)
+  blk0 @ 0x1124c:
+    a1 = call 0x1121c(((a0 << #0x20) >> #0x20))
+    ret sext32((a0 + #0x7))
+-- card
+{"addr":"0x1124c","approxTokens":168,"blocks":1,"hardReasons":[],"name":"address_call","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}

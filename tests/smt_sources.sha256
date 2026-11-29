@@ -111,6 +111,7 @@ fa42ab7a72b796809389efb5368cc58dad8ffedf02a1df2c4d6596e81f81c60a  src/passes/sim
 c542ea3ae09be21429b1ebec4e5855275cda0d16c7f5ac78b8c5a1da1f716c80  src/passes/simplify.rs	fn simplify_expr(
 817b023789617a2a9e3e73009091bb9e45ece3805d17552443f5dab3d7c5a5be  src/passes/simplify.rs	fn simplify_stmt(
 10f3be5a63e7697ce61b730470a933404d67ffec9391709aa6a5c2f173d397d4  src/passes/simplify.rs	fn widen_compared_constant(
+0cd047fc33a7fbaefa4319c8486f8396b0545e88cf1fc20f10bc9c49dcf8fd93  src/passes/widths.rs	pub fn narrow_extended_words(
 bb6579a5fa30168d61c0fdf0fef1f7f5c0fd8f4db6bf2107387abfd890647fdc  src/passes/widths.rs	pub fn specialize_widths(
 cf000670e99aed0861b79b3b5ca9a8baec01ef2a7f1fced76d08f1af1ee2b06a  src/render/abi_objects.rs	fn rewrite_value(
 ee15b6a0d86466865436bf2ef93beb2060d0db199d469793c3ffeff03f9bc10b  src/render/calls.rs	fn return_type<'a>(

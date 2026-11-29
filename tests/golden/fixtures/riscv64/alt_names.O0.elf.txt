@@ -1,0 +1,58 @@
+# riscv64/alt_names.O0.elf: elf riscv64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x111c4 32 alt_sum3 symtab,dwarf,unwind
+0x111e4 60 alt_helper symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x111c4 alt_sum3
+-- decompile
+/* velk pseudo-C: alt_sum3 @ 0x111c4 */
+int alt_sum3(int a, int b, int c) {
+    return (uint32_t)a + b + c;
+}
+-- signature
+int (int a, int b, int c)
+-- references
+
+-- ir
+fn alt_sum3 @ 0x111c4 (size 32)
+  blk0 @ 0x111c4:
+    ret sext32(((a0 + a1) + a2))
+-- card
+{"addr":"0x111c4","approxTokens":192,"blocks":1,"hardReasons":[],"name":"alt_sum3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x111e4 alt_helper
+-- decompile
+/* velk pseudo-C: alt_helper @ 0x111e4 */
+int alt_helper(int x) {
+    int32_t result = 0;
+    for (int32_t i = 0; i < x; i = (uint32_t)i + 1) {
+        result = result + (uint32_t)i * i;
+    }
+    return result;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn alt_helper @ 0x111e4 (size 60)
+  blk0 @ 0x111e4:
+    v4 = #0x0
+    v5 = #0x0
+    br 0x111f6
+  blk1 @ 0x111f6:
+    brif ge v5, a0 -> 0x11216
+  blk2 @ 0x111fe:
+    br 0x11200
+  blk3 @ 0x11200:
+    v4 = (sext32((v4 + (v5 * v5))) & #0xffffffff)
+    br 0x1120e
+  blk4 @ 0x1120e:
+    v5 = (sext32((v5 + #0x1)) & #0xffffffff)
+    br 0x111f6
+  blk5 @ 0x11216:
+    ret sext32(v4)
+-- card
+{"addr":"0x111e4","approxTokens":240,"blocks":6,"hardReasons":[],"name":"alt_helper","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":60,"unsupported":0}

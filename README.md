@@ -11,7 +11,8 @@ English | [日本語](README.ja.md)
 </div>
 
 velk is a decompiler for ELF, PE and Mach-O binaries (x86-64 and AArch64), ELF32 and PE32 binaries
-(x86-32), and little-endian ELF32 binaries (ARM32: A32/T32). It prints C code that computes the same
+(x86-32), little-endian ELF32 binaries (ARM32: A32/T32) and little-endian ELF64 binaries
+(RISC-V: RV64GC). It prints C code that computes the same
 results as the original binary. You can use it from the command line, or from an LLM agent through
 its scripting API and MCP server.
 

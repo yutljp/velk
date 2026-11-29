@@ -1,0 +1,25 @@
+# riscv64/strings.O0.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x111ec 30 pick symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+
+extern uint64_t kName; /* address: 0x12210 */
+/* end velk prelude */
+
+== 0x111ec pick
+-- decompile
+/* velk pseudo-C: pick @ 0x111ec */
+/* ref: 0x12210 -> 0x10190 "velk-aarch64-string" */
+int pick(void) {
+    return *(uint8_t *)(kName + 0x2);
+}
+-- signature
+int ()
+-- references
+0x12210 -> 0x10190 "velk-aarch64-string"
+-- ir
+fn pick @ 0x111ec (size 30)
+  blk0 @ 0x111ec:
+    ret sext32((load8((load64(#0x12210) + #0x2)) & #0xffffffff))
+-- card
+{"addr":"0x111ec","approxTokens":168,"blocks":1,"hardReasons":[],"name":"pick","nameHints":["velk_aarch64_string"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":30,"strings":["velk-aarch64-string"],"unsupported":0}

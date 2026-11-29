@@ -1,0 +1,99 @@
+# riscv64/struct_arrays.O2.nodebug.elf: elf riscv64 no entry, 3 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x111ac 16 item_weight symtab,unwind
+0x111bc 20 cell_set symtab,unwind
+0x111d0 38 item_last_key symtab,unwind
+/* velk prelude */
+#include <stdint.h>
+
+struct S1 { uint8_t gap_0x0[0x8]; int32_t f_8; int16_t f_c; uint8_t gap_0xe[0x2]; };
+struct S2 { uint32_t f_0; uint8_t gap_0x4[0x4]; uint32_t f_8; };
+struct S3 { uint64_t f_0; int32_t f_8; uint8_t gap_0xc[0x4]; };
+/* end velk prelude */
+
+== 0x111ac item_weight
+-- decompile
+/* velk pseudo-C: item_weight @ 0x111ac */
+int32_t item_weight(struct S1 *a0, uint64_t a1) {
+    struct S1 *v1 = a0 + a1;
+    return (uint32_t)v1->f_8 * v1->f_c;
+}
+-- signature
+int32_t (struct S1 * a0, uint64_t a1)
+-- references
+
+-- ir
+fn item_weight @ 0x111ac (size 16)
+  blk0 @ 0x111ac:
+    v1 = (a0 + (a1 << #0x4))
+    ret sext32(((load32((v1 + #0x8))s & #0xffffffff) * (load16((v1 + #0xc))s & #0xffffffff)))
+-- card
+{"addr":"0x111ac","approxTokens":132,"blocks":1,"hardReasons":[],"name":"item_weight","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"structureLayouts":[{"elementSize":16,"fields":[{"offset":"0x8","size":4,"type":"int32_t"},{"offset":"0xc","size":2,"type":"int16_t"}],"minimumSize":14,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint8_t gap_0x0[0x8]; int32_t f_8; int16_t f_c; uint8_t gap_0xe[0x2]; };"],"unsupported":0}
+
+== 0x111bc cell_set
+-- decompile
+/* velk pseudo-C: cell_set @ 0x111bc */
+int64_t cell_set(struct S2 *a0, uint64_t a1, uint32_t a2) {
+    struct S2 *v3 = a0 + a1;
+    v3->f_0 = a2;
+    v3->f_8 = a2 + 1;
+    return (uintptr_t)v3;
+}
+-- signature
+int64_t (struct S1 * a0, uint64_t a1, uint32_t a2)
+-- references
+
+-- ir
+fn cell_set @ 0x111bc (size 20)
+  blk0 @ 0x111bc:
+    v3 = (a0 + (a1 * #0xc))
+    store32(a2, v3)
+    store32((a2 + #0x1), (v3 + #0x8))
+    ret v3
+-- card
+{"addr":"0x111bc","approxTokens":144,"blocks":1,"hardReasons":[],"name":"cell_set","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"structureLayouts":[{"elementSize":12,"fields":[{"offset":"0x0","size":4,"type":"uint32_t"},{"offset":"0x8","size":4,"type":"uint32_t"}],"minimumSize":12,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint32_t f_0; uint8_t gap_0x4[0x4]; uint32_t f_8; };"],"unsupported":0}
+
+== 0x111d0 item_last_key
+-- decompile
+/* velk pseudo-C: item_last_key @ 0x111d0 */
+int32_t item_last_key(struct S3 *a0, int64_t a1) {
+    if (0 >= a1) {
+        return 0;
+    }
+    int32_t v2 = 0;
+    struct S3 *v3 = a0;
+    uint64_t v5 = (uintptr_t)(v3 + a1);
+    do {
+        if (0 < v3->f_8) {
+            v2 = v3->f_0;
+        }
+        ++v3;
+    } while ((uintptr_t)((uint8_t *)v3 + 0x8) != v5 + 8);
+    return v2;
+}
+-- signature
+int32_t (struct S1 * a0, int64_t a1)
+-- references
+
+-- ir
+fn item_last_key @ 0x111d0 (size 38)
+  blk0 @ 0x111d0:
+    brif ge #0x0, a1 -> 0x111f2
+  blk1 @ 0x111d4:
+    v2 = #0x0
+    v3 = a0
+    v5 = (((a1 << #0x4) + (v3 + #0x8)) - #0x8)
+    br 0x111e6
+  blk2 @ 0x111e0:
+    v3 = (v3 + #0x10)
+    brif eq (v3 + #0x8), (v5 + #0x8) -> 0x111f4
+  blk3 @ 0x111e6:
+    brif ge #0x0, load32((v3 + #0x8))s -> 0x111e0
+  blk4 @ 0x111ec:
+    v2 = load64(v3)
+    br 0x111e0
+  blk5 @ 0x111f2:
+    v2 = #0x0
+  blk6 @ 0x111f4:
+    ret v2
+-- card
+{"addr":"0x111d0","approxTokens":186,"blocks":7,"hardReasons":[],"name":"item_last_key","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":38,"structureLayouts":[{"elementSize":16,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":4,"type":"int32_t"}],"minimumSize":12,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; int32_t f_8; uint8_t gap_0xc[0x4]; };"],"unsupported":0}

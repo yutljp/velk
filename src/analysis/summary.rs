@@ -987,7 +987,9 @@ fn compute(
             let mut signature_blocks;
             let signature_body = if matches!(
                 convention,
-                crate::ir::Convention::Aapcs64 | crate::ir::Convention::GoArm64
+                crate::ir::Convention::Aapcs64
+                    | crate::ir::Convention::Lp64
+                    | crate::ir::Convention::GoArm64
             ) && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 crate::ir::visit::statement_registers(stmt)
                     .0
@@ -1039,8 +1041,10 @@ fn compute(
             .filter(|param| param.name != "closure" && registers.contains(&param.index))
             .count()
     };
-    let declared_no_arguments = convention == crate::ir::Convention::Aapcs64
-        && count(convention.arguments()) == 1
+    let declared_no_arguments = matches!(
+        convention,
+        crate::ir::Convention::Aapcs64 | crate::ir::Convention::Lp64
+    ) && count(convention.arguments()) == 1
         && signature.params[0].index == crate::arch::RETURN
         && matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
             if declaration.signature.ret == crate::ir::CType::Void

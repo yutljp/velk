@@ -10,6 +10,7 @@
 mod aarch64;
 mod arm32;
 mod i386;
+mod riscv64;
 #[cfg(any(
     all(target_arch = "aarch64", target_os = "macos"),
     all(target_arch = "x86_64", unix)

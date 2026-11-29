@@ -1,18 +1,18 @@
 # functions left out:
-#   calls: 9493
+#   calls: 9539
 #   computes on floats or vectors: 99
-#   computes on registers alone: 1834
+#   computes on registers alone: 2067
 #   has an unsupported instruction: 4
 #   reads a register that is not a parameter: 155
-#   refers to data: 944
+#   refers to data: 1048
 #   requires an external machine-state source: 8
-#   returns no integer: 187
-#   takes an argument that is no integer: 100
-#   takes arguments on the stack: 96
+#   returns no integer: 215
+#   takes an argument that is no integer: 120
+#   takes arguments on the stack: 108
 # runs left out:
-#   reaches memory no page can map: 473
-#   reads a register that is not a parameter: 1341
-#   step limit: 1253
+#   reaches memory no page can map: 486
+#   reads a register that is not a parameter: 1393
+#   step limit: 1359
 #   switch without a matching case: 36
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -248,6 +248,40 @@
 # objc_x86_64_O2_stripped: 8 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # pe64.exe: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # pe64.obj: 10 functions, 2 qualify, 2 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/aggregate_abi.O2.nodebug.elf: 11 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (20 runs), 0 differ
+# riscv64/calls.O2.nodebug.elf: 11 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
+# riscv64/calls.O2.o: 11 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
+# riscv64/control.O0.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# riscv64/control.O2.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# riscv64/control.O2.nodebug.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (42 runs), 0 differ
+# riscv64/frame_bounds.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/frame_bounds.O2.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/frame_bounds.O2.nodebug.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/imports.O2.stripped.so: 9 functions, 2 qualify, 2 compile, 0 do not, 0 compared (0 runs), 0 differ
+# riscv64/instruction_addresses.O0.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/instruction_addresses.O2.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/instruction_addresses.O2.nodebug.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/l2_loop.O0.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
+# riscv64/l2_loop.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
+# riscv64/l2_loop.O2.nodebug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
+# riscv64/l4_memory.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/l4_memory.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/l4_memory.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (20 runs), 0 differ
+# riscv64/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (20 runs), 0 differ
+# riscv64/memory.O0.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (46 runs), 0 differ
+# riscv64/memory.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# riscv64/memory.O2.nodebug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# riscv64/struct_arrays.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (23 runs), 0 differ
+# riscv64/struct_arrays.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (23 runs), 0 differ
+# riscv64/struct_arrays.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (21 runs), 0 differ
+# riscv64/structs.O0.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# riscv64/structs.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# riscv64/structs.O2.nodebug.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (56 runs), 0 differ
 # rust_demo: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
 # rust_demo_arm64: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
 # rust_probe: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ

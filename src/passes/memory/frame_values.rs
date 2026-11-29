@@ -513,7 +513,9 @@ fn call_preserves_slot(ir: &FunctionIr, stmt: &Stmt, frame: i64, offset: i64, sp
         return false;
     };
     let start = match convention {
-        Convention::SysV | Convention::Aapcs64 | Convention::Win64 => convention.stack_arguments(),
+        Convention::SysV | Convention::Aapcs64 | Convention::Lp64 | Convention::Win64 => {
+            convention.stack_arguments()
+        }
         _ => return false,
     };
     let Some(mut reserved) = start.and_then(|start| kind.stack_offset(ir.isa, *convention, start))

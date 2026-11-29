@@ -24,7 +24,7 @@ pub(super) fn rebase(ir: &mut FunctionIr) -> Vec<(i64, i64)> {
         || ir.variadic
         || !matches!(
             ir.convention,
-            Convention::SysV | Convention::Win64 | Convention::Aapcs64
+            Convention::SysV | Convention::Win64 | Convention::Aapcs64 | Convention::Lp64
         )
     {
         return Vec::new();

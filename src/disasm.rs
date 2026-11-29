@@ -157,6 +157,7 @@ fn decode(
                 image, bytes, addr, max_lines,
             ))
         }
+        Isa::RiscV64 => Ok(riscv64(image, bytes, addr, max_lines, extent)),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -321,6 +322,97 @@ fn aarch64(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<Raw
                 break;
             }
         }
+    }
+    lines
+}
+
+fn riscv64(
+    image: &Image,
+    bytes: &[u8],
+    addr: u64,
+    max_lines: usize,
+    extent: Extent,
+) -> Vec<RawInstruction> {
+    use crate::lift::riscv64::decode::{Alu, Op, decode};
+    let mut lines = Vec::new();
+    let mut offset = 0;
+    // The register an `auipc` or `lui` left the upper part of an address
+    // in, for the instruction after it to complete.
+    let mut upper: Option<(u8, u64)> = None;
+    while offset < bytes.len() && lines.len() < max_lines {
+        let Some(pc) = addr.checked_add(offset as u64) else {
+            break;
+        };
+        let Some(instruction) = decode(&bytes[offset..]) else {
+            lines.push(RawInstruction {
+                addr: pc,
+                end: pc,
+                text: "(undecodable)".to_owned(),
+                reference: None,
+            });
+            break;
+        };
+        let Some(end) = pc.checked_add(u64::from(instruction.length)) else {
+            break;
+        };
+        let base = |register: u8| match upper {
+            Some((held, value)) if held == register => Some(value),
+            _ if register == 3 => image.global_pointer,
+            _ => None,
+        };
+        let offset_from =
+            |register: u8| base(register).map(|value| value.wrapping_add(instruction.imm as u64));
+        let mut next_upper = None;
+        let reference = match instruction.op {
+            Op::Jal | Op::Branch(_) => Some(Reference {
+                address: pc.wrapping_add(instruction.imm as u64),
+                kind: ReferenceKind::Branch,
+            }),
+            Op::Auipc => {
+                next_upper = Some((instruction.rd, pc.wrapping_add(instruction.imm as u64)));
+                None
+            }
+            Op::Lui => {
+                next_upper = Some((instruction.rd, instruction.imm as u64));
+                None
+            }
+            Op::Immediate {
+                op: Alu::Add,
+                word: false,
+            } => offset_from(instruction.rs1).map(|address| Reference {
+                address,
+                kind: ReferenceKind::Address,
+            }),
+            Op::Load { .. } | Op::Store(_) | Op::FloatLoad(_) | Op::FloatStore(_) => {
+                offset_from(instruction.rs1).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Memory,
+                })
+            }
+            Op::Jalr => match upper {
+                Some((held, value)) if held == instruction.rs1 => Some(Reference {
+                    address: value.wrapping_add(instruction.imm as u64),
+                    kind: ReferenceKind::Branch,
+                }),
+                _ => None,
+            },
+            _ => None,
+        };
+        upper = next_upper;
+        let returns = matches!(instruction.op, Op::Jalr)
+            && instruction.rd == 0
+            && instruction.rs1 == 1
+            && instruction.imm == 0;
+        lines.push(RawInstruction {
+            addr: pc,
+            end,
+            text: crate::lift::riscv64::text::text(&instruction, pc),
+            reference,
+        });
+        if extent == Extent::FirstExit && returns {
+            break;
+        }
+        offset += usize::from(instruction.length);
     }
     lines
 }
