@@ -723,6 +723,12 @@ impl Machine<'_> {
                                     operand
                                 }
                                 AtomicOp::CompareExchange | AtomicOp::Load => old,
+                                AtomicOp::Min
+                                | AtomicOp::Max
+                                | AtomicOp::MinUnsigned
+                                | AtomicOp::MaxUnsigned => op
+                                    .extreme(old, operand, u32::from(*width) * 8)
+                                    .unwrap_or(old),
                             };
                             if *op != AtomicOp::Load {
                                 self.store(args[0], value, *width);

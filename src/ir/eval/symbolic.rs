@@ -1710,6 +1710,14 @@ impl State {
                         (AtomicOp::Xor, Some(old), Some(operand)) => Some(old ^ operand),
                         (AtomicOp::Exchange | AtomicOp::Store, _, Some(operand)) => Some(operand),
                         (AtomicOp::Load, Some(old), _) => Some(old),
+                        (
+                            AtomicOp::Min
+                            | AtomicOp::Max
+                            | AtomicOp::MinUnsigned
+                            | AtomicOp::MaxUnsigned,
+                            Some(old),
+                            Some(operand),
+                        ) => op.extreme(old, operand, bits),
                         _ => None,
                     };
                     let value = if matches!(op, AtomicOp::CompareExchange) {
@@ -1746,6 +1754,30 @@ impl State {
                                 old.text, expected.text, operand.text, old.text
                             ),
                             AtomicOp::Load => old.text,
+                            AtomicOp::Min | AtomicOp::Max => format!(
+                                "(ite ({} {} {}) {} {})",
+                                if *op == AtomicOp::Min {
+                                    "bvsle"
+                                } else {
+                                    "bvsge"
+                                },
+                                smt::signed(&old.text, bits),
+                                smt::signed(&operand.text, bits),
+                                old.text,
+                                operand.text
+                            ),
+                            AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => format!(
+                                "(ite ({} {} {}) {} {})",
+                                if *op == AtomicOp::MinUnsigned {
+                                    "bvule"
+                                } else {
+                                    "bvuge"
+                                },
+                                smt::low(&old.text, bits),
+                                smt::low(&operand.text, bits),
+                                old.text,
+                                operand.text
+                            ),
                         };
                         match self.bind(smt::low(&expression, bits)) {
                             Ok(value) => value,

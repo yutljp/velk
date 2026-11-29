@@ -78,6 +78,7 @@ pub(super) fn lift(lifter: &mut Lifter<'_>, mnemonic: Mnemonic) {
     match instruction {
         MachineInstruction::Atomic { .. }
         | MachineInstruction::ArmSystem { .. }
+        | MachineInstruction::RiscvCsr { .. }
         | MachineInstruction::ArmBarrier { .. }
         | MachineInstruction::ArmLoadAcquire { .. }
         | MachineInstruction::ArmExclusive { .. }

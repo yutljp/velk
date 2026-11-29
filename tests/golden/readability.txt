@@ -559,7 +559,7 @@ riscv64/l2_loop.O2.nodebug.elf: 64 lines, 5 prelude lines, 8 variables, 10 casts
 riscv64/l4_memory.O0.elf: 26 lines, 6 prelude lines, 2 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/l4_memory.O2.elf: 29 lines, 6 prelude lines, 3 variables, 5 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/l4_memory.O2.nodebug.elf: 29 lines, 8 prelude lines, 3 variables, 5 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-riscv64/l5_switch.O0.elf: 159 lines, 22 prelude lines, 2 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+riscv64/l5_switch.O0.elf: 158 lines, 22 prelude lines, 2 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/l5_switch.O2.elf: 159 lines, 22 prelude lines, 3 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/l5_switch.O2.nodebug.elf: 175 lines, 22 prelude lines, 3 variables, 0 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/l6_abi.O0.elf: 20 lines, 5 prelude lines, 0 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 1 indirect calls
@@ -580,10 +580,10 @@ riscv64/struct_arrays.O2.nodebug.elf: 28 lines, 7 prelude lines, 5 variables, 5 
 riscv64/structs.O0.elf: 59 lines, 6 prelude lines, 9 variables, 24 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/structs.O2.elf: 53 lines, 5 prelude lines, 5 variables, 11 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/structs.O2.nodebug.elf: 52 lines, 7 prelude lines, 5 variables, 5 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-riscv64/switch_jumptable.O0.elf: 75 lines, 5 prelude lines, 10 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+riscv64/switch_jumptable.O0.elf: 74 lines, 5 prelude lines, 10 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/switch_jumptable.O2.elf: 92 lines, 5 prelude lines, 1 variables, 10 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/switch_jumptable.O2.nodebug.elf: 92 lines, 5 prelude lines, 1 variables, 9 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-riscv64/switch_value_table.O0.elf: 33 lines, 3 prelude lines, 3 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+riscv64/switch_value_table.O0.elf: 32 lines, 3 prelude lines, 3 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/switch_value_table.O2.elf: 9 lines, 5 prelude lines, 1 variables, 2 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/switch_value_table.O2.nodebug.elf: 9 lines, 5 prelude lines, 1 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/tail_calls.O0.elf: 12 lines, 5 prelude lines, 0 variables, 4 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

@@ -23,64 +23,63 @@ int d7(int x) {
     int32_t i_9; /* [sp-38] */
     int32_t i_10; /* [sp-3c] */
 
-    if (9 < (uint32_t)x) {
-        g = 0xffffffff;
-        return g;
+    if (9 >= (uint32_t)x) {
+        switch (x) {
+        case 0:
+            for (i = 0; 0 >= i; i++) {
+                g += i;
+            }
+            return g;
+        case 1:
+            for (i_2 = 0; 1 >= i_2; i_2++) {
+                g += i_2;
+            }
+            return g;
+        case 2:
+            for (i_3 = 0; 2 >= i_3; i_3++) {
+                g += i_3;
+            }
+            return g;
+        case 3:
+            for (i_4 = 0; 3 >= i_4; i_4++) {
+                g += i_4;
+            }
+            return g;
+        case 4:
+            for (i_5 = 0; 4 >= i_5; i_5++) {
+                g += i_5;
+            }
+            return g;
+        case 5:
+            for (i_6 = 0; 5 >= i_6; i_6++) {
+                g += i_6;
+            }
+            return g;
+        case 6:
+            for (i_7 = 0; 6 >= i_7; i_7++) {
+                g += i_7;
+            }
+            return g;
+        case 7:
+            for (i_8 = 0; 7 >= i_8; i_8++) {
+                g += i_8;
+            }
+            return g;
+        case 8:
+            for (i_9 = 0; 8 >= i_9; i_9++) {
+                g += i_9;
+            }
+            return g;
+        case 9:
+            for (i_10 = 0; 9 >= i_10; i_10++) {
+                g += i_10;
+            }
+            return g;
+        default:
+            break;
+        }
     }
-    switch (x) {
-    case 0:
-        for (i = 0; 0 >= i; i++) {
-            g += i;
-        }
-        return g;
-    case 1:
-        for (i_2 = 0; 1 >= i_2; i_2++) {
-            g += i_2;
-        }
-        return g;
-    case 2:
-        for (i_3 = 0; 2 >= i_3; i_3++) {
-            g += i_3;
-        }
-        return g;
-    case 3:
-        for (i_4 = 0; 3 >= i_4; i_4++) {
-            g += i_4;
-        }
-        return g;
-    case 4:
-        for (i_5 = 0; 4 >= i_5; i_5++) {
-            g += i_5;
-        }
-        return g;
-    case 5:
-        for (i_6 = 0; 5 >= i_6; i_6++) {
-            g += i_6;
-        }
-        return g;
-    case 6:
-        for (i_7 = 0; 6 >= i_7; i_7++) {
-            g += i_7;
-        }
-        return g;
-    case 7:
-        for (i_8 = 0; 7 >= i_8; i_8++) {
-            g += i_8;
-        }
-        return g;
-    case 8:
-        for (i_9 = 0; 8 >= i_9; i_9++) {
-            g += i_9;
-        }
-        return g;
-    case 9:
-        for (i_10 = 0; 9 >= i_10; i_10++) {
-            g += i_10;
-        }
-        return g;
-    default:
-        __builtin_unreachable();
-    }
+    g = 0xffffffff;
     return g;
 }
 -- signature
@@ -96,7 +95,7 @@ fn d7 @ 0x111fc (size 516)
     store64(v1, (sp + #0xffffffffffffffb8))
     brif cc #0x9, v1 -> 0x113e0
   blk1 @ 0x11212:
-    switch load64((sp + #0xffffffffffffffb8)) [0->0x11228, 1->0x11254, 2->0x11280, 3->0x112ac, 4->0x112d8, 5->0x11304, 6->0x11330, 7->0x1135c, 8->0x11388, 9->0x113b4] default <none>
+    switch load64((sp + #0xffffffffffffffb8)) [0->0x11228, 1->0x11254, 2->0x11280, 3->0x112ac, 4->0x112d8, 5->0x11304, 6->0x11330, 7->0x1135c, 8->0x11388, 9->0x113b4] default 0x113e0
   blk2 @ 0x11228:
     store32(#0x0, (sp + #0xffffffffffffffe8))
     br 0x1122e

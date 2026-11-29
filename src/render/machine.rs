@@ -112,6 +112,28 @@ fn render_inner(
                 )
             }
         }
+        MachineInstruction::RiscvCsr { register, change } => {
+            let name = match change {
+                1 => "w",
+                2 => "s",
+                _ => "c",
+            };
+            match (inputs.is_empty(), outputs.is_empty()) {
+                (true, _) => format!(
+                    "__asm__ volatile (\"csrr %0, {register:#x}\" : \"=r\"({}) : : \"memory\");",
+                    output(0)
+                ),
+                (false, true) => format!(
+                    "__asm__ volatile (\"csr{name} {register:#x}, %0\" : : \"r\"((uint64_t)({})) : \"memory\");",
+                    input(0)
+                ),
+                (false, false) => format!(
+                    "__asm__ volatile (\"csrr{name} %0, {register:#x}, %1\" : \"=&r\"({}) : \"r\"((uint64_t)({})) : \"memory\");",
+                    output(0),
+                    input(0)
+                ),
+            }
+        }
         MachineInstruction::ArmSystem { register, write } => {
             let name = format!(
                 "s{}_{}_c{}_c{}_{}",
@@ -426,6 +448,31 @@ fn render_atomic(
                 operand(2),
                 operand(1),
                 output(0)
+            )
+        }
+        AtomicOp::Min | AtomicOp::Max => {
+            // The builtin compares as the pointed-to type does.
+            let name = if op == AtomicOp::Min { "min" } else { "max" };
+            // The value read is the bits memory held, without their sign.
+            format!(
+                "{} = ({ty})__atomic_fetch_{name}(({} *)({}), {}, {order});",
+                output(0),
+                &ty[1..],
+                input(0),
+                operand(1)
+            )
+        }
+        AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => {
+            let name = if op == AtomicOp::MinUnsigned {
+                "min"
+            } else {
+                "max"
+            };
+            format!(
+                "{} = __atomic_fetch_{name}(({ty} *)({}), {}, {order});",
+                output(0),
+                input(0),
+                operand(1)
             )
         }
         _ => {

@@ -61,10 +61,10 @@ convention: integers in `a0` to `a7`, floats in `fa0` to `fa7`, further argument
 through an `auipc` and `jalr` pair goes to the address the pair names, linkage stubs carry the names of the
 functions they import, and `gp` reads as the address the image's `__global_pointer$` symbol or startup code
 gives it. In an image without symbols, functions start at call targets and after returns, jumps and traps;
-a conditional branch keeps everything between it and its target in one function. `fmin`, `fmax`, `fclass`,
-the minimum and maximum atomics, accesses to control and status registers, and float arithmetic with a
-rounding mode other than to the nearest are printed as `unsupported`. Other extensions (bit manipulation,
-vectors) do not decode. A division by zero, which the processor defines, is left undefined as in C. Go's own
+a conditional branch keeps everything between it and its target in one function, and a frame opened right
+after a call starts one. An access to a control and status register is printed as inline assembly. Float
+arithmetic with a rounding mode other than to the nearest is printed as `unsupported`. Other extensions
+(bit manipulation, vectors) do not decode. A division by zero, which the processor defines, is left undefined as in C. Go's own
 calling convention, aggregates passed by value under a declared type, and the register saves of variadic
 functions are not modelled, and no library signatures are bundled.
 

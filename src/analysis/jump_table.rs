@@ -87,15 +87,28 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
     else {
         return Option::None;
     };
-    if !matches!(cond, crate::ir::Cond::Hi | crate::ir::Cond::Cs) {
-        return Option::None;
-    }
-    let Expr::Const(limit) = rhs else {
-        return Option::None;
+    let environment = environment_from(block, std::collections::HashMap::new());
+    // The limit is a constant, or a register the block loaded one into;
+    // `limit < x` and `limit <= x` are the same checks written from the
+    // other side.
+    let limit_of = |expr: &Expr| match expr {
+        Expr::Const(limit) => Some(*limit),
+        Expr::Reg { .. } => match resolve(expr, &environment) {
+            Expr::Const(limit) => Some(limit),
+            _ => None,
+        },
+        _ => None,
     };
+    let (cond, lhs, limit) = match (cond, limit_of(rhs), limit_of(lhs)) {
+        (crate::ir::Cond::Hi | crate::ir::Cond::Cs, Some(limit), _) => (*cond, lhs, limit),
+        (crate::ir::Cond::Cc, None, Some(limit)) => (crate::ir::Cond::Hi, rhs, limit),
+        (crate::ir::Cond::Ls, None, Some(limit)) => (crate::ir::Cond::Cs, rhs, limit),
+        _ => return Option::None,
+    };
+    let limit = &limit;
+    let cond = &cond;
     // The bounds check may test `x - k`; folding `k` into the case values
     // lets the switch read `x` with the source's own case values.
-    let environment = environment_from(block, std::collections::HashMap::new());
     let resolved = cancel(resolve(lhs, &environment));
     let checked = unwrap_mask(&resolved);
     let bits = match crate::ir::semantics::width(&resolved) {
@@ -992,6 +1005,24 @@ fn index_expression(expr: &Expr) -> Option<Expr> {
 }
 
 fn unscale(expr: Expr) -> Expr {
+    // A 32-bit index zero-extended and scaled in one step: shifted up to
+    // the top of the register and back down short of where it started.
+    if let Expr::Bin {
+        op: BinOp::Shr,
+        lhs,
+        rhs,
+    } = &expr
+        && let Expr::Bin {
+            op: BinOp::Shl,
+            lhs: index,
+            rhs: up,
+        } = lhs.as_ref()
+        && let (Some(up), Some(down)) = (constant(up), constant(rhs))
+        && up < 64
+        && (1..=3).contains(&up.wrapping_sub(down))
+    {
+        return Expr::bin(BinOp::And, (**index).clone(), Expr::Const(u64::MAX >> up));
+    }
     match expr {
         Expr::Bin {
             op: BinOp::Mul,
@@ -1104,6 +1135,64 @@ mod tests {
         assert_eq!(
             recovered[0].cases,
             [(0, start + 32), (1, start + 40), (2, start)]
+        );
+    }
+
+    #[test]
+    fn an_index_scaled_by_a_shift_up_and_a_shorter_shift_down_counts_entries() {
+        // Four 4-byte offsets at start + 64, each to its own case; the
+        // index is `(x << 32) >> 30`, four times the low half of x.
+        let start = 0x2_0000u64;
+        let table = start + 64;
+        let cases = [start + 8, start + 16, start + 24, start + 32];
+        let mut bytes = vec![0; 96];
+        for (position, case) in cases.into_iter().enumerate() {
+            let offset = (case as u32).wrapping_sub(table as u32);
+            bytes[64 + position * 4..68 + position * 4].copy_from_slice(&offset.to_le_bytes());
+        }
+        let mut image = Image::from_code(crate::loader::Isa::RiscV64, start, bytes);
+        image.sections[0].read_only = true;
+        let scaled = Expr::Bin {
+            op: BinOp::Shr,
+            lhs: Box::new(Expr::Bin {
+                op: BinOp::Shl,
+                lhs: Box::new(Expr::reg(0, 64)),
+                rhs: Box::new(Expr::Const(32)),
+            }),
+            rhs: Box::new(Expr::Const(30)),
+        };
+        let entry = Expr::Load {
+            addr: Box::new(Expr::bin(BinOp::Add, scaled, Expr::Const(table))),
+            width: 4,
+            signed: true,
+        };
+        let check = Block {
+            start,
+            stmts: vec![Stmt::Brif {
+                cond: crate::ir::Cond::Cc,
+                lhs: Expr::Const(3),
+                rhs: Expr::reg(0, 64),
+                target: start + 40,
+                at: None,
+            }],
+        };
+        let dispatch = Block {
+            start: start + 4,
+            stmts: vec![Stmt::BrIndirect {
+                target: Expr::bin(BinOp::Add, entry, Expr::Const(table)),
+                at: None,
+            }],
+        };
+        let recovered = recover(&[check, dispatch], &image, start..start + 64);
+        assert_eq!(recovered.len(), 1);
+        assert_eq!(
+            recovered[0].cases,
+            [
+                (0, start + 8),
+                (1, start + 16),
+                (2, start + 24),
+                (3, start + 32)
+            ]
         );
     }
 
