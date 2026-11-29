@@ -604,6 +604,11 @@ pub fn fallback_call_outputs(
 pub enum MachineInstruction {
     /// `AArch64` system register encoded as o0:op1:CRn:CRm:op2.
     ArmSystem { register: u16, write: bool },
+    /// A RISC-V control and status register read into the output and then
+    /// written (`change` 1), or with the input's bits set (2) or cleared
+    /// (3). There is no input when the instruction only reads, and no
+    /// output when it discards the old value.
+    RiscvCsr { register: u16, change: u8 },
     /// `AArch64` DMB (0), DSB (1), or ISB (2), with its domain/type option.
     ArmBarrier { kind: u8, option: u8 },
     /// DC ZVA: zero the cache block containing the input address.
@@ -652,6 +657,31 @@ pub enum AtomicOp {
     CompareExchange,
     Load,
     Store,
+    /// The smaller or the larger of the stored value and the operand, as
+    /// signed values of the access width.
+    Min,
+    Max,
+    /// The same, as unsigned values.
+    MinUnsigned,
+    MaxUnsigned,
+}
+
+impl AtomicOp {
+    /// What a minimum or maximum stores, given the value in memory and the
+    /// operand, both of `bits`; None for the other operations.
+    #[must_use]
+    pub fn extreme(self, old: u64, operand: u64, bits: u32) -> Option<u64> {
+        let (old, operand) = (old & semantics::mask(bits), operand & semantics::mask(bits));
+        let signed = |value| semantics::sign_extend(value, bits);
+        let first = match self {
+            AtomicOp::Min => signed(old) <= signed(operand),
+            AtomicOp::Max => signed(old) >= signed(operand),
+            AtomicOp::MinUnsigned => old <= operand,
+            AtomicOp::MaxUnsigned => old >= operand,
+            _ => return None,
+        };
+        Some(if first { old } else { operand })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

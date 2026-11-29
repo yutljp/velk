@@ -137,7 +137,10 @@ fn cases() -> Vec<(String, Kind)> {
         "2:\nauipc a2, %pcrel_hi(1f)\njalr zero, %pcrel_lo(2b)(a2)\nli a0, 9\n1:\naddi a0, a0, 1",
     );
     for width in ["w", "d"] {
-        for name in ["amoswap", "amoadd", "amoxor", "amoand", "amoor"] {
+        for name in [
+            "amoswap", "amoadd", "amoxor", "amoand", "amoor", "amomin", "amomax", "amominu",
+            "amomaxu",
+        ] {
             integer(&format!(
                 "addi sp, sp, -32\nsd a0, 8(sp)\naddi a2, sp, 8\n{name}.{width} a3, a1, (a2)\nld a0, 8(sp)\nxor a0, a0, a3\naddi sp, sp, 32"
             ));
@@ -171,6 +174,18 @@ fn cases() -> Vec<(String, Kind)> {
         integer(&format!("{DOUBLE}{sign}.d fa0, fa0, fa1\nfmv.x.d a0, fa0"));
         integer(&format!("{SINGLE}{sign}.s fa0, fa0, fa1\nfmv.x.d a0, fa0"));
     }
+    for extreme in ["fmin", "fmax"] {
+        integer(&format!(
+            "{DOUBLE}{extreme}.d fa0, fa0, fa1\nfmv.x.d a0, fa0"
+        ));
+        integer(&format!(
+            "{SINGLE}{extreme}.s fa0, fa0, fa1\nfmv.x.d a0, fa0"
+        ));
+    }
+    integer(&format!("{DOUBLE}fclass.d a0, fa0"));
+    integer(&format!("{SINGLE}fclass.s a0, fa0"));
+    integer(&format!("{DOUBLE}fclass.d a0, fa1"));
+    integer(&format!("{SINGLE}fclass.s a0, fa1"));
     for unary in ["fmv", "fneg", "fabs"] {
         integer(&format!("{DOUBLE}{unary}.d fa0, fa1\nfmv.x.d a0, fa0"));
         integer(&format!("{SINGLE}{unary}.s fa0, fa1\nfmv.x.d a0, fa0"));
@@ -225,7 +240,7 @@ fn cases() -> Vec<(String, Kind)> {
     cases
 }
 
-const EDGES: [u64; 34] = [
+const EDGES: [u64; 40] = [
     0,
     1,
     2,
@@ -259,10 +274,18 @@ const EDGES: [u64; 34] = [
     0xfff0_0000_0000_0000,
     0x7ff8_0000_0000_0000,
     0x0000_0000_0000_0001,
-    // 1.0, -2.5 and 2^31 as singles in the low half.
+    // A signalling NaN and a negative NaN, as doubles.
+    0x7ff0_0000_0000_0001,
+    0xfff8_0000_0000_0000,
+    // 1.0, -2.5 and 2^31 as singles in the low half; then a signalling
+    // NaN, a NaN, an infinity and a subnormal.
     0x3f80_0000,
     0xc020_0000,
     0x4f00_0000,
+    0x7f80_0001,
+    0x7fc0_0000,
+    0xff80_0000,
+    0x0000_0002,
 ];
 
 #[test]

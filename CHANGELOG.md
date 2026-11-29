@@ -12,6 +12,14 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   constant search and function emulation. Functions are found in images without symbols, and
   linkage stubs carry the names of the functions they import. `docs/ARCHITECTURE.md` lists what is
   not lifted yet.
+- Atomic minimum and maximum operations, printed with `__atomic_fetch_min` and `__atomic_fetch_max`.
+
+### Fixed
+
+- A jump table whose bounds check holds its limit in a register, or compares from the other side
+  (`limit < x`), is sized by that check instead of by scanning its entries.
+- A jump table index that is zero-extended and scaled by a shift up and a shorter shift down
+  counts entries; it had been read as a byte offset, which gave wrong cases.
 
 ## [0.2.1] - 2026-11-18
 

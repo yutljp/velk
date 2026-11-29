@@ -1386,3 +1386,30 @@ fn narrowed_extended_words_are_equivalent() {
     assert_eq!(changed, first.len() * second.len() * compared.len());
     proofs.check();
 }
+
+#[test]
+fn a_shift_up_and_a_shorter_shift_down_scale_the_low_bits() {
+    if !Proofs::available() {
+        return;
+    }
+    // The index a jump table is read at: `(x << up) >> down` is the low
+    // `64 - up` bits of x times `2^(up - down)`.
+    let mut proofs = Proofs::default();
+    let x = Expr::reg(0, 64);
+    for up in [8u64, 16, 32, 48] {
+        for scale in 1..=3u64 {
+            let before = raw_bin(
+                BinOp::Shr,
+                raw_bin(BinOp::Shl, x.clone(), Expr::Const(up)),
+                Expr::Const(up - scale),
+            );
+            let after = raw_bin(
+                BinOp::Shl,
+                raw_bin(BinOp::And, x.clone(), Expr::Const(u64::MAX >> up)),
+                Expr::Const(scale),
+            );
+            proofs.expression(format!("scaled index/{up}/{scale}"), &before, &after, 64);
+        }
+    }
+    proofs.check();
+}

@@ -60,6 +60,96 @@ fn truth(cond: Cond, lhs: Expr, rhs: Expr) -> Expr {
     }
 }
 
+/// `then` where the truth value `test` is one, else `els`.
+fn choose(test: Expr, then: Expr, els: Expr) -> Expr {
+    Expr::Select {
+        cond: Cond::Ne,
+        lhs: Box::new(test),
+        rhs: Box::new(Expr::constant(0)),
+        then: Box::new(then),
+        els: Box::new(els),
+    }
+}
+
+/// The smaller or the larger of two floats as the processor picks it: a
+/// NaN loses to a number, two NaNs give the canonical one, and of the two
+/// zeros the negative one is the smaller.
+fn float_extreme(p: Precision, larger: bool, a: Expr, b: Expr) -> Expr {
+    let nan = |value: &Expr| {
+        Expr::apply(
+            Operation::FloatUnordered(p),
+            vec![value.clone(), value.clone()],
+        )
+    };
+    let less =
+        |x: &Expr, y: &Expr| Expr::apply(Operation::FloatLess(p), vec![x.clone(), y.clone()]);
+    let canonical = Expr::constant(match p {
+        Precision::Single => 0x7fc0_0000,
+        Precision::Double => 0x7ff8_0000_0000_0000,
+    });
+    // Equal operands differ at most in the sign of a zero.
+    let equal = Expr::bin(
+        if larger { BinOp::And } else { BinOp::Or },
+        a.clone(),
+        b.clone(),
+    );
+    let (first, second) = if larger { (&b, &a) } else { (&a, &b) };
+    let ordered = choose(
+        less(&a, &b),
+        first.clone(),
+        choose(less(&b, &a), second.clone(), equal),
+    );
+    choose(
+        nan(&a),
+        choose(nan(&b), canonical, b.clone()),
+        choose(nan(&b), a.clone(), ordered),
+    )
+}
+
+/// The class of a float as `fclass` reports it: one bit of ten, from
+/// negative infinity up to positive infinity, then the two kinds of NaN.
+fn float_class(p: Precision, value: Expr) -> Expr {
+    let (fraction_bits, exponent_ones) = match p {
+        Precision::Single => (23, 0xff),
+        Precision::Double => (52, 0x7ff),
+    };
+    let field = |shift: u64, mask: u64| {
+        Expr::bin(
+            BinOp::And,
+            Expr::bin(BinOp::Shr, value.clone(), Expr::constant(shift)),
+            Expr::constant(mask),
+        )
+    };
+    let sign = field(
+        fraction_bits + if p == Precision::Single { 8 } else { 11 },
+        1,
+    );
+    let exponent = field(fraction_bits, exponent_ones);
+    let fraction = field(0, (1 << fraction_bits) - 1);
+    let quiet = field(fraction_bits - 1, 1);
+    let is = |field: &Expr, constant: u64| truth(Cond::Eq, field.clone(), Expr::constant(constant));
+    let signed = |negative: u64, positive: u64| {
+        choose(
+            sign.clone(),
+            Expr::constant(1 << negative),
+            Expr::constant(1 << positive),
+        )
+    };
+    choose(
+        is(&exponent, exponent_ones),
+        choose(
+            is(&fraction, 0),
+            signed(0, 7),
+            choose(quiet, Expr::constant(1 << 9), Expr::constant(1 << 8)),
+        ),
+        choose(
+            is(&exponent, 0),
+            choose(is(&fraction, 0), signed(3, 4), signed(2, 5)),
+            signed(1, 6),
+        ),
+    )
+}
+
 fn precision(precision: decode::Precision) -> Precision {
     match precision {
         decode::Precision::Single => Precision::Single,
@@ -260,7 +350,6 @@ impl<'a> Lifter<'a> {
             ..
         } = *instruction;
         let float_slot = |register: u8| F0 + u16::from(register & 31);
-        let integer_slot = |register: u8| slot(register).into_iter().collect::<Vec<u16>>();
         let apply = Expr::apply;
         match op {
             Op::FloatLoad(p) => {
@@ -322,6 +411,8 @@ impl<'a> Lifter<'a> {
                     FloatBinary::Divide if rounds_to_nearest(mode) => {
                         arithmetic(Operation::FloatDiv(p))
                     }
+                    FloatBinary::Min => float_extreme(p, false, a, b),
+                    FloatBinary::Max => float_extreme(p, true, a, b),
                     FloatBinary::Sign if rs1 == rs2 => a,
                     FloatBinary::SignNegated if rs1 == rs2 => {
                         apply(Operation::FloatNegate(p), vec![a])
@@ -448,12 +539,16 @@ impl<'a> Lifter<'a> {
                 };
                 self.write_float(rd, p, value);
             }
-            Op::FloatClass(_) => self.unsupported(instruction, pc, integer_slot(rd)),
+            Op::FloatClass(p) => {
+                let p = precision(p);
+                let value = float_class(p, Self::read_float(rs1, p));
+                self.write(rd, value);
+            }
             _ => self.unsupported(instruction, pc, vec![float_slot(rd)]),
         }
     }
 
-    fn atomic(&mut self, instruction: &Instruction, pc: u64) {
+    fn atomic(&mut self, instruction: &Instruction) {
         let Instruction {
             op,
             rd,
@@ -512,11 +607,10 @@ impl<'a> Lifter<'a> {
                     Atomic::Xor => AtomicOp::Xor,
                     Atomic::And => AtomicOp::And,
                     Atomic::Or => AtomicOp::Or,
-                    Atomic::Min | Atomic::Max | Atomic::MinUnsigned | Atomic::MaxUnsigned => {
-                        let writes = slot(rd).into_iter().collect();
-                        self.unsupported(instruction, pc, writes);
-                        return;
-                    }
+                    Atomic::Min => AtomicOp::Min,
+                    Atomic::Max => AtomicOp::Max,
+                    Atomic::MinUnsigned => AtomicOp::MinUnsigned,
+                    Atomic::MaxUnsigned => AtomicOp::MaxUnsigned,
                 };
                 let ordering = match order & 3 {
                     0 => Ordering::Relaxed,
@@ -711,13 +805,45 @@ impl<'a> Lifter<'a> {
                 self.stmts.push(Stmt::Trap { at: None });
                 return true;
             }
-            Op::Csr { .. } => {
-                let writes = slot(rd).into_iter().collect();
-                self.unsupported(instruction, pc, writes);
-                self.known[usize::from(rd)] = None;
+            Op::Csr { op, immediate } => {
+                let change = match op {
+                    decode::Csr::Write => 1,
+                    decode::Csr::Set => 2,
+                    decode::Csr::Clear => 3,
+                };
+                // Setting or clearing no bits only reads the register.
+                let reads_only = change != 1 && rs1 == 0;
+                let inputs = if reads_only {
+                    Vec::new()
+                } else if immediate {
+                    vec![Expr::constant(u64::from(rs1))]
+                } else {
+                    vec![self.read(rs1)]
+                };
+                let output = RegRef {
+                    index: crate::ir::TEMP_BASE + 0x60,
+                    width: 64,
+                };
+                // A read with no destination still happens when nothing
+                // is written, so that the statement has an effect to show.
+                let outputs = if rd != 0 || reads_only {
+                    vec![output]
+                } else {
+                    Vec::new()
+                };
+                self.stmts.push(Stmt::Machine {
+                    at: None,
+                    instruction: MachineInstruction::RiscvCsr {
+                        register: imm as u16,
+                        change,
+                    },
+                    inputs,
+                    outputs,
+                });
+                self.write(rd, Expr::reg(output.index, 64));
             }
             Op::LoadReserved(_) | Op::StoreConditional(_) | Op::Atomic { .. } => {
-                self.atomic(instruction, pc);
+                self.atomic(instruction);
             }
             Op::FloatLoad(_)
             | Op::FloatStore(_)
@@ -855,7 +981,21 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
         if padding {
             continue;
         }
-        if closed && !spanned(step.pc) {
+        // A frame is not opened right after a call that returns: the
+        // caller's frame is still open there. So that call does not
+        // return, and a function starts.
+        let opens_frame = matches!(
+            instruction.op,
+            Op::Immediate {
+                op: Alu::Add,
+                word: false
+            }
+        ) && instruction.rd == 2
+            && instruction.rs1 == 2
+            && instruction.imm < 0;
+        let after_call = previous
+            .is_some_and(|previous| matches!(previous.op, Op::Jal | Op::Jalr) && previous.rd != 0);
+        if (closed || (opens_frame && after_call)) && !spanned(step.pc) {
             candidates.push(step.pc);
         }
         closed = match instruction.op {
@@ -1184,6 +1324,17 @@ mod tests {
     }
 
     #[test]
+    fn a_frame_opened_after_a_call_starts_a_function() {
+        // f: jal ra, +16 (a call that does not return); g: addi sp, sp, -16;
+        // addi sp, sp, 16; ret; h: ret
+        let bytes = code(&[jal(1, 16), addi(2, 2, -16), addi(2, 2, 16), RET, RET]);
+        assert_eq!(function_starts(&bytes, 0x1000), [0x1004, 0x1010]);
+        // After a call that returns, the frame is closed, not opened.
+        let bytes = code(&[jal(1, 16), addi(2, 2, 16), RET, NOP, RET]);
+        assert_eq!(function_starts(&bytes, 0x1000), [0x1010]);
+    }
+
+    #[test]
     fn a_jump_table_dispatch_does_not_end_its_function() {
         // add a5, a5, a4; jr a5; the cases follow.
         let dispatch = code(&[0x00e7_87b3, 0x0007_8067, addi(10, 0, 1), RET]);
@@ -1263,5 +1414,66 @@ mod tests {
         let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
         ir.blocks = crate::lift::lift(&later, 0x1000, 8, &HashSet::new()).unwrap();
         assert!(ir.render().contains("#0x2810"), "{}", ir.render());
+    }
+
+    #[test]
+    fn control_register_accesses_are_machine_statements() {
+        use crate::ir::MachineInstruction;
+        // frcsr a0; fsrm a0, a1; csrci fflags, 1; ret
+        let ir = lifted(code(&[0x0030_2573, 0x0025_9573, 0x0010_f073, RET]));
+        let machine: Vec<_> = ir.blocks[0]
+            .stmts
+            .iter()
+            .filter_map(|stmt| match stmt {
+                Stmt::Machine {
+                    instruction,
+                    inputs,
+                    outputs,
+                    ..
+                } => Some((*instruction, inputs.len(), outputs.len())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            machine,
+            [
+                (
+                    MachineInstruction::RiscvCsr {
+                        register: 3,
+                        change: 2
+                    },
+                    0,
+                    1
+                ),
+                (
+                    MachineInstruction::RiscvCsr {
+                        register: 2,
+                        change: 1
+                    },
+                    1,
+                    1
+                ),
+                (
+                    MachineInstruction::RiscvCsr {
+                        register: 1,
+                        change: 3
+                    },
+                    1,
+                    0
+                ),
+            ],
+            "{}",
+            ir.render()
+        );
+        assert!(
+            !ir.blocks[0]
+                .stmts
+                .iter()
+                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
+        );
+        let printed = crate::render::render(&ir, &[], &Default::default(), &[]);
+        for expected in ["csrr %0, 0x3", "csrrw %0, 0x2, %1", "csrc 0x1, %0"] {
+            assert!(printed.contains(expected), "{printed}");
+        }
     }
 }

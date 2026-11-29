@@ -1293,6 +1293,12 @@ impl Runner<'_> {
                             operand
                         }
                         AtomicOp::CompareExchange | AtomicOp::Load => old,
+                        AtomicOp::Min
+                        | AtomicOp::Max
+                        | AtomicOp::MinUnsigned
+                        | AtomicOp::MaxUnsigned => op
+                            .extreme(old, operand, u32::from(*width) * 8)
+                            .unwrap_or(old),
                     } & super::mask(u32::from(*width) * 8);
                     if *op != AtomicOp::Load && (*op != AtomicOp::CompareExchange || value != old) {
                         self.machine.store(address, value, *width);

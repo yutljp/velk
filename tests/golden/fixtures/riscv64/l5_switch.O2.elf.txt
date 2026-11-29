@@ -51,53 +51,53 @@ int dense(int x) {
         g_sink = 0;
         return g_sink;
     }
-    switch (v1) {
-    case 0:
+    switch (v1 + 10) {
+    case 10:
         c0();
         return g_sink;
-    case 1:
+    case 11:
         c1();
         return g_sink;
-    case 2:
+    case 12:
         c2();
         return g_sink;
-    case 3:
+    case 13:
         c3();
         return g_sink;
-    case 4:
+    case 14:
         c4();
         return g_sink;
-    case 5:
+    case 15:
         c5();
         return g_sink;
-    case 6:
+    case 16:
         c6();
         return g_sink;
-    case 7:
+    case 17:
         c7();
         return g_sink;
-    case 8:
+    case 18:
         c8();
         return g_sink;
-    case 9:
+    case 19:
         c9();
         return g_sink;
-    case 10:
+    case 20:
         c10();
         return g_sink;
-    case 11:
+    case 21:
         c11();
         return g_sink;
-    case 12:
+    case 22:
         c12();
         return g_sink;
-    case 13:
+    case 23:
         c13();
         return g_sink;
-    case 14:
+    case 24:
         c14();
         return g_sink;
-    case 15:
+    case 25:
         c15();
         return g_sink;
     default:
@@ -116,7 +116,7 @@ fn dense @ 0x1135c (size 148)
     v1 = (a0 + #0xfffffffffffffff6)
     brif cc #0xf, v1 -> 0x113e0
   blk1 @ 0x1136e:
-    switch v1 [0->0x11380, 1->0x113bc, 2->0x113a4, 3->0x113b0, 4->0x11392, 5->0x113c2, 6->0x113ce, 7->0x113b6, 8->0x113da, 9->0x1139e, 10->0x113d4, 11->0x1138c, 12->0x11398, 13->0x113c8, 14->0x11386, 15->0x113aa] default <none>
+    switch (v1 + #0xa) [10->0x11380, 11->0x113bc, 12->0x113a4, 13->0x113b0, 14->0x11392, 15->0x113c2, 16->0x113ce, 17->0x113b6, 18->0x113da, 19->0x1139e, 20->0x113d4, 21->0x1138c, 22->0x11398, 23->0x113c8, 24->0x11386, 25->0x113aa] default <none>
   blk2 @ 0x11380:
     a0, a1 = call 0x113f0()
     br 0x113e4

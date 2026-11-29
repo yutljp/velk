@@ -17,6 +17,10 @@ fn printed_atomic_tests_preserve_width_order_and_old_values() {
             AtomicOp::Xor,
             AtomicOp::Exchange,
             AtomicOp::CompareExchange,
+            AtomicOp::Min,
+            AtomicOp::Max,
+            AtomicOp::MinUnsigned,
+            AtomicOp::MaxUnsigned,
         ]
         .into_iter()
         .enumerate()
@@ -146,6 +150,12 @@ fn printed_atomic_tests_preserve_width_order_and_old_values() {
                                 } else {
                                     old
                                 }
+                            }
+                            AtomicOp::Min
+                            | AtomicOp::Max
+                            | AtomicOp::MinUnsigned
+                            | AtomicOp::MaxUnsigned => {
+                                op.extreme(old, desired, u32::from(width) * 8).unwrap()
                             }
                         };
                         let returned = if op == AtomicOp::Store {
