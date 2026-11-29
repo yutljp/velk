@@ -239,7 +239,7 @@ fn needed_assignments(
     if registers.is_empty()
         || !matches!(
             convention,
-            Convention::SysV | Convention::Win64 | Convention::Aapcs64
+            Convention::SysV | Convention::Win64 | Convention::Aapcs64 | Convention::Lp64
         )
     {
         return needed;
@@ -486,7 +486,7 @@ pub fn recover_with(
         {
             stack_arguments(blocks, landing_pads, isa, convention)
         }
-        (_, Isa::I386) => stack_arguments(blocks, landing_pads, isa, convention),
+        (_, Isa::I386 | Isa::RiscV64) => stack_arguments(blocks, landing_pads, isa, convention),
         (true, Isa::X86_64) => stack_arguments(blocks, landing_pads, isa, convention),
         (false, Isa::X86_64) if matches!(convention, Convention::SysV | Convention::GoAmd64) => {
             stack_arguments(blocks, landing_pads, isa, convention)
@@ -885,7 +885,7 @@ fn register_inputs(
             let mut written: Vec<_> = crate::ir::visit::statement_writes(stmt)
                 .into_iter()
                 .collect();
-            if go || *convention == Convention::Aapcs64 {
+            if go || matches!(convention, Convention::Aapcs64 | Convention::Lp64) {
                 // Save/restore reads can otherwise introduce extra arguments.
                 written.extend(convention.clobbered().iter().copied().filter(|register| {
                     !stmt
@@ -957,8 +957,10 @@ fn register_inputs(
         }
     }
 
-    let returns_argument = !matches!(convention, Convention::Aapcs64 | Convention::Aapcs32)
-        && arguments.contains(&crate::arch::RETURN);
+    let returns_argument = !matches!(
+        convention,
+        Convention::Aapcs64 | Convention::Aapcs32 | Convention::Lp64
+    ) && arguments.contains(&crate::arch::RETURN);
     let effects = blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(stmt, Stmt::Store { .. } | Stmt::Call { .. })
             || matches!(
@@ -1057,7 +1059,8 @@ fn register_inputs(
                 // the function has effects. Other conventions keep the
                 // void-return heuristic for such functions.
                 Stmt::Ret { value, .. }
-                    if convention == Convention::Aapcs64 || !(returns_argument && effects) =>
+                    if matches!(convention, Convention::Aapcs64 | Convention::Lp64)
+                        || !(returns_argument && effects) =>
                 {
                     reads(value, &mut used)
                 }

@@ -12,6 +12,7 @@ mod flags;
 #[cfg(test)]
 mod hardware;
 pub(crate) mod pairs32;
+pub(crate) mod riscv64;
 mod stack_results;
 mod windows;
 mod x86_64;
@@ -460,6 +461,15 @@ fn lift_bytes(
             }
             Ok(blocks)
         }
+        Isa::RiscV64 => lift_continuing(
+            image,
+            summaries,
+            || execution::Located::new(riscv64::Lifter::new(image, summaries), mode),
+            addr,
+            bytes,
+            &riscv64::decode,
+            extra_targets,
+        ),
         Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -516,7 +526,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                 crate::loader::Format::MachO => match image.isa {
                     Isa::X86_64 => name == Some("____chkstk_darwin"),
                     Isa::AArch64 => name == Some("___chkstk_darwin"),
-                    Isa::Arm32 | Isa::I386 | Isa::Unsupported => false,
+                    Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Unsupported => false,
                 },
                 crate::loader::Format::Pe if image.isa == crate::loader::Isa::X86_64 => {
                     name == Some("__chkstk")
@@ -2855,7 +2865,7 @@ mod tests {
     /// Random bytes may decode to anything; analysis and rendering must still finish.
     #[test]
     fn random_code_never_panics() {
-        for isa in [Isa::AArch64, Isa::X86_64, Isa::Arm32] {
+        for isa in [Isa::AArch64, Isa::X86_64, Isa::Arm32, Isa::RiscV64] {
             for seed in 0..300u64 {
                 let len = 4 + (hash(seed, 0) % 508) as usize;
                 let code: Vec<u8> = (0..len as u64)
@@ -2987,6 +2997,7 @@ mod tests {
             (Isa::I386, vec![0xe8, 0x1b, 0, 0, 0, 0xc3]),
             (Isa::AArch64, vec![0x08, 0, 0, 0x94, 0xc0, 0x03, 0x5f, 0xd6]),
             (Isa::Arm32, vec![0x06, 0, 0, 0xeb, 0x1e, 0xff, 0x2f, 0xe1]),
+            (Isa::RiscV64, vec![0xef, 0x00, 0xc0, 0x01, 0x67, 0x80, 0, 0]),
         ] {
             let size = code.len() as u64;
             let image = Image::from_code(isa, 0, code);

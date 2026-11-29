@@ -145,7 +145,7 @@ pub(super) fn optimize(
             &[]
         };
     let general: Vec<u16> = match ir.isa {
-        crate::loader::Isa::AArch64 => (0..=30).collect::<Vec<u16>>(),
+        crate::loader::Isa::AArch64 | crate::loader::Isa::RiscV64 => (0..=30).collect::<Vec<u16>>(),
         _ => (0..16).collect(),
     }
     .into_iter()
@@ -202,6 +202,11 @@ pub(super) fn optimize(
     }
     if let Err(error) = passed(deadline) {
         return Err(error);
+    }
+    if crate::arch::extends_words(ir.isa) {
+        passes::checked("passes::widths::narrow_extended_words", &mut ir, |ir| {
+            passes::widths::narrow_extended_words(ir);
+        });
     }
     passes::checked("analysis::typing::apply_width_types", &mut ir, |ir| {
         typing::apply_width_types(ir, &uniform_32)

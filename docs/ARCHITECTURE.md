@@ -41,7 +41,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting (`src/lift/`)
 
-The lifters for x86-32, x86-64, AArch64 and ARM32 decode each instruction and translate it into IR statements. Supported
+The lifters for x86-32, x86-64, AArch64, ARM32 and 64-bit RISC-V decode each instruction and translate it into IR statements. Supported
 instructions are translated exactly, including flags, partial register writes, vector (SIMD) operations and atomic
 operations. Instructions that read machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as
 compiler intrinsics such as `__rdtsc()`. An instruction velk cannot translate yet is printed as `unsupported`. arm64e pointer-authentication instructions are lifted as if authentication succeeds: signing and
@@ -54,11 +54,27 @@ Function address bits, `bx` / `blx`, and `$a` / `$t` / `$d` mapping symbols sele
 ARM32 floating-point, SIMD and system instructions and declared 64-bit or aggregate arguments and results
 remain unsupported.
 
+The RISC-V lifter handles RV64GC: the base integer instructions with the M, A, F, D and C extensions, in ELF
+executables, shared objects, relocatable objects and raw code. A 32-bit result is a sign extension, as the
+processor keeps it, and a single-precision value has the high half of its register set. Calls follow the LP64D
+convention: integers in `a0` to `a7`, floats in `fa0` to `fa7`, further arguments on the stack. A call or jump
+through an `auipc` and `jalr` pair goes to the address the pair names, linkage stubs carry the names of the
+functions they import, and `gp` reads as the address the image's `__global_pointer$` symbol or startup code
+gives it. In an image without symbols, functions start at call targets and after returns, jumps and traps;
+a conditional branch keeps everything between it and its target in one function. `fmin`, `fmax`, `fclass`,
+the minimum and maximum atomics, accesses to control and status registers, and float arithmetic with a
+rounding mode other than to the nearest are printed as `unsupported`. Other extensions (bit manipulation,
+vectors) do not decode. A division by zero, which the processor defines, is left undefined as in C. Go's own
+calling convention, aggregates passed by value under a declared type, and the register saves of variadic
+functions are not modelled, and no library signatures are bundled.
+
 The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
 the processor and through the IR interpreter with many inputs, and the results must match.
 
 ARM32 and x86-32 integer instruction results are also compared with Linux execution through Docker
 (`linux/arm/v7` and `linux/386`); each check prints a skip message when its platform is unavailable.
+RISC-V integer, atomic and floating-point results are compared the same way (`linux/riscv64`), and the
+decoder's text is compared with the toolchain's disassembler on every fixture.
 
 ## Intermediate representation (`src/ir/`)
 

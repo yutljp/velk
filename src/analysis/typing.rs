@@ -263,7 +263,7 @@ fn returns_wide(
         resolved = definition;
     }
     let mut wide: Vec<u16> = Vec::new();
-    collect_wide_registers(resolved, false, &mut wide);
+    collect_wide_registers(resolved, false, ir.isa, &mut wide);
     wide.iter()
         .any(|index| *index == WIDE_VALUE || !narrow_only(ir, *index, outputs, entry, demands))
 }
@@ -272,7 +272,12 @@ fn returns_wide(
 /// load, or a sign extension to 64 bits).
 const WIDE_VALUE: u16 = u16::MAX;
 
-fn collect_wide_registers(expr: &crate::ir::Expr, narrow: bool, wide: &mut Vec<u16>) {
+fn collect_wide_registers(
+    expr: &crate::ir::Expr,
+    narrow: bool,
+    isa: crate::loader::Isa,
+    wide: &mut Vec<u16>,
+) {
     use crate::ir::Expr;
     match expr {
         Expr::Reg { index, width } => {
@@ -289,7 +294,7 @@ fn collect_wide_registers(expr: &crate::ir::Expr, narrow: bool, wide: &mut Vec<u
             if matches!(op, crate::ir::BinOp::And)
                 && matches!(rhs.as_ref(), Expr::Const(mask) if *mask <= 0xffff_ffff)
             {
-                collect_wide_registers(lhs, true, wide);
+                collect_wide_registers(lhs, true, isa, wide);
                 return;
             }
             // A division or remainder is as wide as its dividend.
@@ -308,11 +313,11 @@ fn collect_wide_registers(expr: &crate::ir::Expr, narrow: bool, wide: &mut Vec<u
                     Expr::Bin { op: crate::ir::BinOp::And, rhs, .. }
                         if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
                 );
-                collect_wide_registers(lhs, narrow || dividend_narrow, wide);
+                collect_wide_registers(lhs, narrow || dividend_narrow, isa, wide);
                 return;
             }
-            collect_wide_registers(lhs, narrow, wide);
-            collect_wide_registers(rhs, narrow, wide);
+            collect_wide_registers(lhs, narrow, isa, wide);
+            collect_wide_registers(rhs, narrow, isa, wide);
         }
         // The address width says nothing about the loaded value's width.
         Expr::Load { width, .. } => {
@@ -321,11 +326,11 @@ fn collect_wide_registers(expr: &crate::ir::Expr, narrow: bool, wide: &mut Vec<u
             }
         }
         // The extension fills all 64 bits unless a mask narrows it again.
-        Expr::SignExtend { value, .. } => {
-            if !narrow {
+        Expr::SignExtend { value, width } => {
+            if !narrow && !(arch::extends_words(isa) && *width <= 4) {
                 wide.push(WIDE_VALUE);
             }
-            collect_wide_registers(value, true, wide);
+            collect_wide_registers(value, true, isa, wide);
         }
         Expr::Select {
             lhs,
@@ -334,10 +339,10 @@ fn collect_wide_registers(expr: &crate::ir::Expr, narrow: bool, wide: &mut Vec<u
             els,
             ..
         } => {
-            collect_wide_registers(lhs, narrow, wide);
-            collect_wide_registers(rhs, narrow, wide);
-            collect_wide_registers(then, narrow, wide);
-            collect_wide_registers(els, narrow, wide);
+            collect_wide_registers(lhs, narrow, isa, wide);
+            collect_wide_registers(rhs, narrow, isa, wide);
+            collect_wide_registers(then, narrow, isa, wide);
+            collect_wide_registers(els, narrow, isa, wide);
         }
         // An operation's result is as wide as it says, whatever it reads.
         Expr::Apply { .. } => {
@@ -927,7 +932,11 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
     let carries_argument = ir.convention.arguments().contains(&arch::RETURN);
     if !saw_ret
         || written
-        || (carries_argument && (ir.convention == crate::ir::Convention::Aapcs64 || !side_effect))
+        || (carries_argument
+            && (matches!(
+                ir.convention,
+                crate::ir::Convention::Aapcs64 | crate::ir::Convention::Lp64
+            ) || !side_effect))
         || used_elsewhere
     {
         return;
@@ -1135,10 +1144,15 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
         }
         Convention::SysV => 8,
         Convention::Win64 => 40,
-        Convention::Aapcs32 | Convention::Aapcs64 | Convention::GoAmd64 | Convention::GoArm64 => 0,
+        Convention::Aapcs32
+        | Convention::Aapcs64
+        | Convention::Lp64
+        | Convention::GoAmd64
+        | Convention::GoArm64 => 0,
         Convention::SyscallI386
         | Convention::SyscallX86
         | Convention::SyscallArm
+        | Convention::SyscallRiscv
         | Convention::GoWriteBarrier => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };

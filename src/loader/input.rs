@@ -43,6 +43,10 @@ pub enum RawArchitecture {
     /// T32 instructions, using AAPCS32.
     #[serde(rename = "thumb")]
     Thumb,
+    /// 64-bit RISC-V (RV64GC), using the LP64D calling convention.
+    #[serde(rename = "riscv64")]
+    #[value(name = "riscv64")]
+    Riscv64,
 }
 
 /// Byte order requested for a raw image.
@@ -141,6 +145,7 @@ pub(super) fn load_raw(
         RawArchitecture::I386 => Isa::I386,
         RawArchitecture::Aarch64 => Isa::AArch64,
         RawArchitecture::Arm32 | RawArchitecture::Thumb => Isa::Arm32,
+        RawArchitecture::Riscv64 => Isa::RiscV64,
     };
     let Some(end) = options.base.checked_add(bytes.len() as u64) else {
         return Err(Error::Raw(
@@ -154,7 +159,7 @@ pub(super) fn load_raw(
     }
     let alignment = match options.arch {
         RawArchitecture::Aarch64 | RawArchitecture::Arm32 => 4,
-        RawArchitecture::Thumb => 2,
+        RawArchitecture::Thumb | RawArchitecture::Riscv64 => 2,
         _ => 1,
     };
     if !options.base.is_multiple_of(alignment) {

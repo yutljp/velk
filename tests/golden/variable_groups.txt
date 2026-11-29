@@ -1,5 +1,5 @@
 # group: locals, casts, total lines, gotos, card approxTokens
-C/C++ debug: 4271, 4647, 22191, 8, 293880
-C/C++ stripped: 1515, 1593, 16908, 5, 280620
+C/C++ debug: 4546, 5117, 25080, 8, 351996
+C/C++ stripped: 1655, 1862, 18514, 5, 307260
 Go: 74464, 74555, 372677, 331, 1377744
 Rust: 61987, 62278, 324482, 7707, 708624

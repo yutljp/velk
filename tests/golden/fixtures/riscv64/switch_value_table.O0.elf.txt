@@ -1,0 +1,76 @@
+# riscv64/switch_value_table.O0.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x111b4 98 dispatch symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x111b4 dispatch
+-- decompile
+/* velk pseudo-C: dispatch @ 0x111b4 */
+/* ref: 0x10158 .rodata */
+int dispatch(int x) {
+    int64_t local_0; /* [sp-20] */
+    int32_t result; /* [sp-14] */
+
+    uint32_t v1 = (uint32_t)x - 10;
+    local_0 = (uint64_t)(int32_t)v1 << 32 >> 32;
+    if (4 < v1) {
+        result = 0;
+        return result;
+    }
+    switch (local_0) {
+    case 0:
+        result = 1;
+        return result;
+    case 1:
+        result = 3;
+        return result;
+    case 2:
+        result = 7;
+        return result;
+    case 3:
+        result = 9;
+        return result;
+    case 4:
+        result = 11;
+        return result;
+    default:
+        __builtin_unreachable();
+    }
+    return result;
+}
+-- signature
+int (int x)
+-- references
+0x10158 .rodata
+-- ir
+fn dispatch @ 0x111b4 (size 98)
+  blk0 @ 0x111b4:
+    store32(a0, (sp + #0xffffffffffffffe8))
+    v1 = (load32((sp + #0xffffffffffffffe8))s + #0xfffffffffffffff6)
+    store64(((sext32(v1) << #0x20) >> #0x20), (sp + #0xffffffffffffffe0))
+    brif cc #0x4, v1 -> 0x11206
+  blk1 @ 0x111d2:
+    switch load64((sp + #0xffffffffffffffe0)) [0->0x111e8, 1->0x111ee, 2->0x111f4, 3->0x111fa, 4->0x11200] default <none>
+  blk2 @ 0x111e8:
+    store32(#0x1, (sp + #0xffffffffffffffec))
+    br 0x1120c
+  blk3 @ 0x111ee:
+    store32(#0x3, (sp + #0xffffffffffffffec))
+    br 0x1120c
+  blk4 @ 0x111f4:
+    store32(#0x7, (sp + #0xffffffffffffffec))
+    br 0x1120c
+  blk5 @ 0x111fa:
+    store32(#0x9, (sp + #0xffffffffffffffec))
+    br 0x1120c
+  blk6 @ 0x11200:
+    store32(#0xb, (sp + #0xffffffffffffffec))
+    br 0x1120c
+  blk7 @ 0x11206:
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    br 0x1120c
+  blk8 @ 0x1120c:
+    ret sext32(load32((sp + #0xffffffffffffffec))s)
+-- card
+{"addr":"0x111b4","approxTokens":240,"blocks":9,"hardReasons":[],"name":"dispatch","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":98,"unsupported":0}

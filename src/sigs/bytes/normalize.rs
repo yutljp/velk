@@ -271,7 +271,7 @@ pub(super) fn normalize_checked(
                 return Err("unsupported ARM operand or boundary");
             }
         }
-        Isa::Unsupported => return Err("unsupported architecture"),
+        Isa::RiscV64 | Isa::Unsupported => return Err("unsupported architecture"),
     }
     if body.bytes.len() < MIN_BYTES {
         return Err("function size outside limits");

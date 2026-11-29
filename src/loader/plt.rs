@@ -106,6 +106,7 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
             object::Architecture::I386 => x86_slots_mode(bytes, section.address(), 32, got),
             object::Architecture::X86_64 => x86_slots(bytes, section.address()),
             object::Architecture::Aarch64 => aarch64_slots(bytes, section.address()),
+            object::Architecture::Riscv64 => riscv64_slots(bytes, section.address()),
             object::Architecture::Arm if file.is_little_endian() => {
                 for (at, slot) in arm_slots(bytes, section.address()) {
                     if let Some(import) = slots.get(&slot) {
@@ -125,6 +126,31 @@ pub(super) fn stubs(file: &ObjFile) -> Vec<(u64, String)> {
     stubs.sort();
     stubs.dedup_by_key(|(address, _)| *address);
     stubs
+}
+
+/// `(stub address, slot)` for each `auipc t3` followed by the `ld t3` that
+/// reads the slot and the `jalr t1, t3` through it.
+fn riscv64_slots(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
+    let words: Vec<u32> = bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|word| u32::from_le_bytes(*word))
+        .collect();
+    let mut slots = Vec::new();
+    for (index, instructions) in words.windows(3).enumerate() {
+        let [upper, load, jump] = instructions else {
+            continue;
+        };
+        if upper & 0xfff != 0xe17 || load & 0xf_ffff != 0xe_3e03 || *jump != 0x000e_0367 {
+            continue;
+        }
+        let pc = base.wrapping_add(index as u64 * 4);
+        let page = i64::from((upper & 0xffff_f000) as i32);
+        let offset = i64::from(*load as i32 >> 20);
+        slots.push((pc, pc.wrapping_add(page.wrapping_add(offset) as u64)));
+    }
+    slots
 }
 
 fn arm_slots(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {

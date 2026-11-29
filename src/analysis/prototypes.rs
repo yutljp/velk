@@ -1121,6 +1121,7 @@ pub(crate) fn scalar_call_output<'a>(
         let register = match convention {
             crate::ir::Convention::SysV | crate::ir::Convention::Win64 => crate::arch::x86::XMM0,
             crate::ir::Convention::Aapcs64 => crate::arch::aarch64::V0,
+            crate::ir::Convention::Lp64 => crate::arch::riscv64::FA0,
             _ => return None,
         };
         stmt.call_outputs()

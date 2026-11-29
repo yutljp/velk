@@ -65,7 +65,10 @@ impl State {
         let index = index
             + usize::from(matches!(
                 convention,
-                Convention::SyscallX86 | Convention::SyscallI386 | Convention::SyscallArm
+                Convention::SyscallX86
+                    | Convention::SyscallI386
+                    | Convention::SyscallArm
+                    | Convention::SyscallRiscv
             ));
         if let Some(&register) = convention.arguments().get(index) {
             return match self.read_register(register) {

@@ -1,18 +1,18 @@
 # functions left out:
-#   accesses memory: 305
-#   calls: 9399
+#   accesses memory: 312
+#   calls: 9441
 #   computes on floats or vectors: 1
 #   has an unsupported instruction: 4
 #   reads a register that is not a parameter: 61
-#   refers to data: 398
+#   refers to data: 464
 #   requires an external machine-state source: 7
-#   returns no integer: 320
-#   returns nothing: 645
-#   takes an argument that is no integer: 1124
-#   takes arguments on the stack: 74
+#   returns no integer: 356
+#   returns nothing: 692
+#   takes an argument that is no integer: 1211
+#   takes arguments on the stack: 86
 # runs left out:
-#   step limit: 50
-#   takes a function's address: 24
+#   step limit: 84
+#   takes a function's address: 48
 # alt.o: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # arm32/alt_names.arm.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
 # arm32/alt_names.arm.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
@@ -321,6 +321,55 @@
 # predicates_aarch64_O2.o: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
 # predicates_x86_64_O0.o: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
 # predicates_x86_64_O2.o: 8 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
+# riscv64/aggregate_abi.O2.nodebug.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/alt_names.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# riscv64/alt_names.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/alt_names.O2.nodebug.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# riscv64/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/calls.O0.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/calls.O2.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# riscv64/calls.O2.nodebug.elf: 11 functions, 4 qualify, 4 compile, 0 do not, 3 compared (33 runs), 0 differ
+# riscv64/calls.O2.o: 11 functions, 4 qualify, 4 compile, 0 do not, 3 compared (33 runs), 0 differ
+# riscv64/control.O0.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/control.O2.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/control.O2.nodebug.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/divmod_a64.O0.elf: 25 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
+# riscv64/divmod_a64.O2.elf: 25 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
+# riscv64/divmod_a64.O2.nodebug.elf: 25 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
+# riscv64/divmod_x64.O0.elf: 18 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
+# riscv64/divmod_x64.O2.elf: 18 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
+# riscv64/divmod_x64.O2.nodebug.elf: 18 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
+# riscv64/instruction_addresses.O0.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/instruction_addresses.O2.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/instruction_addresses.O2.nodebug.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/integers.O0.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# riscv64/integers.O2.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# riscv64/integers.O2.nodebug.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# riscv64/l0_arith.O0.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# riscv64/l0_arith.O2.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# riscv64/l0_arith.O2.nodebug.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 4 compared (48 runs), 0 differ
+# riscv64/l1_branch.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/l1_branch.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/l1_branch.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/l5_switch.O0.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/l5_switch.O2.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/l5_switch.O2.nodebug.elf: 18 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/l6_abi.O0.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/l6_abi.O2.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/l6_abi.O2.nodebug.elf: 5 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# riscv64/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/memory.O2.nodebug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/structs.O2.nodebug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# riscv64/tail_calls.O0.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/tail_calls.O2.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/tail_calls.O2.nodebug.elf: 3 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/tail_indirect.O0.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/tail_indirect.O2.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/tail_indirect.O2.nodebug.elf: 2 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # rust_demo: 545 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
 # rust_demo_arm64: 670 functions, 14 qualify, 14 compile, 0 do not, 14 compared (168 runs), 0 differ
 # rust_probe: 545 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ

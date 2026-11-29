@@ -74,6 +74,11 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
+            Isa::RiscV64 => {
+                if let Err(error) = scan_riscv64(bytes, section.vaddr, deadline, &mut add) {
+                    return Err(error);
+                }
+            }
             Isa::Unsupported => {}
         }
     }
@@ -154,6 +159,65 @@ fn scan_aarch64(
                 }
                 _ => {}
             }
+        }
+    }
+    Ok(())
+}
+
+/// The immediates of RISC-V instructions other than jumps, branches and
+/// memory offsets; an `addi` or `addiw` after the `lui` of its register
+/// also gives the constant the two build.
+fn scan_riscv64(
+    bytes: &[u8],
+    base: u64,
+    deadline: Option<Instant>,
+    add: &mut impl FnMut(u64, usize, u64),
+) -> Result<()> {
+    use crate::lift::riscv64::decode::{Alu, Op, decode};
+    let mut offset = 0usize;
+    let mut upper: Option<(u8, i64)> = None;
+    let mut count = 0usize;
+    while offset + 1 < bytes.len() {
+        count += 1;
+        if count.is_multiple_of(1024)
+            && let Err(error) = passed(deadline)
+        {
+            return Err(error);
+        }
+        let Some(pc) = base.checked_add(offset as u64) else {
+            break;
+        };
+        let Some(instruction) = decode(&bytes[offset..]) else {
+            upper = None;
+            offset += 2;
+            continue;
+        };
+        offset += usize::from(instruction.length);
+        let held = upper.take();
+        match instruction.op {
+            Op::Lui => {
+                add(pc, 1, instruction.imm as u64);
+                upper = Some((instruction.rd, instruction.imm));
+            }
+            Op::Immediate { op, word } => {
+                add(pc, 2, instruction.imm as u64);
+                if op == Alu::Add
+                    && let Some((register, high)) = held
+                    && register == instruction.rs1
+                {
+                    let sum = high.wrapping_add(instruction.imm);
+                    add(
+                        pc,
+                        2,
+                        if word {
+                            u64::from(sum as u32)
+                        } else {
+                            sum as u64
+                        },
+                    );
+                }
+            }
+            _ => {}
         }
     }
     Ok(())

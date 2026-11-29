@@ -1,0 +1,54 @@
+# riscv64/frame_bounds.O2.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1118c 58 frame_bounds symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x1118c frame_bounds
+-- decompile
+/* velk pseudo-C: frame_bounds @ 0x1118c */
+unsigned long long frame_bounds(unsigned long long seed) {
+    _Alignas(16) unsigned long long values[0x40]; /* [sp-200] */
+
+    uint64_t *v1 = (uint64_t *)((uint8_t *)&values);
+    int64_t v2 = (uintptr_t)((uint8_t *)&values + 0x200);
+    do {
+        *v1 = seed;
+        ++v1;
+        seed = seed * 0x19660d + 0x3c6ef35f;
+    } while ((uintptr_t)v1 != v2);
+    int64_t result = 0;
+    uint64_t *v7 = (uint64_t *)((uint8_t *)&values);
+    do {
+        int64_t v6 = *v7;
+        ++v7;
+        result ^= v6;
+    } while ((uintptr_t)v7 != v2);
+    return result;
+}
+-- signature
+unsigned long long (unsigned long long seed)
+-- references
+
+-- ir
+fn frame_bounds @ 0x1118c (size 58)
+  blk0 @ 0x1118c:
+    v1 = (sp + #0xfffffffffffffe00)
+    v2 = sp
+  blk1 @ 0x111a2:
+    store64(a0, v1)
+    v1 = (v1 + #0x8)
+    a0 = ((a0 * #0x19660d) + #0x3c6ef35f)
+    brif ne v1, v2 -> 0x111a2
+  blk2 @ 0x111b2:
+    v4 = #0x0
+    v1 = (sp + #0xfffffffffffffe00)
+  blk3 @ 0x111b6:
+    v6 = load64(v1)
+    v1 = (v1 + #0x8)
+    v4 = (v4 ^ v6)
+    brif ne v1, v2 -> 0x111b6
+  blk4 @ 0x111c0:
+    ret v4
+-- card
+{"addr":"0x1118c","approxTokens":216,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":58,"unsupported":0}

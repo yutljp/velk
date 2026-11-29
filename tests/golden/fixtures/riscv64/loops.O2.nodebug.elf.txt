@@ -1,0 +1,153 @@
+# riscv64/loops.O2.nodebug.elf: elf riscv64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x111c4 20 count_bits symtab,unwind
+0x111d8 34 sum_until symtab,unwind
+0x111fa 38 sum_till_neg symtab,unwind
+0x11220 32 sum_until_zero symtab,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x111c4 count_bits
+-- decompile
+/* velk pseudo-C: count_bits @ 0x111c4 */
+int32_t count_bits(int64_t a0) {
+    int32_t result = 0;
+    if (a0 == 0) {
+        return result;
+    }
+    do {
+        uint32_t v2 = a0 & 0x1;
+        a0 = (int32_t)((a0 & 0xffffffff) >> 1);
+        result += v2;
+    } while (a0 != 0);
+    return result;
+}
+-- signature
+int32_t (int64_t a0)
+-- references
+
+-- ir
+fn count_bits @ 0x111c4 (size 20)
+  blk0 @ 0x111c4:
+    v1 = #0x0
+    brif eq a0, #0x0 -> 0x111d4
+  blk1 @ 0x111c8:
+    v2 = (a0 & #0x1)
+    a0 = sext32(((a0 & #0xffffffff) >> #0x1))
+    v1 = (v1 + v2)
+    brif ne a0, #0x0 -> 0x111c8
+  blk2 @ 0x111d4:
+    ret sext32(v1)
+-- card
+{"addr":"0x111c4","approxTokens":144,"blocks":3,"hardReasons":[],"name":"count_bits","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x111d8 sum_until
+-- decompile
+/* velk pseudo-C: sum_until @ 0x111d8 */
+int32_t sum_until(int64_t a0) {
+    if (0 >= a0) {
+        return 0;
+    }
+    return ((uint64_t)a0 << 1) + ((uint64_t)(((unsigned __int128)(((uint64_t)a0 - 0x1) << 32) * (((uint64_t)a0 - 0x2) << 32)) >> 64) >> 1) - 1;
+}
+-- signature
+int32_t (int64_t a0)
+-- references
+
+-- ir
+fn sum_until @ 0x111d8 (size 34)
+  blk0 @ 0x111d8:
+    brif ge #0x0, a0 -> 0x111f6
+  blk1 @ 0x111dc:
+    ret sext32((((a0 << #0x1) + ((((a0 + #0xffffffffffffffff) << #0x20) hi128 ((a0 + #0xfffffffffffffffe) << #0x20)) >> #0x1)) + #0xffffffffffffffff))
+  blk2 @ 0x111f6:
+    ret #0x0
+-- card
+{"addr":"0x111d8","approxTokens":162,"blocks":3,"hardReasons":[],"name":"sum_until","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":34,"unsupported":0}
+
+== 0x111fa sum_till_neg
+-- decompile
+/* velk pseudo-C: sum_till_neg @ 0x111fa */
+int32_t sum_till_neg(uint32_t *a0, int64_t a1) {
+    if (0 >= a1) {
+        return 0;
+    }
+    uint32_t *v1 = a0;
+    int32_t v2 = 0;
+    do {
+        int32_t v4 = *v1;
+        if (v4 < 0) {
+            break;
+        }
+        a1 = (uint64_t)a1 - 1;
+        v2 = (uint32_t)v2 + v4;
+        ++v1;
+    } while (a1 != 0);
+    return v2;
+}
+-- signature
+int32_t (uint32_t * a0, int64_t a1)
+-- references
+
+-- ir
+fn sum_till_neg @ 0x111fa (size 38)
+  blk0 @ 0x111fa:
+    brif ge #0x0, a1 -> 0x1121c
+  blk1 @ 0x111fe:
+    v1 = a0
+    v2 = #0x0
+  blk2 @ 0x1120c:
+    v4 = load32(v1)s
+    brif lt v4, #0x0 -> 0x1121a
+  blk3 @ 0x11212:
+    a1 = (a1 + #0xffffffffffffffff)
+    v2 = (v2 + v4)
+    v1 = (v1 + #0x4)
+    brif ne a1, #0x0 -> 0x1120c
+  blk4 @ 0x1121a:
+    ret sext32(v2)
+  blk5 @ 0x1121c:
+    ret #0x0
+-- card
+{"addr":"0x111fa","approxTokens":174,"blocks":6,"hardReasons":[],"name":"sum_till_neg","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":38,"unsupported":0}
+
+== 0x11220 sum_until_zero
+-- decompile
+/* velk pseudo-C: sum_until_zero @ 0x11220 */
+int32_t sum_until_zero(uint32_t *a0, int64_t a1) {
+    int32_t result = 0;
+    if (0 >= a1) {
+        return result;
+    }
+    do {
+        int32_t v2 = *a0;
+        if (v2 == 0) {
+            break;
+        }
+        a1 = (uint64_t)a1 - 1;
+        result = (uint32_t)result + (v2 & -(0 < v2));
+        ++a0;
+    } while (a1 != 0);
+    return result;
+}
+-- signature
+int32_t (uint32_t * a0, int64_t a1)
+-- references
+
+-- ir
+fn sum_until_zero @ 0x11220 (size 32)
+  blk0 @ 0x11220:
+    v1 = #0x0
+    brif ge #0x0, a1 -> 0x1123c
+  blk1 @ 0x11226:
+    v2 = load32(a0)s
+    brif eq v2, #0x0 -> 0x1123c
+  blk2 @ 0x1122a:
+    a1 = (a1 + #0xffffffffffffffff)
+    v1 = (v1 + (v2 & (#0x0 - select lt #0x0, v2 ? #0x1, #0x0)))
+    a0 = (a0 + #0x4)
+    brif ne a1, #0x0 -> 0x11226
+  blk3 @ 0x1123c:
+    ret sext32(v1)
+-- card
+{"addr":"0x11220","approxTokens":174,"blocks":4,"hardReasons":[],"name":"sum_until_zero","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}

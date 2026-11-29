@@ -1,0 +1,316 @@
+# riscv64/calls.O2.o: elf riscv64 no entry, 11 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x0 6 twice symtab,unwind
+0x6 6 square symtab,unwind
+0xc 22 pick_op symtab,unwind
+0x22 56 apply_table symtab,unwind
+0x5a 18 apply_pointer symtab,unwind
+0x6c 28 factorial symtab,unwind
+0x88 14 is_odd symtab,unwind
+0x96 16 is_even symtab,unwind
+0xa6 20 sum9 symtab,unwind
+0xba 36 call_sum9 symtab,unwind
+0xde 62 sum_varargs symtab,unwind
+/* velk prelude */
+#include <stdint.h>
+
+uint64_t is_even();
+uint64_t is_odd();
+uint64_t square();
+uint64_t sum9();
+uint64_t twice();
+void square();
+/* end velk prelude */
+
+== 0x0 twice
+-- decompile
+/* velk pseudo-C: twice @ 0x0 */
+int32_t twice(int32_t a0) {
+    return (uint64_t)a0 << 1;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn twice @ 0x0 (size 6)
+  blk0 @ 0x0:
+    ret sext32((a0 << #0x1))
+-- card
+{"addr":"0x0","approxTokens":108,"blocks":1,"hardReasons":[],"name":"twice","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x6 square
+-- decompile
+/* velk pseudo-C: square @ 0x6 */
+int32_t square(int32_t a0) {
+    return (uint32_t)a0 * a0;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn square @ 0x6 (size 6)
+  blk0 @ 0x6:
+    ret sext32((a0 * a0))
+-- card
+{"addr":"0x6","approxTokens":108,"blocks":1,"hardReasons":[],"name":"square","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0xc pick_op
+-- decompile
+/* velk pseudo-C: pick_op @ 0xc */
+int32_t pick_op(int64_t a0) {
+    if (a0 == 0) {
+        return 0;
+    }
+    return (uintptr_t)square;
+}
+-- signature
+int32_t (int64_t a0)
+-- references
+
+-- ir
+fn pick_op @ 0xc (size 22)
+  blk0 @ 0xc:
+    brif eq a0, #0x0 -> 0x18
+  blk1 @ 0xe:
+    ret #0x6
+  blk2 @ 0x18:
+    ret #0x0
+-- card
+{"addr":"0xc","approxTokens":120,"blocks":3,"hardReasons":[],"name":"pick_op","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":22,"unsupported":0}
+
+== 0x22 apply_table
+-- decompile
+/* velk pseudo-C: apply_table @ 0x22 */
+int32_t apply_table(uint64_t a0, int64_t a1) {
+    uint32_t v1 = (uint64_t)(((unsigned __int128)(a0 << 32) * 0xaaaaaaab00000000) >> 64) >> 33;
+    uint32_t v7 = a0 - v1 - (v1 << 1);
+    int64_t v4 = a1;
+    if (v7 != 0 && v7 == 1) {
+        return square(v4);
+    }
+    return twice(v4);
+}
+-- signature
+int32_t (uint64_t a0, int64_t a1)
+-- references
+
+-- ir
+fn apply_table @ 0x22 (size 56)
+  blk0 @ 0x22:
+    v1 = (((a0 << #0x20) hi128 #0xaaaaaaab00000000) >> #0x21)
+    v1 = ((a0 - v1) - (v1 << #0x1))
+    v4 = a1
+    brif eq v1, #0x0 -> 0x52
+  blk1 @ 0x44:
+    brif ne v1, #0x1 -> 0x52
+  blk2 @ 0x4a:
+    v4:a0 = call 0x6(v4)
+    ret v4
+  blk3 @ 0x52:
+    v4:a0 = call 0x0(v4)
+    ret v4
+-- card
+{"addr":"0x22","approxTokens":198,"blocks":4,"hardReasons":[],"name":"apply_table","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}
+
+== 0x5a apply_pointer
+-- decompile
+/* velk pseudo-C: apply_pointer @ 0x5a */
+int32_t apply_pointer(void *a0, int64_t a1) {
+    int32_t v3 = ((uint64_t (*)())a0)(a1);
+    return (uint32_t)v3 + 1;
+}
+-- signature
+int32_t (void * a0, int64_t a1)
+-- references
+
+-- ir
+fn apply_pointer @ 0x5a (size 18)
+  blk0 @ 0x5a:
+    v3:a0, a1, fa0, fa1 = call *a0(a1)
+    ret sext32((v3 + #0x1))
+-- card
+{"addr":"0x5a","approxTokens":150,"blocks":1,"hardReasons":[],"name":"apply_pointer","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x6c factorial
+-- decompile
+/* velk pseudo-C: factorial @ 0x6c */
+int32_t factorial(int64_t a0) {
+    uint64_t v4;
+
+    if (a0 >= 2) {
+        int64_t v2 = a0;
+        int32_t v3 = 1;
+        do {
+            v4 = v2;
+            v3 = (uint64_t)v2 * v3;
+            v2 = (int32_t)(int64_t)((uint64_t)v2 - 1);
+        } while (2 < v4);
+        return v3;
+    }
+    return 1;
+}
+-- signature
+int32_t (int64_t a0)
+-- references
+
+-- ir
+fn factorial @ 0x6c (size 28)
+  blk0 @ 0x6c:
+    brif ge a0, #0x2 -> 0x76
+  blk1 @ 0x72:
+    ret #0x1
+  blk2 @ 0x76:
+    v2 = a0
+    v3 = #0x1
+  blk3 @ 0x7a:
+    v4 = v2
+    v3 = (v2 * v3)
+    v2 = sext32((v2 + #0xffffffffffffffff))
+    brif cc sext32(#0x2), v4 -> 0x7a
+  blk4 @ 0x86:
+    ret sext32(v3)
+-- card
+{"addr":"0x6c","approxTokens":120,"blocks":5,"hardReasons":[],"name":"factorial","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x88 is_odd
+-- decompile
+/* velk pseudo-C: is_odd @ 0x88 */
+int32_t is_odd(int64_t a0) {
+    if (a0 == 0) {
+        return 0;
+    }
+    return is_even((int32_t)(int64_t)((uint64_t)a0 - 1));
+}
+-- signature
+int32_t (int64_t a0)
+-- references
+
+-- ir
+fn is_odd @ 0x88 (size 14)
+  blk0 @ 0x88:
+    brif eq a0, #0x0 -> 0x94
+  blk1 @ 0x8a:
+    v2:a0 = call 0x96(sext32((a0 + #0xffffffffffffffff)))
+    ret v2
+  blk2 @ 0x94:
+    ret #0x0
+-- card
+{"addr":"0x88","approxTokens":126,"blocks":3,"hardReasons":[],"name":"is_odd","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"unsupported":0}
+
+== 0x96 is_even
+-- decompile
+/* velk pseudo-C: is_even @ 0x96 */
+int32_t is_even(int64_t a0) {
+    if (a0 == 0) {
+        return 1;
+    }
+    return is_odd((int32_t)(int64_t)((uint64_t)a0 - 1));
+}
+-- signature
+int32_t (int64_t a0)
+-- references
+
+-- ir
+fn is_even @ 0x96 (size 16)
+  blk0 @ 0x96:
+    brif eq a0, #0x0 -> 0xa2
+  blk1 @ 0x98:
+    v2:a0 = call 0x88(sext32((a0 + #0xffffffffffffffff)))
+    ret v2
+  blk2 @ 0xa2:
+    ret #0x1
+-- card
+{"addr":"0x96","approxTokens":132,"blocks":3,"hardReasons":[],"name":"is_even","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0xa6 sum9
+-- decompile
+/* velk pseudo-C: sum9 @ 0xa6 */
+int64_t sum9(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7, int64_t a8) {
+    return a0 + a1 + (a2 + a3) + (a4 + a5 + a6) + a7 + a8;
+}
+-- signature
+int64_t (uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7)
+-- references
+
+-- ir
+fn sum9 @ 0xa6 (size 20)
+  blk0 @ 0xa6:
+    ret (((((a0 + a1) + (a2 + a3)) + ((a4 + a5) + a6)) + a7) + load64(sp))
+-- card
+{"addr":"0xa6","approxTokens":156,"blocks":1,"hardReasons":[],"name":"sum9","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0xba call_sum9
+-- decompile
+/* velk pseudo-C: call_sum9 @ 0xba */
+int64_t call_sum9(int64_t a0) {
+    return sum9(a0, 1, 2, 3, 4, 5, square, 7, 8);
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn call_sum9 @ 0xba (size 36)
+  blk0 @ 0xba:
+    v1:a0 = call 0xa6(a0, #0x1, #0x2, #0x3, #0x4, #0x5, #0x6, #0x7, #0x8)
+    ret v1
+-- card
+{"addr":"0xba","approxTokens":192,"blocks":1,"hardReasons":[],"name":"call_sum9","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":36,"unsupported":0}
+
+== 0xde sum_varargs
+-- decompile
+/* velk pseudo-C: sum_varargs @ 0xde */
+int32_t sum_varargs(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7) {
+    _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t f_10; int64_t f_18; int64_t f_20; int64_t f_28; int64_t f_30; } local_0; /* [sp-38] */
+    int64_t *local_1; /* [sp-48] */
+
+    local_0 = (__typeof__(local_0)){ a1, a2, a3, a4, a5, a6, a7 };
+    local_1 = &local_0.f_0;
+    int32_t result = 0;
+    if (0 >= a0) {
+        return result;
+    }
+    int64_t v3 = (uintptr_t)local_1;
+    int32_t *v6 = (int32_t *)(int64_t)((uint64_t)v3 + 8);
+    uint64_t v5 = (((uint64_t)a0 - 0x1) << 32 >> 29) + v3 + 16;
+    do {
+        local_1 = (int64_t *)v6;
+        uint32_t v8 = v6[-2];
+        v6 += 0x2;
+        result += v8;
+    } while ((uintptr_t)v6 != v5);
+    return result;
+}
+-- signature
+int32_t (int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7)
+-- references
+
+-- ir
+fn sum_varargs @ 0xde (size 62)
+  blk0 @ 0xde:
+    v1 = a0
+    store64(a5, (sp + #0xffffffffffffffe8))
+    store64(a6, (sp + #0xfffffffffffffff0))
+    store64(a7, (sp + #0xfffffffffffffff8))
+    store64(a1, (sp + #0xffffffffffffffc8))
+    store64(a2, (sp + #0xffffffffffffffd0))
+    store64(a3, (sp + #0xffffffffffffffd8))
+    store64(a4, (sp + #0xffffffffffffffe0))
+    store64((sp + #0xffffffffffffffc8), (sp + #0xffffffffffffffb8))
+    v2 = #0x0
+    brif ge #0x0, v1 -> 0x118
+  blk1 @ 0xfa:
+    v3 = load64((sp + #0xffffffffffffffb8))
+    v6 = (v3 + #0x8)
+    v5 = (((((v1 + #0xffffffffffffffff) << #0x20) >> #0x1d) + v3) + #0x10)
+  blk2 @ 0x10a:
+    store64(v6, (sp + #0xffffffffffffffb8))
+    v8 = load32((v6 + #0xfffffffffffffff8))s
+    v6 = (v6 + #0x8)
+    v2 = (v2 + v8)
+    brif ne v6, v5 -> 0x10a
+  blk3 @ 0x118:
+    ret sext32(v2)
+-- card
+{"addr":"0xde","approxTokens":240,"blocks":4,"hardReasons":[],"name":"sum_varargs","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":62,"unsupported":0}

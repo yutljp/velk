@@ -677,6 +677,11 @@ fn branches(image: &Image) -> HashMap<u64, Vec<u64>> {
                         .push(site);
                 }
             }
+            Isa::RiscV64 => {
+                for (site, target) in crate::lift::riscv64::direct_transfers(bytes, section.vaddr) {
+                    out.entry(target).or_default().push(site);
+                }
+            }
             Isa::Arm32 | Isa::Unsupported => {}
         }
     }

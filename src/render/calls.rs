@@ -533,6 +533,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
                 crate::ir::Convention::SyscallI386
                     | crate::ir::Convention::SyscallX86
                     | crate::ir::Convention::SyscallArm
+                    | crate::ir::Convention::SyscallRiscv
             ) =>
             {
                 named_syscall
@@ -1144,7 +1145,8 @@ pub(super) fn system_call_name(
             &[(1, "exit"), (3, "read"), (4, "write"), (252, "exit_group")]
         }
         crate::ir::Convention::SyscallX86 => X86,
-        crate::ir::Convention::SyscallArm => ARM,
+        // RISC-V Linux numbers its system calls as AArch64 Linux does.
+        crate::ir::Convention::SyscallArm | crate::ir::Convention::SyscallRiscv => ARM,
         _ => return None,
     };
     table

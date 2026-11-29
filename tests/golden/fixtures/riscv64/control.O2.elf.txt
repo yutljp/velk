@@ -1,0 +1,334 @@
+# riscv64/control.O2.elf: elf riscv64 no entry, 7 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11204 68 matrix_trace symtab,dwarf,unwind
+0x11248 24 cleanup_on_error symtab,dwarf,unwind
+0x11260 26 fallthrough symtab,dwarf,unwind
+0x1127a 62 sparse symtab,dwarf,unwind
+0x112b8 42 short_circuit symtab,dwarf,unwind
+0x112e2 34 skip_negatives symtab,dwarf,unwind
+0x11304 88 find_pair symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+
+extern uint8_t g_10158[]; /* address: 0x10158 */
+/* end velk prelude */
+
+== 0x11204 matrix_trace
+-- decompile
+/* velk pseudo-C: matrix_trace @ 0x11204 */
+int matrix_trace(int *m, int n) {
+    if (0 >= n) {
+        return 0;
+    }
+    uint64_t v1 = 0;
+    int32_t v2 = 0;
+    uint64_t v3 = (int64_t)n + 1;
+    uint64_t v4 = -(int64_t)n;
+    do {
+        uint64_t v5 = v4 + v1;
+        int *v6 = m + v1 * v3;
+        uint64_t j = v1;
+        do {
+            if (j == 0) {
+                v2 = (uint32_t)*v6 + v2;
+            }
+            j = j - 1;
+        } while (j != v5);
+        ++v1;
+    } while (v1 != n);
+    return v2;
+}
+-- signature
+int (int * m, int n)
+-- references
+
+-- ir
+fn matrix_trace @ 0x11204 (size 68)
+  blk0 @ 0x11204:
+    brif ge #0x0, a1 -> 0x11244
+  blk1 @ 0x11208:
+    v1 = #0x0
+    v2 = #0x0
+    v3 = (a1 + #0x1)
+    v4 = (#0x0 - a1)
+    br 0x1121c
+  blk2 @ 0x11216:
+    v1 = (v1 + #0x1)
+    brif eq v1, a1 -> 0x11240
+  blk3 @ 0x1121c:
+    v5 = (v4 + v1)
+    v6 = (((v1 * v3) << #0x2) + a0)
+    v7 = v1
+    br 0x11232
+  blk4 @ 0x1122c:
+    v7 = (v7 + #0xffffffffffffffff)
+    brif eq v7, v5 -> 0x11216
+  blk5 @ 0x11232:
+    brif ne v7, #0x0 -> 0x1122c
+  blk6 @ 0x11236:
+    v2 = (load32(v6)s + v2)
+    br 0x1122c
+  blk7 @ 0x11240:
+    ret sext32(v2)
+  blk8 @ 0x11244:
+    ret #0x0
+-- card
+{"addr":"0x11204","approxTokens":228,"blocks":9,"hardReasons":[],"name":"matrix_trace","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"unsupported":0}
+
+== 0x11248 cleanup_on_error
+-- decompile
+/* velk pseudo-C: cleanup_on_error @ 0x11248 */
+int cleanup_on_error(int a, int b, int *out) {
+    if (((uint64_t)a >> 63 | ((uint64_t)b < 1)) == 0) {
+        *out = (int32_t)((int64_t)a / b);
+        return 0;
+    }
+    return -1;
+}
+-- signature
+int (int a, int b, int * out)
+-- references
+
+-- ir
+fn cleanup_on_error @ 0x11248 (size 24)
+  blk0 @ 0x11248:
+    v1 = a0
+    brif eq ((a0 >> #0x3f) | select cc a1, #0x1 ? #0x1, #0x0), #0x0 -> 0x11258
+  blk1 @ 0x11254:
+    ret #0xffffffffffffffff
+  blk2 @ 0x11258:
+    store32(((v1 & #0xffffffff) / (a1 & #0xffffffff)), a2)
+    ret #0x0
+-- card
+{"accesses":["out +0x0:uint32_t"],"addr":"0x11248","approxTokens":138,"blocks":3,"hardReasons":[],"name":"cleanup_on_error","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x11260 fallthrough
+-- decompile
+/* velk pseudo-C: fallthrough @ 0x11260 */
+/* ref: 0x10158 .rodata */
+int fallthrough(int x) {
+    if (3 < (uint64_t)x) {
+        return -1;
+    }
+    return g_10158[x];
+}
+-- signature
+int (int x)
+-- references
+0x10158 .rodata
+-- ir
+fn fallthrough @ 0x11260 (size 26)
+  blk0 @ 0x11260:
+    brif cc #0x3, a0 -> 0x11276
+  blk1 @ 0x11266:
+    ret sext32((load8((a0 + #0x10158)) & #0xffffffff))
+  blk2 @ 0x11276:
+    ret #0xffffffffffffffff
+-- card
+{"addr":"0x11260","approxTokens":138,"blocks":3,"hardReasons":[],"name":"fallthrough","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":26,"unsupported":0}
+
+== 0x1127a sparse
+-- decompile
+/* velk pseudo-C: sparse @ 0x1127a */
+int sparse(int x) {
+    if (0x3e7 < x) {
+        switch (x) {
+        case 1000:
+            return 30;
+        case 10000:
+            return 40;
+        default:
+            return 0;
+        }
+    } else {
+        switch (x) {
+        case 1:
+            return 10;
+        case 100:
+            return 20;
+        default:
+            return 0;
+        }
+    }
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn sparse @ 0x1127a (size 62)
+  blk0 @ 0x1127a:
+    brif lt #0x3e7, a0 -> 0x11294
+  blk1 @ 0x11282:
+    brif eq a0, #0x1 -> 0x112b0
+  blk2 @ 0x11288:
+    brif ne a0, #0x64 -> 0x112ac
+  blk3 @ 0x11290:
+    ret #0x14
+  blk4 @ 0x11294:
+    brif eq a0, #0x3e8 -> 0x112b4
+  blk5 @ 0x1129c:
+    brif ne a0, #0x2710 -> 0x112ac
+  blk6 @ 0x112a6:
+    ret #0x28
+  blk7 @ 0x112ac:
+    ret #0x0
+  blk8 @ 0x112b0:
+    ret #0xa
+  blk9 @ 0x112b4:
+    ret #0x1e
+-- card
+{"addr":"0x1127a","approxTokens":144,"blocks":10,"hardReasons":[],"name":"sparse","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":62,"unsupported":0}
+
+== 0x112b8 short_circuit
+-- decompile
+/* velk pseudo-C: short_circuit @ 0x112b8 */
+int short_circuit(int *p, int n) {
+    if ((((uintptr_t)p < 1) | (n < 1)) != 0) {
+        return 0;
+    }
+    int32_t v1 = 1;
+    if (*p == 1) {
+        return v1;
+    }
+    int32_t v4 = (uint64_t)((int64_t)p[(int64_t)n - 1] - 1) < 1;
+    return v4;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn short_circuit @ 0x112b8 (size 42)
+  blk0 @ 0x112b8:
+    brif ne (select cc a0, #0x1 ? #0x1, #0x0 | select lt a1, #0x1 ? #0x1, #0x0), #0x0 -> 0x112de
+  blk1 @ 0x112c4:
+    v1 = #0x1
+    brif eq load32(a0)s, #0x1 -> 0x112da
+  blk2 @ 0x112cc:
+    v1 = select cc (sext32(load32(((a0 + (a1 << #0x2)) + #0xfffffffffffffffc))s) + #0xffffffffffffffff), #0x1 ? #0x1, #0x0
+  blk3 @ 0x112da:
+    ret sext32(v1)
+  blk4 @ 0x112de:
+    ret #0x0
+-- card
+{"addr":"0x112b8","approxTokens":180,"blocks":5,"hardReasons":[],"name":"short_circuit","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"unsupported":0}
+
+== 0x112e2 skip_negatives
+-- decompile
+/* velk pseudo-C: skip_negatives @ 0x112e2 */
+int skip_negatives(int *p, int n) {
+    int32_t result = 0;
+    if (0 >= n) {
+        return result;
+    }
+    uint64_t v3 = (uintptr_t)(p + n);
+    do {
+        int32_t v4 = *p;
+        ++p;
+        result = (uint32_t)result + (v4 & -(0 < v4));
+    } while ((uintptr_t)p != v3);
+    return result;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn skip_negatives @ 0x112e2 (size 34)
+  blk0 @ 0x112e2:
+    v1 = #0x0
+    brif ge #0x0, a1 -> 0x11300
+  blk1 @ 0x112e8:
+    v3 = ((a1 << #0x2) + a0)
+  blk2 @ 0x112ec:
+    v4 = load32(a0)s
+    a0 = (a0 + #0x4)
+    v1 = (v1 + (v4 & (#0x0 - select lt #0x0, v4 ? #0x1, #0x0)))
+    brif ne a0, v3 -> 0x112ec
+  blk3 @ 0x11300:
+    ret sext32(v1)
+-- card
+{"addr":"0x112e2","approxTokens":174,"blocks":4,"hardReasons":[],"name":"skip_negatives","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":34,"unsupported":0}
+
+== 0x11304 find_pair
+-- decompile
+/* velk pseudo-C: find_pair @ 0x11304 */
+int find_pair(int *p, int n, int target) {
+    int32_t v2 = -1;
+    if (0 >= n) {
+        return v2;
+    }
+    uint64_t v3 = 0;
+    uint32_t v4 = (uint32_t)n + 1;
+    int64_t v5 = (uintptr_t)(p + 0x1);
+    uint64_t v6 = (int64_t)n - 1;
+    int32_t v7 = 1;
+    do {
+        uint64_t v8 = v3;
+        ++v3;
+        if (v3 < n) {
+            int32_t v11 = p[v8];
+            uint64_t v12 = v6;
+            int32_t *v13 = (int32_t *)v5;
+            int32_t v14 = v7;
+            do {
+                if ((int32_t)((uint32_t)*v13 + v11) == target) {
+                    return v14;
+                }
+                v12 = v12 - 1;
+                v14 = (uint32_t)v14 + 1;
+                ++v13;
+            } while (v12 != 0);
+        }
+        v7 += v4;
+        v5 = (uint64_t)v5 + 4;
+        v6 = v6 - 1;
+    } while (v3 != n);
+    return v2;
+}
+-- signature
+int (int * p, int n, int target)
+-- references
+
+-- ir
+fn find_pair @ 0x11304 (size 88)
+  blk0 @ 0x11304:
+    v1 = a0
+    v2 = #0xffffffff
+    brif ge #0x0, a1 -> 0x1135a
+  blk1 @ 0x1130c:
+    v3 = #0x0
+    v4 = (a1 + #0x1)
+    v5 = (v1 + #0x4)
+    v6 = (a1 + #0xffffffffffffffff)
+    v7 = #0x1
+    br 0x1132a
+  blk2 @ 0x1131e:
+    v7 = (v7 + v4)
+    v5 = (v5 + #0x4)
+    v6 = (v6 + #0xffffffffffffffff)
+    brif eq v3, a1 -> 0x1135a
+  blk3 @ 0x1132a:
+    v8 = v3
+    v3 = (v3 + #0x1)
+    brif cs v3, a1 -> 0x1131e
+  blk4 @ 0x11332:
+    v11 = load32(((v8 << #0x2) + v1))s
+    v12 = v6
+    v13 = v5
+    v14 = v7
+  blk5 @ 0x11340:
+    brif eq sext32((load32(v13)s + v11)), a2 -> 0x11358
+  blk6 @ 0x1134c:
+    v12 = (v12 + #0xffffffffffffffff)
+    v14 = (v14 + #0x1)
+    v13 = (v13 + #0x4)
+    brif ne v12, #0x0 -> 0x11340
+  blk7 @ 0x11356:
+    br 0x1131e
+  blk8 @ 0x11358:
+    v2 = v14
+  blk9 @ 0x1135a:
+    ret sext32(v2)
+-- card
+{"addr":"0x11304","approxTokens":240,"blocks":10,"hardReasons":[],"name":"find_pair","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":0}

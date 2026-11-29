@@ -2501,6 +2501,7 @@ impl State {
             self.convention,
             crate::ir::Convention::SysV
                 | crate::ir::Convention::Aapcs64
+                | crate::ir::Convention::Lp64
                 | crate::ir::Convention::Cdecl
                 | crate::ir::Convention::Stdcall
                 | crate::ir::Convention::Fastcall

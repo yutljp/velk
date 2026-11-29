@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- 64-bit RISC-V (RV64GC) in little-endian ELF executables, shared objects, relocatable objects and
+  raw code (`--raw-arch riscv64`): decompilation, disassembly with comments, cross-references,
+  constant search and function emulation. Functions are found in images without symbols, and
+  linkage stubs carry the names of the functions they import. `docs/ARCHITECTURE.md` lists what is
+  not lifted yet.
+
 ## [0.2.1] - 2026-11-18
 
 ### Changed

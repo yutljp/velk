@@ -1,0 +1,89 @@
+# riscv64/l0_arith.O0.elf: elf riscv64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11214 32 add3 symtab,dwarf,unwind
+0x11234 28 scale symtab,dwarf,unwind
+0x11250 46 pick symtab,dwarf,unwind
+0x1127e 24 negate symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x11214 add3
+-- decompile
+/* velk pseudo-C: add3 @ 0x11214 */
+int add3(int a, int b, int c) {
+    return (uint32_t)a + b + c;
+}
+-- signature
+int (int a, int b, int c)
+-- references
+
+-- ir
+fn add3 @ 0x11214 (size 32)
+  blk0 @ 0x11214:
+    ret sext32(((a0 + a1) + a2))
+-- card
+{"addr":"0x11214","approxTokens":192,"blocks":1,"hardReasons":[],"name":"add3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x11234 scale
+-- decompile
+/* velk pseudo-C: scale @ 0x11234 */
+int scale(int x) {
+    return (uint32_t)x * 7 + 3;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn scale @ 0x11234 (size 28)
+  blk0 @ 0x11234:
+    ret sext32((((a0 & #0xffffffff) * #0x7) + #0x3))
+-- card
+{"addr":"0x11234","approxTokens":174,"blocks":1,"hardReasons":[],"name":"scale","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x11250 pick
+-- decompile
+/* velk pseudo-C: pick @ 0x11250 */
+int pick(int a, int b) {
+    if (b >= a) {
+        return b;
+    }
+    return a;
+}
+-- signature
+int (int a, int b)
+-- references
+
+-- ir
+fn pick @ 0x11250 (size 46)
+  blk0 @ 0x11250:
+    brif ge (a1 & #0xffffffff), (a0 & #0xffffffff) -> 0x1126c
+  blk1 @ 0x11264:
+    br 0x11266
+  blk2 @ 0x11266:
+    v2 = a0
+    br 0x11272
+  blk3 @ 0x1126c:
+    v2 = a1
+    br 0x11272
+  blk4 @ 0x11272:
+    ret sext32(v2)
+-- card
+{"addr":"0x11250","approxTokens":228,"blocks":5,"hardReasons":[],"name":"pick","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":46,"unsupported":0}
+
+== 0x1127e negate
+-- decompile
+/* velk pseudo-C: negate @ 0x1127e */
+int negate(int x) {
+    return -(uint32_t)x;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn negate @ 0x1127e (size 24)
+  blk0 @ 0x1127e:
+    ret sext32((#0x0 - a0))
+-- card
+{"addr":"0x1127e","approxTokens":168,"blocks":1,"hardReasons":[],"name":"negate","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}

@@ -65,6 +65,10 @@ pub fn convention(image: &Image) -> Convention<'static> {
             arguments: &[],
             clobbered: &[0, 1, 2],
         },
+        Isa::RiscV64 => Convention {
+            arguments: &[0, 1, 2, 3, 4, 5, 6, 7],
+            clobbered: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 27],
+        },
         Isa::Unsupported => Convention {
             arguments: &[],
             clobbered: &[],

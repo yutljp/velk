@@ -1277,3 +1277,112 @@ fn abi_spill_removal_preserves_results_and_caller_memory() {
     }
     proofs.check();
 }
+
+#[test]
+fn narrowed_extended_words_are_equivalent() {
+    if !Proofs::available() {
+        return;
+    }
+    let mut proofs = Proofs::default();
+    let (v, w) = (crate::ir::VARIABLE_BASE, crate::ir::VARIABLE_BASE + 1);
+    let word = |value: Expr| Expr::SignExtend {
+        value: Box::new(value),
+        width: 4,
+    };
+    let r = |index: u16| Expr::reg(index, 64);
+    let truth = Expr::Select {
+        cond: Cond::Lt,
+        lhs: Box::new(r(0)),
+        rhs: Box::new(r(1)),
+        then: Box::new(Expr::Const(1)),
+        els: Box::new(Expr::Const(0)),
+    };
+    let first = [
+        word(raw_bin(BinOp::Add, r(0), r(1))),
+        word(raw_bin(BinOp::Mul, r(0), r(1))),
+        word(raw_bin(BinOp::Shl, r(0), Expr::Const(3))),
+        load(r(0), 4, true),
+        load(r(0), 2, false),
+        Expr::Const(-5i64 as u64),
+        truth,
+    ];
+    let second = [
+        word(raw_bin(BinOp::Add, r(v), Expr::Const(1))),
+        word(raw_bin(BinOp::Sub, r(v), r(2))),
+        word(raw_bin(BinOp::Xor, r(v), Expr::Const(0x8000_0000))),
+        word(raw_bin(
+            BinOp::Shl,
+            raw_bin(BinOp::Add, r(v), r(2)),
+            Expr::Const(31),
+        )),
+        word(raw_bin(BinOp::Mul, r(v), r(v))),
+        word(raw_bin(BinOp::Shr, r(v), Expr::Const(4))),
+        r(v),
+    ];
+    let compared = [
+        (r(v), r(w)),
+        (r(w), r(v)),
+        (r(v), Expr::Const(0)),
+        (r(v), Expr::Const(5)),
+        (Expr::Const(u64::MAX), r(w)),
+        (r(w), Expr::Const(0x7fff_ffff)),
+        (r(v), Expr::Const(0xffff_ffff_8000_0000)),
+        // Not an extended word: the comparison stays as wide as it was.
+        (r(w), Expr::Const(0x8000_0000)),
+        (r(v), r(3)),
+    ];
+    let returned = [
+        (r(v), r(w)),
+        (
+            raw_bin(BinOp::Add, r(v), r(w)),
+            raw_bin(BinOp::Sub, r(w), r(3)),
+        ),
+    ];
+    let mut changed = 0;
+    for (a, first) in first.iter().enumerate() {
+        for (b, second) in second.iter().enumerate() {
+            for (c, (lhs, rhs)) in compared.iter().enumerate() {
+                let cond = CONDITIONS[(a + b + c) % 10];
+                let (fall, taken) = &returned[(a + c) % returned.len()];
+                let mut before = FunctionIr::single_block(
+                    Isa::RiscV64,
+                    vec![
+                        assign(v, 64, first.clone()),
+                        assign(w, 64, second.clone()),
+                        Stmt::Brif {
+                            cond,
+                            lhs: lhs.clone(),
+                            rhs: rhs.clone(),
+                            target: 2,
+                            at: None,
+                        },
+                    ],
+                );
+                before.blocks.extend([
+                    Block {
+                        start: 1,
+                        stmts: vec![Stmt::Ret {
+                            value: fall.clone(),
+                            at: None,
+                        }],
+                    },
+                    Block {
+                        start: 2,
+                        stmts: vec![Stmt::Ret {
+                            value: taken.clone(),
+                            at: None,
+                        }],
+                    },
+                ]);
+                let mut after = before.clone();
+                let words = crate::passes::widths::narrow_extended_words(&mut after);
+                assert_eq!(words.len(), 2, "{}", before.render());
+                changed +=
+                    usize::from(format!("{:?}", before.blocks) != format!("{:?}", after.blocks));
+                proofs.function(format!("words/{a}/{b}/{c}/{cond:?}"), &before, &after);
+            }
+        }
+    }
+    assert_eq!(changed, first.len() * second.len() * compared.len());
+    proofs.check();
+}

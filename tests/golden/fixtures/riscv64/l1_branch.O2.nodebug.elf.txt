@@ -1,0 +1,77 @@
+# riscv64/l1_branch.O2.nodebug.elf: elf riscv64 no entry, 3 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x111ac 12 classify symtab,unwind
+0x111b8 24 clamp symtab,unwind
+0x111d0 12 sign_of symtab,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x111ac classify
+-- decompile
+/* velk pseudo-C: classify @ 0x111ac */
+int64_t classify(int64_t a0) {
+    return (0 < a0) - ((uint64_t)a0 >> 63);
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn classify @ 0x111ac (size 12)
+  blk0 @ 0x111ac:
+    ret (select lt #0x0, a0 ? #0x1, #0x0 - (a0 >> #0x3f))
+-- card
+{"addr":"0x111ac","approxTokens":120,"blocks":1,"hardReasons":[],"name":"classify","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x111b8 clamp
+-- decompile
+/* velk pseudo-C: clamp @ 0x111b8 */
+int64_t clamp(int64_t a0, int64_t a1, int64_t a2) {
+    if (a0 >= a2) {
+        if (a0 < a1) {
+            return a1;
+        }
+        return a2;
+    }
+    if (a0 >= a1) {
+        return a0;
+    }
+    return a1;
+}
+-- signature
+int64_t (int64_t a0, int64_t a1, int64_t a2)
+-- references
+
+-- ir
+fn clamp @ 0x111b8 (size 24)
+  blk0 @ 0x111b8:
+    v1 = a0
+    brif ge a0, a2 -> 0x111c6
+  blk1 @ 0x111be:
+    brif ge a0, a1 -> 0x111cc
+  blk2 @ 0x111c2:
+    ret a1
+  blk3 @ 0x111c6:
+    v1 = a2
+    brif lt a0, a1 -> 0x111c2
+  blk4 @ 0x111cc:
+    ret v1
+-- card
+{"addr":"0x111b8","approxTokens":126,"blocks":5,"hardReasons":[],"name":"clamp","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x111d0 sign_of
+-- decompile
+/* velk pseudo-C: sign_of @ 0x111d0 */
+int64_t sign_of(int64_t a0) {
+    return (0 < a0) - ((uint64_t)a0 >> 63);
+}
+-- signature
+int64_t (int64_t a0)
+-- references
+
+-- ir
+fn sign_of @ 0x111d0 (size 12)
+  blk0 @ 0x111d0:
+    ret (select lt #0x0, a0 ? #0x1, #0x0 - (a0 >> #0x3f))
+-- card
+{"addr":"0x111d0","approxTokens":120,"blocks":1,"hardReasons":[],"name":"sign_of","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}

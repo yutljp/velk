@@ -1,0 +1,194 @@
+# riscv64/structs.O2.elf: elf riscv64 no entry, 8 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x11214 18 rect_area symtab,dwarf,unwind
+0x11226 46 record_total symtab,dwarf,unwind
+0x11254 22 point_add symtab,dwarf,unwind
+0x1126a 22 big_make symtab,dwarf,unwind
+0x11280 16 big_sum symtab,dwarf,unwind
+0x11290 6 word_low_byte symtab,dwarf,unwind
+0x11296 18 flags_level symtab,dwarf,unwind
+0x112a8 20 flags_set_mode symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+
+struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };
+/* end velk prelude */
+
+== 0x11214 rect_area
+-- decompile
+/* velk pseudo-C: rect_area @ 0x11214 */
+struct point { int x; int y; };
+struct rect { struct point min; struct point max; };
+int rect_area(struct rect *r) {
+    return ((uint32_t)r->max.y - r->min.y) * ((uint32_t)r->max.x - r->min.x);
+}
+-- signature
+int (struct rect * r)
+-- references
+
+-- ir
+fn rect_area @ 0x11214 (size 18)
+  blk0 @ 0x11214:
+    ret sext32((((load32((a0 + #0xc))s & #0xffffffff) - (load32((a0 + #0x4))s & #0xffffffff)) * ((load32((a0 + #0x8))s & #0xffffffff) - (load32(a0)s & #0xffffffff))))
+-- card
+{"addr":"0x11214","approxTokens":144,"blocks":1,"hardReasons":[],"name":"rect_area","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x11226 record_total
+-- decompile
+/* velk pseudo-C: record_total @ 0x11226 */
+long record_total(struct record *items, int n) {
+    if (0 >= n) {
+        return 0;
+    }
+    int64_t v2 = 0;
+    uint8_t *v6 = (uint8_t *)items + 0x10;
+    uint64_t v7 = (uintptr_t)(v6 + (int64_t)n * 0x18);
+    do {
+        uint64_t v9 = *(uint64_t *)(v6 - 0x8) * *(int16_t *)(v6);
+        v6 += 0x18;
+        v2 += v9;
+    } while ((uintptr_t)v6 != v7);
+    return v2;
+}
+-- signature
+long (struct record * items, int n)
+-- references
+
+-- ir
+fn record_total @ 0x11226 (size 46)
+  blk0 @ 0x11226:
+    brif ge #0x0, a1 -> 0x11250
+  blk1 @ 0x1122a:
+    v2 = #0x0
+    v6 = (a0 + #0x10)
+    v7 = ((a1 * #0x18) + v6)
+  blk2 @ 0x1123a:
+    v9 = (load64((v6 + #0xfffffffffffffff8)) * sext32((load16(v6)s & #0xffffffff)))
+    v6 = (v6 + #0x18)
+    v2 = (v2 + v9)
+    brif ne v6, v7 -> 0x1123a
+  blk3 @ 0x1124e:
+    ret v2
+  blk4 @ 0x11250:
+    ret #0x0
+-- card
+{"addr":"0x11226","approxTokens":186,"blocks":5,"hardReasons":[],"name":"record_total","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":46,"unsupported":0}
+
+== 0x11254 point_add
+-- decompile
+/* velk pseudo-C: point_add @ 0x11254 */
+uint64_t point_add(uint64_t a0, uint64_t a1) {
+    return a0 + (a1 & 0xffffffff00000000) & 0xffffffff00000000 | (a1 + a0) << 32 >> 32;
+}
+-- signature
+uint64_t (uint64_t a0, uint64_t a1)
+-- references
+
+-- ir
+fn point_add @ 0x11254 (size 22)
+  blk0 @ 0x11254:
+    ret (((a0 + (a1 & #0xffffffff00000000)) & #0xffffffff00000000) | (((a1 + a0) << #0x20) >> #0x20))
+-- card
+{"addr":"0x11254","approxTokens":156,"blocks":1,"hardReasons":[],"name":"point_add","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":22,"unsupported":0}
+
+== 0x1126a big_make
+-- decompile
+/* velk pseudo-C: big_make @ 0x1126a */
+int64_t big_make(struct S1 *a0, uint64_t a1) {
+    uint64_t v1 = a1 << 1;
+    a0->f_0 = a1;
+    a0->f_8 = a1 + 1;
+    a0->f_10 = v1;
+    a0->f_18 = v1 + a1;
+    return (uintptr_t)a0;
+}
+-- signature
+int64_t (struct S1 * a0, uint64_t a1)
+-- references
+
+-- ir
+fn big_make @ 0x1126a (size 22)
+  blk0 @ 0x1126a:
+    v1 = (a1 << #0x1)
+    store64(a1, a0)
+    store64((a1 + #0x1), (a0 + #0x8))
+    store64(v1, (a0 + #0x10))
+    store64((v1 + a1), (a0 + #0x18))
+    ret a0
+-- card
+{"accesses":["a0 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t"],"addr":"0x1126a","approxTokens":144,"blocks":1,"hardReasons":[],"name":"big_make","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":22,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":8,"type":"uint64_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };"],"unsupported":0}
+
+== 0x11280 big_sum
+-- decompile
+/* velk pseudo-C: big_sum @ 0x11280 */
+int64_t big_sum(struct S1 *a0) {
+    return a0->f_18 + a0->f_10 + (a0->f_0 + a0->f_8);
+}
+-- signature
+int64_t (struct S1 * a0)
+-- references
+
+-- ir
+fn big_sum @ 0x11280 (size 16)
+  blk0 @ 0x11280:
+    ret ((load64((a0 + #0x18)) + load64((a0 + #0x10))) + (load64(a0) + load64((a0 + #0x8))))
+-- card
+{"addr":"0x11280","approxTokens":144,"blocks":1,"hardReasons":[],"name":"big_sum","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"structureLayouts":[{"elementSize":null,"fields":[{"offset":"0x0","size":8,"type":"uint64_t"},{"offset":"0x8","size":8,"type":"uint64_t"},{"offset":"0x10","size":8,"type":"uint64_t"},{"offset":"0x18","size":8,"type":"uint64_t"}],"minimumSize":32,"name":"S1","sourceFields":null,"sourceSize":null}],"structures":["struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };"],"unsupported":0}
+
+== 0x11290 word_low_byte
+-- decompile
+/* velk pseudo-C: word_low_byte @ 0x11290 */
+int32_t word_low_byte(int32_t a0) {
+    return a0 & 0xff;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn word_low_byte @ 0x11290 (size 6)
+  blk0 @ 0x11290:
+    ret (a0 & #0xff)
+-- card
+{"addr":"0x11290","approxTokens":108,"blocks":1,"hardReasons":[],"name":"word_low_byte","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x11296 flags_level
+-- decompile
+/* velk pseudo-C: flags_level @ 0x11296 */
+uint64_t flags_level(uint64_t a0) {
+    if ((a0 & 0x1) == 0) {
+        return a0 << 60 >> 61;
+    }
+    return a0 << 56 >> 60;
+}
+-- signature
+uint64_t (uint64_t a0)
+-- references
+
+-- ir
+fn flags_level @ 0x11296 (size 18)
+  blk0 @ 0x11296:
+    brif eq (a0 & #0x1), #0x0 -> 0x112a2
+  blk1 @ 0x1129c:
+    ret ((a0 << #0x38) >> #0x3c)
+  blk2 @ 0x112a2:
+    ret ((a0 << #0x3c) >> #0x3d)
+-- card
+{"addr":"0x11296","approxTokens":126,"blocks":3,"hardReasons":[],"name":"flags_level","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x112a8 flags_set_mode
+-- decompile
+/* velk pseudo-C: flags_set_mode @ 0x112a8 */
+void flags_set_mode(struct flags *f, unsigned int mode) {
+    *(uint8_t *)(f) = mode << 1 & 0xe | *(uint8_t *)(f) & 0xf1;
+}
+-- signature
+void (struct flags * f, unsigned int mode)
+-- references
+
+-- ir
+fn flags_set_mode @ 0x112a8 (size 20)
+  blk0 @ 0x112a8:
+    store8((((a1 << #0x1) & #0xe) | ((load8(a0) & #0xffffffff) & #0xf1)), a0)
+    ret #0x0
+-- card
+{"accesses":["f +0x0:uint8_t"],"addr":"0x112a8","approxTokens":138,"blocks":1,"hardReasons":[],"name":"flags_set_mode","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}

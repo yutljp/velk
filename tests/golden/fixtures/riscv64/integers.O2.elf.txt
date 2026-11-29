@@ -1,0 +1,222 @@
+# riscv64/integers.O2.elf: elf riscv64 no entry, 10 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x1123c 8 narrow_add symtab,dwarf,unwind
+0x11244 6 widen_mul symtab,dwarf,unwind
+0x1124a 8 mixed_sign symtab,dwarf,unwind
+0x11252 16 in_range symtab,dwarf,unwind
+0x11262 16 rotate_left symtab,dwarf,unwind
+0x11272 18 popcount symtab,dwarf,unwind
+0x11284 32 byte_swap symtab,dwarf,unwind
+0x112a4 20 min3 symtab,dwarf,unwind
+0x112b8 10 labs_value symtab,dwarf,unwind
+0x112c2 6 mul_high symtab,dwarf,unwind
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x1123c narrow_add
+-- decompile
+/* velk pseudo-C: narrow_add @ 0x1123c */
+signed char narrow_add(signed char a, signed char b) {
+    return (int64_t)((uint64_t)(a + b) << 56) >> 56;
+}
+-- signature
+signed char (signed char a, signed char b)
+-- references
+
+-- ir
+fn narrow_add @ 0x1123c (size 8)
+  blk0 @ 0x1123c:
+    ret (((a0 + a1) << #0x38) >>> #0x38)
+-- card
+{"addr":"0x1123c","approxTokens":120,"blocks":1,"hardReasons":[],"name":"narrow_add","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x11244 widen_mul
+-- decompile
+/* velk pseudo-C: widen_mul @ 0x11244 */
+unsigned short widen_mul(unsigned char a, unsigned char b) {
+    return b * a;
+}
+-- signature
+unsigned short (unsigned char a, unsigned char b)
+-- references
+
+-- ir
+fn widen_mul @ 0x11244 (size 6)
+  blk0 @ 0x11244:
+    ret (a1 * a0)
+-- card
+{"addr":"0x11244","approxTokens":108,"blocks":1,"hardReasons":[],"name":"widen_mul","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x1124a mixed_sign
+-- decompile
+/* velk pseudo-C: mixed_sign @ 0x1124a */
+long long mixed_sign(int a, unsigned int b) {
+    return a - ((uint64_t)b << 32 >> 32);
+}
+-- signature
+long long (int a, unsigned int b)
+-- references
+
+-- ir
+fn mixed_sign @ 0x1124a (size 8)
+  blk0 @ 0x1124a:
+    ret (a0 - ((a1 << #0x20) >> #0x20))
+-- card
+{"addr":"0x1124a","approxTokens":120,"blocks":1,"hardReasons":[],"name":"mixed_sign","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x11252 in_range
+-- decompile
+/* velk pseudo-C: in_range @ 0x11252 */
+_Bool in_range(int x, int lo, int hi) {
+    uint8_t v3 = (hi < x) | (x < lo);
+    return v3 ^ 0x1;
+}
+-- signature
+_Bool (int x, int lo, int hi)
+-- references
+
+-- ir
+fn in_range @ 0x11252 (size 16)
+  blk0 @ 0x11252:
+    v3 = (select lt a2, a0 ? #0x1, #0x0 | select lt a0, a1 ? #0x1, #0x0)
+    ret (v3 ^ #0x1)
+-- card
+{"addr":"0x11252","approxTokens":126,"blocks":1,"hardReasons":[],"name":"in_range","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x11262 rotate_left
+-- decompile
+/* velk pseudo-C: rotate_left @ 0x11262 */
+unsigned int rotate_left(unsigned int x, unsigned int k) {
+    return (int32_t)(x >> (-k & 0x1f)) | (int32_t)(x << (k & 0x1f));
+}
+-- signature
+unsigned int (unsigned int x, unsigned int k)
+-- references
+
+-- ir
+fn rotate_left @ 0x11262 (size 16)
+  blk0 @ 0x11262:
+    ret (sext32(((a0 & #0xffffffff) >> ((#0x0 - a1) & #0x1f))) | sext32((a0 << (a1 & #0x1f))))
+-- card
+{"addr":"0x11262","approxTokens":126,"blocks":1,"hardReasons":[],"name":"rotate_left","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x11272 popcount
+-- decompile
+/* velk pseudo-C: popcount @ 0x11272 */
+int popcount(unsigned int x) {
+    int32_t result = 0;
+    if (x == 0) {
+        return result;
+    }
+    do {
+        x &= (int32_t)(x - 1);
+        result = (uint32_t)result + 1;
+    } while (x != 0);
+    return result;
+}
+-- signature
+int (unsigned int x)
+-- references
+
+-- ir
+fn popcount @ 0x11272 (size 18)
+  blk0 @ 0x11272:
+    v1 = #0x0
+    brif eq a0, #0x0 -> 0x11280
+  blk1 @ 0x11276:
+    a0 = (a0 & sext32((a0 + #0xffffffffffffffff)))
+    v1 = (v1 + #0x1)
+    brif ne a0, #0x0 -> 0x11276
+  blk2 @ 0x11280:
+    ret sext32(v1)
+-- card
+{"addr":"0x11272","approxTokens":144,"blocks":3,"hardReasons":[],"name":"popcount","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x11284 byte_swap
+-- decompile
+/* velk pseudo-C: byte_swap @ 0x11284 */
+unsigned int byte_swap(unsigned int x) {
+    return (int32_t)(x << 24) | (0xff00 & x) << 8 | (x >> 8 & 0xff00 | (int32_t)(x >> 24));
+}
+-- signature
+unsigned int (unsigned int x)
+-- references
+
+-- ir
+fn byte_swap @ 0x11284 (size 32)
+  blk0 @ 0x11284:
+    ret ((sext32((a0 << #0x18)) | ((#0xff00 & a0) << #0x8)) | (((a0 >> #0x8) & #0xff00) | sext32(((a0 & #0xffffffff) >> #0x18))))
+-- card
+{"addr":"0x11284","approxTokens":168,"blocks":1,"hardReasons":[],"name":"byte_swap","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x112a4 min3
+-- decompile
+/* velk pseudo-C: min3 @ 0x112a4 */
+int min3(int a, int b, int c) {
+    if (a >= b) {
+        int32_t v1 = b;
+        if (b < c) {
+            return v1;
+        }
+        return c;
+    }
+    if (a >= c) {
+        return c;
+    }
+    return a;
+}
+-- signature
+int (int a, int b, int c)
+-- references
+
+-- ir
+fn min3 @ 0x112a4 (size 20)
+  blk0 @ 0x112a4:
+    brif ge a0, a1 -> 0x112ae
+  blk1 @ 0x112a8:
+    brif ge a0, a2 -> 0x112b4
+  blk2 @ 0x112ac:
+    ret a0
+  blk3 @ 0x112ae:
+    a0 = a1
+    brif lt a1, a2 -> 0x112ac
+  blk4 @ 0x112b4:
+    ret a2
+-- card
+{"addr":"0x112a4","approxTokens":114,"blocks":5,"hardReasons":[],"name":"min3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x112b8 labs_value
+-- decompile
+/* velk pseudo-C: labs_value @ 0x112b8 */
+long labs_value(long x) {
+    uint64_t v1 = x >> 63;
+    return (x ^ v1) - v1;
+}
+-- signature
+long (long x)
+-- references
+
+-- ir
+fn labs_value @ 0x112b8 (size 10)
+  blk0 @ 0x112b8:
+    v1 = (a0 >>> #0x3f)
+    ret ((a0 ^ v1) - v1)
+-- card
+{"addr":"0x112b8","approxTokens":120,"blocks":1,"hardReasons":[],"name":"labs_value","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":10,"unsupported":0}
+
+== 0x112c2 mul_high
+-- decompile
+/* velk pseudo-C: mul_high @ 0x112c2 */
+unsigned long long mul_high(unsigned long long a, unsigned long long b) {
+    return ((unsigned __int128)b * a) >> 64;
+}
+-- signature
+unsigned long long (unsigned long long a, unsigned long long b)
+-- references
+
+-- ir
+fn mul_high @ 0x112c2 (size 6)
+  blk0 @ 0x112c2:
+    ret (a1 hi128 a0)
+-- card
+{"addr":"0x112c2","approxTokens":108,"blocks":1,"hardReasons":[],"name":"mul_high","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
