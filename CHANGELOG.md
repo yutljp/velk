@@ -43,6 +43,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: in an object file whose code is not position-independent, a call to a function another
+  module defines is named; it had been printed as a call to address zero.
 - MIPS: the arguments a format asks for count a `long` as one word; a call with `%lu` had lost
   its argument. The count is also made where the format's address is set in two instructions
   with a branch target between them.
@@ -57,7 +59,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - MIPS: a function that writes v0 after setting its float result is still seen to return the
   float when a caller reads the float return register after the call.
 - MIPS: a switch whose table address the code keeps in a slot of its frame, stored once and
-  loaded before each jump, is recovered.
+  loaded before each jump, is recovered. So is one in a function that closes its frame just
+  before a block that only returns.
 - MIPS: a jump through t9 to an address the code sets is a call that does not return here; it
   had been left as a jump with no target when no function was known at the address.
 - MIPS: in code without symbols, code past a return that only later code of its own jumps back

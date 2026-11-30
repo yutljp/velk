@@ -187,6 +187,9 @@ pub(super) struct MipsTable {
     pub global_pointer: u64,
     /// The entries for symbols the object does not define, with the names.
     pub imports: Vec<(u64, String)>,
+    /// The direct calls and jumps to symbols the object does not define:
+    /// where each is, and the entry that stands for its symbol.
+    pub outside_calls: Vec<(u64, u64)>,
 }
 
 /// Applies the relocations of 32-bit MIPS code to `bytes` and builds the
@@ -219,6 +222,7 @@ pub(super) fn apply_mips(
     let mut pages: HashMap<u64, usize> = HashMap::new();
     let mut symbols: HashMap<object::SymbolIndex, usize> = HashMap::new();
     let mut imports = Vec::new();
+    let mut outside_calls = Vec::new();
     // The displacement from gp of the entry at `index`.
     let displacement = |index: usize| (index as i64 * 4 - 0x7ff0) as u32 & 0xffff;
     let with_low = |word: u32, low: u32| word & 0xffff_0000 | low & 0xffff;
@@ -324,6 +328,16 @@ pub(super) fn apply_mips(
                         let value = target.wrapping_add(u64::from(word & 0x03ff_ffff) << 2);
                         let field = (value >> 2) as u32 & 0x03ff_ffff;
                         write(bytes.to_mut(), place, word & 0xfc00_0000 | field);
+                    } else if let Ok(name) = symbol.name() {
+                        // The instruction cannot hold a symbol another
+                        // module defines: an entry stands for it.
+                        let index = *symbols.entry(index).or_insert_with(|| {
+                            entries.push(0);
+                            let slot = address + (entries.len() as u64 - 1) * 4;
+                            imports.push((slot, name.to_owned()));
+                            entries.len() - 1
+                        });
+                        outside_calls.push((pc, address + index as u64 * 4));
                     }
                 }
                 R_MIPS_PC16 => {
@@ -367,6 +381,7 @@ pub(super) fn apply_mips(
             .collect(),
         global_pointer,
         imports,
+        outside_calls,
     })
 }
 
