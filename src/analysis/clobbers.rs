@@ -26,7 +26,9 @@ const MACHINE_REGISTER_COUNT: usize = crate::arch::aarch64::V0 as usize + 64;
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct State {
     sp: u16,
-    narrow: bool,
+    /// How many of the first machine registers hold 32-bit values; none
+    /// where registers are 64 bits wide.
+    narrow: u16,
     /// What each machine register holds.
     machine: [Value; MACHINE_REGISTER_COUNT],
     /// What the lifter's other registers, as those it keeps flag operands
@@ -52,7 +54,7 @@ impl State {
         });
     }
 
-    fn entry(sp: u16, narrow: bool) -> Self {
+    fn entry(sp: u16, narrow: u16) -> Self {
         State {
             sp,
             narrow,
@@ -126,10 +128,13 @@ impl State {
                     };
                     return (Value::Constant(value), false);
                 }
-                if self.narrow
-                    && *op == BinOp::And
+                if *op == BinOp::And
                     && (right.0 == Value::Constant(0xffff_ffff))
-                    && matches!(left.0, Value::Frame(_) | Value::Entry(0..=15))
+                    && match left.0 {
+                        Value::Frame(_) => self.narrow != 0,
+                        Value::Entry(register) => register < self.narrow,
+                        _ => false,
+                    }
                 {
                     return left;
                 }
@@ -164,7 +169,7 @@ impl State {
                 };
             }
             Expr::Reg { index, width }
-                if *width == 64 || (self.narrow && *width == 32 && *index < 16) =>
+                if *width == 64 || (*width == 32 && *index < self.narrow) =>
             {
                 return (self.register(*index), false);
             }
@@ -349,7 +354,7 @@ impl State {
             Value::Frame(at) => self.forget_slots(at, width),
             Value::Derived(_) => {
                 self.slots.clear();
-                self.lost |= self.narrow;
+                self.lost |= self.narrow != 0;
             }
             _ => self.write_unplaced(clobbered),
         }
@@ -401,15 +406,16 @@ pub(crate) fn clobbers_knowing(
         return None;
     }
     let clobbered = convention.clobbered();
-    let narrow = matches!(
-        convention,
+    let narrow = match convention {
         Convention::Cdecl
-            | Convention::Stdcall
-            | Convention::Fastcall
-            | Convention::Thiscall
-            | Convention::Aapcs32
-            | Convention::O32
-    );
+        | Convention::Stdcall
+        | Convention::Fastcall
+        | Convention::Thiscall
+        | Convention::Aapcs32 => 16,
+        // The general registers; HI and LO follow them.
+        Convention::O32 => crate::arch::mips32::HI,
+        _ => 0,
+    };
     let starts: HashMap<u64, usize> = blocks
         .iter()
         .enumerate()
@@ -509,7 +515,7 @@ pub(crate) fn clobbers_knowing(
                     match state.value(addr) {
                         Value::Frame(at) => {
                             state.forget_slots(at, *width);
-                            if *width == 8 || (state.narrow && *width == 4) {
+                            if *width == 8 || (state.narrow != 0 && *width == 4) {
                                 let value = state.value(value);
                                 state.slots.insert(at, (*width, value));
                             }
@@ -590,7 +596,7 @@ pub(crate) fn clobbers_knowing(
                     break;
                 }
                 Stmt::Ret { .. } => {
-                    if state.register(sp) != Value::Frame(0) || (state.narrow && state.lost) {
+                    if state.register(sp) != Value::Frame(0) || (state.narrow != 0 && state.lost) {
                         return None;
                     }
                     let entry = State::entry(sp, narrow);

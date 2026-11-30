@@ -166,7 +166,7 @@ int is_odd(int n) {
     uint32_t local_0; /* [sp-10] */
 
     local_0 = 0x48670;
-    if (((uint32_t)n < 1) > 0) {
+    if ((n == 0) > 0) {
         return 0;
     }
     uint32_t v1 = n;
@@ -182,7 +182,7 @@ fn is_odd @ 0x2039c (size 144)
   blk0 @ 0x2039c:
     store32(#0x48670, (sp + #0xfffffffffffffff0))
     store32(a0, (sp + #0xfffffffffffffff4))
-    brif gt select cc a0, #0x1 ? #0x1, #0x0, #0x0 -> 0x203e0
+    brif gt select eq a0, #0x0 ? #0x1, #0x0, #0x0 -> 0x203e0
   blk1 @ 0x203d8:
     br 0x203f0
   blk2 @ 0x203e0:
@@ -205,7 +205,7 @@ int is_even(int n) {
     uint32_t local_0; /* [sp-10] */
 
     local_0 = 0x48670;
-    if (((uint32_t)n < 1) > 0) {
+    if ((n == 0) > 0) {
         return 1;
     }
     uint32_t v1 = n;
@@ -221,7 +221,7 @@ fn is_even @ 0x2042c (size 144)
   blk0 @ 0x2042c:
     store32(#0x48670, (sp + #0xfffffffffffffff0))
     store32(a0, (sp + #0xfffffffffffffff4))
-    brif gt select cc a0, #0x1 ? #0x1, #0x0, #0x0 -> 0x20470
+    brif gt select eq a0, #0x0 ? #0x1, #0x0, #0x0 -> 0x20470
   blk1 @ 0x20468:
     br 0x20480
   blk2 @ 0x20470:

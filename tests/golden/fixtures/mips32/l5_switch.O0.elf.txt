@@ -49,90 +49,89 @@ int dense(int x) {
     uint64_t v2;
     uint64_t v4;
     uintptr_t v3;
-    _Alignas(16) uint8_t local_0[0x38]; /* [sp-28] */
+    uint32_t local_0; /* [sp-14] */
+    uint32_t local_1; /* [sp-10] */
 
     v1 = 0x187c0;
-    v4 = (uintptr_t)(local_0);
-    *(uint32_t *)(v4 + 0x14) = 0x38950;
-    *(uint32_t *)(v4 + 0x1c) = x;
+    local_0 = 0x38950;
     v3 = (uint32_t)x - 10;
-    *(uint32_t *)(v4 + 0x18) = v3;
+    local_1 = v3;
     v3 = v3 < 16;
     if (v3 == 0) {
-        *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8)) = 0;
-        return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+        *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8)) = 0;
+        return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
     }
-    v3 = *(uint32_t *)(v4 + 0x14);
+    v3 = local_0;
     v2 = *(uint32_t *)(v3 - 0x7fe8);
-    v1 = *(uint32_t *)(((*(uint32_t *)(v4 + 0x18) << 2) + v2 + 0x148) & 0xffffffff);
+    v1 = *(uint32_t *)(((local_1 << 2) + v2 + 0x148) & 0xffffffff);
     v3 += v1;
     return velk_jump_target(v3);
 L_201f0:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c0();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_2020c:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c1();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20228:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c2();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20244:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c3();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20260:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c4();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_2027c:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c5();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20298:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c6();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_202b4:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c7();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_202d0:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c8();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_202ec:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c9();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20308:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c10();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20324:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c11();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20340:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c12();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_2035c:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c13();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20378:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c14();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_20394:
     v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
     c15();
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 L_203c0:
-    return *(uint32_t *)(*(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fd8));
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
 }
 -- signature
 int (int x)
@@ -142,17 +141,15 @@ int (int x)
 fn dense @ 0x20190 (size 596)
   blk0 @ 0x20190:
     v0 = #0x187c0
-    fp = (sp + #0xffffffffffffffd8)
-    store32(#0x38950, (fp + #0x14))
-    store32(a0, (fp + #0x1c))
+    store32(#0x38950, (sp + #0xffffffffffffffec))
     at = ((a0 - #0xa) & #0xffffffff)
-    store32(at, (fp + #0x18))
+    store32(at, (sp + #0xfffffffffffffff0))
     at = (select cc at, #0x10 ? #0x1, #0x0 & #0xffffffff)
     brif eq at, #0x0 -> 0x203b0
   blk1 @ 0x201cc:
-    at = load32((fp + #0x14))
+    at = load32((sp + #0xffffffffffffffec))
     v1 = load32(((at - #0x7fe8) & #0xffffffff))
-    v0 = load32(((((load32((fp + #0x18)) << #0x2) + v1) + #0x148) & #0xffffffff))
+    v0 = load32(((((load32((sp + #0xfffffffffffffff0)) << #0x2) + v1) + #0x148) & #0xffffffff))
     at = ((at + v0) & #0xffffffff)
     br at
   blk2 @ 0x201f0:
@@ -220,9 +217,9 @@ fn dense @ 0x20190 (size 596)
     v0, v1 = call 0x20858()
     br 0x203c0
   blk18 @ 0x203b0:
-    store32(#0x0, load32(((load32((fp + #0x14)) - #0x7fd8) & #0xffffffff)))
+    store32(#0x0, load32(((load32((sp + #0xffffffffffffffec)) - #0x7fd8) & #0xffffffff)))
   blk19 @ 0x203c0:
-    ret load32(load32(((load32((fp + #0x14)) - #0x7fd8) & #0xffffffff)))
+    ret load32(load32(((load32((sp + #0xffffffffffffffec)) - #0x7fd8) & #0xffffffff)))
 -- card
 {"addr":"0x20190","approxTokens":240,"blocks":20,"hardReasons":[],"name":"dense","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":596,"unsupported":0}
 

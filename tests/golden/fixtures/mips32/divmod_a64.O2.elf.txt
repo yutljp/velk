@@ -448,7 +448,7 @@ fn is_neg @ 0x2045c (size 8)
 -- decompile
 /* velk pseudo-C: is_zero @ 0x20464 */
 int is_zero(int x) {
-    return (uint32_t)x < 1;
+    return x == 0;
 }
 -- signature
 int (int x)
@@ -457,7 +457,7 @@ int (int x)
 -- ir
 fn is_zero @ 0x20464 (size 8)
   blk0 @ 0x20464:
-    ret select cc a0, #0x1 ? #0x1, #0x0
+    ret select eq a0, #0x0 ? #0x1, #0x0
 -- card
 {"addr":"0x20464","approxTokens":108,"blocks":1,"hardReasons":[],"name":"is_zero","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
 

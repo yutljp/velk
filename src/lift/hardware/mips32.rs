@@ -148,6 +148,19 @@ fn cases() -> Vec<String> {
     case(
         "addiu $sp, $sp, -16\nsw $a0, 4($sp)\nsw $a1, 8($sp)\nlwr $v0, 5($sp)\nlwl $v0, 8($sp)\naddiu $sp, $sp, 16",
     );
+    // The same with other instructions between the two halves, and two
+    // accesses whose halves alternate.
+    case(
+        "addiu $sp, $sp, -16\nsw $a0, 4($sp)\nsw $a1, 8($sp)\nlwl $v0, 8($sp)\nlw $t1, 4($sp)\naddiu $t2, $a1, 3\nlwr $v0, 5($sp)\nxor $v0, $v0, $t1\naddu $v0, $v0, $t2\naddiu $sp, $sp, 16",
+    );
+    case(
+        "addiu $sp, $sp, -32\nsw $a0, 4($sp)\nsw $a1, 8($sp)\nsw $a1, 12($sp)\nsw $a0, 16($sp)\nlwl $v0, 8($sp)\nlwl $t0, 16($sp)\nlwr $v0, 5($sp)\nlwr $t0, 13($sp)\nxor $v0, $v0, $t0\naddiu $sp, $sp, 32",
+    );
+    case(
+        "addiu $sp, $sp, -32\nsw $a1, 4($sp)\nsw $a1, 8($sp)\nsw $a0, 12($sp)\nsw $a0, 16($sp)\nswl $a0, 8($sp)\nswl $a1, 16($sp)\naddiu $t2, $a1, 1\nswr $a0, 5($sp)\nswr $a1, 13($sp)\nlw $v0, 4($sp)\nlw $t0, 8($sp)\nxor $v0, $v0, $t0\nlw $t0, 12($sp)\nxor $v0, $v0, $t0\nlw $t0, 16($sp)\nxor $v0, $v0, $t0\naddu $v0, $v0, $t2\naddiu $sp, $sp, 32",
+    );
+    // A test for zero and for anything else, as a comparison below.
+    case("sltu $v0, $zero, $a0\nsltiu $t0, $a1, 1\nsll $t0, $t0, 4\nor $v0, $v0, $t0");
     // Branches, each with a delay slot that changes an operand: the
     // branch has read it already.
     for branch in ["beq $a0, $a1", "bne $a0, $a1"] {

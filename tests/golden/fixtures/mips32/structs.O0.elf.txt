@@ -162,7 +162,7 @@ fn word_low_byte @ 0x20374 (size 52)
 /* velk pseudo-C: flags_level @ 0x203a8 */
 int32_t flags_level(int32_t a0) {
     uint8_t v1 = a0;
-    int32_t v14 = 0 < (v1 & 0x1);
+    int32_t v14 = (v1 & 0x1) != 0;
     if (v14 > 0) {
         return (a0 & 0xff) >> 4;
     }
@@ -177,7 +177,7 @@ fn flags_level @ 0x203a8 (size 148)
   blk0 @ 0x203a8:
     store32(a0, (sp + #0xfffffffffffffff4))
     v1 = load8((sp + #0xfffffffffffffff4))
-    v1 = select cc #0x0, (v1 & #0x1) ? #0x1, #0x0
+    v1 = select ne (v1 & #0x1), #0x0 ? #0x1, #0x0
     brif gt v1, #0x0 -> 0x203e8
   blk1 @ 0x203e0:
     br 0x20404

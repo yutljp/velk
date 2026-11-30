@@ -189,7 +189,7 @@ int32_t short_circuit(uint32_t a0, int32_t a1) {
     if (*(uint32_t *)(a0) == 1) {
         return 1;
     }
-    int32_t v3 = (*(uint32_t *)((a0 + ((uint64_t)a1 << 2) - 4) & 0xffffffff) ^ 0x1) < 1;
+    int32_t v3 = (*(uint32_t *)((a0 + ((uint64_t)a1 << 2) - 4) & 0xffffffff) ^ 0x1) == 0;
     return v3;
 }
 -- signature
@@ -207,7 +207,7 @@ fn short_circuit @ 0x20284 (size 64)
     v1 = #0x1
     brif eq load32(a0), #0x1 -> 0x202bc
   blk3 @ 0x202a4:
-    v1 = select cc (load32((((a0 + (a1 << #0x2)) - #0x4) & #0xffffffff)) ^ #0x1), #0x1 ? #0x1, #0x0
+    v1 = select eq (load32((((a0 + (a1 << #0x2)) - #0x4) & #0xffffffff)) ^ #0x1), #0x0 ? #0x1, #0x0
   blk4 @ 0x202bc:
     ret v1
 -- card

@@ -6,6 +6,8 @@
 pub(crate) mod decode;
 pub(crate) mod text;
 
+use std::collections::HashSet;
+
 use decode::{Alu, Branch, Instruction, Op};
 
 use super::flags::Flags;
@@ -214,6 +216,9 @@ impl<'a> Lifter<'a> {
             Alu::Xor => Expr::bin(BinOp::Xor, a, b),
             Alu::Nor => Expr::bin(BinOp::Xor, Expr::bin(BinOp::Or, a, b), Expr::constant(WORD)),
             Alu::Less => truth(Cond::Lt, a, b),
+            // Below zero's other side, or below one: a test for zero.
+            Alu::LessUnsigned if a == Expr::constant(0) => truth(Cond::Ne, b, a),
+            Alu::LessUnsigned if b == Expr::constant(1) => truth(Cond::Eq, a, Expr::constant(0)),
             Alu::LessUnsigned => truth(Cond::Cc, a, b),
             Alu::ShiftLeft => Expr::bin(BinOp::Shl, a, b),
             Alu::ShiftRight => Expr::bin(BinOp::Shr, a, b),
@@ -509,7 +514,7 @@ impl<'a> Lifter<'a> {
                 self.stmts.push(Stmt::Store {
                     addr: self.address(rs, imm),
                     value: match slot(rt) {
-                        Some(SP | FP) => low(value),
+                        Some(index @ (SP | FP)) => Expr::reg(index, 32),
                         _ => value,
                     },
                     width: bytes,
@@ -975,10 +980,91 @@ fn unaligned_pair(first: &Instruction, second: &Instruction) -> Option<Instructi
     .then_some(*right)
 }
 
+/// `sll $zero, $zero, 0`
+const NOP: Instruction = Instruction {
+    op: Op::Shift(Alu::ShiftLeft),
+    rs: 0,
+    rt: 0,
+    rd: 0,
+    imm: 0,
+    word: 0,
+};
+
+/// The bytes a load or store reaches, as offsets from its base register.
+fn bytes_reached(instruction: &Instruction) -> Option<std::ops::Range<i64>> {
+    let imm = instruction.imm;
+    match instruction.op {
+        Op::Load { bytes, .. } | Op::Store { bytes } => Some(imm..imm + i64::from(bytes)),
+        Op::LoadLeft | Op::StoreLeft => Some(imm - 3..imm + 1),
+        Op::LoadRight | Op::StoreRight => Some(imm..imm + 4),
+        _ => None,
+    }
+}
+
+/// How far past one half of an unaligned access its other half is looked
+/// for.
+const PAIR_REACH: usize = 8;
+
+/// The other half of the unaligned access `first`, at `index`, begins,
+/// when a few instructions that do not disturb the access lie between the
+/// two: its index and the access as a whole. Compilers put the loads of
+/// what a call takes between the halves.
+fn separated_pair(
+    at: &impl Fn(usize) -> Option<Instruction>,
+    index: usize,
+    first: &Instruction,
+) -> Option<(usize, Instruction)> {
+    let store = match first.op {
+        Op::LoadLeft | Op::LoadRight => false,
+        Op::StoreLeft | Op::StoreRight => true,
+        _ => return None,
+    };
+    for other in index + 2..=index + PAIR_REACH {
+        let between = at(other - 1)?;
+        let registers = [between.rs, between.rt, between.rd];
+        // The instruction between must leave the value and the address
+        // alone, and the memory too: a load reads nothing a store between
+        // could change, and a store is seen by no load between.
+        let apart = between.rs == first.rs
+            && match (bytes_reached(first), bytes_reached(&between)) {
+                (Some(access), Some(other)) => {
+                    access.end <= other.start || other.end <= access.start
+                }
+                _ => false,
+            };
+        let quiet = match between.op {
+            Op::Register(_) | Op::Immediate(_) | Op::Shift(_) | Op::Lui => true,
+            Op::Load { .. } | Op::LoadLeft | Op::LoadRight => !store || apart,
+            Op::Store { .. } | Op::StoreLeft | Op::StoreRight => apart,
+            _ => false,
+        };
+        if !quiet
+            || (!store && registers.contains(&first.rt))
+            || written_register(&between)
+                .is_some_and(|written| written != 0 && (written == first.rt || written == first.rs))
+        {
+            return None;
+        }
+        if let Some(whole) = unaligned_pair(first, &at(other)?) {
+            return Some((other, whole));
+        }
+    }
+    None
+}
+
 pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
     let mut decoded = Vec::new();
     let words = bytes.as_chunks::<4>().0;
     let at = |index: usize| words.get(index).and_then(|word| decode::decode(word));
+    // The instructions, by index, that a branch in the code goes to.
+    let targets: HashSet<usize> = (0..words.len())
+        .filter_map(|index| {
+            let pc = addr.wrapping_add(index as u64 * 4);
+            let target = text::target(&at(index)?, pc)?;
+            usize::try_from(target.checked_sub(addr)? / 4).ok()
+        })
+        .collect();
+    let mut joined: HashSet<usize> = HashSet::new();
     let mut index = 0;
     // Where the delay slot of a branch that may skip it goes on to.
     let mut then = None;
@@ -991,6 +1077,12 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
             );
         };
         let after = then.take();
+        // The second half of a pair joined at its first half.
+        let instruction = if joined.contains(&index) {
+            NOP
+        } else {
+            instruction
+        };
         let likely = matches!(instruction.op, Op::Branch { likely: true, .. });
         let (step, length) = if instruction.has_delay_slot() && !likely && after.is_none() {
             match at(index + 1) {
@@ -1023,6 +1115,22 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
                     unaligned: true,
                 },
                 2,
+            )
+        } else if after.is_none()
+            && let Some((other, whole)) = separated_pair(&at, index, &instruction)
+            && !targets
+                .iter()
+                .any(|target| (index + 1..=other).contains(target))
+        {
+            joined.insert(other);
+            (
+                Step {
+                    instruction: whole,
+                    slot: None,
+                    then: None,
+                    unaligned: true,
+                },
+                1,
             )
         } else {
             if likely {
@@ -1369,6 +1477,72 @@ mod tests {
                 .iter()
                 .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
         );
+    }
+
+    #[test]
+    fn halves_a_few_instructions_apart_are_one_access() {
+        let whole = |words: &[u32]| {
+            let ir = lifted(code(words));
+            !ir.blocks
+                .iter()
+                .flat_map(|block| &block.stmts)
+                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
+        };
+        // lwl $v0, 3($a0); lw $t1, 0($sp); lwr $v0, 0($a0); jr $ra; nop
+        assert!(whole(&[0x8882_0003, 0x8fa9_0000, 0x9882_0000, RETURN, NOP]));
+        // A store between could change the word: sw $t1, 0($a1)
+        assert!(!whole(&[
+            0x8882_0003,
+            0xaca9_0000,
+            0x9882_0000,
+            RETURN,
+            NOP
+        ]));
+        // So could a change of the address: addiu $a0, $a0, 4
+        assert!(!whole(&[
+            0x8882_0003,
+            0x2484_0004,
+            0x9882_0000,
+            RETURN,
+            NOP
+        ]));
+        // Or a use of the half-loaded value: addu $t1, $v0, $v0
+        assert!(!whole(&[
+            0x8882_0003,
+            0x0042_4821,
+            0x9882_0000,
+            RETURN,
+            NOP
+        ]));
+        // swl $v0, 3($a0); sw $t1, 8($a0); swr $v0, 0($a0): the store
+        // between is at other bytes from the same base.
+        assert!(whole(&[0xa882_0003, 0xac89_0008, 0xb882_0000, RETURN, NOP]));
+        // sw $t1, 2($a0) overlaps, and a load between would see one half.
+        assert!(!whole(&[
+            0xa882_0003,
+            0xac89_0002,
+            0xb882_0000,
+            RETURN,
+            NOP
+        ]));
+        assert!(!whole(&[
+            0xa882_0003,
+            0x8fa9_0000,
+            0xb882_0000,
+            RETURN,
+            NOP
+        ]));
+        // A branch to the second half keeps the two apart:
+        // beqz $a1, <lwr>; nop; lwl; nop; lwr
+        assert!(!whole(&[
+            0x10a0_0003,
+            NOP,
+            0x8882_0003,
+            NOP,
+            0x9882_0000,
+            RETURN,
+            NOP
+        ]));
     }
 
     #[test]
