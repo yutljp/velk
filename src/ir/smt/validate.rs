@@ -208,6 +208,15 @@ pub(crate) fn pass<R>(
     let before = ir.blocks.clone();
     let result = run(ir);
     let changed = format!("{:?}", before) != format!("{:?}", ir.blocks);
+    // This pass replaces loads from the image's table of addresses by
+    // what the image holds there, which the statements do not say.
+    if site == "lift::mips32::fold_fixed_entries" {
+        if changed {
+            STATE.lock().expect("validation state").applied += 1;
+            skip(site, "reads what the image's table holds".to_owned());
+        }
+        return result;
+    }
     let (application, revisiting) = {
         let mut state = STATE.lock().expect("validation state");
         state.applied += 1;
@@ -303,6 +312,11 @@ pub(crate) fn pass<R>(
                 narrow_registers: match ir.isa {
                     crate::loader::Isa::Arm32 => (0..16).collect(),
                     crate::loader::Isa::I386 => (0..8).collect(),
+                    // The general registers, HI and LO; the stack pointer
+                    // is followed at full width.
+                    crate::loader::Isa::Mips32 => (0..=crate::arch::mips32::LO)
+                        .filter(|register| *register != sp)
+                        .collect(),
                     _ => BTreeSet::new(),
                 },
                 entry_pairs: ir
