@@ -590,7 +590,7 @@ pub fn fallback_call_outputs(
             register,
             dest: RegRef {
                 index: register,
-                width: if convention == Convention::Aapcs32 {
+                width: if matches!(convention, Convention::Aapcs32 | Convention::O32) {
                     32
                 } else {
                     64

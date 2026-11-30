@@ -362,9 +362,15 @@ pub(super) fn stack_locals_with_roles(
         // reaches them at offsets whose bounds have not been proved.
         merged_ranges.push((bottom, frame_end));
     }
+    // Where the function's own storage ends: on MIPS it takes in the
+    // bytes the caller keeps for the arguments in registers.
+    let top = match crate::passes::memory::spill_range(ir) {
+        Some((0, end)) if ir.isa == crate::loader::Isa::Mips32 => end,
+        _ => 0,
+    };
     for (slot, _, width, signed) in &accesses {
         let Some(slot) = slot else { continue };
-        if *slot >= 0 || *width != 0 {
+        if *slot >= top || *width != 0 {
             continue;
         }
         // An address taken as a value may reach anything up to another
@@ -401,13 +407,15 @@ pub(super) fn stack_locals_with_roles(
             .filter(|(start, _)| **start >= *slot && (**start < next || **start == *slot))
             .map(|(_, end)| *end)
             .max();
-        let end = if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32)
-            && proven.is_none()
+        let end = if matches!(
+            ir.isa,
+            crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        ) && proven.is_none()
             && signed.is_none()
         {
             // An escaping pointer can advance across other local objects.
-            merged_ranges.push((bottom, 0));
-            0
+            merged_ranges.push((bottom, top));
+            top
         } else {
             proven.unwrap_or(next)
         };
@@ -2076,6 +2084,13 @@ fn frame_accesses(
 ) -> (Vec<FrameAccess>, HashMap<i64, Option<u8>>) {
     let mut accesses = Vec::new();
     let mut elements: HashMap<i64, Option<u8>> = HashMap::new();
+    // The bytes above the return address the callee may use as its own.
+    let home = match ir.convention {
+        crate::ir::Convention::Win64 | crate::ir::Convention::O32 => {
+            crate::passes::memory::spill_range(ir)
+        }
+        _ => None,
+    };
     for (position, block) in ir.blocks.iter().enumerate() {
         let Some(frame) = frames[position] else {
             continue;
@@ -2131,22 +2146,9 @@ fn frame_accesses(
                 };
                 frame_loads(value, frame, sp, &mut found);
                 if matches!(stmt, Stmt::Brif { .. }) {
-                    comparison_addresses(
-                        value,
-                        frame,
-                        sp,
-                        ir.convention == crate::ir::Convention::Win64,
-                        &mut taken,
-                    );
+                    comparison_addresses(value, frame, sp, home, &mut taken);
                 } else {
-                    frame_addresses(
-                        value,
-                        frame,
-                        sp,
-                        access,
-                        ir.convention == crate::ir::Convention::Win64,
-                        &mut taken,
-                    );
+                    frame_addresses(value, frame, sp, access, home, &mut taken);
                 }
             }
             for (addr, slot, width, signed) in found {
@@ -2246,11 +2248,11 @@ fn frame_addresses(
     frame: i64,
     sp: u16,
     access: Option<u8>,
-    home: bool,
+    home: Option<(i64, i64)>,
     out: &mut Vec<(Expr, i64, bool, Option<u8>)>,
 ) {
     if let Some(slot) = frame_slot(expr, frame, sp) {
-        if slot < 0 || (home && (8..40).contains(&slot)) {
+        if slot < 0 || home.is_some_and(|(start, end)| (start..end).contains(&slot)) {
             out.push((expr.clone(), slot, false, None));
         }
         return;
@@ -2295,7 +2297,7 @@ fn comparison_addresses(
     expr: &Expr,
     frame: i64,
     sp: u16,
-    home: bool,
+    home: Option<(i64, i64)>,
     out: &mut Vec<(Expr, i64, bool, Option<u8>)>,
 ) {
     if matches!(expr, Expr::Load { .. }) {

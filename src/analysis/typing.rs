@@ -1118,11 +1118,13 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
         super::pairs32::place_parameters(types, ir);
         return;
     }
-    if matches!(convention, Convention::Cdecl | Convention::Aapcs32)
-        && types
-            .params
-            .iter()
-            .any(|(_, ty)| ty.as_ref().is_some_and(crate::lift::pairs32::wide))
+    if matches!(
+        convention,
+        Convention::Cdecl | Convention::Aapcs32 | Convention::O32
+    ) && types
+        .params
+        .iter()
+        .any(|(_, ty)| ty.as_ref().is_some_and(crate::lift::pairs32::wide))
     {
         super::pairs32::place_parameters(types, ir);
         return;
@@ -1144,6 +1146,7 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
         }
         Convention::SysV => 8,
         Convention::Win64 => 40,
+        Convention::O32 => 16,
         Convention::Aapcs32
         | Convention::Aapcs64
         | Convention::Lp64
@@ -1153,6 +1156,7 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
         | Convention::SyscallX86
         | Convention::SyscallArm
         | Convention::SyscallRiscv
+        | Convention::SyscallMips
         | Convention::GoWriteBarrier => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };

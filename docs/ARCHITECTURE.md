@@ -41,7 +41,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 
 ## Lifting (`src/lift/`)
 
-The lifters for x86-32, x86-64, AArch64, ARM32 and 64-bit RISC-V decode each instruction and translate it into IR statements. Supported
+The lifters for x86-32, x86-64, AArch64, ARM32, 64-bit RISC-V and 32-bit MIPS decode each instruction and translate it into IR statements. Supported
 instructions are translated exactly, including flags, partial register writes, vector (SIMD) operations and atomic
 operations. Instructions that read machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as
 compiler intrinsics such as `__rdtsc()`. An instruction velk cannot translate yet is printed as `unsupported`. arm64e pointer-authentication instructions are lifted as if authentication succeeds: signing and
@@ -68,13 +68,28 @@ instruction names a rounding mode other than to the nearest, are printed as inli
 calling convention, aggregates passed by value under a declared type, and the register saves of variadic
 functions are not modelled, and no library signatures are bundled.
 
+The MIPS lifter handles the MIPS32 release 2 integer instructions in little-endian ELF executables and
+shared objects and in raw code. A transfer runs the instruction after it, its delay slot, before control
+leaves: the two are lifted together, the slot first, with the branch's operands set aside when the slot
+writes them; a branch that skips its slot when it is not taken is split in two. The two halves of an
+unaligned word access are one load or store. Calls follow the o32 convention: four integer arguments in
+`a0` to `a3`, the rest on the stack past the sixteen bytes kept for those four, and 64-bit values in two
+registers or stack words. In position-independent code `t9` holds a function's own address on entry and
+`gp`, or a saved copy of it, the global offset table: a call through an entry of the table goes to the
+function or the import the entry names, and a jump table reached through it is recovered. Functions are
+found in an image without symbols as for RISC-V. Floating-point and coprocessor instructions are printed
+as `unsupported`, a conditional trap is left out, and an addition that traps on overflow is taken as one
+that wraps. Big-endian images and relocatable objects are not read, and a jump table in code compiled
+without optimization, which reloads `gp` from the frame, is not recovered.
+
 The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
 the processor and through the IR interpreter with many inputs, and the results must match.
 
 ARM32 and x86-32 integer instruction results are also compared with Linux execution through Docker
 (`linux/arm/v7` and `linux/386`); each check prints a skip message when its platform is unavailable.
 RISC-V integer, atomic and floating-point results are compared the same way (`linux/riscv64`), and the
-decoder's text is compared with the toolchain's disassembler on every fixture.
+decoder's text is compared with the toolchain's disassembler on every fixture. MIPS integer results are
+compared with a user-mode emulator installed in a container, and its decoder's text with the disassembler.
 
 ## Intermediate representation (`src/ir/`)
 

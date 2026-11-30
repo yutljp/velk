@@ -15,7 +15,7 @@ interface Binary {
   /** Absolute path of the file. */
   path: string;
   format: "elf" | "pe" | "coff" | "macho" | "other" | "raw";
-  arch: "i386" | "x86_64" | "aarch64" | "arm32" | "riscv64" | "unsupported";
+  arch: "i386" | "x86_64" | "aarch64" | "arm32" | "riscv64" | "mips32" | "unsupported";
   entry: Addr | null;
   slices: { arch: string; cpuType: number; cpuSubtype: number; offset: number; size: number }[];
   sliceOffset: number;
@@ -135,7 +135,7 @@ type ComparedFunction = Pick<Func, "addr" | "name" | "aliases" | "size" | "sizeE
 /** Headerless bytes, mapped as one readable and executable region.
  * Defaults to little endian; big-endian code is currently rejected. */
 interface RawOptions {
-  arch: "x86_64" | "i386" | "aarch64" | "arm32" | "thumb" | "riscv64";
+  arch: "x86_64" | "i386" | "aarch64" | "arm32" | "thumb" | "riscv64" | "mips32";
   base: string | number;
   /** Defaults to base. Odd ARM addresses select Thumb mode. */
   entries?: (string | number)[];

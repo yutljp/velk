@@ -475,6 +475,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
             crate::loader::Isa::Arm32
             | crate::loader::Isa::I386
             | crate::loader::Isa::RiscV64
+            | crate::loader::Isa::Mips32
             | crate::loader::Isa::Unsupported => {}
         }
     }
@@ -536,7 +537,13 @@ fn recognize(
     checked_block: Option<&Block>,
     limits: &Limits,
 ) -> Option<Recovered> {
-    let resolved = resolve(target, &environment_from(block, limits.held.clone()));
+    let resolved = flatten(fixed_entries(
+        flatten(resolve(
+            target,
+            &environment_from(block, limits.held.clone()),
+        )),
+        image,
+    ));
     let Some((base, table, index, scale, entry)) = table_pattern(&resolved) else {
         return None;
     };
@@ -724,6 +731,146 @@ enum Entry {
     Absolute,
     /// An unsigned 32-bit address.
     Absolute32,
+}
+
+/// Reads of table entries the image fixes before it runs, as the
+/// addresses they hold.
+fn fixed_entries(expr: Expr, image: &Image) -> Expr {
+    match expr {
+        Expr::Load {
+            addr,
+            width,
+            signed,
+        } => {
+            let addr = fixed_entries(*addr, image);
+            let address = match &addr {
+                Expr::Const(address) => Some(*address),
+                Expr::Bin {
+                    op: BinOp::And,
+                    lhs,
+                    rhs,
+                } => match (lhs.as_ref(), rhs.as_ref()) {
+                    (Expr::Const(address), Expr::Const(mask)) => Some(address & mask),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if width == 4
+                && let Some(value) = address.and_then(|address| image.fixed_table_entry(address))
+            {
+                return Expr::Const(value);
+            }
+            Expr::Load {
+                addr: Box::new(addr),
+                width,
+                signed,
+            }
+        }
+        Expr::Bin { op, lhs, rhs } => Expr::Bin {
+            op,
+            lhs: Box::new(fixed_entries(*lhs, image)),
+            rhs: Box::new(fixed_entries(*rhs, image)),
+        },
+        other => other,
+    }
+}
+
+/// A sum taken in 32 bits whose parts are themselves sums taken in 32
+/// bits, as code that adds a table's address in several instructions
+/// leaves it: one sum of the parts, its constants joined, taken in 32 bits
+/// once. Loads inside are treated the same way.
+fn flatten(expr: Expr) -> Expr {
+    fn terms(expr: Expr, parts: &mut Vec<Expr>, constant: &mut u64) {
+        match expr {
+            Expr::Bin {
+                op: BinOp::Add,
+                lhs,
+                rhs,
+            } => {
+                terms(*lhs, parts, constant);
+                terms(*rhs, parts, constant);
+            }
+            Expr::Bin {
+                op: BinOp::And,
+                lhs,
+                rhs,
+            } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
+                && matches!(
+                    lhs.as_ref(),
+                    Expr::Bin {
+                        op: BinOp::Add | BinOp::Shl,
+                        ..
+                    }
+                ) =>
+            {
+                terms(*lhs, parts, constant);
+            }
+            Expr::Const(value) => *constant = constant.wrapping_add(value),
+            Expr::Bin {
+                op: BinOp::And,
+                lhs,
+                rhs,
+            } if matches!(
+                (lhs.as_ref(), rhs.as_ref()),
+                (Expr::Const(_), Expr::Const(0xffff_ffff))
+            ) =>
+            {
+                if let Expr::Const(value) = *lhs {
+                    *constant = constant.wrapping_add(value & 0xffff_ffff);
+                }
+            }
+            other => parts.push(flatten(other)),
+        }
+    }
+    match expr {
+        Expr::Bin {
+            op: BinOp::And,
+            lhs,
+            rhs,
+        } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
+            && matches!(lhs.as_ref(), Expr::Bin { op: BinOp::Add, .. }) =>
+        {
+            let (mut parts, mut constant) = (Vec::new(), 0u64);
+            terms(*lhs, &mut parts, &mut constant);
+            let constant = constant & 0xffff_ffff;
+            let Some(sum) = parts.into_iter().reduce(|sum, part| Expr::Bin {
+                op: BinOp::Add,
+                lhs: Box::new(sum),
+                rhs: Box::new(part),
+            }) else {
+                return Expr::Const(constant);
+            };
+            let sum = if constant == 0 {
+                sum
+            } else {
+                Expr::Bin {
+                    op: BinOp::Add,
+                    lhs: Box::new(sum),
+                    rhs: Box::new(Expr::Const(constant)),
+                }
+            };
+            Expr::Bin {
+                op: BinOp::And,
+                lhs: Box::new(sum),
+                rhs,
+            }
+        }
+        Expr::Bin { op, lhs, rhs } => Expr::Bin {
+            op,
+            lhs: Box::new(flatten(*lhs)),
+            rhs: Box::new(flatten(*rhs)),
+        },
+        Expr::Load {
+            addr,
+            width,
+            signed,
+        } => Expr::Load {
+            addr: Box::new(flatten(*addr)),
+            width,
+            signed,
+        },
+        other => other,
+    }
 }
 
 /// `(x - k) + k` and `(x + k) - k` are `x`.

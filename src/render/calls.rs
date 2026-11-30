@@ -534,6 +534,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
                     | crate::ir::Convention::SyscallX86
                     | crate::ir::Convention::SyscallArm
                     | crate::ir::Convention::SyscallRiscv
+                    | crate::ir::Convention::SyscallMips
             ) =>
             {
                 named_syscall

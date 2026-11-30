@@ -281,6 +281,7 @@ pub(crate) fn split_variables_before_copy_coalescing(
         crate::loader::Isa::I386 => 0..8,
         crate::loader::Isa::Arm32 => 0..13,
         crate::loader::Isa::RiscV64 => 0..27,
+        crate::loader::Isa::Mips32 => 0..33,
         crate::loader::Isa::Unsupported => 0..0,
     };
     let general: Vec<u16> = general

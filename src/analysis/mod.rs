@@ -87,9 +87,10 @@ fn float_return_slot(isa: crate::loader::Isa) -> Option<u16> {
         crate::loader::Isa::X86_64 => Some(crate::arch::x86::XMM0),
         crate::loader::Isa::AArch64 => Some(crate::arch::aarch64::V0),
         crate::loader::Isa::RiscV64 => Some(crate::arch::riscv64::FA0),
-        crate::loader::Isa::Arm32 | crate::loader::Isa::I386 | crate::loader::Isa::Unsupported => {
-            None
-        }
+        crate::loader::Isa::Arm32
+        | crate::loader::Isa::I386
+        | crate::loader::Isa::Mips32
+        | crate::loader::Isa::Unsupported => None,
     }
 }
 
@@ -322,6 +323,7 @@ fn receive_exceptions(
     let (exception, selector) = match isa {
         crate::loader::Isa::I386 | crate::loader::Isa::X86_64 => (0, 2),
         crate::loader::Isa::AArch64 | crate::loader::Isa::RiscV64 => (0, 1),
+        crate::loader::Isa::Mips32 => (2, 3),
         crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => return,
     };
     for block in blocks
@@ -730,7 +732,10 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
                         .map(|register| {
                             crate::ir::Expr::reg(
                                 *register,
-                                if *convention == crate::ir::Convention::Aapcs32 {
+                                if matches!(
+                                    convention,
+                                    crate::ir::Convention::Aapcs32 | crate::ir::Convention::O32
+                                ) {
                                     32
                                 } else {
                                     64
@@ -1177,7 +1182,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         .or_else(|| runtime.map(|prototype| &prototype.ret));
     if matches!(
         image.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32
+        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
     ) && declared.is_some_and(crate::lift::pairs32::wide)
     {
         let high = if image.isa == crate::loader::Isa::I386 {

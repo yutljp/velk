@@ -38,7 +38,7 @@ pub(crate) fn parameters(image: &Image, address: u64) -> Option<Vec<CType>> {
 }
 
 pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Declaration> {
-    if !matches!(image.isa, Isa::I386 | Isa::Arm32) || image.go {
+    if !matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) || image.go {
         return None;
     }
     let Some(function) = image.functions.get(&address) else {
@@ -57,7 +57,9 @@ pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Decl
     if size > 0x20000
         || !matches!(
             image.convention_of(address),
-            crate::ir::Convention::Cdecl | crate::ir::Convention::Aapcs32
+            crate::ir::Convention::Cdecl
+                | crate::ir::Convention::Aapcs32
+                | crate::ir::Convention::O32
         )
     {
         return None;
@@ -196,7 +198,7 @@ impl Evidence {
     fn pair(&mut self, low: Value, high: Value) -> u64 {
         if low.known && high.known && (high.high || low.inputs & high.inputs == 0) {
             let pairs = low.inputs & (high.inputs >> 1) & !(low.inputs >> 1);
-            let aligned = if self.isa == Isa::Arm32 {
+            let aligned = if super::aligned_pairs(self.isa) {
                 0x5555_5555_5555_5555
             } else {
                 u64::MAX
@@ -265,8 +267,8 @@ impl Evidence {
                     if state.unknown_stack {
                         return Value::default();
                     }
-                    let first = if self.isa == Isa::I386 { 4 } else { 0 };
-                    let registers = if self.isa == Isa::I386 { 0 } else { 4 };
+                    let first = super::stack_first(self.isa);
+                    let registers = i64::from(super::register_words(self.isa));
                     if offset < first || offset - first >= 128 {
                         return Value::default();
                     }
@@ -285,11 +287,11 @@ impl Evidence {
                 self.binary(op, left, right)
             }
             Expr::Select {
+                cond,
                 lhs,
                 rhs,
                 then,
                 els,
-                ..
             } => {
                 let a = self.eval(lhs, state);
                 let b = self.eval(rhs, state);
@@ -299,6 +301,23 @@ impl Evidence {
                 value.inputs |= a.inputs | b.inputs;
 
                 value.known &= a.known && b.known;
+                // MIPS has no carry flag: the carry of a sum is the sum
+                // compared, unsigned, with one of its operands.
+                if self.isa == Isa::Mips32
+                    && matches!(
+                        cond,
+                        crate::ir::Cond::Cc
+                            | crate::ir::Cond::Cs
+                            | crate::ir::Cond::Hi
+                            | crate::ir::Cond::Ls
+                    )
+                    && matches!(
+                        (then.as_ref(), els.as_ref()),
+                        (Expr::Const(1), Expr::Const(0)) | (Expr::Const(0), Expr::Const(1))
+                    )
+                {
+                    value.carry = true;
+                }
                 value
             }
             Expr::SignExtend { value, .. } => self.eval(value, state),
@@ -649,12 +668,11 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
             ..Value::default()
         },
     );
-    if image.isa == Isa::Arm32 {
-        for index in 0..4 {
-            entry
-                .registers
-                .insert(index, Value::input(u32::from(index)));
-        }
+    for index in 0..super::register_words(image.isa) {
+        entry.registers.insert(
+            super::argument_register(image.isa, index),
+            Value::input(u32::from(index)),
+        );
     }
     let mut pending = vec![(0, entry, HashSet::new(), Vec::<Condition>::new())];
     let mut returns = Vec::new();
@@ -911,7 +929,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
         } else {
             signature.params.len()
         };
-        let first = if image.isa == Isa::I386 { 4 } else { 0 };
+        let first = super::stack_first(image.isa);
         let stack = signature.stack.iter().max().map_or(0, |offset| {
             (offset.saturating_sub(first).max(0) / 4 + 1) as usize
         });
@@ -926,7 +944,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
     let mut params = Vec::new();
     let mut index = 0;
     while index < words {
-        if image.isa == Isa::Arm32
+        if super::aligned_pairs(image.isa)
             && index % 2 == 1
             && evidence.reads & (1 << index) == 0
             && evidence.pairs & (1 << (index + 1)) != 0

@@ -320,7 +320,7 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
         if let Some((params, _)) = super::declared_types(image, function.addr)
             && matches!(
                 image.convention_of(function.addr),
-                Convention::Cdecl | Convention::Aapcs32
+                Convention::Cdecl | Convention::Aapcs32 | Convention::O32
             )
             && let Some(locations) = super::locations(image.isa, &params)
         {
@@ -386,18 +386,21 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
                         observed.insert((function.addr, *target));
                         let mut pairs = 0;
                         let mut sources = Vec::new();
-                        if complete && matches!(convention, Convention::Cdecl | Convention::Aapcs32)
+                        if complete
+                            && matches!(
+                                convention,
+                                Convention::Cdecl | Convention::Aapcs32 | Convention::O32
+                            )
                         {
                             for word in 0..16u16 {
                                 let read = |word: u16| {
-                                    if image.isa == Isa::Arm32 && word < 4 {
-                                        return state.register(word);
+                                    let registers = super::register_words(image.isa);
+                                    if word < registers {
+                                        return state
+                                            .register(super::argument_register(image.isa, word));
                                     }
-                                    let offset = if image.isa == Isa::I386 {
-                                        i64::from(word) * 4 + 4
-                                    } else {
-                                        i64::from(word - 4) * 4
-                                    };
+                                    let offset = super::stack_first(image.isa)
+                                        + i64::from(word - registers) * 4;
                                     let Some(offset) =
                                         kind.stack_offset(image.isa, *convention, offset)
                                     else {
@@ -413,7 +416,7 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
                                     };
                                     state.load(Value::Frame(offset), 4)
                                 };
-                                if (image.isa != Isa::Arm32 || word % 2 == 0)
+                                if (!super::aligned_pairs(image.isa) || word % 2 == 0)
                                     && let Some(object) = pair(read(word), read(word + 1))
                                 {
                                     pairs |= 1 << word;
@@ -503,7 +506,7 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
                         .is_none_or(|size| size == 0 || *site >= start.saturating_add(size))
                 })
             });
-        if (image.isa == Isa::Arm32 && !complete_image)
+        if (super::register_words(image.isa) > 0 && !complete_image)
             || unowned
             || callers
                 .iter()

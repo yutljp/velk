@@ -138,14 +138,18 @@ pub(super) fn optimize(
             }
             _ => false,
         });
-    let word_temporaries: &[u16] =
-        if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32) {
-            &crate::lift::pairs32::TEMPORARIES
-        } else {
-            &[]
-        };
+    let word_temporaries: &[u16] = if matches!(
+        ir.isa,
+        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+    ) {
+        &crate::lift::pairs32::TEMPORARIES
+    } else {
+        &[]
+    };
     let general: Vec<u16> = match ir.isa {
         crate::loader::Isa::AArch64 | crate::loader::Isa::RiscV64 => (0..=30).collect::<Vec<u16>>(),
+        // The general registers, then HI and LO.
+        crate::loader::Isa::Mips32 => (0..=32).collect(),
         _ => (0..16).collect(),
     }
     .into_iter()
@@ -301,6 +305,11 @@ pub(super) fn optimize(
     passes::checked("lift::fold_literals", &mut ir, |ir| {
         crate::lift::fold_literals(ir, image)
     });
+    if ir.isa == crate::loader::Isa::Mips32 {
+        passes::checked("lift::mips32::fold_fixed_entries", &mut ir, |ir| {
+            crate::lift::mips32::fold_fixed_entries(ir, image)
+        });
+    }
     let mut references = refs::collect(&ir, image);
     if let Err(error) = passed(deadline) {
         return Err(error);

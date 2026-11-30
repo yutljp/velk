@@ -5,7 +5,10 @@ use crate::lift::pairs32::{self, Location};
 use crate::loader::dwarf::FunctionTypes;
 
 pub(super) fn type_temporaries(ir: &mut FunctionIr) {
-    if !matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32) {
+    if !matches!(
+        ir.isa,
+        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+    ) {
         return;
     }
     for (variable, register) in &ir.variable_registers {

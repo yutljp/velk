@@ -11,6 +11,7 @@ mod exits;
 mod flags;
 #[cfg(test)]
 mod hardware;
+pub(crate) mod mips32;
 pub(crate) mod pairs32;
 pub(crate) mod riscv64;
 mod stack_results;
@@ -265,7 +266,7 @@ pub fn lift_with(
 ) -> Result<Vec<Block>, LiftError> {
     let lifted = lift_unpaired(image, addr, size, extra_targets, summaries);
     lifted.map(|mut blocks| {
-        if matches!(image.isa, Isa::I386 | Isa::Arm32) {
+        if matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) {
             for block in &mut blocks {
                 let mut statements = Vec::new();
                 for mut stmt in std::mem::take(&mut block.stmts) {
@@ -470,6 +471,24 @@ fn lift_bytes(
             &riscv64::decode,
             extra_targets,
         ),
+        Isa::Mips32 => {
+            let mut blocks = match lift_continuing(
+                image,
+                summaries,
+                || execution::Located::new(mips32::Lifter::new(image, summaries, addr), mode),
+                addr,
+                bytes,
+                &mips32::decode,
+                extra_targets,
+            ) {
+                Ok(blocks) => blocks,
+                Err(error) => return Err(error),
+            };
+            if mode == execution::Mode::Analysis {
+                mips32::fold_global_table(image, &mut blocks);
+            }
+            Ok(blocks)
+        }
         Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -526,7 +545,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                 crate::loader::Format::MachO => match image.isa {
                     Isa::X86_64 => name == Some("____chkstk_darwin"),
                     Isa::AArch64 => name == Some("___chkstk_darwin"),
-                    Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Unsupported => false,
+                    Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => false,
                 },
                 crate::loader::Format::Pe if image.isa == crate::loader::Isa::X86_64 => {
                     name == Some("__chkstk")
@@ -2865,7 +2884,13 @@ mod tests {
     /// Random bytes may decode to anything; analysis and rendering must still finish.
     #[test]
     fn random_code_never_panics() {
-        for isa in [Isa::AArch64, Isa::X86_64, Isa::Arm32, Isa::RiscV64] {
+        for isa in [
+            Isa::AArch64,
+            Isa::X86_64,
+            Isa::Arm32,
+            Isa::RiscV64,
+            Isa::Mips32,
+        ] {
             for seed in 0..300u64 {
                 let len = 4 + (hash(seed, 0) % 508) as usize;
                 let code: Vec<u8> = (0..len as u64)
@@ -2998,6 +3023,11 @@ mod tests {
             (Isa::AArch64, vec![0x08, 0, 0, 0x94, 0xc0, 0x03, 0x5f, 0xd6]),
             (Isa::Arm32, vec![0x06, 0, 0, 0xeb, 0x1e, 0xff, 0x2f, 0xe1]),
             (Isa::RiscV64, vec![0xef, 0x00, 0xc0, 0x01, 0x67, 0x80, 0, 0]),
+            // bal +28; nop; jr $ra; nop
+            (
+                Isa::Mips32,
+                vec![6, 0, 0x11, 0x04, 0, 0, 0, 0, 8, 0, 0xe0, 0x03, 0, 0, 0, 0],
+            ),
         ] {
             let size = code.len() as u64;
             let image = Image::from_code(isa, 0, code);

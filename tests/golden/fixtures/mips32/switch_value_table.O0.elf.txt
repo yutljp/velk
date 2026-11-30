@@ -1,0 +1,89 @@
+# mips32/switch_value_table.O0.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20160 212 dispatch symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+uint64_t velk_jump_target(uint64_t);
+/* end velk prelude */
+
+== 0x20160 dispatch
+-- decompile
+/* velk pseudo-C: dispatch @ 0x20160 */
+int dispatch(int x) {
+    uint64_t v4;
+    uintptr_t v3;
+    uint32_t local_0; /* [sp-18] */
+    uint32_t local_1; /* [sp-14] */
+    uint32_t local_2; /* [sp-c] */
+
+    uint32_t v1 = 0x180d0;
+    local_0 = 0x38230;
+    v3 = (uint32_t)x - 10;
+    local_1 = v3;
+    v3 = v3 < 5;
+    if (v3 == 0) {
+        return 0;
+    }
+    v3 = local_0;
+    uint32_t v2 = *(uint32_t *)(v3 - 0x7fe8);
+    v1 = *(uint32_t *)((local_1 << 2) + v2 + 0x148);
+    v3 += v1;
+    return velk_jump_target(v3);
+L_201c0:
+    *(uint32_t *)(v4 + 0xc) = 1;
+    return local_2;
+L_201d0:
+    *(uint32_t *)(v4 + 0xc) = 3;
+    return local_2;
+L_201e0:
+    *(uint32_t *)(v4 + 0xc) = 7;
+    return local_2;
+L_201f0:
+    *(uint32_t *)(v4 + 0xc) = 9;
+    return local_2;
+L_20200:
+    *(uint32_t *)(v4 + 0xc) = 11;
+    return local_2;
+L_20218:
+    return local_2;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn dispatch @ 0x20160 (size 212)
+  blk0 @ 0x20160:
+    v0 = #0x180d0
+    store32(#0x38230, (sp + #0xffffffffffffffe8))
+    at = ((a0 - #0xa) & #0xffffffff)
+    store32(at, (sp + #0xffffffffffffffec))
+    at = (select cc at, #0x5 ? #0x1, #0x0 & #0xffffffff)
+    brif eq at, #0x0 -> 0x20210
+  blk1 @ 0x2019c:
+    at = load32((sp + #0xffffffffffffffe8))
+    v1 = load32(((at - #0x7fe8) & #0xffffffff))
+    v0 = load32(((((load32((sp + #0xffffffffffffffec)) << #0x2) + v1) + #0x148) & #0xffffffff))
+    at = ((at + v0) & #0xffffffff)
+    br at
+  blk2 @ 0x201c0:
+    store32(#0x1, (fp + #0xc))
+    br 0x20218
+  blk3 @ 0x201d0:
+    store32(#0x3, (fp + #0xc))
+    br 0x20218
+  blk4 @ 0x201e0:
+    store32(#0x7, (fp + #0xc))
+    br 0x20218
+  blk5 @ 0x201f0:
+    store32(#0x9, (fp + #0xc))
+    br 0x20218
+  blk6 @ 0x20200:
+    store32(#0xb, (fp + #0xc))
+    br 0x20218
+  blk7 @ 0x20210:
+    store32(#0x0, (sp + #0xfffffffffffffff4))
+  blk8 @ 0x20218:
+    ret load32((sp + #0xfffffffffffffff4))
+-- card
+{"addr":"0x20160","approxTokens":240,"blocks":9,"hardReasons":[],"name":"dispatch","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":212,"unsupported":0}

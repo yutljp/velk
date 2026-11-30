@@ -69,6 +69,7 @@ impl State {
                     | Convention::SyscallI386
                     | Convention::SyscallArm
                     | Convention::SyscallRiscv
+                    | Convention::SyscallMips
             ));
         if let Some(&register) = convention.arguments().get(index) {
             return match self.read_register(register) {

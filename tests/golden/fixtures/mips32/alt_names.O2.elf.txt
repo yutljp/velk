@@ -1,0 +1,55 @@
+# mips32/alt_names.O2.elf: elf mips32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 12 alt_sum3 symtab,dwarf
+0x2015c 100 alt_helper symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 alt_sum3
+-- decompile
+/* velk pseudo-C: alt_sum3 @ 0x20150 */
+int alt_sum3(int a, int b, int c) {
+    return (uint32_t)b + a + c;
+}
+-- signature
+int (int a, int b, int c)
+-- references
+
+-- ir
+fn alt_sum3 @ 0x20150 (size 12)
+  blk0 @ 0x20150:
+    ret (((a1 + a0) + a2) & #0xffffffff)
+-- card
+{"addr":"0x20150","approxTokens":114,"blocks":1,"hardReasons":[],"name":"alt_sum3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x2015c alt_helper
+-- decompile
+/* velk pseudo-C: alt_helper @ 0x2015c */
+int alt_helper(int x) {
+    if (x <= 0) {
+        return 0;
+    }
+    uint64_t v1 = ((uint64_t)(uint32_t)x - 1) * ((uint32_t)x - 2);
+    uint8_t v2 = v1 >> 32;
+    uint32_t v3 = v1;
+    uint32_t v4 = (v3 & 0xfffffffe) + (v3 >> 1 | (uint64_t)v2 << 31);
+    return x + (v3 * ((uint32_t)x - 3) >> 1) * 0x55555556 + v4 - 1;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn alt_helper @ 0x2015c (size 100)
+  blk0 @ 0x2015c:
+    brif le a0, #0x0 -> 0x201b8
+  blk1 @ 0x20164:
+    v1 = ((a0 - #0x1) * ((a0 - #0x2) & #0xffffffff))
+    v2 = (v1 >> #0x20)
+    v3 = (v1 & #0xffffffff)
+    v4 = (((v3 & #0xfffffffe) + ((v3 >> #0x1) | (v2 << #0x1f))) & #0xffffffff)
+    ret (((((a0 + ((((v3 * (a0 - #0x3)) & #0xffffffff) >> #0x1) * #0x55555556)) & #0xffffffff) + v4) - #0x1) & #0xffffffff)
+  blk2 @ 0x201b8:
+    ret #0x0
+-- card
+{"addr":"0x2015c","approxTokens":234,"blocks":3,"hardReasons":[],"name":"alt_helper","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":100,"unsupported":0}

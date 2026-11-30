@@ -47,6 +47,11 @@ pub enum RawArchitecture {
     #[serde(rename = "riscv64")]
     #[value(name = "riscv64")]
     Riscv64,
+    /// 32-bit little-endian MIPS (MIPS32 release 2), using the o32
+    /// calling convention.
+    #[serde(rename = "mips32")]
+    #[value(name = "mips32")]
+    Mips32,
 }
 
 /// Byte order requested for a raw image.
@@ -146,19 +151,20 @@ pub(super) fn load_raw(
         RawArchitecture::Aarch64 => Isa::AArch64,
         RawArchitecture::Arm32 | RawArchitecture::Thumb => Isa::Arm32,
         RawArchitecture::Riscv64 => Isa::RiscV64,
+        RawArchitecture::Mips32 => Isa::Mips32,
     };
     let Some(end) = options.base.checked_add(bytes.len() as u64) else {
         return Err(Error::Raw(
             "load address plus file size overflows".to_owned(),
         ));
     };
-    if matches!(isa, Isa::I386 | Isa::Arm32) && end > 1 << 32 {
+    if matches!(isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) && end > 1 << 32 {
         return Err(Error::Raw(
             "image exceeds the 32-bit address space".to_owned(),
         ));
     }
     let alignment = match options.arch {
-        RawArchitecture::Aarch64 | RawArchitecture::Arm32 => 4,
+        RawArchitecture::Aarch64 | RawArchitecture::Arm32 | RawArchitecture::Mips32 => 4,
         RawArchitecture::Thumb | RawArchitecture::Riscv64 => 2,
         _ => 1,
     };

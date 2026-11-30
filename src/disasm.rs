@@ -158,6 +158,7 @@ fn decode(
             ))
         }
         Isa::RiscV64 => Ok(riscv64(image, bytes, addr, max_lines, extent)),
+        Isa::Mips32 => Ok(mips32(bytes, addr, max_lines, extent)),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -413,6 +414,81 @@ fn riscv64(
             break;
         }
         offset += usize::from(instruction.length);
+    }
+    lines
+}
+
+fn mips32(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<RawInstruction> {
+    use crate::lift::mips32::decode::{Alu, Op, decode};
+    let mut lines = Vec::new();
+    // The register a `lui` left the upper half of an address in, for the
+    // instruction after it to complete.
+    let mut upper: Option<(u8, u64)> = None;
+    let mut stop_after_slot = false;
+    for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        if lines.len() >= max_lines {
+            break;
+        }
+        let Some(pc) = addr.checked_add(index as u64 * 4) else {
+            break;
+        };
+        let Some(end) = pc.checked_add(4) else {
+            break;
+        };
+        let Some(instruction) = decode(word) else {
+            lines.push(RawInstruction {
+                addr: pc,
+                end,
+                text: "(undecodable)".to_owned(),
+                reference: None,
+            });
+            break;
+        };
+        let held = upper.take();
+        let completed = |register: u8| match held {
+            Some((upper, value)) if upper == register => {
+                Some(value.wrapping_add(instruction.imm as u64) & 0xffff_ffff)
+            }
+            _ => None,
+        };
+        let reference = match instruction.op {
+            Op::Branch { .. } | Op::Jump { .. } => {
+                crate::lift::mips32::text::target(&instruction, pc).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Branch,
+                })
+            }
+            Op::Lui => {
+                upper = Some((instruction.rt, instruction.imm as u64));
+                None
+            }
+            Op::Immediate(Alu::Add | Alu::Or) => {
+                completed(instruction.rs).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Address,
+                })
+            }
+            Op::Load { .. } | Op::Store { .. } => {
+                completed(instruction.rs).map(|address| Reference {
+                    address,
+                    kind: ReferenceKind::Memory,
+                })
+            }
+            _ => None,
+        };
+        let returns =
+            matches!(instruction.op, Op::JumpRegister { link: false }) && instruction.rs == 31;
+        lines.push(RawInstruction {
+            addr: pc,
+            end,
+            text: crate::lift::mips32::text::text(&instruction, pc),
+            reference,
+        });
+        // The instruction after a return still runs.
+        if stop_after_slot {
+            break;
+        }
+        stop_after_slot = extent == Extent::FirstExit && returns;
     }
     lines
 }

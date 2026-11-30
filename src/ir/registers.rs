@@ -243,6 +243,10 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             }
             None => format!("reg{index}"),
         },
+        Isa::Mips32 => match crate::arch::mips32::NAMES.get(usize::from(index)) {
+            Some(name) => (*name).to_owned(),
+            None => format!("reg{index}"),
+        },
         Isa::Unsupported => format!("reg{index}"),
     }
 }
