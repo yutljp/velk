@@ -85,7 +85,7 @@ float type | i386.O0 | 0/0
 float type | i386.O2 | 0/0
 float type | win32.O0 | 0/0
 float type | win32.O2 | 0/0
-float type | win64.O0 | 12/17
+float type | win64.O0 | 13/17
 float type | win64.O2 | 14/17
 float type | x86_64.O0 | 11/15
 float type | x86_64.O2 | 11/14
@@ -581,7 +581,7 @@ float.aarch64.O2 0x21024c compare_doubles: ok
 float.win64.O0 0x180001000 average: ok
 float.win64.O0 0x180001090 lerp: ok
 float.win64.O0 0x1800010d0 truncate_to_int: ok
-float.win64.O0 0x1800010e0 widen: returns int64_t, expected a 8-byte float
+float.win64.O0 0x1800010e0 widen: ok
 float.win64.O0 0x180001100 compare_doubles: ok
 float.win64.O2 0x180001000 average: ok
 float.win64.O2 0x1800010b0 lerp: ok

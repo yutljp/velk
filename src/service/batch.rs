@@ -202,23 +202,57 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
         }) {
             continue;
         }
-        let mut types = Vec::new();
+        // The parameters as declared, each with where a call passes it: a
+        // call lists the integer registers, then the stack, then the float
+        // registers.
+        let integers = ir.convention.arguments();
+        let floats = ir.convention.float_arguments();
+        let mut declared = Vec::new();
         let mut registers = ir.params.iter();
+        let mut placed = true;
         for position in 0..ir.params.len().saturating_add(ir.stack_params.len()) {
             if let Some(param) = ir
                 .stack_params
                 .iter()
                 .find(|param| param.position == position)
             {
-                types.push(param.ty.clone());
+                declared.push(((1, position), param.ty.clone()));
             } else if let Some(param) = registers.next() {
-                types.push(param.ty.clone());
+                let place = integers
+                    .iter()
+                    .position(|register| *register == param.index)
+                    .map(|at| (0, at))
+                    .or_else(|| {
+                        floats
+                            .iter()
+                            .position(|register| *register == param.index)
+                            .map(|at| (2, at))
+                    });
+                match place {
+                    Some(place) => declared.push((place, param.ty.clone())),
+                    None => placed = false,
+                }
             }
         }
-        if !types.iter().any(crate::render::promoted_parameter) {
+        if !placed
+            || !declared
+                .iter()
+                .any(|(_, ty)| crate::render::promoted_parameter(ty) || ty.is_sse_float())
+        {
             continue;
         }
-        parameters.insert(ir.addr, (ir.convention, types));
+        let mut passed: Vec<usize> = (0..declared.len()).collect();
+        passed.sort_by_key(|index| declared[*index].0);
+        let types: Vec<_> = passed
+            .iter()
+            .map(|index| declared[*index].1.clone())
+            .collect();
+        // The argument of each declared parameter.
+        let mut order = vec![0; declared.len()];
+        for (argument, index) in passed.iter().enumerate() {
+            order[*index] = argument;
+        }
+        parameters.insert(ir.addr, (ir.convention, types, order));
     }
     for analysis in functions {
         for stmt in analysis.ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -229,11 +263,18 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
                 convention,
                 ..
             } = stmt
-                && let Some((callee_convention, types)) = parameters.get(target)
+                && let Some((callee_convention, types, order)) = parameters.get(target)
                 && convention == callee_convention
                 && args.len() == types.len()
             {
                 analysis.callee_parameters.insert(*target, types.clone());
+                if order
+                    .iter()
+                    .enumerate()
+                    .any(|(index, argument)| index != *argument)
+                {
+                    analysis.callee_orders.insert(*target, order.clone());
+                }
             }
         }
     }

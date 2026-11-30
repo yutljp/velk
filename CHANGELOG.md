@@ -16,7 +16,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   code (`--raw-arch mips32`): delay slots, the o32 convention with 64-bit values in two words,
   calls and jump tables through the global offset table, import names, function discovery and
   constant search, and the float instructions with the o32 rules for float arguments.
-  Big-endian images and relocatable objects are not read yet.
+  Object files are read too: the loader builds the global offset table their code refers to.
+  Big-endian images are not read yet.
 - Atomic minimum and maximum operations, printed with `__atomic_fetch_min` and `__atomic_fetch_max`.
 
 ### Fixed
@@ -25,6 +26,15 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`limit < x`), is sized by that check instead of by scanning its entries.
 - A jump table index that is zero-extended and scaled by a shift up and a shorter shift down
   counts entries; it had been read as a byte offset, which gave wrong cases.
+- A call to a function of the image that returns a float takes its value from the call; it had
+  been printed as the value the float register held before the call.
+- The float arguments of such a call are printed as floats, in the order the callee declares its
+  parameters; they had been printed from their bits, integers first.
+- Without debug information, a function that pushes and pops the integer return register to
+  align the stack is still seen to return the float it computes.
+- A system call whose number is known reads the arguments that call takes, so a function that
+  only makes one takes those arguments and its callers pass them; it had been taken to have no
+  parameters. A function that sets no number passes on every argument register.
 
 ## [0.2.1] - 2026-11-18
 

@@ -64,9 +64,7 @@ fn average @ 0x1123c (size 102)
 -- decompile
 /* velk pseudo-C: lerp @ 0x112a2 */
 float lerp(float a, float b, float t) {
-    uint64_t v2 = ((union { float value; uint32_t bits; }){ .value = a }).bits;
-
-    float v1 = ((union { uint32_t bits; float value; }){ .bits = v2 & 0xffffffff | 0xffffffff00000000 }).value;
+    float v1 = a;
     return fmaf(b - v1, t, v1);
 }
 -- signature

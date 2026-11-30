@@ -21,6 +21,8 @@ const WORD: u64 = 0xffff_ffff;
 /// The registers that hold a branch's operands while its delay slot,
 /// which may write the registers they were read from, runs.
 const HELD: [u16; 2] = [crate::ir::TEMP_BASE + 0x62, crate::ir::TEMP_BASE + 0x63];
+/// The register that holds the address of one half of an unaligned access.
+const HALF_ADDRESS: u16 = crate::ir::TEMP_BASE + 0x64;
 
 /// One step of the code: an instruction, and with it what the encoding
 /// ties to it.
@@ -613,12 +615,77 @@ impl<'a> Lifter<'a> {
                     at: None,
                 });
             }
-            Op::LoadLeft | Op::LoadRight => {
-                let writes = slot(rt).into_iter().collect();
-                self.unsupported(instruction, pc, Some(writes));
-                self.known[usize::from(rt)] = None;
+            // One half alone: the bytes of the aligned word from its start
+            // to the address, or from the address to its end, go to or
+            // come from the high or the low end of the register. The
+            // address is held: the destination may be its base.
+            Op::LoadLeft | Op::LoadRight | Op::StoreLeft | Op::StoreRight => {
+                self.assign_slot(HALF_ADDRESS, self.address(rs, imm));
+                let address = Expr::reg(HALF_ADDRESS, 32);
+                let aligned = Expr::bin(BinOp::And, address.clone(), Expr::constant(WORD & !3));
+                let word = Expr::Load {
+                    addr: Box::new(aligned.clone()),
+                    width: 4,
+                    signed: false,
+                };
+                // Eight times the address's place in its word, and what
+                // is left of 24.
+                let place = Expr::bin(
+                    BinOp::Shl,
+                    Expr::bin(BinOp::And, address, Expr::constant(3)),
+                    Expr::constant(3),
+                );
+                let rest = Expr::bin(BinOp::Sub, Expr::constant(24), place.clone());
+                let register = self.read(rt);
+                let shifted = |op: BinOp, value: Expr, by: Expr| low(Expr::bin(op, value, by));
+                // The bits that keep what was there: all but those the
+                // shift of a full word reaches.
+                let kept = |op: BinOp, by: Expr| {
+                    Expr::bin(
+                        BinOp::Xor,
+                        shifted(op, Expr::constant(WORD), by),
+                        Expr::constant(WORD),
+                    )
+                };
+                let (kept, moved) = match op {
+                    // The register keeps its low bytes.
+                    Op::LoadLeft => (
+                        kept(BinOp::Shl, rest.clone()),
+                        shifted(BinOp::Shl, word.clone(), rest),
+                    ),
+                    // The register keeps its high bytes.
+                    Op::LoadRight => (
+                        kept(BinOp::Shr, place.clone()),
+                        shifted(BinOp::Shr, word.clone(), place),
+                    ),
+                    // The word keeps its high bytes.
+                    Op::StoreLeft => (
+                        kept(BinOp::Shr, rest.clone()),
+                        shifted(BinOp::Shr, register.clone(), rest),
+                    ),
+                    // The word keeps its low bytes.
+                    _ => (
+                        kept(BinOp::Shl, place.clone()),
+                        shifted(BinOp::Shl, register.clone(), place),
+                    ),
+                };
+                let old = if matches!(op, Op::LoadLeft | Op::LoadRight) {
+                    register
+                } else {
+                    word
+                };
+                let value = Expr::bin(BinOp::Or, Expr::bin(BinOp::And, old, kept), moved);
+                if matches!(op, Op::LoadLeft | Op::LoadRight) {
+                    self.write(rt, value);
+                } else {
+                    self.stmts.push(Stmt::Store {
+                        addr: aligned,
+                        value,
+                        width: 4,
+                        at: None,
+                    });
+                }
             }
-            Op::StoreLeft | Op::StoreRight => self.unsupported(instruction, pc, Some(Vec::new())),
             Op::LoadLinked | Op::StoreConditional => {
                 let output = RegRef {
                     index: crate::ir::TEMP_BASE + 0x60,
@@ -1247,16 +1314,116 @@ pub(super) fn fold_global_table(image: &crate::loader::Image, blocks: &mut [crat
             _ => None,
         })
         .collect();
+    // Unoptimized code keeps the table's address in a slot of its frame,
+    // written once as the function starts: a word stored through the frame
+    // pointer in the first block, at an offset nothing else is stored to,
+    // while the frame pointer is set once.
+    let frame_offset = |addr: &Expr| match addr {
+        Expr::Bin {
+            op: BinOp::Add,
+            lhs,
+            rhs,
+        } => match (lhs.as_ref(), rhs.as_ref()) {
+            (Expr::Reg { index, .. }, Expr::Const(offset)) if matches!(*index, SP | FP) => {
+                Some((*index, *offset))
+            }
+            _ => None,
+        },
+        Expr::Reg { index, .. } if matches!(*index, SP | FP) => Some((*index, 0)),
+        _ => None,
+    };
+    let frame_sets = blocks
+        .iter()
+        .flat_map(|block| &block.stmts)
+        .filter(|stmt| {
+            restores(stmt).is_none()
+                && matches!(stmt, Stmt::Assign { dest, .. } if dest.index == FP)
+        })
+        .count();
+    let mut stored: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+    for stmt in blocks.iter().flat_map(|block| &block.stmts) {
+        if let Stmt::Store { addr, .. } = stmt
+            && let Some((_, offset)) = frame_offset(addr)
+        {
+            *stored.entry(offset).or_default() += 1;
+        }
+    }
+    // The constants the first block stores to such slots, each with the
+    // position of its store.
+    let mut slot_stores: Vec<(usize, u64, u64)> = Vec::new();
+    let mut known: std::collections::HashMap<u16, u64> = std::collections::HashMap::new();
+    for (position, stmt) in blocks
+        .first()
+        .into_iter()
+        .flat_map(|block| &block.stmts)
+        .enumerate()
+    {
+        if let Stmt::Store {
+            addr,
+            value,
+            width: 4,
+            ..
+        } = stmt
+            && frame_sets == 1
+            && let Some((FP, offset)) = frame_offset(addr)
+            && stored.get(&offset) == Some(&1)
+        {
+            let value = match value {
+                Expr::Const(value) => Some(*value),
+                Expr::Reg { index, .. } => known.get(index).copied(),
+                _ => None,
+            };
+            if let Some(value) = value.filter(|value| *value <= WORD) {
+                slot_stores.push((position, offset, value));
+            }
+        }
+        for register in crate::ir::visit::statement_registers(stmt).0 {
+            known.remove(&register);
+        }
+        if let Stmt::Assign {
+            dest,
+            value: Expr::Const(value),
+            ..
+        } = stmt
+        {
+            known.insert(dest.index, *value);
+        }
+    }
+    let slots: Slots = slot_stores
+        .iter()
+        .map(|(_, offset, value)| (*offset, *value))
+        .collect();
     let entry = |address: u64| image.fixed_table_entry(address);
-    fn fold(expr: &Expr, entry: &dyn Fn(u64) -> Option<u64>) -> Expr {
+    type Slots = std::collections::HashMap<u64, u64>;
+    fn fold(expr: &Expr, entry: &dyn Fn(u64) -> Option<u64>, slots: &Slots) -> Expr {
         match expr {
-            Expr::Bin { op, lhs, rhs } => Expr::bin(*op, fold(lhs, entry), fold(rhs, entry)),
+            Expr::Bin { op, lhs, rhs } => {
+                let (lhs, rhs) = (fold(lhs, entry, slots), fold(rhs, entry, slots));
+                match (op, &lhs, &rhs) {
+                    (BinOp::And, Expr::Const(a), Expr::Const(b)) => Expr::Const(a & b),
+                    (BinOp::Add, Expr::Const(a), Expr::Const(b)) => Expr::Const(a.wrapping_add(*b)),
+                    (BinOp::Sub, Expr::Const(a), Expr::Const(b)) => Expr::Const(a.wrapping_sub(*b)),
+                    _ => Expr::bin(*op, lhs, rhs),
+                }
+            }
             Expr::Load {
                 addr,
                 width,
                 signed,
             } => {
-                let addr = fold(addr, entry);
+                if *width == 4
+                    && let Expr::Bin {
+                        op: BinOp::Add,
+                        lhs,
+                        rhs,
+                    } = addr.as_ref()
+                    && matches!(lhs.as_ref(), Expr::Reg { index: FP, .. })
+                    && let Expr::Const(offset) = rhs.as_ref()
+                    && let Some(value) = slots.get(offset)
+                {
+                    return Expr::Const(*value);
+                }
+                let addr = fold(addr, entry, slots);
                 if let Expr::Const(address) = addr
                     && *width == 4
                     && let Some(value) = entry(address)
@@ -1270,7 +1437,7 @@ pub(super) fn fold_global_table(image: &crate::loader::Image, blocks: &mut [crat
                 }
             }
             Expr::SignExtend { value, width } => Expr::SignExtend {
-                value: Box::new(fold(value, entry)),
+                value: Box::new(fold(value, entry, slots)),
                 width: *width,
             },
             Expr::Select {
@@ -1281,14 +1448,14 @@ pub(super) fn fold_global_table(image: &crate::loader::Image, blocks: &mut [crat
                 els,
             } => Expr::Select {
                 cond: *cond,
-                lhs: Box::new(fold(lhs, entry)),
-                rhs: Box::new(fold(rhs, entry)),
-                then: Box::new(fold(then, entry)),
-                els: Box::new(fold(els, entry)),
+                lhs: Box::new(fold(lhs, entry, slots)),
+                rhs: Box::new(fold(rhs, entry, slots)),
+                then: Box::new(fold(then, entry, slots)),
+                els: Box::new(fold(els, entry, slots)),
             },
             Expr::Apply { op, args } => Expr::Apply {
                 op: *op,
-                args: args.iter().map(|arg| fold(arg, entry)).collect(),
+                args: args.iter().map(|arg| fold(arg, entry, slots)).collect(),
             },
             Expr::Reg { .. } | Expr::Const(_) => expr.clone(),
         }
@@ -1300,13 +1467,40 @@ pub(super) fn fold_global_table(image: &crate::loader::Image, blocks: &mut [crat
         } else {
             constants.clone()
         };
-        for stmt in &mut block.stmts {
+        // In the first block a slot holds its constant once it is stored.
+        let mut active = if index == 0 {
+            Slots::new()
+        } else {
+            slots.clone()
+        };
+        for (position, stmt) in block.stmts.iter_mut().enumerate() {
+            if index == 0 {
+                for (_, offset, value) in slot_stores.iter().filter(|(at, ..)| *at == position) {
+                    active.insert(*offset, *value);
+                }
+            }
             crate::ir::visit::replace_reads(stmt, &held);
             for operand in stmt.operands_mut() {
-                *operand = fold(operand, &entry);
+                *operand = fold(operand, &entry, &active);
             }
             if let Some(restored) = restores(stmt) {
                 held.retain(|(register, _)| *register != restored);
+            }
+            // A register the block now sets to a constant holds it until
+            // the block writes the register again.
+            if index != 0 && !slots.is_empty() {
+                let written = crate::ir::visit::statement_registers(stmt).0;
+                held.retain(|(register, _)| !written.contains(register));
+                if let Stmt::Assign {
+                    dest,
+                    value: Expr::Const(value),
+                    ..
+                } = stmt
+                    && !matches!(dest.index, SP | FP)
+                    && dest.index < crate::arch::mips32::HI
+                {
+                    held.push((dest.index, Expr::Const(*value)));
+                }
             }
         }
     }
@@ -1908,25 +2102,22 @@ mod tests {
             ir.render()
         );
         assert!(ir.render().contains("load32"), "{}", ir.render());
-        // A half without its other half is not modelled.
+        // A half without its other half reads the aligned word and keeps
+        // part of the register.
         let ir = lifted(code(&[0x9882_0000, RETURN, NOP]));
         assert!(
-            ir.blocks[0]
+            !ir.blocks[0]
                 .stmts
                 .iter()
                 .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
         );
+        assert!(ir.render().contains("#0xfffffffc"), "{}", ir.render());
     }
 
     #[test]
     fn halves_a_few_instructions_apart_are_one_access() {
-        let whole = |words: &[u32]| {
-            let ir = lifted(code(words));
-            !ir.blocks
-                .iter()
-                .flat_map(|block| &block.stmts)
-                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
-        };
+        // Each half on its own goes through the aligned word.
+        let whole = |words: &[u32]| !lifted(code(words)).render().contains("#0xfffffffc");
         // lwl $v0, 3($a0); lw $t1, 0($sp); lwr $v0, 0($a0); jr $ra; nop
         assert!(whole(&[0x8882_0003, 0x8fa9_0000, 0x9882_0000, RETURN, NOP]));
         // A store between could change the word: sw $t1, 0($a1)

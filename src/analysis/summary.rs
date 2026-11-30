@@ -238,7 +238,10 @@ pub(crate) fn needs_parameter_analysis(image: &Image, addr: u64) -> bool {
     if function.sources.contains(&NameSource::Plt) {
         return false;
     }
-    if summary(image, addr).promoted_parameters != Some(false) {
+    let summary = summary(image, addr);
+    // A float argument is printed as the float it is only when the
+    // callee's parameter says which.
+    if summary.promoted_parameters != Some(false) || summary.floats.is_some_and(|count| count > 0) {
         return true;
     }
     crate::loader::dwarf::has_promoted_parameters(image, addr)
@@ -889,6 +892,7 @@ fn merge(current: Summary, next: Summary) -> Summary {
         stack_results: next.stack_results,
         indirect_result: current.indirect_result || next.indirect_result,
         narrow_return: current.narrow_return && next.narrow_return,
+        float_return: next.float_return,
         clobbers: next.clobbers,
     }
 }
@@ -937,6 +941,9 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
         stack_results: [(0, 0); 9],
         indirect_result: false,
         narrow_return: prototype.is_some_and(super::prototypes::Prototype::narrow_return),
+        float_return: prototype
+            .and_then(|prototype| prototype.ret.precision())
+            .map_or(0, |precision| precision.bits() / 8),
         clobbers: None,
     }
 }
@@ -1157,6 +1164,17 @@ fn compute(
             },
             super::prototypes::Prototype::narrow_return,
         ),
+        // What the debug information declares, or else what the body
+        // leaves in the float return register on every path.
+        float_return: match (runtime, super::calls::declaration(image, addr)) {
+            (Some(prototype), _) => prototype.ret.precision(),
+            (None, Ok(Some(declaration))) => declaration.signature.ret.precision(),
+            (None, _) if signature.stack_results.is_empty() => {
+                super::float_result(&blocks, image, &|target| summaries(target).float_return)
+            }
+            (None, _) => None,
+        }
+        .map_or(0, |precision| precision.bits() / 8),
         clobbers: with_clobbers
             .then(|| clobbers_of(image, addr, &blocks))
             .flatten(),

@@ -6,6 +6,7 @@ pub(crate) struct FunctionSymbols<'symbols> {
     symbols: &'symbols Symbols,
     pub(crate) addresses: bool,
     pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<crate::ir::CType>>>,
+    pub(super) function_orders: Cow<'symbols, HashMap<u64, Vec<usize>>>,
     pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<crate::ir::CType>>>,
     pub(super) unused_parameters:
         Cow<'symbols, HashMap<u64, crate::analysis::prototypes::Prototype>>,
@@ -17,6 +18,7 @@ impl<'symbols> FunctionSymbols<'symbols> {
             symbols,
             addresses: false,
             function_parameters: Cow::Borrowed(&symbols.function_parameters),
+            function_orders: Cow::Borrowed(&symbols.function_orders),
             import_parameters: Cow::Borrowed(&symbols.import_parameters),
             unused_parameters: Cow::Borrowed(&symbols.unused_parameters),
         }
@@ -42,6 +44,11 @@ impl<'symbols> FunctionSymbols<'symbols> {
                 .to_mut()
                 .extend(analysis.callee_parameters.clone());
         }
+        if !analysis.callee_orders.is_empty() {
+            view.function_orders
+                .to_mut()
+                .extend(analysis.callee_orders.clone());
+        }
         view
     }
 }
@@ -64,6 +71,9 @@ pub struct Symbols {
     pub unused_parameters: HashMap<u64, crate::analysis::prototypes::Prototype>,
     /// Recovered parameters that require a prototype under default promotions.
     pub function_parameters: HashMap<u64, Vec<crate::ir::CType>>,
+    /// Where a call passes those in another order than the function
+    /// declares them: the argument of each parameter.
+    pub function_orders: HashMap<u64, Vec<usize>>,
     /// Go runtime parameter types used to infer pointer values stored on the stack.
     pub runtime_parameters: HashMap<u64, Vec<crate::ir::CType>>,
     /// Candidate export names attached to an indirect call expression.

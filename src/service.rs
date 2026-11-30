@@ -1986,6 +1986,7 @@ mod tests {
             addr,
             Ok(Analysis {
                 callee_parameters: Default::default(),
+                callee_orders: Default::default(),
                 unused_parameters: Default::default(),
                 import_parameters: Default::default(),
                 ir,

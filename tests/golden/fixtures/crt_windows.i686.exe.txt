@@ -152,7 +152,7 @@ fn crt_wide @ 0x401074 (size 19)
 /* velk pseudo-C: crt_time @ 0x401087 */
 /* ref: 0x402230 .rdata */
 int32_t crt_time(uint32_t a0) {
-    return ((int32_t)(time((int32_t *)a0)));
+    return time((int32_t *)a0);
 }
 -- signature
 int32_t ()
@@ -171,8 +171,12 @@ fn crt_time @ 0x401087 (size 20)
 /* velk pseudo-C: crt_math @ 0x40109b */
 /* ref: 0x402220 .rdata */
 int32_t crt_math(void) {
+    uint64_t v3;
+
     /* unsupported (2 steps): Fld at 0x40109e, Fstp at 0x4010a2 */
-    return ((int32_t)(/* unresolved call signature */ ((double (*)())sin)()));
+    /* unresolved call signature */ ((double (*)())sin)();
+    int32_t v1 = v3; /* also returned by the call */
+    return v1;
 }
 -- signature
 int32_t ()
@@ -193,7 +197,7 @@ fn crt_math @ 0x40109b (size 20)
 /* velk pseudo-C: crt_secure @ 0x4010af */
 /* ref: 0x402228 .rdata */
 int32_t crt_secure(uint32_t a0, uint32_t a1, uint32_t a2) {
-    return ((int32_t)(strcpy_s((char *)a0, a1, (const char *)a2)));
+    return strcpy_s((char *)a0, a1, (const char *)a2);
 }
 -- signature
 int32_t ()
@@ -212,7 +216,7 @@ fn crt_secure @ 0x4010af (size 36)
 /* velk pseudo-C: crt_wide_secure @ 0x4010d3 */
 /* ref: 0x402234 .rdata */
 int32_t crt_wide_secure(uint32_t a0, uint32_t a1, uint32_t a2) {
-    return ((int32_t)(wcscpy_s((unsigned short *)a0, a1, (const unsigned short *)a2)));
+    return wcscpy_s((unsigned short *)a0, a1, (const unsigned short *)a2);
 }
 -- signature
 int32_t ()
@@ -231,7 +235,7 @@ fn crt_wide_secure @ 0x4010d3 (size 36)
 /* velk pseudo-C: crt_process @ 0x4010f7 */
 /* ref: 0x402208 .rdata */
 int32_t crt_process(void) {
-    return ((int32_t)(_getpid()));
+    return _getpid();
 }
 -- signature
 int32_t ()
@@ -250,7 +254,7 @@ fn crt_process @ 0x4010f7 (size 13)
 /* velk pseudo-C: crt_io @ 0x401104 */
 /* ref: 0x402200 .rdata */
 int32_t crt_io(uint32_t a0) {
-    return ((int32_t)(_close(a0)));
+    return _close(a0);
 }
 -- signature
 int32_t ()
@@ -269,7 +273,7 @@ fn crt_io @ 0x401104 (size 20)
 /* velk pseudo-C: crt_errno @ 0x401118 */
 /* ref: 0x402204 .rdata */
 int32_t crt_errno(void) {
-    return ((int32_t)(_errno()));
+    return ((int32_t)((uint64_t)_errno()));
 }
 -- signature
 int32_t ()
@@ -306,7 +310,7 @@ fn crt_locale @ 0x401125 (size 27)
 /* velk pseudo-C: crt_ctype @ 0x401140 */
 /* ref: 0x402214 .rdata */
 int32_t crt_ctype(uint32_t a0) {
-    return ((int32_t)(isalpha(a0)));
+    return isalpha(a0);
 }
 -- signature
 int32_t ()
@@ -360,7 +364,7 @@ fn <unnamed> @ 0x40116f (size 1)
 /* velk pseudo-C: _close @ 0x401170 */
 /* ref: 0x402200 .rdata */
 int32_t _close_plt(uint32_t a0) {
-    return ((int32_t)(_close(a0)));
+    return _close(a0);
 }
 -- signature
 int32_t ()
@@ -379,7 +383,7 @@ fn _close @ 0x401170 (size 8)
 /* velk pseudo-C: _errno @ 0x401178 */
 /* ref: 0x402204 .rdata */
 int32_t _errno_plt(void) {
-    return ((int32_t)(_errno()));
+    return ((int32_t)((uint64_t)_errno()));
 }
 -- signature
 int32_t ()
@@ -398,7 +402,7 @@ fn _errno @ 0x401178 (size 8)
 /* velk pseudo-C: _getpid @ 0x401180 */
 /* ref: 0x402208 .rdata */
 int32_t _getpid_plt(void) {
-    return ((int32_t)(_getpid()));
+    return _getpid();
 }
 -- signature
 int32_t ()
@@ -417,7 +421,7 @@ fn _getpid @ 0x401180 (size 8)
 /* velk pseudo-C: calloc @ 0x401188 */
 /* ref: 0x40220c .rdata */
 int32_t calloc_plt(uint32_t a0, uint32_t a1) {
-    return ((int32_t)(calloc(a0, a1)));
+    return ((int32_t)((uint64_t)calloc(a0, a1)));
 }
 -- signature
 int32_t ()
@@ -436,7 +440,7 @@ fn calloc @ 0x401188 (size 8)
 /* velk pseudo-C: fputs @ 0x401190 */
 /* ref: 0x402210 .rdata */
 int32_t fputs_plt(uint32_t a0, uint32_t a1) {
-    return ((int32_t)(fputs((const char *)a0, (FILE *)a1)));
+    return fputs((const char *)a0, (FILE *)a1);
 }
 -- signature
 int32_t ()
@@ -455,7 +459,7 @@ fn fputs @ 0x401190 (size 8)
 /* velk pseudo-C: isalpha @ 0x401198 */
 /* ref: 0x402214 .rdata */
 int32_t isalpha_plt(uint32_t a0) {
-    return ((int32_t)(isalpha(a0)));
+    return isalpha(a0);
 }
 -- signature
 int32_t ()
@@ -495,7 +499,7 @@ fn printf @ 0x4011a0 (size 8)
 /* velk pseudo-C: setlocale @ 0x4011a8 */
 /* ref: 0x40221c .rdata */
 int32_t setlocale_plt(uint32_t a0, uint32_t a1) {
-    return ((int32_t)(setlocale(a0, (const char *)a1)));
+    return ((int32_t)((uint64_t)setlocale(a0, (const char *)a1)));
 }
 -- signature
 int32_t ()
@@ -514,7 +518,7 @@ fn setlocale @ 0x4011a8 (size 8)
 /* velk pseudo-C: strchr @ 0x4011b0 */
 /* ref: 0x402224 .rdata */
 int32_t strchr_plt(uint32_t a0, uint32_t a1) {
-    return ((int32_t)(strchr((const char *)a0, a1)));
+    return ((int32_t)((uint64_t)strchr((const char *)a0, a1)));
 }
 -- signature
 int32_t ()
@@ -533,7 +537,7 @@ fn strchr @ 0x4011b0 (size 8)
 /* velk pseudo-C: strcpy_s @ 0x4011b8 */
 /* ref: 0x402228 .rdata */
 int32_t strcpy_s_plt(uint32_t a0, uint32_t a1, uint32_t a2) {
-    return ((int32_t)(strcpy_s((char *)a0, a1, (const char *)a2)));
+    return strcpy_s((char *)a0, a1, (const char *)a2);
 }
 -- signature
 int32_t ()
@@ -552,7 +556,7 @@ fn strcpy_s @ 0x4011b8 (size 8)
 /* velk pseudo-C: strtol @ 0x4011c0 */
 /* ref: 0x40222c .rdata */
 int32_t strtol_plt(uint32_t a0, uint32_t a1, uint32_t a2) {
-    return ((int32_t)(strtol((const char *)a0, (char **)a1, a2)));
+    return strtol((const char *)a0, (char **)a1, a2);
 }
 -- signature
 int32_t ()
@@ -571,7 +575,7 @@ fn strtol @ 0x4011c0 (size 8)
 /* velk pseudo-C: time @ 0x4011c8 */
 /* ref: 0x402230 .rdata */
 int32_t time_plt(uint32_t a0) {
-    return ((int32_t)(time((int32_t *)a0)));
+    return time((int32_t *)a0);
 }
 -- signature
 int32_t ()
@@ -590,7 +594,7 @@ fn time @ 0x4011c8 (size 8)
 /* velk pseudo-C: wcscpy_s @ 0x4011d0 */
 /* ref: 0x402234 .rdata */
 int32_t wcscpy_s_plt(uint32_t a0, uint32_t a1, uint32_t a2) {
-    return ((int32_t)(wcscpy_s((unsigned short *)a0, a1, (const unsigned short *)a2)));
+    return wcscpy_s((unsigned short *)a0, a1, (const unsigned short *)a2);
 }
 -- signature
 int32_t ()
@@ -609,7 +613,7 @@ fn wcscpy_s @ 0x4011d0 (size 8)
 /* velk pseudo-C: wcslen @ 0x4011d8 */
 /* ref: 0x402238 .rdata */
 int32_t wcslen_plt(uint32_t a0) {
-    return ((uint32_t)(wcslen((const unsigned short *)a0)));
+    return wcslen((const unsigned short *)a0);
 }
 -- signature
 int32_t ()

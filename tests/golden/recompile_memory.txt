@@ -1,20 +1,20 @@
 # functions left out:
-#   calls: 9606
+#   calls: 9613
 #   computes on floats or vectors: 99
-#   computes on registers alone: 2280
+#   computes on registers alone: 2284
 #   has an unsupported instruction: 4
-#   jumps indirectly: 3
-#   keeps the address of a local in memory: 2
+#   jumps indirectly: 2
+#   keeps the address of a local in memory: 3
 #   reads a register that is not a parameter: 155
-#   refers to data: 1130
+#   refers to data: 1135
 #   requires an external machine-state source: 8
-#   returns no integer: 238
-#   takes an argument that is no integer: 132
-#   takes arguments on the stack: 136
+#   returns no integer: 239
+#   takes an argument that is no integer: 131
+#   takes arguments on the stack: 137
 # runs left out:
-#   reaches memory no page can map: 547
-#   reads a register that is not a parameter: 1528
-#   step limit: 1444
+#   reaches memory no page can map: 536
+#   reads a register that is not a parameter: 1557
+#   step limit: 1450
 #   switch without a matching case: 36
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -251,7 +251,7 @@
 # mips32/instruction_addresses.O0.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # mips32/instruction_addresses.O2.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # mips32/instruction_addresses.O2.nodebug.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (14 runs), 0 differ
-# mips32/l2_loop.O0.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 3 compared (26 runs), 0 differ
+# mips32/l2_loop.O0.elf: 4 functions, 3 qualify, 3 compile, 0 do not, 3 compared (26 runs), 0 differ
 # mips32/l2_loop.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
 # mips32/l2_loop.O2.nodebug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (5 runs), 0 differ
 # mips32/l4_memory.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -263,6 +263,7 @@
 # mips32/memory.O0.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (46 runs), 0 differ
 # mips32/memory.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
 # mips32/memory.O2.nodebug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 0 compared (0 runs), 0 differ
+# mips32/memory.O2.o: 8 functions, 3 qualify, 3 compile, 0 do not, 0 compared (0 runs), 0 differ
 # mips32/struct_arrays.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (30 runs), 0 differ
 # mips32/struct_arrays.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (30 runs), 0 differ
 # mips32/struct_arrays.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 2 compared (9 runs), 0 differ

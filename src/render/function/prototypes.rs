@@ -42,6 +42,13 @@ pub(super) fn callees(input: &Input<'_>) -> String {
             .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
         call_returns.insert(name, ty);
     }
+    for (address, ty) in &ir.callee_float_returns {
+        let name = symbols
+            .functions
+            .get(address)
+            .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+        call_returns.entry(name).or_insert(ty);
+    }
     let results: Vec<(String, CType)> = ir
         .callee_results
         .iter()
@@ -194,13 +201,23 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                 let prototype = declaration(ret, &format!("{taken}({parameters})"));
                 return format!("{prototype};\n");
             }
-            if let Some(types) = symbols.function_parameters.iter().find_map(|(address, types)| {
+            if let Some((address, types)) = symbols.function_parameters.iter().find(|(address, _)| {
                 let name = symbols.functions.get(address).map_or_else(
                     || format!("sub_{address:x}"), |name| sanitize(name));
-                (name == *taken).then_some(types)
+                name == *taken
             }) {
                 let ret = call_returns.get(taken).copied().unwrap_or(&CType::U64);
-                let params = unused_signature(types, &mut std::collections::HashSet::<String>::new());
+                // In the order the function declares them.
+                let ordered: Vec<CType> = match symbols.function_orders.get(address) {
+                    Some(order)
+                        if order.len() == types.len()
+                            && order.iter().all(|argument| *argument < types.len()) =>
+                    {
+                        order.iter().map(|argument| types[*argument].clone()).collect()
+                    }
+                    _ => types.clone(),
+                };
+                let params = unused_signature(&ordered, &mut std::collections::HashSet::<String>::new());
                 return format!("{};\n", declaration(ret, &format!("{taken}({params})")));
             }
             if body.contains(&format!("{taken}(")) {

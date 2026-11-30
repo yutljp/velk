@@ -503,3 +503,55 @@ fn riscv64_object_files_are_relocated() {
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("do {") || code.contains("while ("), "{code}");
 }
+
+/// Calls between functions of the image that pass and return floats, in
+/// code compiled here. Skipped without the compiler or the linker.
+#[test]
+fn riscv64_calls_pass_and_return_floats() {
+    let scratch = common::root().join("target/riscv64-float-calls");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let source = scratch.join("calls.c");
+    std::fs::write(
+        &source,
+        "__attribute__((noinline)) double scale(double x, int k) { return x * k; }\n\
+         __attribute__((noinline)) float lerp(float a, float b, float t) { return a + (b - a) * t; }\n\
+         double use_scale(double v, int n) { return scale(v, n + 1) + 1.0; }\n\
+         float use_lerp(float p, float q) { return lerp(q, p, 0.25f) + 1.0f; }\n",
+    )
+    .unwrap();
+    let object = scratch.join("calls.o");
+    let compiled = Command::new("clang")
+        .args(["--target=riscv64-unknown-elf", "-march=rv64gc"])
+        .args(["-O2", "-g", "-c"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output();
+    if !compiled.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the float call check: no compiler for the target on PATH");
+        return;
+    }
+    let linked = Command::new("ld.lld")
+        .args(["-m", "elf64lriscv"])
+        .args(["--entry=0", "-o"])
+        .arg(scratch.join("calls.elf"))
+        .arg(&object)
+        .output();
+    if !linked.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the float call check: no linker on PATH");
+        return;
+    }
+    let mut binary = Binary::open(&scratch.join("calls.elf")).unwrap();
+    let code = |binary: &mut Binary, name: &str| {
+        let address = binary.find(name).unwrap().addr;
+        binary.decompile(address, None, None).unwrap()
+    };
+    // The call's value is what the callee returns, and the arguments are
+    // the floats in the order the callee declares them.
+    let scaled = code(&mut binary, "use_scale");
+    assert!(scaled.contains("= scale(v, "), "{scaled}");
+    assert!(!scaled.contains("also returned by the call"), "{scaled}");
+    let mixed = code(&mut binary, "use_lerp");
+    assert!(mixed.contains("= lerp(q, p, "), "{mixed}");
+    assert!(!mixed.contains("also returned by the call"), "{mixed}");
+}

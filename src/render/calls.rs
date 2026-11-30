@@ -349,7 +349,10 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::ir::CType
         return Some(&signature.ret);
     }
     match through {
-        Some(Expr::Load { addr, width: 8, .. }) if let Expr::Const(slot) = addr.as_ref() => {
+        Some(Expr::Load { addr, width, .. })
+            if *width == crate::arch::pointer_bytes(ctx.isa)
+                && let Expr::Const(slot) = addr.as_ref() =>
+        {
             ctx.symbols.import_returns.get(slot)
         }
         Some(_) => None,
@@ -360,21 +363,26 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::ir::CType
             match ctx.callee_signatures.get(target) {
                 _ if *target == ctx.ir.addr => Some(&ctx.ir.ret_type),
                 Some(signature) => Some(&signature.ret),
-                None => ctx.symbols.function_returns.get(target).or_else(|| {
-                    let Some(prototype) = ctx.symbols.unused_parameters.get(target) else {
-                        return None;
-                    };
-                    if !prototype.params.is_empty()
-                        || (prototype.ret == crate::ir::CType::Void
-                            && call
-                                .call_outputs()
-                                .iter()
-                                .any(|output| ctx.call_outputs.used(call, output)))
-                    {
-                        return None;
-                    }
-                    Some(&prototype.ret)
-                }),
+                None => ctx
+                    .symbols
+                    .function_returns
+                    .get(target)
+                    .or_else(|| ctx.ir.callee_float_returns.get(target))
+                    .or_else(|| {
+                        let Some(prototype) = ctx.symbols.unused_parameters.get(target) else {
+                            return None;
+                        };
+                        if !prototype.params.is_empty()
+                            || (prototype.ret == crate::ir::CType::Void
+                                && call
+                                    .call_outputs()
+                                    .iter()
+                                    .any(|output| ctx.call_outputs.used(call, output)))
+                        {
+                            return None;
+                        }
+                        Some(&prototype.ret)
+                    }),
             }
         }
     }
@@ -812,10 +820,20 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         callee
     };
     if unknown_arguments {
-        format!("/* unknown call arguments */ {callee}()")
-    } else {
-        format!("{callee}({})", args.join(", "))
+        return format!("/* unknown call arguments */ {callee}()");
     }
+    // The arguments in the order the callee declares its parameters.
+    if recovered
+        && let Some(order) = target.and_then(|address| ctx.symbols.function_orders.get(&address))
+        && order.len() == args.len()
+        && order.iter().all(|argument| *argument < args.len())
+    {
+        args = order
+            .iter()
+            .map(|argument| args[*argument].clone())
+            .collect();
+    }
+    format!("{callee}({})", args.join(", "))
 }
 
 /// The variables the structured function reads exactly once.
@@ -1048,7 +1066,24 @@ pub(super) fn only_word(line: &str, word: &str) -> Option<usize> {
 
 /// The Linux name of a system call number, for the calls programs make
 /// most.
-pub(super) fn system_call_name(
+/// How many arguments the Linux system call `name` takes.
+pub(crate) fn system_call_arity(name: &str) -> Option<usize> {
+    Some(match name {
+        "fork" | "getpid" | "gettid" | "rt_sigreturn" | "sched_yield" => 0,
+        "brk" | "close" | "epoll_create1" | "exit" | "exit_group" | "uname" => 1,
+        "arch_prctl" | "clock_gettime" | "fstat" | "getcwd" | "kill" | "munmap" | "nanosleep"
+        | "pipe2" | "sigaltstack" | "stat" | "tkill" => 2,
+        "execve" | "fcntl" | "getrandom" | "ioctl" | "lseek" | "madvise" | "mincore"
+        | "mprotect" | "open" | "read" | "sched_getaffinity" | "tgkill" | "write" | "writev" => 3,
+        "clock_nanosleep" | "epoll_ctl" | "epoll_wait" | "openat" | "prlimit64"
+        | "rt_sigaction" | "rt_sigprocmask" | "wait4" => 4,
+        "clone" => 5,
+        "epoll_pwait" | "futex" | "mmap" => 6,
+        _ => return None,
+    })
+}
+
+pub(crate) fn system_call_name(
     convention: crate::ir::Convention,
     number: u64,
 ) -> Option<&'static str> {
@@ -1148,6 +1183,24 @@ pub(super) fn system_call_name(
         crate::ir::Convention::SyscallX86 => X86,
         // RISC-V Linux numbers its system calls as AArch64 Linux does.
         crate::ir::Convention::SyscallArm | crate::ir::Convention::SyscallRiscv => ARM,
+        crate::ir::Convention::SyscallMips => &[
+            (4001, "exit"),
+            (4003, "read"),
+            (4004, "write"),
+            (4005, "open"),
+            (4006, "close"),
+            (4011, "execve"),
+            (4020, "getpid"),
+            (4037, "kill"),
+            (4045, "brk"),
+            (4054, "ioctl"),
+            (4090, "mmap"),
+            (4091, "munmap"),
+            (4122, "uname"),
+            (4125, "mprotect"),
+            (4146, "writev"),
+            (4246, "exit_group"),
+        ],
         _ => return None,
     };
     table
@@ -1485,6 +1538,40 @@ mod tests {
         assert!(text.contains("also returned by the call"), "{text}");
         assert!(text.contains("#include <stdlib.h>"), "{text}");
         assert!(!text.contains("uint64_t strtod();"), "{text}");
+    }
+
+    #[test]
+    fn a_callee_known_to_return_a_float_gives_the_call_its_value() {
+        let float = VARIABLE_BASE;
+        let mut call = call(0x1000, vec![]);
+        if let Stmt::Call { outputs, .. } = &mut call {
+            *outputs = vec![output(crate::arch::x86::XMM0, float, 64)];
+        }
+        let mut ir = FunctionIr::single_block(
+            Isa::X86_64,
+            vec![
+                call,
+                Stmt::Ret {
+                    value: Expr::reg(float, 64),
+                    at: None,
+                },
+            ],
+        );
+        ir.ret_type = CType::Named("double".to_owned());
+        let symbols = crate::render::Symbols {
+            functions: HashMap::from([(0x1000, "twice".to_owned())]),
+            ..Default::default()
+        };
+        // Nothing says what the callee returns: the float register's value
+        // is not the call's.
+        let text = crate::render::render(&ir, &[], &symbols, &[]);
+        assert!(text.contains("also returned by the call"), "{text}");
+        ir.callee_float_returns
+            .insert(0x1000, CType::Named("double".to_owned()));
+        let text = crate::render::render(&ir, &[], &symbols, &[]);
+        assert!(!text.contains("also returned by the call"), "{text}");
+        assert!(text.contains("double twice();"), "{text}");
+        assert!(text.contains("double v1 = twice();"), "{text}");
     }
 
     #[test]

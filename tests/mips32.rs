@@ -27,7 +27,7 @@ fn fixtures() -> Vec<std::path::PathBuf> {
 #[test]
 fn every_mips32_fixture_function_has_valid_c_syntax() {
     let fixtures = fixtures();
-    assert_eq!(fixtures.len(), 79);
+    assert_eq!(fixtures.len(), 81);
     let scratch = common::root().join("target/mips32-syntax");
     std::fs::create_dir_all(&scratch).unwrap();
     let mut results = String::new();
@@ -497,6 +497,44 @@ fn mips32_imports_are_named_and_unnamed_code_is_found() {
     assert!(all.contains("sink"), "{all}");
 }
 
+/// An object file's code reaches what it names through a table no linker
+/// has built yet: the loader builds it.
+#[test]
+fn mips32_object_files_are_relocated() {
+    let mut binary = Binary::open(&common::fixtures_dir().join("mips32/calls.O2.o")).unwrap();
+    for (caller, callee) in [
+        ("is_odd", "is_even("),
+        ("is_even", "is_odd("),
+        ("call_sum9", "sum9("),
+        ("apply_table", "twice("),
+    ] {
+        let address = binary.find(caller).unwrap().addr;
+        let code = binary.decompile(address, None, None).unwrap();
+        assert!(code.contains(callee), "{code}");
+    }
+    // What the object does not define is named by its symbol, and a global
+    // of its own by its address.
+    let mut binary = Binary::open(&common::fixtures_dir().join("mips32/memory.O2.o")).unwrap();
+    let address = binary.find("string_length").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(code.contains("strlen(a0)"), "{code}");
+    let address = binary.find("fill_bytes").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(code.contains("memset(a0, "), "{code}");
+    // The same functions as in the linked program, with nothing left
+    // unresolved.
+    let linked =
+        Binary::open(&common::fixtures_dir().join("mips32/memory.O2.nodebug.elf")).unwrap();
+    assert_eq!(binary.functions().len(), linked.functions().len());
+    for function in binary.functions() {
+        let code = binary.decompile(function.addr, None, None).unwrap();
+        assert!(
+            !code.contains("unsupported") && !code.contains("velk_jump_target"),
+            "{code}"
+        );
+    }
+}
+
 #[test]
 fn mips32_constant_search_reads_immediates() {
     let path = common::fixtures_dir().join("mips32/control.O2.elf");
@@ -516,4 +554,60 @@ fn mips32_big_endian_images_are_refused() {
     if let Ok(binary) = Binary::open(&path) {
         assert_ne!(binary.image().isa, Isa::Mips32);
     }
+}
+
+/// Calls between functions of the image that pass and return floats, in
+/// code compiled here. Skipped without the compiler or the linker.
+#[test]
+fn mips32_calls_pass_and_return_floats() {
+    let scratch = common::root().join("target/mips32-float-calls");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let source = scratch.join("calls.c");
+    std::fs::write(
+        &source,
+        "__attribute__((noinline)) double scale(double x, int k) { return x * k; }\n\
+         __attribute__((noinline)) float lerp(float a, float b, float t) { return a + (b - a) * t; }\n\
+         double use_scale(double v, int n) { return scale(v, n + 1) + 1.0; }\n\
+         float use_lerp(float p, float q) { return lerp(q, p, 0.25f) + 1.0f; }\n",
+    )
+    .unwrap();
+    let object = scratch.join("calls.o");
+    let compiled = Command::new("clang")
+        .args([
+            "--target=mipsel-linux-gnu",
+            "-march=mips32r2",
+            "-mhard-float",
+        ])
+        .args(["-O2", "-g", "-c"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output();
+    if !compiled.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the float call check: no compiler for the target on PATH");
+        return;
+    }
+    let linked = Command::new("ld.lld")
+        .args(["-m", "elf32ltsmip"])
+        .args(["--entry=0", "-o"])
+        .arg(scratch.join("calls.elf"))
+        .arg(&object)
+        .output();
+    if !linked.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the float call check: no linker on PATH");
+        return;
+    }
+    let mut binary = Binary::open(&scratch.join("calls.elf")).unwrap();
+    let code = |binary: &mut Binary, name: &str| {
+        let address = binary.find(name).unwrap().addr;
+        binary.decompile(address, None, None).unwrap()
+    };
+    // The call's value is what the callee returns, and the arguments are
+    // the floats in the order the callee declares them.
+    let scaled = code(&mut binary, "use_scale");
+    assert!(scaled.contains("= scale(v, "), "{scaled}");
+    assert!(!scaled.contains("also returned by the call"), "{scaled}");
+    let mixed = code(&mut binary, "use_lerp");
+    assert!(mixed.contains("= lerp(q, p, "), "{mixed}");
+    assert!(!mixed.contains("also returned by the call"), "{mixed}");
 }

@@ -72,7 +72,9 @@ The MIPS lifter handles the MIPS32 release 2 integer and floating-point instruct
 ELF executables and shared objects and in raw code. A transfer runs the instruction after it, its delay slot, before control
 leaves: the two are lifted together, the slot first, with the branch's operands set aside when the slot
 writes them; a branch that skips its slot when it is not taken is split in two. The two halves of an
-unaligned word access are one load or store. Calls follow the o32 convention: four integer arguments in
+unaligned word access are one load or store, also when a few instructions that leave the access alone lie
+between them; a half on its own reads or writes the aligned word it lies in, keeping the bytes it does not
+reach. Calls follow the o32 convention: four integer arguments in
 `a0` to `a3`, the rest on the stack past the sixteen bytes kept for those four, and 64-bit values in two
 registers or stack words. In position-independent code `t9` holds a function's own address on entry and
 `gp`, or a saved copy of it, the global offset table: a call through an entry of the table goes to the
@@ -87,8 +89,12 @@ processor does. The control register is taken to hold its default, rounding to n
 of it is printed as `unsupported`, and so is a conversion that rounds as it says once the block has
 written it. Which NaN an operation gives is not modelled. The other coprocessors' instructions are
 printed as `unsupported`, a conditional trap is left out, and an addition that traps on overflow is taken
-as one that wraps. Big-endian images and relocatable objects are not read, and a jump table in code compiled
-without optimization, which reloads `gp` from the frame, is not recovered.
+as one that wraps. Unoptimized code keeps the table's address in a slot of its frame, which is read as
+the constant the function stores there once. In an object file the table does not exist yet: the loader builds it after the
+object's sections from the relocations, with an entry for each symbol and each high half of a local
+address the code refers to, sets `gp` to it, and names the entries of undefined symbols as imports. The
+object is laid out from 0x10000, so that the addresses it loads are told from small constants. Big-endian
+images are not read.
 
 The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
 the processor and through the IR interpreter with many inputs, and the results must match.

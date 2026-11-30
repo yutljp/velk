@@ -422,6 +422,7 @@ pub(super) fn optimize(
     simplification.add(changes);
     ir.callee_signatures = crate::analysis::calls::printable_signatures(image, &ir);
     ir.callee_results = crate::analysis::results::callee_results(image, &ir);
+    ir.callee_float_returns = crate::analysis::results::callee_float_returns(image, &ir);
     if image.go {
         ir.listed_callees = ir
             .blocks
@@ -461,6 +462,7 @@ pub(super) fn optimize(
     }
     Ok(Analysis {
         callee_parameters: Default::default(),
+        callee_orders: Default::default(),
         unused_parameters: Default::default(),
         import_parameters: Default::default(),
         ir,

@@ -82,6 +82,38 @@ fn further(image: &Image, addr: u64, passes: u8) -> usize {
 
 /// The values the Go functions `ir` calls directly return, for those that
 /// return more than one: a function returns as many as its callers read.
+/// The functions `ir` calls directly that return a float, with its type.
+/// A function of the image with a known prototype is left to that.
+pub(crate) fn callee_float_returns(
+    image: &Image,
+    ir: &crate::ir::FunctionIr,
+) -> std::collections::BTreeMap<u64, crate::ir::CType> {
+    let mut found = std::collections::BTreeMap::new();
+    if image.go {
+        return found;
+    }
+    for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
+        let crate::ir::Stmt::Call {
+            target: Some(target),
+            through: None,
+            ..
+        } = stmt
+        else {
+            continue;
+        };
+        if found.contains_key(target) || !image.functions.contains_key(target) {
+            continue;
+        }
+        let name = match super::summary::summary(image, *target).float_return {
+            4 => "float",
+            8 => "double",
+            _ => continue,
+        };
+        found.insert(*target, crate::ir::CType::Named(name.to_owned()));
+    }
+    found
+}
+
 pub(crate) fn callee_results(
     image: &Image,
     ir: &crate::ir::FunctionIr,

@@ -22,7 +22,6 @@
 
 extern uint32_t g_sink; /* address: 0x30980 */
 
-uint64_t velk_jump_target(uint64_t);
 void c0();
 void c1();
 void c10();
@@ -44,182 +43,137 @@ void c9();
 == 0x20190 dense
 -- decompile
 /* velk pseudo-C: dense @ 0x20190 */
+/* ref: 0x30980 .bss */
 int dense(int x) {
-    uint64_t v1;
-    uint64_t v2;
-    uint64_t v4;
-    uintptr_t v3;
-    uint32_t local_0; /* [sp-14] */
-    uint32_t local_1; /* [sp-10] */
+    uint32_t local_0; /* [sp-10] */
 
-    v1 = 0x187c0;
-    local_0 = 0x38950;
-    v3 = (uint32_t)x - 10;
-    local_1 = v3;
-    v3 = v3 < 16;
-    if (v3 == 0) {
-        *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8)) = 0;
-        return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
+    uint32_t v3 = (uint32_t)x - 10;
+    local_0 = v3;
+    if (v3 >= 16) {
+        g_sink = 0;
+        return g_sink;
     }
-    v3 = local_0;
-    v2 = *(uint32_t *)(v3 - 0x7fe8);
-    v1 = *(uint32_t *)(((local_1 << 2) + v2 + 0x148) & 0xffffffff);
-    v3 += v1;
-    return velk_jump_target(v3);
-L_201f0:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c0();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_2020c:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c1();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20228:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c2();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20244:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c3();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20260:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c4();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_2027c:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c5();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20298:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c6();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_202b4:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c7();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_202d0:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c8();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_202ec:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c9();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20308:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c10();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20324:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c11();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20340:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c12();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_2035c:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c13();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20378:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c14();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_20394:
-    v3 = *(uint32_t *)(*(uint32_t *)(v4 + 0x14) - 0x7fe0);
-    c15();
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
-L_203c0:
-    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fd8));
+    int32_t v7 = *(uint32_t *)((local_0 << 2) + 0x10000 + 0x148);
+    switch (local_0) {
+    case 0:
+        c0();
+        return g_sink;
+    case 1:
+        c1();
+        return g_sink;
+    case 2:
+        c2();
+        return g_sink;
+    case 3:
+        c3();
+        return g_sink;
+    case 4:
+        c4();
+        return g_sink;
+    case 5:
+        c5();
+        return g_sink;
+    case 6:
+        c6();
+        return g_sink;
+    case 7:
+        c7();
+        return g_sink;
+    case 8:
+        c8();
+        return g_sink;
+    case 9:
+        c9();
+        return g_sink;
+    case 10:
+        c10();
+        return g_sink;
+    case 11:
+        c11();
+        return g_sink;
+    case 12:
+        c12();
+        return g_sink;
+    case 13:
+        c13();
+        return g_sink;
+    case 14:
+        c14();
+        return g_sink;
+    case 15:
+        c15();
+        return g_sink;
+    default:
+        __builtin_unreachable();
+    }
+    return g_sink;
 }
 -- signature
 int (int x)
 -- references
-
+0x30980 .bss
 -- ir
 fn dense @ 0x20190 (size 596)
   blk0 @ 0x20190:
-    v0 = #0x187c0
-    store32(#0x38950, (sp + #0xffffffffffffffec))
-    at = ((a0 - #0xa) & #0xffffffff)
-    store32(at, (sp + #0xfffffffffffffff0))
-    at = (select cc at, #0x10 ? #0x1, #0x0 & #0xffffffff)
-    brif eq at, #0x0 -> 0x203b0
+    store32(a0, (sp + #0xfffffffffffffff4))
+    v3 = ((load32((sp + #0xfffffffffffffff4)) - #0xa) & #0xffffffff)
+    store32(v3, (sp + #0xfffffffffffffff0))
+    brif eq select cc v3, #0x10 ? #0x1, #0x0, #0x0 -> 0x203b0
   blk1 @ 0x201cc:
-    at = load32((sp + #0xffffffffffffffec))
-    v1 = load32(((at - #0x7fe8) & #0xffffffff))
-    v0 = load32(((((load32((sp + #0xfffffffffffffff0)) << #0x2) + v1) + #0x148) & #0xffffffff))
-    at = ((at + v0) & #0xffffffff)
-    br at
+    v7 = load32(((((load32((sp + #0xfffffffffffffff0)) << #0x2) + #0x10000) + #0x148) & #0xffffffff))
+    switch load32((sp + #0xfffffffffffffff0)) [0->0x201f0, 1->0x2020c, 2->0x20228, 3->0x20244, 4->0x20260, 5->0x2027c, 6->0x20298, 7->0x202b4, 8->0x202d0, 9->0x202ec, 10->0x20308, 11->0x20324, 12->0x20340, 13->0x2035c, 14->0x20378, 15->0x20394] default <none>
   blk2 @ 0x201f0:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x203e4()
     br 0x203c0
   blk3 @ 0x2020c:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20430()
     br 0x203c0
   blk4 @ 0x20228:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x2047c()
     br 0x203c0
   blk5 @ 0x20244:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x204c8()
     br 0x203c0
   blk6 @ 0x20260:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20514()
     br 0x203c0
   blk7 @ 0x2027c:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20560()
     br 0x203c0
   blk8 @ 0x20298:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x205ac()
     br 0x203c0
   blk9 @ 0x202b4:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x205f8()
     br 0x203c0
   blk10 @ 0x202d0:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20644()
     br 0x203c0
   blk11 @ 0x202ec:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20690()
     br 0x203c0
   blk12 @ 0x20308:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x206dc()
     br 0x203c0
   blk13 @ 0x20324:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20728()
     br 0x203c0
   blk14 @ 0x20340:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20774()
     br 0x203c0
   blk15 @ 0x2035c:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x207c0()
     br 0x203c0
   blk16 @ 0x20378:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x2080c()
     br 0x203c0
   blk17 @ 0x20394:
-    at = load32(((load32((fp + #0x14)) - #0x7fe0) & #0xffffffff))
     v0, v1 = call 0x20858()
     br 0x203c0
   blk18 @ 0x203b0:
-    store32(#0x0, load32(((load32((sp + #0xffffffffffffffec)) - #0x7fd8) & #0xffffffff)))
+    store32(#0x0, #0x30980)
   blk19 @ 0x203c0:
-    ret load32(load32(((load32((sp + #0xffffffffffffffec)) - #0x7fd8) & #0xffffffff)))
+    ret load32(#0x30980)
 -- card
 {"addr":"0x20190","approxTokens":240,"blocks":20,"hardReasons":[],"name":"dense","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":596,"unsupported":0}
 

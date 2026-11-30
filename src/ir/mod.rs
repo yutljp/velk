@@ -1078,6 +1078,9 @@ pub struct FunctionIr {
     /// How many values each Go function called directly returns in the
     /// integer result registers, where its callers read more than one.
     pub callee_results: std::collections::BTreeMap<u64, usize>,
+    /// The functions called here that return a float in the float return
+    /// register, with its type.
+    pub callee_float_returns: std::collections::BTreeMap<u64, CType>,
     /// The Go functions called directly whose function data lists the
     /// registers of their arguments: a call to one passes no more.
     pub listed_callees: std::collections::BTreeSet<u64>,
@@ -1122,6 +1125,7 @@ impl FunctionIr {
             entry_alignment: None,
             callee_signatures: Default::default(),
             callee_results: Default::default(),
+            callee_float_returns: Default::default(),
             listed_callees: Default::default(),
             callee_floats: Default::default(),
             value_types: std::collections::BTreeMap::new(),

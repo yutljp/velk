@@ -5,6 +5,8 @@
 0x20358 200 find_first symtab,dwarf
 /* velk prelude */
 #include <stdint.h>
+
+extern uint32_t sink; /* address: 0x30430 */
 /* end velk prelude */
 
 == 0x20150 sum_while
@@ -55,38 +57,33 @@ fn sum_while @ 0x20150 (size 164)
 == 0x201f4 count_down
 -- decompile
 /* velk pseudo-C: count_down @ 0x201f4 */
+/* ref: 0x30430 .bss */
 int count_down(int n) {
-    uintptr_t v1;
-    uint32_t local_0; /* [sp-14] */
-    int32_t local_1; /* [sp-c] */
+    int32_t local_0; /* [sp-c] */
     uint32_t result; /* [sp-10] */
 
-    local_0 = 0x38410;
-    local_1 = n;
+    local_0 = n;
     result = 0;
     do {
-        v1 = local_0;
         result += 1;
-        local_1 += 0xffffffff;
-        *(uint32_t *)(*(uint32_t *)((uint32_t)v1 - 0x7fe8)) = result;
-    } while (0 < local_1);
+        local_0 += 0xffffffff;
+        sink = result;
+    } while (0 < local_0);
     return result;
 }
 -- signature
 int (int n)
 -- references
-
+0x30430 .bss
 -- ir
 fn count_down @ 0x201f4 (size 144)
   blk0 @ 0x201f4:
-    store32(#0x38410, (sp + #0xffffffffffffffec))
     store32(a0, (sp + #0xfffffffffffffff4))
     store32(#0x0, (sp + #0xfffffffffffffff0))
   blk1 @ 0x20220:
-    v1 = load32((sp + #0xffffffffffffffec))
     store32((load32((sp + #0xfffffffffffffff0)) + #0x1), (sp + #0xfffffffffffffff0))
     store32((load32((sp + #0xfffffffffffffff4)) + #0xffffffff), (sp + #0xfffffffffffffff4))
-    store32(load32((sp + #0xfffffffffffffff0)), load32(((v1 - #0x7fe8) & #0xffffffff)))
+    store32(load32((sp + #0xfffffffffffffff0)), #0x30430)
     brif ne select lt #0x0, load32((sp + #0xfffffffffffffff4)) ? #0x1, #0x0, #0x0 -> 0x20220
   blk2 @ 0x20268:
     ret load32((sp + #0xfffffffffffffff0))
