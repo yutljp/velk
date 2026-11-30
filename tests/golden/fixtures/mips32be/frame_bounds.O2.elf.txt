@@ -1,0 +1,72 @@
+# mips32be/frame_bounds.O2.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 128 frame_bounds symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 frame_bounds
+-- decompile
+/* velk pseudo-C: frame_bounds @ 0x20150 */
+unsigned long long frame_bounds(unsigned long long seed) {
+    uintptr_t v1;
+    uintptr_t v10;
+    _Alignas(16) uint8_t local_0[0x210]; /* [sp-200] */
+
+    uint32_t v13 = seed;
+    uint32_t v14 = seed >> 32;
+    v1 = (uintptr_t)(local_0);
+    int32_t v2 = (uintptr_t)(local_0 + 0x200);
+    do {
+        uint64_t v4 = (uint64_t)v13 * 0x19660d;
+        uint32_t v5 = v4 >> 32;
+        uint32_t v6 = v4;
+        *(uint32_t *)((uint32_t)v1) = v14;
+        *(uint32_t *)((uint32_t)v1 + 4) = v13;
+        v13 = v6 + 0x3c6ef35f;
+        v14 = v5 + v14 * 0x19660d + (v13 < v6);
+        v1 = (uint32_t)v1 + 8;
+    } while (v1 != v2);
+    uint32_t v9 = 0;
+    v10 = (uintptr_t)(local_0);
+    int32_t v11 = 0;
+    do {
+        v11 = *(uint32_t *)((uint32_t)v10 + 4) ^ v11;
+        v9 = *(uint32_t *)((uint32_t)v10) ^ v9;
+        v10 = (uint32_t)v10 + 8;
+    } while (v10 != v2);
+    return (uint32_t)v11 | (uint64_t)v9 << 32;
+}
+-- signature
+unsigned long long (unsigned long long seed)
+-- references
+
+-- ir
+fn frame_bounds @ 0x20150 (size 128)
+  blk0 @ 0x20150:
+    a1 = (t99 & #0xffffffff)
+    a0 = (t99 >> #0x20)
+    v1 = (sp + #0xfffffffffffffe00)
+    v2 = sp
+  blk1 @ 0x2016c:
+    v4 = (a1 * #0x19660d)
+    v5 = (v4 >> #0x20)
+    v6 = (v4 & #0xffffffff)
+    store32(a0, v1)
+    store32(a1, ((v1 + #0x4) & #0xffffffff))
+    a1 = (v6 + #0x3c6ef35f)
+    a0 = (((v5 + (a0 * #0x19660d)) & #0xffffffff) + select cc a1, v6 ? #0x1, #0x0)
+    v1 = ((v1 + #0x8) & #0xffffffff)
+    brif ne v1, v2 -> 0x2016c
+  blk2 @ 0x201a0:
+    v9 = #0x0
+    v10 = (sp + #0xfffffffffffffe00)
+    v11 = #0x0
+  blk3 @ 0x201ac:
+    v11 = (load32(((v10 + #0x4) & #0xffffffff)) ^ v11)
+    v9 = (load32(v10) ^ v9)
+    v10 = (v10 + #0x8)
+    brif ne v10, v2 -> 0x201ac
+  blk4 @ 0x201c8:
+    ret (v11 | (v9 << #0x20))
+-- card
+{"addr":"0x20150","approxTokens":240,"blocks":5,"hardReasons":[],"name":"frame_bounds","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":128,"unsupported":0}

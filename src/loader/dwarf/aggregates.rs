@@ -6,14 +6,14 @@ use super::{
 };
 use crate::ir::calls::CallMember;
 use crate::ir::{AbiProfile, CType, Definition, Member};
-use gimli::{AttributeValue, Dwarf, EndianSlice, LittleEndian, Unit};
+use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
 /// The C definition of each named structure and union in the unit whose
 /// members all have a known type and size; a member that is a bit-field,
 /// or of an unnamed type, is left a gap of its bytes.
 pub(super) fn definitions(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     profile: Option<AbiProfile>,
 ) -> Vec<Definition> {
     definitions_with_sources(dwarf, unit, profile)
@@ -23,8 +23,8 @@ pub(super) fn definitions(
 }
 
 pub(super) fn definitions_with_sources(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     profile: Option<AbiProfile>,
 ) -> Vec<(gimli::UnitOffset<usize>, Definition, Vec<CallMember>)> {
     let mut found = Vec::new();
@@ -217,8 +217,8 @@ type StructureFields = std::collections::HashMap<
 /// that is itself a structure or union names the fields inside it with a
 /// path, as `max.x`, since an access reaches those.
 pub(super) fn structure_members(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     definitions: &[Definition],
 ) -> Vec<Member> {
     use std::collections::HashMap;
@@ -228,7 +228,7 @@ pub(super) fn structure_members(
     let mut entries = unit.entries();
     let mut ancestors = Vec::new();
     let type_of =
-        |entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, LittleEndian>>| match attribute(
+        |entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>| match attribute(
             entry,
             gimli::DW_AT_type,
         ) {

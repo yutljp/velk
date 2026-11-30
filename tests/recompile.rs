@@ -4088,6 +4088,7 @@ fn synthetic_ir(name: &str, params: Vec<Param>, ret_type: CType, stmts: Vec<Stmt
         frame_bottom: 0,
         entry_alignment: None,
         callee_signatures: Default::default(),
+        big_endian: false,
         callee_results: Default::default(),
         callee_float_returns: Default::default(),
         listed_callees: Default::default(),
@@ -5531,7 +5532,7 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
                                 + 0x2000 * (position as u64 % 6);
                         }
                         if let Some(register) = trials::register_pair(&ir, param) {
-                            return trials::pair_input(register, &registers, trial);
+                            return trials::pair_input(register, &registers, trial, ir.big_endian);
                         }
                         registers
                             .iter()
@@ -5682,6 +5683,11 @@ fn qualifies(ir: &FunctionIr, no_references: bool, mode: Mode) -> Result<(), &'s
         } else {
             "returns no integer"
         });
+    }
+    // The printed code runs on this host, which reads the bytes of a value
+    // in the other order.
+    if memory && ir.big_endian {
+        return Err("reads memory most significant byte first");
     }
     if ir.variadic || (!ir.stack_params.is_empty() && physical_stack_signature(ir).is_none()) {
         return Err("takes arguments on the stack");

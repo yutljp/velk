@@ -50,9 +50,9 @@ d0029ec024391cd1ddd3e71a84caa88c09bd9b79f709d5c7aeca8a451d17d0d2  src/lift/mod.r
 c1910e73cbfd43756aaa4cd69e93d15044c36f13cee1bad12044db8a5157af59  src/lift/mod.rs	fn reverse_bytes(
 9eefe353c18520471179f93993db35b8c116c950a4df037d34eb20ce362689c0  src/lift/mod.rs	fn rotate(
 ed337801dcded318477c5a60211a0cbd068d7aa254a08dd78fcd0b30bcf21ea0  src/lift/pairs32.rs	pub(crate) fn join(
-cc9f46b64e2a000d407a18790ed1ea60948ea77cb3a4964de58bde022f67f05c  src/lift/pairs32.rs	pub(super) fn call(
+f6d2a7a60c536775c13422d3652e9907389e664d3586347f42349214d3efcaeb  src/lift/pairs32.rs	pub(super) fn call(
 741ab007a1a79528afdc94ebd8a4b43e3c400c55500052ace4736266be2fca01  src/lift/pairs32.rs	pub(super) fn remainder_value(
-2d3b8de0311d2e25f9246248217f3f15eac4a7ed6308c0947aab3587ae39b3c5  src/lift/pairs32.rs	pub(super) fn split_result(
+eac5524ed846a8717e267adc2d0720600e8433eeed4c2d1f19353bc24d110a11  src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  src/lift/x86_64.rs	fn return_address_register(
 ccfcf8f84e3d0b3ba2b541d25fcea6643333c106a2556233d61653a0d1138ae8  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
 a38be22a2da48455b12f51caa3d1dc7b0a9f6a27a00c5d575abd2c9e06aeeba1  src/lift/x86_64/operands.rs	pub(super) fn write_operand(
@@ -169,7 +169,7 @@ add4d6a4fa3528d2f5db4b56c666f840daed6f3ddf406cd75d7584acf90deb6c  src/render/str
 4d1dcd1c7365b725f12661f7788ecd999341a6d8ba7862318181926616de3356  src/render/structure/dominance.rs	root_order: RootOrder,
 4bac2bfe2867398d7ab7a8105d49f44e8415617fa102e2857a715410c3db8fdb  src/render/transfers.rs	fn fill(nodes:
 d6ed2930da3050a1e796935096262bd31b5c04a40d9547f751d04af0fe1c2c7f  src/render/transfers.rs	fn filled_range<'a>(
-2419f63a46e792bfab0487c373221e2a1d09478cc25a5c315db616e1e96fc553  src/render/transfers.rs	fn string_copy(
+18fb23fdc36c18a5e7de1929192883e0e84e3b678ce442192836940088f57286  src/render/transfers.rs	fn string_copy(
 c19ef36667f9edf174ec74d965005929aa4c2ad68d62321ca01989d73363d91c  src/render/variables.rs	pub(crate) fn variable_types(
 969cc4fd6f293c346f831d01c75860d994e8330f756abd741996a2da7f1db918  src/render/variables.rs	pub(super) fn call_pointer_types(
 a52bf042c32122e73378bb0d973435905b93db070f4f76949e9c225612b435e4  src/render/virtual_calls.rs	pub(super) fn prepare(

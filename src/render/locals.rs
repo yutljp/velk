@@ -1386,14 +1386,19 @@ fn scalar_parameter_addresses(
             if parts.next().is_some() || (within == 0 && *width == size) {
                 return None;
             }
-            // Extract bytes in the IR's little-endian order.
+            // Extract bytes in the order memory holds them.
+            let place = if ir.big_endian {
+                i64::from(size) - within - i64::from(*width)
+            } else {
+                within
+            };
             let read = param
                 .ty
                 .integer()
                 .map(|(_, signed)| super::expr::ParameterRead {
                     name: param.name.clone(),
                     size,
-                    shift: within as u32 * 8,
+                    shift: place as u32 * 8,
                     signed,
                 });
             Some((format!("(uint8_t *)&{} + 0x{within:x}", param.name), read))

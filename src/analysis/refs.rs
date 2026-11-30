@@ -138,11 +138,18 @@ pub fn collect(ir: &FunctionIr, image: &Image) -> Vec<Reference> {
         if text.is_none()
             && guid.is_none()
             && !section.executable
-            && let Some(bytes) = image.read_vaddr(addr, 8)
+            // A big-endian pointer shorter than eight bytes is not the low
+            // part of the eight bytes at its address.
+            && let Some(bytes) = image.read_vaddr(
+                addr,
+                if image.byte_order() == Some(object::Endianness::Big) {
+                    u64::from(crate::arch::pointer_bytes(image.isa))
+                } else {
+                    8
+                },
+            )
         {
-            let target = u64::from_le_bytes([
-                bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5], bytes[6], bytes[7],
-            ]);
+            let target = image.value(bytes);
             if target != 0
                 && image.section_at(target).is_some()
                 && let Some(resolved) = string_at(image, target, /* line_endings */ false)

@@ -68,8 +68,15 @@ fn place_named_parameters(
                     ty,
                 });
                 if wide {
+                    // The first register holds the high word where memory
+                    // holds a value's high bytes first.
+                    let (low, high) = if ir.big_endian {
+                        (index + 1, index)
+                    } else {
+                        (index, index + 1)
+                    };
                     reads.push((
-                        index,
+                        low,
                         Expr::bin(
                             BinOp::And,
                             Expr::reg(parameter, 64),
@@ -77,7 +84,7 @@ fn place_named_parameters(
                         ),
                     ));
                     reads.push((
-                        index + 1,
+                        high,
                         Expr::bin(BinOp::Shr, Expr::reg(parameter, 64), Expr::constant(32)),
                     ));
                 }

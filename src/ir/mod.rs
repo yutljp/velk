@@ -1077,6 +1077,8 @@ pub struct FunctionIr {
     pub callee_signatures: std::collections::BTreeMap<u64, DeclaredSignature>,
     /// How many values each Go function called directly returns in the
     /// integer result registers, where its callers read more than one.
+    /// Whether memory holds the most significant byte of a value first.
+    pub big_endian: bool,
     pub callee_results: std::collections::BTreeMap<u64, usize>,
     /// The functions called here that return a float in the float return
     /// register, with its type.
@@ -1124,6 +1126,7 @@ impl FunctionIr {
             frame_bottom: 0,
             entry_alignment: None,
             callee_signatures: Default::default(),
+            big_endian: false,
             callee_results: Default::default(),
             callee_float_returns: Default::default(),
             listed_callees: Default::default(),

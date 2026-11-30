@@ -120,7 +120,8 @@ b.libraryType("struct IUnknownVtbl");
 ARM32 A32/T32 は `sh tests/scripts/make_arm32_fixtures.sh`（ARM 対応 clang と `ld.lld` が必要）、x86-32 ELF・PE は
 `bash tests/scripts/make_i386_fixtures.sh` で、それぞれ `-O0` / `-O2` のフィクスチャを再生成します。
 RISC-V のフィクスチャは `sh tests/scripts/make_riscv64_fixtures.sh`、MIPS のフィクスチャは
-`sh tests/scripts/make_mips32_fixtures.sh` で再生成します（それぞれ対象に対応した clang、`ld.lld`、`llvm-strip` が必要）。
+`sh tests/scripts/make_mips32_fixtures.sh` で再生成します（後者は両方のバイト順で作ります。それぞれ対象に対応した
+clang、`ld.lld`、`llvm-strip` が必要）。
 
 ## 性能
 

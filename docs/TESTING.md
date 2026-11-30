@@ -129,7 +129,8 @@ the recorded toolchain versions.
 Regenerate ARM32 A32/T32 fixtures with `sh tests/scripts/make_arm32_fixtures.sh` (requires clang with ARM targets
 and `ld.lld`) and x86-32 ELF/PE fixtures with `bash tests/scripts/make_i386_fixtures.sh`, both at `-O0` and `-O2`.
 Regenerate the RISC-V fixtures with `sh tests/scripts/make_riscv64_fixtures.sh` and the MIPS ones with
-`sh tests/scripts/make_mips32_fixtures.sh` (each requires clang with the target, `ld.lld` and `llvm-strip`).
+`sh tests/scripts/make_mips32_fixtures.sh`, which builds them in both byte orders (each requires clang
+with the target, `ld.lld` and `llvm-strip`).
 
 ## Performance
 

@@ -163,6 +163,21 @@ pub(crate) fn locations(isa: Isa, params: &[CType]) -> Option<Vec<(Location, boo
     Some(result)
 }
 
+/// Whether the first of the two words of a 64-bit value, in a register
+/// pair or in memory, is its high one.
+pub(crate) fn high_first(image: &Image) -> bool {
+    image.byte_order() == Some(object::Endianness::Big)
+}
+
+/// The registers that return the low and the high word of a 64-bit value.
+pub(crate) fn result_registers(image: &Image) -> (u16, u16) {
+    match (image.isa, high_first(image)) {
+        (Isa::I386, _) => (0, 2),
+        (_, true) => (1, 0),
+        (_, false) => (0, 1),
+    }
+}
+
 pub(crate) fn join(low: Expr, high: Expr) -> Expr {
     Expr::bin(
         BinOp::Or,
@@ -212,7 +227,12 @@ pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool 
         let value = match location {
             Location::Register(register) => {
                 if pair {
-                    join(Expr::reg(register, 32), Expr::reg(register + 1, 32))
+                    let (first, second) = (Expr::reg(register, 32), Expr::reg(register + 1, 32));
+                    if high_first(image) {
+                        join(second, first)
+                    } else {
+                        join(first, second)
+                    }
                 } else {
                     Expr::reg(register, 32)
                 }
@@ -225,7 +245,13 @@ pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool 
                     let Some(high) = offset.checked_add(4) else {
                         return false;
                     };
-                    join(stack_word(image.isa, offset), stack_word(image.isa, high))
+                    let (first, second) =
+                        (stack_word(image.isa, offset), stack_word(image.isa, high));
+                    if high_first(image) {
+                        join(second, first)
+                    } else {
+                        join(first, second)
+                    }
                 } else {
                     stack_word(image.isa, offset)
                 }
@@ -314,8 +340,12 @@ pub(super) fn split_word_result() -> [Stmt; 2] {
     ]
 }
 
-pub(super) fn split_result(isa: Isa) -> [Stmt; 2] {
-    let high = if isa == Isa::I386 { 2 } else { 1 };
+pub(super) fn split_result(isa: Isa, high_first: bool) -> [Stmt; 2] {
+    let (low, high) = match (isa, high_first) {
+        (Isa::I386, _) => (0, 2),
+        (_, true) => (1, 0),
+        (_, false) => (0, 1),
+    };
     [
         Stmt::Assign {
             dest: crate::ir::RegRef {
@@ -331,7 +361,7 @@ pub(super) fn split_result(isa: Isa) -> [Stmt; 2] {
         },
         Stmt::Assign {
             dest: crate::ir::RegRef {
-                index: 0,
+                index: low,
                 width: 64,
             },
             value: super::arm32::low(Expr::reg(TEMPORARIES[3], 64)),

@@ -63,7 +63,7 @@ pub enum ByteOrder {
     /// Least significant byte first.
     #[default]
     Little,
-    /// Most significant byte first; currently rejected by the code loader.
+    /// Most significant byte first; for mips32 only.
     Big,
 }
 
@@ -130,8 +130,10 @@ pub(super) fn load_raw(
     options: &RawOptions,
     saved: impl FnOnce(&Image) -> Option<crate::service::cache::Saved>,
 ) -> Result<Image> {
-    if options.byte_order != ByteOrder::Little {
-        return Err(Error::Raw("big-endian code is not supported".to_owned()));
+    if options.byte_order != ByteOrder::Little && options.arch != RawArchitecture::Mips32 {
+        return Err(Error::Raw(
+            "big-endian code is supported for mips32 only".to_owned(),
+        ));
     }
     let bytes = match bytes::Bytes::read(path) {
         Ok(bytes) => bytes,
@@ -174,6 +176,9 @@ pub(super) fn load_raw(
         )));
     }
     let mut image = Image::code_image(isa, options.base, bytes);
+    if options.byte_order == ByteOrder::Big {
+        image.byte_order = Some(object::Endianness::Big);
+    }
     image.format = Format::Raw;
     image.stripped = true;
     image.sections[0].name = "raw".to_owned();

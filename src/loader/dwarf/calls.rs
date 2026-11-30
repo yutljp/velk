@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use gimli::{AttributeValue, Dwarf, EndianSlice, LittleEndian, Unit};
+use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
 use super::{
     FunctionTypes, aggregate_size, attribute, attribute_offset, attribute_string, byte_count,
@@ -26,19 +26,16 @@ pub(crate) struct CallUnit {
     pub graph: Arc<TypeGraph>,
 }
 
-fn call_dwarf(image: &Image) -> Result<Dwarf<EndianSlice<'_, LittleEndian>>, AbiIssue> {
-    if image.byte_order() != Some(object::Endianness::Little) {
-        return Err(AbiIssue::UnsupportedProfile);
-    }
-    Dwarf::load(|id| -> Result<EndianSlice<'_, LittleEndian>, AbiIssue> {
-        Ok(EndianSlice::new(section(image, id), LittleEndian))
+fn call_dwarf(image: &Image) -> Result<Dwarf<EndianSlice<'_, RunTimeEndian>>, AbiIssue> {
+    Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, AbiIssue> {
+        Ok(EndianSlice::new(section(image, id), super::order(image)))
     })
 }
 
 fn call_entry<'a>(
-    dwarf: &Dwarf<EndianSlice<'a, LittleEndian>>,
-    unit: &Unit<EndianSlice<'a, LittleEndian>>,
-    entry: &gimli::DebuggingInformationEntry<EndianSlice<'a, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'a, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'a, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'a, RunTimeEndian>>,
 ) -> Result<(Option<u64>, Vec<std::ops::Range<u64>>), AbiIssue> {
     let explicit =
         attribute(entry, gimli::DW_AT_entry_pc).or_else(|| attribute(entry, gimli::DW_AT_low_pc));
@@ -80,11 +77,11 @@ fn call_entry<'a>(
 }
 
 pub(super) fn call_origins(
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
 ) -> Result<Vec<gimli::UnitOffset<usize>>, AbiIssue> {
     fn visit(
-        unit: &Unit<EndianSlice<'_, LittleEndian>>,
+        unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
         offset: gimli::UnitOffset<usize>,
         pending: &mut Vec<gimli::UnitOffset<usize>>,
         result: &mut Vec<gimli::UnitOffset<usize>>,
@@ -136,10 +133,10 @@ pub(super) fn call_origins(
 }
 
 fn call_attribute<'a>(
-    unit: &Unit<EndianSlice<'a, LittleEndian>>,
+    unit: &Unit<EndianSlice<'a, RunTimeEndian>>,
     origins: &[gimli::UnitOffset<usize>],
     name: gimli::DwAt,
-) -> Result<Option<AttributeValue<EndianSlice<'a, LittleEndian>>>, AbiIssue> {
+) -> Result<Option<AttributeValue<EndianSlice<'a, RunTimeEndian>>>, AbiIssue> {
     let mut found = None;
     for offset in origins {
         let entry = match unit.entry(*offset).map_err(|_| AbiIssue::UnknownLayout) {
@@ -157,7 +154,7 @@ fn call_attribute<'a>(
 }
 
 fn call_parameters(
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     origins: &[gimli::UnitOffset<usize>],
 ) -> Result<(Vec<gimli::UnitOffset<usize>>, bool), AbiIssue> {
     let mut found: Option<(Vec<gimli::UnitOffset<usize>>, bool)> = None;
@@ -225,9 +222,9 @@ fn call_parameters(
 }
 
 fn call_function_types(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
-    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
     profile: AbiProfile,
 ) -> Result<FunctionTypes, AbiIssue> {
     let origins = match call_origins(unit, entry.offset()) {
@@ -398,8 +395,8 @@ fn dwarf_call_index(image: &Image) -> Result<CallIndex, AbiIssue> {
 }
 
 fn call_dimensions(
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
-    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, LittleEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
     source: &TypeLayout,
 ) -> Result<Vec<u64>, AbiIssue> {
     let crate::ir::abi::LayoutKind::Array { element, count } = &source.kind else {
@@ -506,9 +503,9 @@ fn call_dimensions(
 }
 
 fn call_enumerators(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
-    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
 ) -> Result<Vec<(String, i128)>, AbiIssue> {
     let mut tree = match unit
         .entries_tree(Some(entry.offset()))

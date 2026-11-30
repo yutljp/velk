@@ -74,9 +74,9 @@ fn abi_pair_adjust @ 0x20134 (size 32)
 == 0x20154 abi_mixed_adjust
 -- decompile
 /* velk pseudo-C: abi_mixed_adjust @ 0x20154 */
-int32_t abi_mixed_adjust(int32_t a0) {
+int32_t abi_mixed_adjust(int32_t a0, int64_t a1, int64_t a2) {
     uint64_t sp = velk_entry_stack_pointer();
-    uint64_t v28;
+    uint64_t v27;
     uint32_t v8;
     uint32_t v10;
     uint32_t v21;
@@ -84,15 +84,14 @@ int32_t abi_mixed_adjust(int32_t a0) {
     uint32_t v23;
     uint32_t v24;
     uint32_t v25;
-    uint32_t v26;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
-    *(uint32_t *)(sp - 0x18) = v21;
-    *(uint32_t *)(sp - 0x14) = v22;
-    *(uint32_t *)(sp - 0x10) = v23;
-    *(uint32_t *)(sp - 0xc) = v24;
-    *(uint32_t *)(sp - 0x8) = v25;
-    *(uint32_t *)(sp - 0x4) = v26;
+    *(uint32_t *)(sp - 0x18) = v10;
+    *(uint32_t *)(sp - 0x14) = v21;
+    *(uint32_t *)(sp - 0x10) = v22;
+    *(uint32_t *)(sp - 0xc) = v23;
+    *(uint32_t *)(sp - 0x8) = v24;
+    *(uint32_t *)(sp - 0x4) = v25;
     uint32_t *v1 = (uint32_t *)sp;
     int32_t v2 = *(uint32_t *)(sp + 0x14);
     uint32_t *v3 = (uint32_t *)sp;
@@ -101,8 +100,8 @@ int32_t abi_mixed_adjust(int32_t a0) {
     int32_t v6 = *(uint32_t *)(sp + 0x8);
     int32_t v7 = *(uint32_t *)(sp + 0xc);
     int32_t v9 = *(uint32_t *)(sp + 0x10);
-    int32_t v11 = (uint32_t)(sub_2016a((uint32_t)v9, (uint32_t)v2, v8, v10));
-    int32_t v12 = (uint32_t)(v28); /* also returned by the call */
+    int32_t v11 = (uint32_t)(sub_2016a((uint32_t)v9, (uint32_t)v2, (uint32_t)a2, v8));
+    int32_t v12 = (uint32_t)(v27); /* also returned by the call */
     int32_t v13 = v4 ^ v6;
     int32_t v14 = v5 ^ v7;
     *(uint32_t *)((uint32_t)a0) = v11;
@@ -118,7 +117,7 @@ int32_t abi_mixed_adjust(int32_t a0) {
     return v11;
 }
 -- signature
-int32_t (int32_t a0)
+int32_t (int32_t a0, int64_t a1, int64_t a2)
 -- references
 
 -- ir
@@ -161,26 +160,25 @@ fn abi_mixed_adjust @ 0x20154 (size 36)
 == 0x20178 abi_hfa1_adjust
 -- decompile
 /* velk pseudo-C: abi_hfa1_adjust @ 0x20178 */
-int32_t abi_hfa1_adjust(int32_t a0) {
+int32_t abi_hfa1_adjust(int32_t a0, int64_t a1, int64_t a2) {
     uint64_t sp = velk_entry_stack_pointer();
-    uint64_t v10;
+    uint64_t v9;
     uint32_t v2;
     uint32_t v4;
-    uint32_t v8;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
-    *(uint32_t *)(sp - 0x8) = v8;
+    *(uint32_t *)(sp - 0x8) = v4;
     int32_t v1 = *(uint32_t *)(sp + 0x4);
     int32_t v3 = *(uint32_t *)(sp);
-    int32_t v5 = (uint32_t)(sub_20186((uint32_t)v3, (uint32_t)v1, v2, v4));
-    int32_t v6 = (uint32_t)(v10); /* also returned by the call */
+    int32_t v5 = (uint32_t)(sub_20186((uint32_t)v3, (uint32_t)v1, (uint32_t)a2, v2));
+    int32_t v6 = (uint32_t)(v9); /* also returned by the call */
     *(uint32_t *)((uint32_t)a0) = v5;
     *(uint32_t *)((uint64_t)(uint32_t)a0 + 0x4) = v6;
     int32_t v7 = *(uint32_t *)(sp - 0x8);
     return v5;
 }
 -- signature
-int32_t (int32_t a0)
+int32_t (int32_t a0, int64_t a1, int64_t a2)
 -- references
 
 -- ir

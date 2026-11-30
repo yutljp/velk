@@ -1,6 +1,6 @@
 //! Function names and ranges from DWARF debug information.
 
-use gimli::{AttributeValue, Dwarf, EndianSlice, LittleEndian, SectionId, Unit};
+use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, SectionId, Unit};
 
 use crate::ir::abi::TypeLayout;
 use crate::ir::calls::{FunctionSource, TypeSource};
@@ -56,10 +56,19 @@ pub struct FunctionTypes {
     pub(crate) source: FunctionSource,
 }
 
+/// The byte order the image's debug information is read in.
+pub(crate) fn order(image: &Image) -> RunTimeEndian {
+    if image.byte_order() == Some(object::Endianness::Big) {
+        RunTimeEndian::Big
+    } else {
+        RunTimeEndian::Little
+    }
+}
+
 fn attribute<'a>(
-    entry: &gimli::DebuggingInformationEntry<EndianSlice<'a, LittleEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'a, RunTimeEndian>>,
     name: gimli::DwAt,
-) -> Option<AttributeValue<EndianSlice<'a, LittleEndian>>> {
+) -> Option<AttributeValue<EndianSlice<'a, RunTimeEndian>>> {
     entry
         .attrs()
         .iter()
@@ -68,9 +77,9 @@ fn attribute<'a>(
 }
 
 fn resolve_low(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
-    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
 ) -> Option<u64> {
     let Some(value) = attribute(entry, gimli::DW_AT_low_pc) else {
         return None;
@@ -82,8 +91,8 @@ fn resolve_low(
 }
 
 fn type_name(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
     depth: usize,
 ) -> Option<CType> {
@@ -164,7 +173,7 @@ fn type_name(
 /// The byte size of a structure or union type, through typedefs and
 /// qualifiers; None for any other type.
 fn aggregate_size(
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
     depth: usize,
 ) -> Option<u64> {
@@ -198,7 +207,7 @@ fn aggregate_size(
 }
 
 /// Whether the unit holds any type at all.
-fn describes_types(unit: &Unit<EndianSlice<'_, LittleEndian>>) -> bool {
+fn describes_types(unit: &Unit<EndianSlice<'_, RunTimeEndian>>) -> bool {
     let mut entries = unit.entries();
     while let Ok(Some(entry)) = entries.next_dfs() {
         if matches!(
@@ -234,11 +243,8 @@ fn read_function_types(image: &Image, addr: u64, details: TypeDetails) -> Option
     if let Some(types) = image.codeview.function_types(image, addr) {
         return Some(types);
     }
-    if image.byte_order() != Some(object::Endianness::Little) {
-        return None;
-    }
-    let dwarf = Dwarf::load(|id| -> Result<EndianSlice<'_, LittleEndian>, ()> {
-        Ok(EndianSlice::new(section(image, id), LittleEndian))
+    let dwarf = Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, ()> {
+        Ok(EndianSlice::new(section(image, id), order(image)))
     });
     let Ok(dwarf) = dwarf else { return None };
 
@@ -374,7 +380,7 @@ fn read_function_types(image: &Image, addr: u64, details: TypeDetails) -> Option
 }
 
 /// A byte count in an attribute.
-fn byte_count(value: AttributeValue<EndianSlice<'_, LittleEndian>>) -> Option<u64> {
+fn byte_count(value: AttributeValue<EndianSlice<'_, RunTimeEndian>>) -> Option<u64> {
     match value {
         AttributeValue::Udata(size) => Some(size),
         AttributeValue::Data1(size) => Some(u64::from(size)),
@@ -388,7 +394,7 @@ fn byte_count(value: AttributeValue<EndianSlice<'_, LittleEndian>>) -> Option<u6
 /// The byte size of a type, through typedefs and qualifiers, and of an
 /// array by its element count.
 fn type_size(
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
     depth: usize,
 ) -> Option<u64> {
@@ -464,9 +470,9 @@ fn section(image: &Image, id: SectionId) -> &[u8] {
 }
 
 fn attribute_string(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
-    value: AttributeValue<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    value: AttributeValue<EndianSlice<'_, RunTimeEndian>>,
 ) -> Option<String> {
     let Some(string) = dwarf.attr_string(unit, value).ok() else {
         return None;
@@ -501,9 +507,9 @@ fn plausible_type(ty: &CType) -> bool {
 }
 
 fn attribute_offset(
-    dwarf: &Dwarf<EndianSlice<'_, LittleEndian>>,
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
-    value: AttributeValue<EndianSlice<'_, LittleEndian>>,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    value: AttributeValue<EndianSlice<'_, RunTimeEndian>>,
 ) -> Option<u64> {
     match value {
         AttributeValue::DebugAddrIndex(index) => dwarf.address(unit, index).ok(),
@@ -518,11 +524,8 @@ fn attribute_offset(
 }
 
 pub fn functions(image: &Image) -> Vec<DwarfFunction> {
-    if image.byte_order() != Some(object::Endianness::Little) {
-        return Vec::new();
-    }
-    let dwarf = Dwarf::load(|id| -> Result<EndianSlice<'_, LittleEndian>, ()> {
-        Ok(EndianSlice::new(section(image, id), LittleEndian))
+    let dwarf = Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, ()> {
+        Ok(EndianSlice::new(section(image, id), order(image)))
     });
     let Ok(dwarf) = dwarf else {
         return Vec::new();
@@ -597,7 +600,7 @@ pub fn functions(image: &Image) -> Vec<DwarfFunction> {
 }
 
 fn source_id(
-    unit: &Unit<EndianSlice<'_, LittleEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
     offset: gimli::UnitOffset<usize>,
 ) -> Option<TypeSource> {
     let Some(info_offset) = unit.header.offset().to_debug_info_offset(&unit.header) else {

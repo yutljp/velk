@@ -1,0 +1,107 @@
+# mips32be/l4_memory.O2.nodebug.elf: elf mips32 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20160 32 point_dot symtab
+0x20180 52 array_sum symtab
+0x201b4 32 bump symtab
+0x201d4 32 banner_first symtab
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t banner; /* address: 0x30200 */
+extern uint32_t g_counter; /* address: 0x30220 */
+/* end velk prelude */
+
+== 0x20160 point_dot
+-- decompile
+/* velk pseudo-C: point_dot @ 0x20160 */
+int32_t point_dot(uint32_t a0, uint32_t a1) {
+    return *(uint32_t *)(a1 + 4) * *(uint32_t *)(a0 + 4) + *(uint32_t *)(a1) * *(uint32_t *)(a0);
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn point_dot @ 0x20160 (size 32)
+  blk0 @ 0x20160:
+    ret (((load32(((a1 + #0x4) & #0xffffffff)) * load32(((a0 + #0x4) & #0xffffffff))) + (load32(a1) * load32(a0))) & #0xffffffff)
+-- card
+{"addr":"0x20160","approxTokens":144,"blocks":1,"hardReasons":[],"name":"point_dot","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x20180 array_sum
+-- decompile
+/* velk pseudo-C: array_sum @ 0x20180 */
+int32_t array_sum(uint32_t a0, int32_t a1) {
+    if (a1 <= 0) {
+        return 0;
+    }
+    uint32_t v1 = a0 + ((uint64_t)a1 << 2);
+    int32_t v2 = 0;
+    do {
+        uint32_t v3 = *(uint32_t *)(a0);
+        a0 += 4;
+        v2 = v3 + v2;
+    } while (a0 != v1);
+    return v2;
+}
+-- signature
+int32_t (uint32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn array_sum @ 0x20180 (size 52)
+  blk0 @ 0x20180:
+    brif le a1, #0x0 -> 0x201ac
+  blk1 @ 0x20188:
+    v1 = (a0 + ((a1 << #0x2) & #0xffffffff))
+    v2 = #0x0
+  blk2 @ 0x20194:
+    v3 = load32(a0)
+    a0 = (a0 + #0x4)
+    v2 = ((v3 + v2) & #0xffffffff)
+    brif ne a0, v1 -> 0x20194
+  blk3 @ 0x201a4:
+    ret v2
+  blk4 @ 0x201ac:
+    ret #0x0
+-- card
+{"addr":"0x20180","approxTokens":162,"blocks":5,"hardReasons":[],"name":"array_sum","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"unsupported":0}
+
+== 0x201b4 bump
+-- decompile
+/* velk pseudo-C: bump @ 0x201b4 */
+/* ref: 0x30220 .bss */
+int32_t bump(void) {
+    int32_t v1 = g_counter + 1;
+    g_counter = v1;
+    return v1;
+}
+-- signature
+int32_t ()
+-- references
+0x30220 .bss
+-- ir
+fn bump @ 0x201b4 (size 32)
+  blk0 @ 0x201b4:
+    v1 = ((load32(#0x30220) + #0x1) & #0xffffffff)
+    store32(v1, #0x30220)
+    ret v1
+-- card
+{"addr":"0x201b4","approxTokens":144,"blocks":1,"hardReasons":[],"name":"bump","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x201d4 banner_first
+-- decompile
+/* velk pseudo-C: banner_first @ 0x201d4 */
+/* ref: 0x30200 -> 0x10148 "velk ladder" */
+int32_t banner_first(void) {
+    return *(int8_t *)(banner);
+}
+-- signature
+int32_t ()
+-- references
+0x30200 -> 0x10148 "velk ladder"
+-- ir
+fn banner_first @ 0x201d4 (size 32)
+  blk0 @ 0x201d4:
+    ret (load8(load32(#0x30200))s & #0xffffffff)
+-- card
+{"addr":"0x201d4","approxTokens":144,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"strings":["velk ladder"],"unsupported":0}

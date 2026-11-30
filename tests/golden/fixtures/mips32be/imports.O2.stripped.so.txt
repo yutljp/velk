@@ -1,0 +1,180 @@
+# mips32be/imports.O2.stripped.so: elf mips32 no entry, 6 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x102f0 116 report dynamic,prologue
+0x10364 80 - prologue
+0x103b4 44 forward dynamic,prologue
+0x103e0 48 chain dynamic,prologue
+0x10410 28 - prologue
+0x1042c 124 copy dynamic,prologue
+/* velk prelude */
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+extern uint32_t sink; /* address: 0x204d0 */
+extern uint8_t sink; /* address: 0x204d0 */
+
+uint64_t sub_10364();
+uint64_t sub_10410();
+/* end velk prelude */
+
+== 0x102f0 report
+-- decompile
+/* velk pseudo-C: report @ 0x102f0 */
+/* ref: 0x204c0 .got */
+/* ref: 0x204c4 .got */
+int32_t report(const char *a0) {
+    int32_t v1 = (uint32_t)(uintptr_t)a0;
+    puts(a0);
+    uint32_t v4 = (uint32_t)(strlen((const char *)(uint32_t)v1));
+    return ((uint32_t)(sub_10364((uint32_t)v1, 3))) + v4;
+}
+-- signature
+int32_t (const char * a0)
+-- references
+0x204c0 .got
+0x204c4 .got
+-- ir
+fn report @ 0x102f0 (size 116)
+  blk0 @ 0x102f0:
+    v1 = a0
+    v0, v1, f0, f2 = call *load32(#0x204c0)(a0)
+    v4:v0, v1, f0, f2 = call *load32(#0x204c4)(v1)
+    v6:v0, v1 = call 0x10364(v1, #0x3)
+    ret ((v6 + v4) & #0xffffffff)
+-- card
+{"addr":"0x102f0","approxTokens":240,"blocks":1,"hardReasons":[],"name":"report","nameSources":["dynamic","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":116,"unsupported":0}
+
+== 0x10364 -
+-- decompile
+/* velk pseudo-C: sub_10364 @ 0x10364 */
+/* ref: 0x204d0 .bss */
+int32_t sub_10364(uint32_t a0, uint32_t a1) {
+    uintptr_t v3;
+    uintptr_t v5;
+
+    int32_t v1 = *(uint8_t *)(a0);
+    if (v1 == 0) {
+        return 0;
+    }
+    v3 = a0 + 1;
+    int32_t v4 = 0;
+    v5 = (uintptr_t)(&sink);
+    do {
+        v4 = a1 * (int8_t)v1 + v4;
+        *(uint32_t *)(v5) = v4;
+        v1 = *(uint8_t *)((uint32_t)v3);
+        v3 = (uint32_t)v3 + 1;
+    } while (v1 != 0);
+    return v4;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1)
+-- references
+0x204d0 .bss
+-- ir
+fn <unnamed> @ 0x10364 (size 80)
+  blk0 @ 0x10364:
+    v1 = load8(a0)
+    brif eq v1, #0x0 -> 0x103ac
+  blk1 @ 0x10378:
+    v3 = (a0 + #0x1)
+    v4 = #0x0
+    v5 = #0x204d0
+  blk2 @ 0x10384:
+    v4 = (((a1 * sext8(v1)) + v4) & #0xffffffff)
+    store32(v4, v5)
+    v1 = load8(v3)
+    v3 = ((v3 + #0x1) & #0xffffffff)
+    brif ne v1, #0x0 -> 0x10384
+  blk3 @ 0x103a4:
+    ret v4
+  blk4 @ 0x103ac:
+    ret #0x0
+-- card
+{"addr":"0x10364","approxTokens":204,"blocks":5,"hardReasons":[],"name":null,"nameSources":["prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":80,"sizeEstimated":true,"unsupported":0}
+
+== 0x103b4 forward
+-- decompile
+/* velk pseudo-C: forward @ 0x103b4 */
+/* ref: 0x204c0 .got */
+int forward(const char *a0) {
+    return puts(a0);
+}
+-- signature
+int (const char * a0)
+-- references
+0x204c0 .got
+-- ir
+fn forward @ 0x103b4 (size 44)
+  blk0 @ 0x103b4:
+    v2:v0, v1, f0, f2 = call *load32(#0x204c0)(a0)
+    ret v2
+-- card
+{"addr":"0x103b4","approxTokens":162,"blocks":1,"hardReasons":[],"name":"forward","nameSources":["dynamic","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":44,"unsupported":0}
+
+== 0x103e0 chain
+-- decompile
+/* velk pseudo-C: chain @ 0x103e0 */
+int32_t chain(uint32_t a0) {
+    return sub_10410(a0 << 1);
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn chain @ 0x103e0 (size 48)
+  blk0 @ 0x103e0:
+    v2:v0 = call 0x10410(((a0 << #0x1) & #0xffffffff))
+    ret v2
+-- card
+{"addr":"0x103e0","approxTokens":168,"blocks":1,"hardReasons":[],"name":"chain","nameSources":["dynamic","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
+
+== 0x10410 -
+-- decompile
+/* velk pseudo-C: sub_10410 @ 0x10410 */
+/* ref: 0x204d0 .bss */
+int32_t sub_10410(uint32_t a0) {
+    sink = a0;
+    return a0 + 1;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+0x204d0 .bss
+-- ir
+fn <unnamed> @ 0x10410 (size 28)
+  blk0 @ 0x10410:
+    store32(a0, #0x204d0)
+    ret ((a0 + #0x1) & #0xffffffff)
+-- card
+{"addr":"0x10410","approxTokens":138,"blocks":1,"hardReasons":[],"name":null,"nameSources":["prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"sizeEstimated":true,"unsupported":0}
+
+== 0x1042c copy
+-- decompile
+/* velk pseudo-C: copy @ 0x1042c */
+/* ref: 0x204c4 .got */
+/* ref: 0x204cc .got */
+int32_t copy(void *a0, const char *a1) {
+    int32_t v1 = (uint32_t)(uintptr_t)a1;
+    int32_t v2 = (uint32_t)(uintptr_t)a0;
+    uint32_t v4 = (uint32_t)(strlen(a1));
+    memcpy((void *)(uint32_t)v2, (const void *)(uint32_t)v1, v4 + 1);
+    return sub_10364((uint32_t)v2, 1);
+}
+-- signature
+int32_t (void * a0, const char * a1)
+-- references
+0x204c4 .got
+0x204cc .got
+-- ir
+fn copy @ 0x1042c (size 124)
+  blk0 @ 0x1042c:
+    v1 = a1
+    v2 = a0
+    v4:v0, v1, f0, f2 = call *load32(#0x204c4)(a1)
+    v0, v1, f0, f2 = call *load32(#0x204cc)(v2, v1, ((v4 + #0x1) & #0xffffffff))
+    v4:v0, v1 = call 0x10364(v2, #0x1)
+    ret v4
+-- card
+{"addr":"0x1042c","approxTokens":240,"blocks":1,"hardReasons":[],"name":"copy","nameSources":["dynamic","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":124,"unsupported":0}

@@ -291,7 +291,8 @@ pub fn lift_with(
                         statements.push(pairs32::remainder_value());
                     }
                     if pair {
-                        statements.extend(pairs32::split_result(image.isa));
+                        statements
+                            .extend(pairs32::split_result(image.isa, pairs32::high_first(image)));
                     }
                     if word_remainder {
                         statements.extend(pairs32::split_word_result());
@@ -479,7 +480,11 @@ fn lift_bytes(
                 || execution::Located::new(mips32::Lifter::new(image, summaries, addr), mode),
                 addr,
                 bytes,
-                &mips32::decode,
+                if image.byte_order() == Some(object::Endianness::Big) {
+                    &mips32::decode_big
+                } else {
+                    &mips32::decode
+                },
                 extra_targets,
             ) {
                 Ok(blocks) => blocks,

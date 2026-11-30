@@ -318,7 +318,13 @@ fn string_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
             let Some(offset) = offset.checked_add(i64::from(part)) else {
                 return None;
             };
-            stored.insert(offset, (value >> (u32::from(part) * 8)) as u8);
+            // The byte of the value that lies at this address.
+            let place = if ctx.ir.big_endian {
+                *width - 1 - part
+            } else {
+                part
+            };
+            stored.insert(offset, (value >> (u32::from(place) * 8)) as u8);
         }
         start = Some(next.start);
         bytes = next.bytes;

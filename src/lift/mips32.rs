@@ -57,8 +57,13 @@ pub(super) struct Lifter<'a> {
     saved: [Option<u32>; 32],
     /// For each register, the table entry of an import it was read from.
     imported: [Option<u64>; 32],
+    /// Whether `global` is a constant gp was set to, which an addition
+    /// of t9 in the same block may still complete.
+    global_from_constant: bool,
     /// Whether the entry block is still being lifted.
     entry: bool,
+    /// Whether the image stores the most significant byte of a word first.
+    big: bool,
     /// The registers the block has set to one or zero, the outcome of a
     /// comparison.
     truth: [bool; 32],
@@ -156,7 +161,9 @@ impl<'a> Lifter<'a> {
             global: None,
             saved: [None; 32],
             imported: [None; 32],
+            global_from_constant: false,
             entry: true,
+            big: image.byte_order() == Some(object::Endianness::Big),
             truth: [false; 32],
             shared_pairs: u16::MAX,
             control_written: false,
@@ -376,11 +383,14 @@ impl<'a> Lifter<'a> {
                     Self::alu(alu, self.read(rs), self.read(rt))
                 };
                 // Position-independent code sets gp from t9 as it starts.
+                // A constant the same block gave gp before was one term of
+                // this sum.
                 if slot(rd) == Some(GP)
                     && let Some(value) = known
-                    && self.global.is_none()
+                    && (self.global.is_none() || self.global_from_constant)
                 {
                     self.global = Some(value);
+                    self.global_from_constant = false;
                 }
                 // An address the block has worked out is written as itself.
                 let value = match known {
@@ -415,6 +425,7 @@ impl<'a> Lifter<'a> {
                     && let Some(value) = known
                 {
                     self.global = Some(value);
+                    self.global_from_constant = true;
                 }
                 let value = match known {
                     Some(address) if !frame => Expr::constant(u64::from(address)),
@@ -630,11 +641,15 @@ impl<'a> Lifter<'a> {
                 };
                 // Eight times the address's place in its word, and what
                 // is left of 24.
-                let place = Expr::bin(
-                    BinOp::Shl,
-                    Expr::bin(BinOp::And, address, Expr::constant(3)),
-                    Expr::constant(3),
-                );
+                // On a big-endian processor the word's first byte is its
+                // most significant, so the places count from the other end.
+                let within = Expr::bin(BinOp::And, address, Expr::constant(3));
+                let within = if self.big {
+                    Expr::bin(BinOp::Xor, within, Expr::constant(3))
+                } else {
+                    within
+                };
+                let place = Expr::bin(BinOp::Shl, within, Expr::constant(3));
                 let rest = Expr::bin(BinOp::Sub, Expr::constant(24), place.clone());
                 let register = self.read(rt);
                 let shifted = |op: BinOp, value: Expr, by: Expr| low(Expr::bin(op, value, by));
@@ -1220,6 +1235,21 @@ impl<'a> Lifter<'a> {
                         at: None,
                     });
                     true
+                } else if rs == 25 {
+                    // The ABI calls through t9; a table of a switch is
+                    // followed through another register. This is a call
+                    // that does not return here.
+                    self.stmts.push(super::call_through_as(
+                        CallKind::Tail,
+                        self.image,
+                        through,
+                        Convention::O32,
+                    ));
+                    self.stmts.push(Stmt::Ret {
+                        value: Expr::reg(crate::arch::RETURN, 32),
+                        at: None,
+                    });
+                    true
                 } else {
                     self.stmts.push(Stmt::BrIndirect {
                         target: through,
@@ -1557,19 +1587,26 @@ fn written_register(instruction: &Instruction) -> Option<u8> {
     })
 }
 
-/// Whether two instructions are the halves of one unaligned word access
-/// on a little-endian processor: the left half three bytes past the right.
-fn unaligned_pair(first: &Instruction, second: &Instruction) -> Option<Instruction> {
+/// Whether two instructions are the halves of one unaligned word access:
+/// the left half, which holds the word's most significant bytes, three
+/// bytes past the right on a little-endian processor and three before it
+/// on a big-endian one. The access as a whole, at the word's address, in
+/// the form of a right half.
+fn unaligned_pair(first: &Instruction, second: &Instruction, big: bool) -> Option<Instruction> {
     let (right, left) = match (first.op, second.op) {
         (Op::LoadRight, Op::LoadLeft) | (Op::StoreRight, Op::StoreLeft) => (first, second),
         (Op::LoadLeft, Op::LoadRight) | (Op::StoreLeft, Op::StoreRight) => (second, first),
         _ => return None,
     };
+    let (low, high) = if big { (left, right) } else { (right, left) };
     (right.rs == left.rs
         && right.rt == left.rt
-        && left.imm == right.imm + 3
+        && high.imm == low.imm + 3
         && (right.rs != right.rt || matches!(right.op, Op::StoreRight)))
-    .then_some(*right)
+    .then_some(Instruction {
+        imm: low.imm,
+        ..*right
+    })
 }
 
 /// The pairs of float registers an instruction uses for a double, or
@@ -1616,12 +1653,19 @@ const NOP: Instruction = Instruction {
 };
 
 /// The bytes a load or store reaches, as offsets from its base register.
-fn bytes_reached(instruction: &Instruction) -> Option<std::ops::Range<i64>> {
+fn bytes_reached(instruction: &Instruction, big: bool) -> Option<std::ops::Range<i64>> {
     let imm = instruction.imm;
+    // The half at the word's lowest address.
+    let first = match instruction.op {
+        Op::LoadLeft | Op::StoreLeft => big,
+        _ => !big,
+    };
     match instruction.op {
         Op::Load { bytes, .. } | Op::Store { bytes } => Some(imm..imm + i64::from(bytes)),
-        Op::LoadLeft | Op::StoreLeft => Some(imm - 3..imm + 1),
-        Op::LoadRight | Op::StoreRight => Some(imm..imm + 4),
+        Op::LoadLeft | Op::StoreLeft | Op::LoadRight | Op::StoreRight if first => {
+            Some(imm..imm + 4)
+        }
+        Op::LoadLeft | Op::StoreLeft | Op::LoadRight | Op::StoreRight => Some(imm - 3..imm + 1),
         _ => None,
     }
 }
@@ -1638,6 +1682,7 @@ fn separated_pair(
     at: &impl Fn(usize) -> Option<Instruction>,
     index: usize,
     first: &Instruction,
+    big: bool,
 ) -> Option<(usize, Instruction)> {
     let store = match first.op {
         Op::LoadLeft | Op::LoadRight => false,
@@ -1651,7 +1696,7 @@ fn separated_pair(
         // alone, and the memory too: a load reads nothing a store between
         // could change, and a store is seen by no load between.
         let apart = between.rs == first.rs
-            && match (bytes_reached(first), bytes_reached(&between)) {
+            && match (bytes_reached(first, big), bytes_reached(&between, big)) {
                 (Some(access), Some(other)) => {
                     access.end <= other.start || other.end <= access.start
                 }
@@ -1670,7 +1715,7 @@ fn separated_pair(
         {
             return None;
         }
-        if let Some(whole) = unaligned_pair(first, &at(other)?) {
+        if let Some(whole) = unaligned_pair(first, &at(other)?, big) {
             return Some((other, whole));
         }
     }
@@ -1678,9 +1723,18 @@ fn separated_pair(
 }
 
 pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
+    decode_ordered(bytes, addr, false)
+}
+
+/// `decode` for code stored most significant byte first.
+pub(super) fn decode_big(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
+    decode_ordered(bytes, addr, true)
+}
+
+fn decode_ordered(bytes: &[u8], addr: u64, big: bool) -> (Vec<Decoded<Step>>, Option<String>) {
     let mut decoded = Vec::new();
     let words = bytes.as_chunks::<4>().0;
-    let at = |index: usize| words.get(index).and_then(|word| decode::decode(word));
+    let at = |index: usize| words.get(index).and_then(|word| decode::decode(word, big));
     // The instructions, by index, that a branch in the code goes to.
     let targets: HashSet<usize> = (0..words.len())
         .filter_map(|index| {
@@ -1737,7 +1791,7 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
             }
         } else if let Some(next) = at(index + 1)
             && after.is_none()
-            && let Some(joined) = unaligned_pair(&instruction, &next)
+            && let Some(joined) = unaligned_pair(&instruction, &next, big)
         {
             (
                 Step {
@@ -1750,7 +1804,7 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
                 2,
             )
         } else if after.is_none()
-            && let Some((other, whole)) = separated_pair(&at, index, &instruction)
+            && let Some((other, whole)) = separated_pair(&at, index, &instruction, big)
             && !targets
                 .iter()
                 .any(|target| (index + 1..=other).contains(target))
@@ -1814,11 +1868,11 @@ fn always_taken(instruction: &Instruction) -> bool {
 }
 
 /// Every direct call and jump in `bytes`, as its address and its target.
-pub(crate) fn direct_transfers(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
+pub(crate) fn direct_transfers(bytes: &[u8], base: u64, big: bool) -> Vec<(u64, u64)> {
     let mut out = Vec::new();
     for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
         let pc = base.wrapping_add(index as u64 * 4);
-        let Some(instruction) = decode::decode(word) else {
+        let Some(instruction) = decode::decode(word, big) else {
             continue;
         };
         if (matches!(instruction.op, Op::Jump { .. }) || always_taken(&instruction))
@@ -1832,12 +1886,20 @@ pub(crate) fn direct_transfers(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
 
 /// Function starts in code without symbols: the target of every call,
 /// and the instruction past the delay slot of a return or of a jump that
-/// no branch of the same function goes to.
-pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
+/// no branch of the same function goes to. One of the latter whose address
+/// is in `tabled`, the code addresses read-only data holds, is taken for
+/// a case of a switch unless it opens a frame or sets gp, as a function
+/// does, or padding comes before it.
+pub(crate) fn function_starts(
+    bytes: &[u8],
+    base: u64,
+    big: bool,
+    tabled: &HashSet<u64>,
+) -> Vec<u64> {
     let words = bytes.as_chunks::<4>().0;
     let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
     let instructions: Vec<Option<Instruction>> =
-        words.iter().map(|word| decode::decode(word)).collect();
+        words.iter().map(|word| decode::decode(word, big)).collect();
     let mut starts = std::collections::BTreeSet::new();
     let mut spans: Vec<(u64, u64)> = Vec::new();
     let mut jumps: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
@@ -1874,9 +1936,13 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
         after > 0 && address <= merged[after - 1].1
     };
     let mut candidates = Vec::new();
+    // The candidates read-only data points at that do not begin as a
+    // function does.
+    let mut doubtful = HashSet::new();
     // Counts down the delay slot of what closed the code.
     let mut closing = 0;
     let mut closed = false;
+    let mut padded = false;
     for (index, instruction) in instructions.iter().enumerate() {
         let pc = base.wrapping_add(index as u64 * 4);
         let Some(instruction) = instruction else {
@@ -1890,12 +1956,31 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
             continue;
         }
         if instruction.word == 0 {
+            // Past the delay slot this is padding, which aligns a function.
+            padded |= closed;
             continue;
         }
+        let opens = |index: usize| {
+            instructions[index..]
+                .iter()
+                .take(3)
+                .flatten()
+                .any(|opening| {
+                    (opening.op == Op::Immediate(Alu::Add)
+                        && opening.rs == 29
+                        && opening.rt == 29
+                        && opening.imm < 0)
+                        || (opening.op == Op::Lui && opening.rt == 28)
+                })
+        };
         if closed && !spanned(pc) {
             candidates.push(pc);
+            if tabled.contains(&pc) && !opens(index) && !padded {
+                doubtful.insert(pc);
+            }
         }
         closed = false;
+        padded = false;
         let always = matches!(
             instruction.op,
             Op::Branch {
@@ -1913,12 +1998,22 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
             });
         if matches!(instruction.op, Op::Jump { link: false })
             || always
-            || instruction.op == Op::Break
             || (matches!(instruction.op, Op::JumpRegister { link: false }) && !previous_add)
         {
             closing = 1;
         }
+        // A break has no delay slot: the code ends with it.
+        if instruction.op == Op::Break {
+            closed = true;
+        }
     }
+    let possible: HashSet<u64> = candidates.iter().copied().collect();
+    // Every jump, by where it is.
+    let mut leaving: Vec<(u64, u64)> = jumps
+        .iter()
+        .flat_map(|(target, sources)| sources.iter().map(|source| (*source, *target)))
+        .collect();
+    leaving.sort_unstable();
     loop {
         let function = |address: u64| starts.range(..=address).next_back().copied();
         let found: Vec<u64> = candidates
@@ -1930,6 +2025,31 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
                 !jumps
                     .get(candidate)
                     .is_some_and(|sources| sources.iter().any(|source| function(*source) == own))
+            })
+            // A doubtful one is a function only when a jump from another
+            // function goes to it.
+            .filter(|candidate| !doubtful.contains(candidate) || jumps.contains_key(candidate))
+            // Code that jumps back into the middle of the function before
+            // it is a part of that function.
+            .filter(|candidate| {
+                // The code before the first start found is a function too.
+                let own = function(candidate.saturating_sub(1)).unwrap_or(base);
+                let end = candidates
+                    .iter()
+                    .copied()
+                    .chain(starts.range(candidate + 1..).next().copied())
+                    .filter(|next| next > candidate)
+                    .min()
+                    .unwrap_or(u64::MAX);
+                let first = leaving.partition_point(|(source, _)| source < candidate);
+                !leaving[first..]
+                    .iter()
+                    .take_while(|(source, _)| *source < end)
+                    // A jump to what may be a function's start is a call
+                    // that does not return here.
+                    .any(|(_, target)| {
+                        own < *target && target < candidate && !possible.contains(target)
+                    })
             })
             .collect();
         if found.is_empty() {
@@ -2043,7 +2163,7 @@ mod tests {
         }
         // A reserved word does not decode.
         assert_eq!(decode::decode_word(0x0000_0005), None);
-        assert_eq!(decode::decode(&[0, 0]), None);
+        assert_eq!(decode::decode(&[0, 0], false), None);
     }
 
     #[test]
@@ -2193,6 +2313,91 @@ mod tests {
     }
 
     #[test]
+    fn gp_set_from_a_constant_and_t9_is_their_sum() {
+        // lui $gp, 0x1a; addiu $gp, $gp, 0x2a60; addu $gp, $gp, $t9;
+        // addiu $v0, $gp, 4; jr $ra; nop
+        let ir = lifted(code(&[
+            0x3c1c_001a,
+            0x279c_2a60,
+            0x0399_e021,
+            0x2782_0004,
+            RETURN,
+            NOP,
+        ]));
+        assert!(ir.render().contains("v0 = #0x1a3a64"), "{}", ir.render());
+    }
+
+    #[test]
+    fn a_jump_through_t9_is_a_call_that_does_not_return() {
+        // lw $t9, 12($a0); jr $t9; nop
+        let ir = lifted(code(&[0x8c99_000c, 0x0320_0008, NOP]));
+        let stmts = &ir.blocks[0].stmts;
+        assert!(
+            matches!(
+                stmts[stmts.len() - 2],
+                Stmt::Call {
+                    kind: crate::ir::CallKind::Tail,
+                    ..
+                }
+            ),
+            "{}",
+            ir.render()
+        );
+        assert!(matches!(stmts.last(), Some(Stmt::Ret { .. })));
+        // Through another register it may follow the table of a switch:
+        // lw $v0, 12($a0); jr $v0; nop
+        let ir = lifted(code(&[0x8c82_000c, 0x0040_0008, NOP]));
+        assert!(matches!(
+            ir.blocks[0].stmts.last(),
+            Some(Stmt::BrIndirect { .. })
+        ));
+    }
+
+    #[test]
+    fn code_that_read_only_data_points_at_is_a_case_unless_it_begins_a_function() {
+        // f: bal h; nop; jr $ra; nop; g: move $v0, $a0; jr $ra; nop;
+        // h: jr $ra; nop
+        let bytes = code(&[
+            0x0411_0006,
+            NOP,
+            RETURN,
+            NOP,
+            0x0080_1025,
+            RETURN,
+            NOP,
+            RETURN,
+            NOP,
+        ]);
+        let tabled = HashSet::from([0x1010]);
+        assert_eq!(function_starts(&bytes, 0x1000, false, &tabled), [0x101c]);
+        // It begins one when it opens a frame: addiu $sp, $sp, -24
+        let mut framed = bytes;
+        framed[16..20].copy_from_slice(&0x27bd_ffe8u32.to_le_bytes());
+        assert_eq!(
+            function_starts(&framed, 0x1000, false, &tabled),
+            [0x1010, 0x101c]
+        );
+        // Or when padding comes before it.
+        let padded = code(&[
+            0x0411_0007,
+            NOP,
+            RETURN,
+            NOP,
+            NOP,
+            0x0080_1025,
+            RETURN,
+            NOP,
+            RETURN,
+            NOP,
+        ]);
+        let tabled = HashSet::from([0x1014]);
+        assert_eq!(
+            function_starts(&padded, 0x1000, false, &tabled),
+            [0x1014, 0x1020]
+        );
+    }
+
+    #[test]
     fn a_system_call_gives_its_error_flag_and_second_value() {
         // addiu $v0, $zero, 4004; syscall; jr $ra; nop
         let ir = lifted(code(&[0x2402_0fa4, 0x0000_000c, RETURN, NOP]));
@@ -2331,10 +2536,49 @@ mod tests {
             RETURN,
             NOP,
         ]);
-        assert_eq!(function_starts(&bytes, 0x1000), [0x1010, 0x101c]);
+        assert_eq!(
+            function_starts(&bytes, 0x1000, false, &HashSet::new()),
+            [0x1010, 0x101c]
+        );
         // A block a branch of the same function goes to is not a start:
         // beqz $a0, +12; nop; jr $ra; nop; addiu; jr $ra; nop
         let bytes = code(&[0x1080_0003, NOP, RETURN, NOP, 0x2484_0001, RETURN, NOP]);
-        assert_eq!(function_starts(&bytes, 0x1000), [0u64; 0]);
+        assert_eq!(
+            function_starts(&bytes, 0x1000, false, &HashSet::new()),
+            [0u64; 0]
+        );
+        // The break a division guards itself with ends no function, and
+        // what follows it is no delay slot:
+        // bnez $a1, +8; divu $zero, $a0, $a1; break 7; mflo $v0; jr $ra; nop
+        let bytes = code(&[
+            0x14a0_0002,
+            0x0085_001b,
+            0x0007_000d,
+            0x0000_1012,
+            RETURN,
+            NOP,
+        ]);
+        assert_eq!(
+            function_starts(&bytes, 0x1000, false, &HashSet::new()),
+            [0u64; 0]
+        );
+        // Code past a return that jumps back into the function is its:
+        // f: bal h; nop; move $v0, $a0; jr $ra; nop; b to the move; nop;
+        // h: jr $ra; nop
+        let bytes = code(&[
+            0x0411_0006,
+            NOP,
+            0x0080_1025,
+            RETURN,
+            NOP,
+            0x1000_fffc,
+            NOP,
+            RETURN,
+            NOP,
+        ]);
+        assert_eq!(
+            function_starts(&bytes, 0x1000, false, &HashSet::new()),
+            [0x101c]
+        );
     }
 }

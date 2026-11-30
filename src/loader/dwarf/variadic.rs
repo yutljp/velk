@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use gimli::{Dwarf, EndianSlice, LittleEndian, SectionId};
+use gimli::{Dwarf, EndianSlice, RunTimeEndian, SectionId};
 
 use crate::loader::{Format, Image, Isa};
 
@@ -15,14 +15,14 @@ pub(crate) fn functions(image: &Image) -> HashMap<u64, usize> {
     {
         return found;
     }
-    let dwarf = Dwarf::load(|id| -> Result<EndianSlice<'_, LittleEndian>, ()> {
+    let dwarf = Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, ()> {
         let name = match id {
             SectionId::DebugStrOffsets => "__debug_str_offs".to_owned(),
             _ => format!("__{}", id.name().trim_start_matches('.')),
         };
         Ok(EndianSlice::new(
             image.section_data(&name).unwrap_or(&[]),
-            LittleEndian,
+            super::order(image),
         ))
     });
     let Ok(dwarf) = dwarf else {

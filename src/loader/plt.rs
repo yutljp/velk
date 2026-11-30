@@ -66,9 +66,15 @@ fn mips_imports(file: &ObjFile) -> HashMap<u64, String> {
     let tag = |wanted: u32| {
         dynamic.as_chunks::<8>().0.iter().find_map(|entry| {
             let (tag, value) = entry.split_at(4);
-            let tag = u32::from_le_bytes(<[u8; 4]>::try_from(tag).ok()?);
-            (tag == wanted)
-                .then(|| u32::from_le_bytes(<[u8; 4]>::try_from(value).unwrap_or([0; 4])))
+            let word = |bytes: &[u8]| {
+                let bytes = <[u8; 4]>::try_from(bytes).unwrap_or([0; 4]);
+                if file.is_little_endian() {
+                    u32::from_le_bytes(bytes)
+                } else {
+                    u32::from_be_bytes(bytes)
+                }
+            };
+            (word(tag) == wanted).then(|| word(value))
         })
     };
     let (Some(table), Some(local), Some(first)) =

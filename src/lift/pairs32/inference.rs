@@ -188,6 +188,8 @@ struct CallEffects {
 
 struct Evidence {
     isa: Isa,
+    /// Whether the first of a pair's two words is the high one.
+    high_first: bool,
     used: u64,
     reads: u64,
     pairs: u64,
@@ -197,7 +199,13 @@ struct Evidence {
 impl Evidence {
     fn pair(&mut self, low: Value, high: Value) -> u64 {
         if low.known && high.known && (high.high || low.inputs & high.inputs == 0) {
-            let pairs = low.inputs & (high.inputs >> 1) & !(low.inputs >> 1);
+            // A pair is numbered by its first word.
+            let (first, second) = if self.high_first {
+                (high, low)
+            } else {
+                (low, high)
+            };
+            let pairs = first.inputs & (second.inputs >> 1) & !(first.inputs >> 1);
             let aligned = if super::aligned_pairs(self.isa) {
                 0x5555_5555_5555_5555
             } else {
@@ -402,28 +410,41 @@ impl Evidence {
             };
             inputs |= low.inputs;
             if pair {
-                let proven = self.pair(low, high);
+                // The two are the first and the second word of the place.
+                let proven = if self.high_first {
+                    self.pair(high, low)
+                } else {
+                    self.pair(low, high)
+                };
                 self.parameter_pairs |= proven;
                 inputs |= high.inputs;
             }
         }
         self.used |= inputs;
         state.invalidate_call_registers(*convention);
+        // The registers of the low and the high word of a result.
+        let (low_result, high_result) = super::result_registers(image);
+        let wide_result = ret.as_ref().is_some_and(super::wide);
         state.registers.insert(
             0,
             Value {
                 inputs,
                 known: true,
+                high: wide_result && high_result == 0,
                 ..Value::default()
             },
         );
-        if ret.as_ref().is_some_and(super::wide) {
+        if wide_result {
             state.registers.insert(
-                if image.isa == Isa::I386 { 2 } else { 1 },
+                if low_result == 0 {
+                    high_result
+                } else {
+                    low_result
+                },
                 Value {
                     inputs,
                     known: true,
-                    high: true,
+                    high: low_result == 0,
                     ..Value::default()
                 },
             );
@@ -549,7 +570,9 @@ impl Evidence {
                             continue;
                         }
                         for (low, other) in [(a, b), (b, a)] {
+                            // The words are told apart by their order.
                             if low < 7
+                                && !self.high_first
                                 && products
                                     & (1 << ((low + 1).min(other) * 8 + (low + 1).max(other)))
                                     != 0
@@ -586,7 +609,7 @@ impl Evidence {
                     .shift
                     .zip(right.shift)
                     .is_some_and(|(a, b)| a.checked_add(b) == Some(32)));
-        if funnel {
+        if funnel && !self.high_first {
             let pairs = (left_shifts & (right_shifts >> 1)) | (right_shifts & (left_shifts >> 1));
             for word in 0..32 {
                 if pairs & (1 << word) != 0 {
@@ -654,6 +677,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
     }
     let mut evidence = Evidence {
         isa: image.isa,
+        high_first: super::high_first(image),
         used: 0,
         reads: 0,
         pairs: 0,
@@ -818,13 +842,10 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
                 }
                 Stmt::Ret { .. } => {
                     evidence.used |= state.registers.get(&0).copied().unwrap_or_default().inputs;
+                    let (low, high) = super::result_registers(image);
                     returns.push((
-                        state.registers.get(&0).copied().unwrap_or_default(),
-                        state
-                            .registers
-                            .get(&(if image.isa == Isa::I386 { 2 } else { 1 }))
-                            .copied()
-                            .unwrap_or_default(),
+                        state.registers.get(&low).copied().unwrap_or_default(),
+                        state.registers.get(&high).copied().unwrap_or_default(),
                     ));
                 }
                 Stmt::Brif { lhs, rhs, .. } => {

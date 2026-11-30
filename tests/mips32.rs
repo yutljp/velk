@@ -544,18 +544,6 @@ fn mips32_constant_search_reads_immediates() {
     assert!(!found.is_empty());
 }
 
-#[test]
-fn mips32_big_endian_images_are_refused() {
-    let mut swapped = std::fs::read(common::fixtures_dir().join("mips32/l0_arith.O2.elf")).unwrap();
-    // The same header marked big-endian is not read as little-endian code.
-    swapped[5] = 2;
-    let path = common::root().join("target/mips32-big-endian.elf");
-    std::fs::write(&path, swapped).unwrap();
-    if let Ok(binary) = Binary::open(&path) {
-        assert_ne!(binary.image().isa, Isa::Mips32);
-    }
-}
-
 /// Calls between functions of the image that pass and return floats, in
 /// code compiled here. Skipped without the compiler or the linker.
 #[test]
@@ -610,4 +598,61 @@ fn mips32_calls_pass_and_return_floats() {
     let mixed = code(&mut binary, "use_lerp");
     assert!(mixed.contains("= lerp(q, p, "), "{mixed}");
     assert!(!mixed.contains("also returned by the call"), "{mixed}");
+}
+
+/// A switch whose table holds the addresses of its cases, as code at a
+/// fixed address has it, with the index scaled next to the read and in
+/// the block that checks the bound. Skipped without the compiler.
+#[test]
+fn mips32_tables_of_case_addresses_are_recovered() {
+    let scratch = common::root().join("target/mips32-case-tables");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let cases = "c0: jr $ra\n li $2, 10\nc1: jr $ra\n li $2, 21\nc2: jr $ra\n li $2, 32\nc3: jr $ra\n li $2, 43\nlast:\n jr $ra\n li $2, -1\n";
+    let table = ".section .rodata\n.balign 4\ntable: .word c0, c1, c2, c3\n";
+    for (name, dispatch) in [
+        (
+            "next",
+            " sltiu $3, $4, 4\n beqz $3, last\n nop\n sll $2, $4, 2\n lui $4, %hi(table)\n addiu $4, $4, %lo(table)\n addu $4, $4, $2\n lw $2, 0($4)\n nop\n jr $2\n nop\n",
+        ),
+        (
+            "before",
+            " sltiu $3, $4, 4\n sll $4, $4, 2\n beqz $3, last\n nop\n lui $2, %hi(table)\n addiu $2, $2, %lo(table)\n addu $2, $2, $4\n lw $2, 0($2)\n nop\n jr $2\n nop\n",
+        ),
+    ] {
+        let source = scratch.join(format!("{name}.s"));
+        std::fs::write(
+            &source,
+            format!(
+                ".set noreorder\n.set noat\n.text\n.globl pick\n.ent pick\n.type pick,%function\npick:\n{dispatch}{cases}.end pick\n.size pick,.-pick\n{table}"
+            ),
+        )
+        .unwrap();
+        let executable = scratch.join(format!("{name}.elf"));
+        let built = Command::new("clang")
+            .args([
+                "--target=mipsel-linux-gnu",
+                "-march=mips32r2",
+                "-fno-pic",
+                "-mno-abicalls",
+                "-nostdlib",
+                "-static",
+                "-fuse-ld=lld",
+                "-Wl,-e,pick",
+            ])
+            .arg(&source)
+            .arg("-o")
+            .arg(&executable)
+            .output();
+        if !built.is_ok_and(|output| output.status.success()) {
+            eprintln!("skipping the case table check: no compiler for the target on PATH");
+            return;
+        }
+        let mut binary = Binary::open(&executable).unwrap();
+        let address = binary.find("pick").unwrap().addr;
+        let code = binary.decompile(address, None, None).unwrap();
+        for case in ["case 0:", "case 3:", "return 10;", "return 43;"] {
+            assert!(code.contains(case), "{name}: {code}");
+        }
+        assert!(!code.contains("velk_jump_target"), "{name}: {code}");
+    }
 }

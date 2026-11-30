@@ -1,0 +1,188 @@
+# mips32be/integers.O2.nodebug.elf: elf mips32 no entry, 9 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 12 narrow_add symtab
+0x2015c 8 widen_mul symtab
+0x20164 20 mixed_sign symtab
+0x20178 24 in_range symtab
+0x20190 12 rotate_left symtab
+0x2019c 32 popcount symtab
+0x201bc 12 byte_swap symtab
+0x201c8 24 min3 symtab
+0x201e0 16 labs_value symtab
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 narrow_add
+-- decompile
+/* velk pseudo-C: narrow_add @ 0x20150 */
+int32_t narrow_add(int32_t a0, int32_t a1) {
+    return (int8_t)((uint32_t)a1 + a0);
+}
+-- signature
+int32_t (int32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn narrow_add @ 0x20150 (size 12)
+  blk0 @ 0x20150:
+    ret (sext8(((a1 + a0) & #0xffffffff)) & #0xffffffff)
+-- card
+{"addr":"0x20150","approxTokens":114,"blocks":1,"hardReasons":[],"name":"narrow_add","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x2015c widen_mul
+-- decompile
+/* velk pseudo-C: widen_mul @ 0x2015c */
+int32_t widen_mul(uint32_t a0, uint32_t a1) {
+    return a1 * a0;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn widen_mul @ 0x2015c (size 8)
+  blk0 @ 0x2015c:
+    ret ((a1 * a0) & #0xffffffff)
+-- card
+{"addr":"0x2015c","approxTokens":108,"blocks":1,"hardReasons":[],"name":"widen_mul","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x20164 mixed_sign
+-- decompile
+/* velk pseudo-C: mixed_sign @ 0x20164 */
+int32_t mixed_sign(int32_t a0, uint32_t a1) {
+    return (uint32_t)(a0 >> 31) - (a0 < a1);
+}
+-- signature
+int32_t (int32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn mixed_sign @ 0x20164 (size 20)
+  blk0 @ 0x20164:
+    ret (((a0 >>> #0x1f) - select cc a0, a1 ? #0x1, #0x0) & #0xffffffff)
+-- card
+{"addr":"0x20164","approxTokens":126,"blocks":1,"hardReasons":[],"name":"mixed_sign","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x20178 in_range
+-- decompile
+/* velk pseudo-C: in_range @ 0x20178 */
+int32_t in_range(int32_t a0, int32_t a1, int32_t a2) {
+    return ((a0 < a1) ^ 0x1) & ((a2 < a0) ^ 0x1);
+}
+-- signature
+int32_t (int32_t a0, int32_t a1, int32_t a2)
+-- references
+
+-- ir
+fn in_range @ 0x20178 (size 24)
+  blk0 @ 0x20178:
+    v1 = ((select lt a0, a1 ? #0x1, #0x0 ^ #0x1) & (select lt a2, a0 ? #0x1, #0x0 ^ #0x1))
+    ret v1
+-- card
+{"addr":"0x20178","approxTokens":132,"blocks":1,"hardReasons":[],"name":"in_range","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x20190 rotate_left
+-- decompile
+/* velk pseudo-C: rotate_left @ 0x20190 */
+uint32_t rotate_left(uint32_t a0, uint32_t a1) {
+    return a0 >> (-a1 & 0x1f) | a0 << (32 - -a1 & 0x1f);
+}
+-- signature
+uint32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn rotate_left @ 0x20190 (size 12)
+  blk0 @ 0x20190:
+    ret (((a0 >> ((#0x0 - a1) & #0x1f)) | (a0 << ((#0x20 - ((#0x0 - a1) & #0x1f)) & #0x1f))) & #0xffffffff)
+-- card
+{"addr":"0x20190","approxTokens":114,"blocks":1,"hardReasons":[],"name":"rotate_left","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x2019c popcount
+-- decompile
+/* velk pseudo-C: popcount @ 0x2019c */
+int32_t popcount(uint32_t a0) {
+    int32_t v1 = 0;
+    if (a0 == 0) {
+        return 0;
+    }
+    do {
+        a0 = a0 - 1 & a0;
+        v1 = (uint32_t)v1 + 1;
+    } while (a0 != 0);
+    return v1;
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn popcount @ 0x2019c (size 32)
+  blk0 @ 0x2019c:
+    v1 = #0x0
+    brif eq a0, #0x0 -> 0x201b4
+  blk1 @ 0x201a4:
+    a0 = (((a0 - #0x1) & #0xffffffff) & a0)
+    v1 = ((v1 + #0x1) & #0xffffffff)
+    brif ne a0, #0x0 -> 0x201a4
+  blk2 @ 0x201b4:
+    ret v1
+-- card
+{"addr":"0x2019c","approxTokens":144,"blocks":3,"hardReasons":[],"name":"popcount","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x201bc byte_swap
+-- decompile
+/* velk pseudo-C: byte_swap @ 0x201bc */
+uint32_t byte_swap(uint32_t a0) {
+    uint32_t v1 = (a0 & 0xff00ff) << 8 | a0 >> 8 & 0xff00ff;
+    return v1 >> 16 | v1 << 16;
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn byte_swap @ 0x201bc (size 12)
+  blk0 @ 0x201bc:
+    v1 = (((a0 & #0xff00ff) << #0x8) | ((a0 >> #0x8) & #0xff00ff))
+    ret (((v1 >> #0x10) | (v1 << #0x10)) & #0xffffffff)
+-- card
+{"addr":"0x201bc","approxTokens":114,"blocks":1,"hardReasons":[],"name":"byte_swap","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x201c8 min3
+-- decompile
+/* velk pseudo-C: min3 @ 0x201c8 */
+int32_t min3(int32_t a0, int32_t a1, int32_t a2) {
+    int32_t v1 = (a0 < a1 ? a0 : a1);
+    return (v1 < a2 ? v1 : a2);
+}
+-- signature
+int32_t (int32_t a0, int32_t a1, int32_t a2)
+-- references
+
+-- ir
+fn min3 @ 0x201c8 (size 24)
+  blk0 @ 0x201c8:
+    v1 = select ne select lt a0, a1 ? #0x1, #0x0, #0x0 ? a0, a1
+    ret select ne select lt v1, a2 ? #0x1, #0x0, #0x0 ? v1, a2
+-- card
+{"addr":"0x201c8","approxTokens":132,"blocks":1,"hardReasons":[],"name":"min3","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x201e0 labs_value
+-- decompile
+/* velk pseudo-C: labs_value @ 0x201e0 */
+int32_t labs_value(int32_t a0) {
+    uint32_t v1 = a0 >> 31;
+    return (a0 ^ v1) - v1;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn labs_value @ 0x201e0 (size 16)
+  blk0 @ 0x201e0:
+    v1 = (a0 >>> #0x1f)
+    ret (((a0 ^ v1) - v1) & #0xffffffff)
+-- card
+{"addr":"0x201e0","approxTokens":120,"blocks":1,"hardReasons":[],"name":"labs_value","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}

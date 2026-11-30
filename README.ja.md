@@ -10,7 +10,7 @@
 
 </div>
 
-velk は ELF・PE・Mach-O（x86-64 / AArch64）、ELF32・PE32（x86-32）、リトルエンディアン ELF32（ARM32: A32/T32、MIPS32）、
+velk は ELF・PE・Mach-O（x86-64 / AArch64）、ELF32・PE32（x86-32）、ELF32（リトルエンディアンの ARM32: A32/T32、両バイト順の MIPS32）、
 リトルエンディアン ELF64（RISC-V: RV64GC）を読み、
 元のバイナリと同じ計算をする C を出力するデコンパイラです。
 コマンドラインのほか、LLM エージェント向けにスクリプト API と MCP サーバを備えています。

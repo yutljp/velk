@@ -1035,6 +1035,7 @@ impl State {
                 strict_memory: None,
                 source: None,
                 isa: binary.image().isa,
+                big_endian: false,
                 convention: &convention,
                 seed: 0,
                 registers: std::collections::HashMap::new(),

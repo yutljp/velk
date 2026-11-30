@@ -181,6 +181,7 @@ fn run_with_recovery(
         strict_memory: Some(strict),
         source: None,
         isa: image.isa,
+        big_endian: false,
         convention: &convention,
         seed: 0,
         registers: HashMap::new(),

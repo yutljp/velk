@@ -12,12 +12,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   constant search and function emulation. Functions are found in images without symbols, and
   linkage stubs carry the names of the functions they import. `docs/ARCHITECTURE.md` lists what is
   not lifted yet.
-- 32-bit little-endian MIPS (MIPS32 release 2) in ELF executables and shared objects and in raw
+- 32-bit MIPS (MIPS32 release 2), little-endian and big-endian, in ELF executables and shared objects and in raw
   code (`--raw-arch mips32`): delay slots, the o32 convention with 64-bit values in two words,
   calls and jump tables through the global offset table, import names, function discovery and
   constant search, and the float instructions with the o32 rules for float arguments.
   Object files are read too: the loader builds the global offset table their code refers to.
-  Big-endian images are not read yet.
 - Atomic minimum and maximum operations, printed with `__atomic_fetch_min` and `__atomic_fetch_max`.
 
 ### Fixed
@@ -35,6 +34,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A system call whose number is known reads the arguments that call takes, so a function that
   only makes one takes those arguments and its callers pass them; it had been taken to have no
   parameters. A function that sets no number passes on every argument register.
+- A function that passes argument registers it was given on to a call whose arguments are not
+  known, as one through a pointer, takes them as parameters; they had been printed as unset
+  variables.
 
 ## [0.2.1] - 2026-11-18
 

@@ -268,7 +268,14 @@ fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>
                 let mut bits = 0;
                 for byte in start..end {
                     if read.iter().any(|(from, to)| *from <= byte && byte < *to) {
-                        bits |= 0xffu64 << ((byte - start) * 8);
+                        // Which byte of the stored value the one at this
+                        // address is.
+                        let place = if ir.big_endian {
+                            end - 1 - byte
+                        } else {
+                            byte - start
+                        };
+                        bits |= 0xffu64 << (place * 8);
                     }
                 }
                 (position, bits)
