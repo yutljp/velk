@@ -48,6 +48,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   format without conversions, the arguments on the stack past the fourth word, and no word for
   the gap before a 64-bit value. A function that only passes a message on no longer gains
   parameters from it.
+- A 64-bit float register that code for a 32-bit machine saves and restores as two words is seen
+  as kept by the function. MIPS code does so for f20 to f30, and every call to such a function
+  had left the caller's doubles in those registers undefined.
 - MIPS: a function that writes v0 after setting its float result is still seen to return the
   float when a caller reads the float return register after the call.
 - MIPS: a switch whose table address the code keeps in a slot of its frame, stored once and

@@ -21,6 +21,20 @@ enum Value {
     /// this offset from the stack pointer on entry.
     Beneath(i64),
     Constant(u64),
+    /// A 64-bit value by its low and high halves. Code for a 32-bit
+    /// machine saves and restores a 64-bit float register as two words.
+    Halves(Half, Half),
+    /// A 32-bit value: the high half of what the register held on entry.
+    High(u16),
+    Other,
+}
+
+/// One half of a 64-bit value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Half {
+    Zero,
+    /// That half of what the register held on entry.
+    Of(u16),
     Other,
 }
 
@@ -142,6 +156,53 @@ impl State {
                 {
                     return left;
                 }
+                // The halves of a register wider than the machine's words.
+                if self.narrow != 0 {
+                    let wide = |register: u16| register >= self.narrow;
+                    let halves = |value: Value| match value {
+                        Value::Entry(register) if wide(register) => {
+                            Some((Half::Of(register), Half::Of(register)))
+                        }
+                        Value::Halves(low, high) => Some((low, high)),
+                        Value::Other => Some((Half::Other, Half::Other)),
+                        Value::Constant(value) => {
+                            let half = |bits: u64| {
+                                if bits == 0 { Half::Zero } else { Half::Other }
+                            };
+                            Some((half(value & 0xffff_ffff), half(value >> 32)))
+                        }
+                        _ => None,
+                    };
+                    let whole = |low: Half, high: Half| match (low, high) {
+                        (Half::Of(low), Half::Of(high)) if low == high => Value::Entry(low),
+                        (Half::Other, Half::Other) => Value::Other,
+                        _ => Value::Halves(low, high),
+                    };
+                    match (op, left, right.0) {
+                        (BinOp::And, (Value::High(_), _), Value::Constant(0xffff_ffff)) => {
+                            return left;
+                        }
+                        (BinOp::And, (value, false), Value::Constant(0xffff_ffff)) => {
+                            if let Some((low @ Half::Of(_), _)) = halves(value) {
+                                return (Value::Halves(low, Half::Zero), false);
+                            }
+                        }
+                        (BinOp::And, (value, false), Value::Constant(0xffff_ffff_0000_0000)) => {
+                            if let Some((_, high)) = halves(value) {
+                                return (Value::Halves(Half::Zero, high), false);
+                            }
+                        }
+                        (BinOp::Or, (a, false), b) => {
+                            if let (Some((low, Half::Zero)), Some((Half::Zero, high)))
+                            | (Some((Half::Zero, high)), Some((low, Half::Zero))) =
+                                (halves(a), halves(b))
+                            {
+                                return (whole(low, high), false);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
                 if *op == BinOp::Or
                     && let (Value::Frame(at), Value::Constant(mask))
                     | (Value::Constant(mask), Value::Frame(at)) = (left.0, right.0)
@@ -187,6 +248,24 @@ impl State {
                     _ => Value::Other,
                 };
                 return (value, false);
+            }
+            Expr::Bin {
+                op: op @ (BinOp::Shr | BinOp::Shl),
+                lhs,
+                rhs,
+            } if self.narrow != 0 && matches!(rhs.as_ref(), Expr::Const(32)) => {
+                match (op, self.value(lhs)) {
+                    (BinOp::Shr, Value::Entry(register)) if register >= self.narrow => {
+                        return (Value::High(register), false);
+                    }
+                    (BinOp::Shr, Value::Halves(_, Half::Of(register))) => {
+                        return (Value::High(register), false);
+                    }
+                    (BinOp::Shl, Value::High(register)) => {
+                        return (Value::Halves(Half::Zero, Half::Of(register)), false);
+                    }
+                    _ => {}
+                }
             }
             Expr::Bin { op, lhs, rhs } if matches!(op, BinOp::Add | BinOp::Sub) => {
                 let (left, right) = (self.class(lhs), self.class(rhs));
@@ -390,7 +469,12 @@ impl State {
         self.slots.retain(|slot, (width, value)| {
             let end = slot.saturating_add(i64::from(*width));
             let save = end <= 0
-                && matches!(value, Value::Entry(register) if !clobbered.contains(register));
+                && matches!(
+                    value,
+                    Value::Entry(register)
+                    | Value::Halves(Half::Of(register), Half::Zero)
+                    | Value::High(register) if !clobbered.contains(register)
+                );
             if save {
                 exposed.range(*slot..end).next().is_none()
             } else {
@@ -775,6 +859,80 @@ mod tests {
 
     fn block(start: u64, stmts: Vec<Stmt>) -> Block {
         Block { start, stmts }
+    }
+
+    #[test]
+    fn a_float_register_saved_and_restored_as_two_words_is_kept() {
+        use crate::arch::mips32::SP;
+        // $f20 and $f21 are the two words of one register.
+        const F20: u16 = crate::arch::mips32::F0 + 10;
+        const WORD: u64 = 0xffff_ffff;
+        let slot = |offset: u64| Expr::bin(BinOp::Add, reg(SP), Expr::Const(offset));
+        let store = |offset: u64, value: Expr| Stmt::Store {
+            addr: slot(offset),
+            value,
+            width: 4,
+            at: None,
+        };
+        let load = |offset: u64| Expr::Load {
+            addr: Box::new(slot(offset)),
+            width: 4,
+            signed: false,
+        };
+        let call = Stmt::Call {
+            kind: crate::ir::CallKind::Invoke,
+            target: Some(0x2000),
+            through: None,
+            convention: Convention::O32,
+            // The address of a local goes to the callee, which may write
+            // the object there and what lies above it.
+            args: Some(vec![slot(0x8)]),
+            floats_named: false,
+            abi: None,
+            outputs: crate::ir::fallback_call_outputs(Convention::O32, None),
+            clobbers: None,
+            via: None,
+            at: None,
+        };
+        // addiu $sp, $sp, -32; swc1 $f20, 16($sp); swc1 $f21, 20($sp);
+        // $f20 = 1.0; call; lwc1 $f20, 16($sp); ...; lwc1 $f21, 20($sp);
+        // addiu $sp, $sp, 32; jr $ra
+        let body = |restore_high: bool| {
+            let mut stmts = vec![
+                assign(SP, Expr::bin(BinOp::Sub, reg(SP), Expr::Const(0x20))),
+                store(0x10, Expr::bin(BinOp::And, reg(F20), Expr::Const(WORD))),
+                store(0x14, Expr::bin(BinOp::Shr, reg(F20), Expr::Const(32))),
+                assign(F20, Expr::Const(0x3ff0_0000_0000_0000)),
+                call.clone(),
+                assign(
+                    F20,
+                    Expr::bin(
+                        BinOp::Or,
+                        Expr::bin(BinOp::And, reg(F20), Expr::Const(!WORD)),
+                        load(0x10),
+                    ),
+                ),
+            ];
+            if restore_high {
+                stmts.push(assign(
+                    F20,
+                    Expr::bin(
+                        BinOp::Or,
+                        Expr::bin(BinOp::And, reg(F20), Expr::Const(WORD)),
+                        Expr::bin(BinOp::Shl, load(0x14), Expr::Const(32)),
+                    ),
+                ));
+            }
+            stmts.push(assign(
+                SP,
+                Expr::bin(BinOp::Add, reg(SP), Expr::Const(0x20)),
+            ));
+            stmts.push(ret());
+            clobbers(&[block(0x1000, stmts)], Convention::O32, SP).unwrap()
+        };
+        assert!(!body(true).contains(F20));
+        // One word put back leaves the other changed.
+        assert!(body(false).contains(F20));
     }
 
     #[test]
