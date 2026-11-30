@@ -101,7 +101,10 @@ fn float_return_slot(isa: crate::loader::Isa) -> Option<u16> {
 /// nothing, and on `AArch64` it is the first argument, which a function
 /// returning a float does not return. A float is a single when the last
 /// write on every path that says computes or loads one.
-fn float_result(blocks: &[crate::ir::Block], image: &Image) -> Option<crate::ir::Precision> {
+pub(super) fn float_result(
+    blocks: &[crate::ir::Block],
+    image: &Image,
+) -> Option<crate::ir::Precision> {
     use crate::ir::{Precision, Stmt};
     let Some(slot) = float_return_slot(image.isa) else {
         return None;
@@ -1457,6 +1460,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         entry_alignment: entry_alignment(image, function.addr),
         callee_signatures: Default::default(),
         callee_results: Default::default(),
+        callee_float_returns: Default::default(),
         listed_callees: Default::default(),
         callee_floats: Default::default(),
         value_types: std::collections::BTreeMap::new(),

@@ -889,6 +889,7 @@ fn merge(current: Summary, next: Summary) -> Summary {
         stack_results: next.stack_results,
         indirect_result: current.indirect_result || next.indirect_result,
         narrow_return: current.narrow_return && next.narrow_return,
+        float_return: next.float_return,
         clobbers: next.clobbers,
     }
 }
@@ -937,6 +938,9 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
         stack_results: [(0, 0); 9],
         indirect_result: false,
         narrow_return: prototype.is_some_and(super::prototypes::Prototype::narrow_return),
+        float_return: prototype
+            .and_then(|prototype| prototype.ret.precision())
+            .map_or(0, |precision| precision.bits() / 8),
         clobbers: None,
     }
 }
@@ -1157,6 +1161,15 @@ fn compute(
             },
             super::prototypes::Prototype::narrow_return,
         ),
+        // What the debug information declares, or else what the body
+        // leaves in the float return register on every path.
+        float_return: match (runtime, super::calls::declaration(image, addr)) {
+            (Some(prototype), _) => prototype.ret.precision(),
+            (None, Ok(Some(declaration))) => declaration.signature.ret.precision(),
+            (None, _) if signature.stack_results.is_empty() => super::float_result(&blocks, image),
+            (None, _) => None,
+        }
+        .map_or(0, |precision| precision.bits() / 8),
         clobbers: with_clobbers
             .then(|| clobbers_of(image, addr, &blocks))
             .flatten(),

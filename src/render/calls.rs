@@ -360,21 +360,26 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::ir::CType
             match ctx.callee_signatures.get(target) {
                 _ if *target == ctx.ir.addr => Some(&ctx.ir.ret_type),
                 Some(signature) => Some(&signature.ret),
-                None => ctx.symbols.function_returns.get(target).or_else(|| {
-                    let Some(prototype) = ctx.symbols.unused_parameters.get(target) else {
-                        return None;
-                    };
-                    if !prototype.params.is_empty()
-                        || (prototype.ret == crate::ir::CType::Void
-                            && call
-                                .call_outputs()
-                                .iter()
-                                .any(|output| ctx.call_outputs.used(call, output)))
-                    {
-                        return None;
-                    }
-                    Some(&prototype.ret)
-                }),
+                None => ctx
+                    .symbols
+                    .function_returns
+                    .get(target)
+                    .or_else(|| ctx.ir.callee_float_returns.get(target))
+                    .or_else(|| {
+                        let Some(prototype) = ctx.symbols.unused_parameters.get(target) else {
+                            return None;
+                        };
+                        if !prototype.params.is_empty()
+                            || (prototype.ret == crate::ir::CType::Void
+                                && call
+                                    .call_outputs()
+                                    .iter()
+                                    .any(|output| ctx.call_outputs.used(call, output)))
+                        {
+                            return None;
+                        }
+                        Some(&prototype.ret)
+                    }),
             }
         }
     }
@@ -1485,6 +1490,40 @@ mod tests {
         assert!(text.contains("also returned by the call"), "{text}");
         assert!(text.contains("#include <stdlib.h>"), "{text}");
         assert!(!text.contains("uint64_t strtod();"), "{text}");
+    }
+
+    #[test]
+    fn a_callee_known_to_return_a_float_gives_the_call_its_value() {
+        let float = VARIABLE_BASE;
+        let mut call = call(0x1000, vec![]);
+        if let Stmt::Call { outputs, .. } = &mut call {
+            *outputs = vec![output(crate::arch::x86::XMM0, float, 64)];
+        }
+        let mut ir = FunctionIr::single_block(
+            Isa::X86_64,
+            vec![
+                call,
+                Stmt::Ret {
+                    value: Expr::reg(float, 64),
+                    at: None,
+                },
+            ],
+        );
+        ir.ret_type = CType::Named("double".to_owned());
+        let symbols = crate::render::Symbols {
+            functions: HashMap::from([(0x1000, "twice".to_owned())]),
+            ..Default::default()
+        };
+        // Nothing says what the callee returns: the float register's value
+        // is not the call's.
+        let text = crate::render::render(&ir, &[], &symbols, &[]);
+        assert!(text.contains("also returned by the call"), "{text}");
+        ir.callee_float_returns
+            .insert(0x1000, CType::Named("double".to_owned()));
+        let text = crate::render::render(&ir, &[], &symbols, &[]);
+        assert!(!text.contains("also returned by the call"), "{text}");
+        assert!(text.contains("double twice();"), "{text}");
+        assert!(text.contains("double v1 = twice();"), "{text}");
     }
 
     #[test]

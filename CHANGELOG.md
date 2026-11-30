@@ -25,6 +25,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (`limit < x`), is sized by that check instead of by scanning its entries.
 - A jump table index that is zero-extended and scaled by a shift up and a shorter shift down
   counts entries; it had been read as a byte offset, which gave wrong cases.
+- A call to a function of the image that returns a float takes its value from the call; it had
+  been printed as the value the float register held before the call.
 
 ## [0.2.1] - 2026-11-18
 

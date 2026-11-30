@@ -247,6 +247,10 @@ pub struct Summary {
     /// Every value it returns is 32 bits wide: a call to it writes only
     /// the low half of the return register.
     pub narrow_return: bool,
+    /// The bytes of the float it returns in the float return register: 4
+    /// or 8, or 0 when it returns none there or that is not known.
+    #[serde(default)]
+    pub float_return: u8,
     /// The registers it may return with changed, when every way out of it
     /// is known; the ones it saves and restores are not among them.
     pub clobbers: Option<crate::ir::Registers>,

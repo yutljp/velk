@@ -42,6 +42,13 @@ pub(super) fn callees(input: &Input<'_>) -> String {
             .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
         call_returns.insert(name, ty);
     }
+    for (address, ty) in &ir.callee_float_returns {
+        let name = symbols
+            .functions
+            .get(address)
+            .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+        call_returns.entry(name).or_insert(ty);
+    }
     let results: Vec<(String, CType)> = ir
         .callee_results
         .iter()
