@@ -760,3 +760,43 @@ fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
         "{passed}"
     );
 }
+
+/// Code that is not position-independent calls a function another module
+/// defines by a direct jump whose target the linker fills in. In an
+/// object file the call is still named. Skipped without the compiler.
+#[test]
+fn mips32be_object_calls_to_outside_functions_are_named() {
+    let scratch = common::root().join("target/mips32be-outside-calls");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let source = scratch.join("outside.c");
+    std::fs::write(
+        &source,
+        "int sink(int);\nint other(int);\n\
+         int twice(int x) { return sink(x + 1) + other(x + 2); }\n",
+    )
+    .unwrap();
+    let object = scratch.join("outside.o");
+    let compiled = Command::new("clang")
+        .args([
+            "--target=mips-linux-gnu",
+            "-march=mips32r2",
+            "-O1",
+            "-fno-pic",
+            "-mno-abicalls",
+            "-c",
+        ])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output();
+    if !compiled.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the outside calls check: no compiler for the target on PATH");
+        return;
+    }
+    let mut binary = Binary::open(&object).unwrap();
+    let address = binary.find("twice").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(code.contains("sink(a0 + 1)"), "{code}");
+    assert!(code.contains("other("), "{code}");
+    assert!(!code.contains("sub_"), "{code}");
+}

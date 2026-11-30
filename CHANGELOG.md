@@ -43,6 +43,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: in an object file whose code is not position-independent, a call to a function another
+  module defines is named; it had been printed as a call to address zero.
 - MIPS: the arguments a format asks for count a `long` as one word; a call with `%lu` had lost
   its argument. The count is also made where the format's address is set in two instructions
   with a branch target between them.

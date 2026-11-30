@@ -1198,11 +1198,33 @@ impl<'a> Lifter<'a> {
                 if let Some(slot_instruction) = &step.slot {
                     self.plain(slot_instruction, slot_pc, false);
                 }
-                if link {
-                    self.call(target, None)
-                } else {
-                    self.stmts.push(Stmt::Br { target, at: None });
-                    true
+                // In an object file, a symbol another module defines is
+                // reached through the entry that stands for it.
+                let outside = self.image.outside_calls.get(&pc).map(|slot| Expr::Load {
+                    addr: Box::new(Expr::constant(*slot)),
+                    width: 4,
+                    signed: false,
+                });
+                match (link, outside) {
+                    (true, Some(through)) => self.call(None, Some(through)),
+                    (true, None) => self.call(target, None),
+                    (false, Some(through)) => {
+                        self.stmts.push(super::call_through_as(
+                            CallKind::Tail,
+                            self.image,
+                            through,
+                            Convention::O32,
+                        ));
+                        self.stmts.push(Stmt::Ret {
+                            value: Expr::reg(crate::arch::RETURN, 32),
+                            at: None,
+                        });
+                        true
+                    }
+                    (false, None) => {
+                        self.stmts.push(Stmt::Br { target, at: None });
+                        true
+                    }
                 }
             }
             Op::JumpRegister { link } => {
