@@ -494,6 +494,7 @@ fn lift_bytes(
                 mips32::fold_global_table(image, &mut blocks);
                 mips32::fold_table_slots(image, &mut blocks);
                 mips32::name_split_calls(image, summaries, &mut blocks);
+                mips32::count_split_formats(image, summaries, &mut blocks);
             }
             Ok(blocks)
         }
