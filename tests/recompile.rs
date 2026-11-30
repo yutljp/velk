@@ -5707,6 +5707,13 @@ fn qualifies(ir: &FunctionIr, no_references: bool, mode: Mode) -> Result<(), &'s
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
             Stmt::Store { .. } if !memory => return Err("accesses memory"),
+            // The host's addresses do not fit the four bytes such a store
+            // writes, so the printed code cannot keep one there.
+            Stmt::Store {
+                value, width: 4, ..
+            } if velk::arch::pointer_bytes(ir.isa) == 4 && frame_address(ir, value) => {
+                return Err("keeps the address of a local in memory");
+            }
             Stmt::Store { .. } => {}
             Stmt::Call { .. } => return Err("calls"),
             Stmt::BrIndirect { .. } => return Err("jumps indirectly"),
@@ -5915,6 +5922,23 @@ fn check_fixture(
 ) -> Findings {
     let candidates: Vec<&Candidate> = fixture.candidates.iter().collect();
     check_batch(fixture, &candidates, scratch, mode, compiler_args)
+}
+
+/// Whether a value is the stack pointer with a constant added.
+fn frame_address(ir: &FunctionIr, value: &Expr) -> bool {
+    let sp = velk::arch::stack_pointer(ir.isa);
+    match value {
+        Expr::Bin {
+            op: velk::ir::BinOp::Add,
+            lhs,
+            rhs,
+        } => {
+            matches!(lhs.as_ref(), Expr::Reg { index, .. } if *index == sp)
+                && matches!(rhs.as_ref(), Expr::Const(_))
+        }
+        Expr::Reg { index, .. } => *index == sp,
+        _ => false,
+    }
 }
 
 fn check_batch(

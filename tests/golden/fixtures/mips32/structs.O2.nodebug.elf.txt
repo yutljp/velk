@@ -1,0 +1,194 @@
+# mips32/structs.O2.nodebug.elf: elf mips32 no entry, 8 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 32 rect_area symtab
+0x20170 72 record_total symtab
+0x201b8 28 point_add symtab
+0x201d4 36 big_make symtab
+0x201f8 16 big_sum symtab
+0x20208 8 word_low_byte symtab
+0x20210 20 flags_level symtab
+0x20224 28 flags_set_mode symtab
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 rect_area
+-- decompile
+/* velk pseudo-C: rect_area @ 0x20150 */
+int32_t rect_area(uint32_t a0) {
+    return (*(uint32_t *)(a0 + 12) - *(uint32_t *)(a0 + 4)) * (*(uint32_t *)(a0 + 8) - *(uint32_t *)(a0));
+}
+-- signature
+int32_t (uint32_t a0)
+-- references
+
+-- ir
+fn rect_area @ 0x20150 (size 32)
+  blk0 @ 0x20150:
+    ret (((load32(((a0 + #0xc) & #0xffffffff)) - load32(((a0 + #0x4) & #0xffffffff))) * (load32(((a0 + #0x8) & #0xffffffff)) - load32(a0))) & #0xffffffff)
+-- card
+{"addr":"0x20150","approxTokens":144,"blocks":1,"hardReasons":[],"name":"rect_area","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x20170 record_total
+-- decompile
+/* velk pseudo-C: record_total @ 0x20170 */
+int32_t record_total(uint32_t a0, int32_t a1) {
+    uintptr_t v1;
+
+    if (a1 <= 0) {
+        return 0;
+    }
+    v1 = a0 + 8;
+    uint32_t v2 = v1 + (uint32_t)a1 * 12;
+    int32_t v3 = 0;
+    do {
+        uint32_t v5 = *(uint32_t *)((uint32_t)v1 - 4) * *(int16_t *)((uint32_t)v1);
+        v1 = (uint32_t)v1 + 12;
+        v3 = v5 + v3;
+    } while (v1 != v2);
+    return v3;
+}
+-- signature
+int32_t (uint32_t a0, int32_t a1)
+-- references
+
+-- ir
+fn record_total @ 0x20170 (size 72)
+  blk0 @ 0x20170:
+    brif le a1, #0x0 -> 0x201b0
+  blk1 @ 0x20178:
+    v1 = (a0 + #0x8)
+    v2 = (v1 + ((a1 * #0xc) & #0xffffffff))
+    v3 = #0x0
+  blk2 @ 0x20190:
+    v5 = (load32(((v1 - #0x4) & #0xffffffff)) * (load16(v1)s & #0xffffffff))
+    v1 = (v1 + #0xc)
+    v3 = ((v5 + v3) & #0xffffffff)
+    brif ne v1, v2 -> 0x20190
+  blk3 @ 0x201a8:
+    ret v3
+  blk4 @ 0x201b0:
+    ret #0x0
+-- card
+{"addr":"0x20170","approxTokens":192,"blocks":5,"hardReasons":[],"name":"record_total","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":72,"unsupported":0}
+
+== 0x201b8 point_add
+-- decompile
+/* velk pseudo-C: point_add @ 0x201b8 */
+int32_t point_add(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4) {
+    *(uint32_t *)(a0 + 4) = a4 + a2;
+    *(uint32_t *)(a0) = a3 + a1;
+    return a0;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+-- references
+
+-- ir
+fn point_add @ 0x201b8 (size 28)
+  blk0 @ 0x201b8:
+    store32((load32((sp + #0x10)) + a2), ((a0 + #0x4) & #0xffffffff))
+    store32((a3 + a1), a0)
+    ret a0
+-- card
+{"addr":"0x201b8","approxTokens":138,"blocks":1,"hardReasons":[],"name":"point_add","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x201d4 big_make
+-- decompile
+/* velk pseudo-C: big_make @ 0x201d4 */
+int32_t big_make(uint32_t a0, uint32_t a1) {
+    uint32_t v1 = a1 << 1;
+    *(uint32_t *)(a0 + 8) = v1;
+    *(uint32_t *)(a0 + 4) = a1 + 1;
+    *(uint32_t *)(a0) = a1;
+    *(uint32_t *)(a0 + 12) = v1 + a1;
+    return a0;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn big_make @ 0x201d4 (size 36)
+  blk0 @ 0x201d4:
+    v1 = (a1 << #0x1)
+    store32(v1, ((a0 + #0x8) & #0xffffffff))
+    store32((a1 + #0x1), ((a0 + #0x4) & #0xffffffff))
+    store32(a1, a0)
+    store32((v1 + a1), ((a0 + #0xc) & #0xffffffff))
+    ret a0
+-- card
+{"addr":"0x201d4","approxTokens":150,"blocks":1,"hardReasons":[],"name":"big_make","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":36,"unsupported":0}
+
+== 0x201f8 big_sum
+-- decompile
+/* velk pseudo-C: big_sum @ 0x201f8 */
+int32_t big_sum(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3) {
+    return a1 + a0 + a2 + a3;
+}
+-- signature
+int32_t (uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3)
+-- references
+
+-- ir
+fn big_sum @ 0x201f8 (size 16)
+  blk0 @ 0x201f8:
+    ret ((((a1 + a0) + a2) + a3) & #0xffffffff)
+-- card
+{"addr":"0x201f8","approxTokens":120,"blocks":1,"hardReasons":[],"name":"big_sum","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"unsupported":0}
+
+== 0x20208 word_low_byte
+-- decompile
+/* velk pseudo-C: word_low_byte @ 0x20208 */
+int32_t word_low_byte(int32_t a0) {
+    return a0 & 0xff;
+}
+-- signature
+int32_t (int32_t a0)
+-- references
+
+-- ir
+fn word_low_byte @ 0x20208 (size 8)
+  blk0 @ 0x20208:
+    ret (a0 & #0xff)
+-- card
+{"addr":"0x20208","approxTokens":108,"blocks":1,"hardReasons":[],"name":"word_low_byte","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x20210 flags_level
+-- decompile
+/* velk pseudo-C: flags_level @ 0x20210 */
+uint32_t flags_level(uint32_t a0) {
+    return ((a0 & 0x1) == 0 ? a0 >> 1 & 0x7 : a0 >> 4 & 0xf);
+}
+-- signature
+uint32_t (uint32_t a0)
+-- references
+
+-- ir
+fn flags_level @ 0x20210 (size 20)
+  blk0 @ 0x20210:
+    ret select eq (a0 & #0x1), #0x0 ? ((a0 >> #0x1) & #0x7), ((a0 >> #0x4) & #0xf)
+-- card
+{"addr":"0x20210","approxTokens":126,"blocks":1,"hardReasons":[],"name":"flags_level","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x20224 flags_set_mode
+-- decompile
+/* velk pseudo-C: flags_set_mode @ 0x20224 */
+int32_t flags_set_mode(int32_t a0, uint32_t a1) {
+    int32_t result = *(uint8_t *)((uint32_t)a0);
+    result &= 0xf1;
+    *(uint8_t *)((uint32_t)a0) = result | a1 << 1 & 0xe;
+    return result;
+}
+-- signature
+int32_t (int32_t a0, uint32_t a1)
+-- references
+
+-- ir
+fn flags_set_mode @ 0x20224 (size 28)
+  blk0 @ 0x20224:
+    v1 = load8(a0)
+    v1 = (v1 & #0xf1)
+    store8((v1 | ((a1 << #0x1) & #0xe)), a0)
+    ret v1
+-- card
+{"addr":"0x20224","approxTokens":138,"blocks":1,"hardReasons":[],"name":"flags_set_mode","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}

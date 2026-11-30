@@ -79,6 +79,11 @@ fn scan(image: &Image, value: Option<u64>, deadline: Option<Instant>) -> Result<
                     return Err(error);
                 }
             }
+            Isa::Mips32 => {
+                if let Err(error) = scan_mips32(bytes, section.vaddr, deadline, &mut add) {
+                    return Err(error);
+                }
+            }
             Isa::Unsupported => {}
         }
     }
@@ -215,6 +220,54 @@ fn scan_riscv64(
                             sum as u64
                         },
                     );
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+/// The immediates of MIPS instructions other than branches and memory
+/// offsets; an `addiu` or `ori` after the `lui` of its register also gives
+/// the constant the two build.
+fn scan_mips32(
+    bytes: &[u8],
+    base: u64,
+    deadline: Option<Instant>,
+    add: &mut impl FnMut(u64, usize, u64),
+) -> Result<()> {
+    use crate::lift::mips32::decode::{Alu, Op, decode};
+    let mut upper: Option<(u8, i64)> = None;
+    for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        if index.is_multiple_of(1024)
+            && let Err(error) = passed(deadline)
+        {
+            return Err(error);
+        }
+        let Some(pc) = base.checked_add(index as u64 * 4) else {
+            break;
+        };
+        let held = upper.take();
+        let Some(instruction) = decode(word) else {
+            continue;
+        };
+        match instruction.op {
+            Op::Lui => {
+                add(pc, 1, instruction.imm as u64);
+                upper = Some((instruction.rt, instruction.imm));
+            }
+            Op::Immediate(alu) => {
+                add(pc, 2, u64::from(instruction.imm as u32));
+                if let Some((register, high)) = held
+                    && register == instruction.rs
+                    && matches!(alu, Alu::Add | Alu::Or)
+                {
+                    let joined = match alu {
+                        Alu::Add => high.wrapping_add(instruction.imm),
+                        _ => high | instruction.imm,
+                    };
+                    add(pc, 2, u64::from(joined as u32));
                 }
             }
             _ => {}

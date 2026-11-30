@@ -560,6 +560,7 @@ fn callee_saved(ir: &FunctionIr, reg: u16, sp: u16) -> bool {
     let link = match ir.isa {
         crate::loader::Isa::AArch64 => reg == crate::arch::aarch64::LR,
         crate::loader::Isa::RiscV64 => reg == crate::arch::riscv64::RA,
+        crate::loader::Isa::Mips32 => reg == crate::arch::mips32::RA,
         _ => false,
     };
     reg != sp && reg < 32 && (link || !ir.convention.clobbered().contains(&reg))

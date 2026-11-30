@@ -38,7 +38,9 @@ pub(crate) fn for_isa(isa: Isa) -> &'static Database {
         Isa::AArch64 => (&AARCH64, include_bytes!("../../signatures/aarch64.bin.gz")),
         Isa::I386 => (&I386, include_bytes!("../../signatures/i386.bin.gz")),
         Isa::Arm32 => (&ARM32, include_bytes!("../../signatures/arm32.bin.gz")),
-        Isa::RiscV64 | Isa::Unsupported => return EMPTY.get_or_init(|| Database::new(Vec::new())),
+        Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => {
+            return EMPTY.get_or_init(|| Database::new(Vec::new()));
+        }
     };
     slot.get_or_init(|| decode(compressed_bytes, isa))
 }
@@ -158,7 +160,7 @@ mod tests {
                 Isa::AArch64 => "aarch64",
                 Isa::I386 => "i386",
                 Isa::Arm32 => "arm32",
-                Isa::RiscV64 | Isa::Unsupported => unreachable!(),
+                Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => unreachable!(),
             };
             assert_eq!(
                 database.entries.len() as u64,

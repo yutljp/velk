@@ -35,7 +35,7 @@ pub(crate) fn definition_types(image: &Image, address: u64) -> Option<(Vec<CType
 }
 
 fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    if !matches!(image.isa, Isa::I386 | Isa::Arm32) {
+    if !matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) {
         return None;
     }
     if let Some(types) = crate::loader::dwarf::function_types(image, address) {
@@ -104,24 +104,50 @@ pub(crate) enum Location {
     Stack(i64),
 }
 
+/// How many argument words travel in registers.
+pub(super) fn register_words(isa: Isa) -> u16 {
+    if isa == Isa::I386 { 0 } else { 4 }
+}
+
+/// The register that carries argument word `word`.
+pub(super) fn argument_register(isa: Isa, word: u16) -> u16 {
+    if isa == Isa::Mips32 { word + 2 } else { word }
+}
+
+/// Where the first argument word past the registers lies, from the stack
+/// pointer on entry: past the return address on i386, and on MIPS past the
+/// space kept for the four register words.
+pub(super) fn stack_first(isa: Isa) -> i64 {
+    match isa {
+        Isa::I386 => 4,
+        Isa::Mips32 => 16,
+        _ => 0,
+    }
+}
+
+/// Whether a 64-bit argument starts at an even word.
+pub(super) fn aligned_pairs(isa: Isa) -> bool {
+    isa != Isa::I386
+}
+
 pub(crate) fn locations(isa: Isa, params: &[CType]) -> Option<Vec<(Location, bool)>> {
     let mut register = 0u16;
-    let mut stack = if isa == Isa::I386 { 4i64 } else { 0 };
+    let mut stack = stack_first(isa);
     let mut result = Vec::new();
     for ty in params {
         if !supported(ty) || *ty == CType::Void {
             return None;
         }
         let pair = wide(ty);
-        if isa == Isa::Arm32 && pair {
+        if aligned_pairs(isa) && pair {
             register = (register + 1) & !1;
         }
         let words = if pair { 2 } else { 1 };
-        if isa == Isa::Arm32 && register < 4 {
-            result.push((Location::Register(register), pair));
+        if register < register_words(isa) {
+            result.push((Location::Register(argument_register(isa, register)), pair));
             register += words;
         } else {
-            if isa == Isa::Arm32 && pair {
+            if aligned_pairs(isa) && pair {
                 let Some(aligned) = stack.checked_add(7) else {
                     return None;
                 };
@@ -177,7 +203,7 @@ pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool 
     };
     if !matches!(
         *convention,
-        crate::ir::Convention::Cdecl | crate::ir::Convention::Aapcs32
+        crate::ir::Convention::Cdecl | crate::ir::Convention::Aapcs32 | crate::ir::Convention::O32
     ) {
         return false;
     }

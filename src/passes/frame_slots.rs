@@ -93,7 +93,10 @@ pub fn settle(ir: &mut FunctionIr) {
 }
 
 fn settle_unchecked(ir: &mut FunctionIr) {
-    if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32) {
+    if matches!(
+        ir.isa,
+        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+    ) {
         settle_i386(ir);
     }
     // A declared call reads the stack pointer as it stands at the call.
@@ -316,7 +319,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
                     ..
                 }
             ) || matches!(stmt, Stmt::Assign { value: Expr::Bin { op: BinOp::And, lhs, rhs }, .. }
-                if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32)
+                if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32)
                     && matches!(lhs.as_ref(), Expr::Load { width: 4, signed: false, .. })
                     && matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
             );

@@ -1,0 +1,270 @@
+# mips32/switch_jumptable.O0.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20170 1108 d7 symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+uint64_t velk_jump_target(uint64_t);
+/* end velk prelude */
+
+== 0x20170 d7
+-- decompile
+/* velk pseudo-C: d7 @ 0x20170 */
+int d7(int x) {
+    uint64_t v4;
+    uintptr_t v1;
+    uintptr_t v3;
+    uint32_t local_0; /* [sp-3c] */
+    uint32_t local_1; /* [sp-38] */
+
+    v1 = 0x18450;
+    local_0 = 0x385c0;
+    v3 = x;
+    local_1 = v3;
+    v3 = v3 < 10;
+    if (v3 == 0) {
+        *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0)) = 0xffffffff;
+        return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+    }
+    v3 = local_0;
+    uint32_t v2 = *(uint32_t *)(v3 - 0x7fe8);
+    v1 = *(uint32_t *)((local_1 << 2) + v2 + 0x148);
+    v3 += v1;
+    return velk_jump_target(v3);
+L_201cc:
+    *(uint32_t *)(v4 + 0x30) = 0;
+    while ((*(int32_t *)(v4 + 0x30) < 1) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x30);
+        *(uint32_t *)(v4 + 0x30) = *(uint32_t *)(v4 + 0x30) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_2022c:
+    *(uint32_t *)(v4 + 0x2c) = 0;
+    while ((*(int32_t *)(v4 + 0x2c) < 2) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x2c);
+        *(uint32_t *)(v4 + 0x2c) = *(uint32_t *)(v4 + 0x2c) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_2028c:
+    *(uint32_t *)(v4 + 0x28) = 0;
+    while ((*(int32_t *)(v4 + 0x28) < 3) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x28);
+        *(uint32_t *)(v4 + 0x28) = *(uint32_t *)(v4 + 0x28) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_202ec:
+    *(uint32_t *)(v4 + 0x24) = 0;
+    while ((*(int32_t *)(v4 + 0x24) < 4) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x24);
+        *(uint32_t *)(v4 + 0x24) = *(uint32_t *)(v4 + 0x24) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_2034c:
+    *(uint32_t *)(v4 + 0x20) = 0;
+    while ((*(int32_t *)(v4 + 0x20) < 5) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x20);
+        *(uint32_t *)(v4 + 0x20) = *(uint32_t *)(v4 + 0x20) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_203ac:
+    *(uint32_t *)(v4 + 0x1c) = 0;
+    while ((*(int32_t *)(v4 + 0x1c) < 6) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x1c);
+        *(uint32_t *)(v4 + 0x1c) = *(uint32_t *)(v4 + 0x1c) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_2040c:
+    *(uint32_t *)(v4 + 0x18) = 0;
+    while ((*(int32_t *)(v4 + 0x18) < 7) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x18);
+        *(uint32_t *)(v4 + 0x18) = *(uint32_t *)(v4 + 0x18) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_2046c:
+    *(uint32_t *)(v4 + 0x14) = 0;
+    while ((*(int32_t *)(v4 + 0x14) < 8) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x14);
+        *(uint32_t *)(v4 + 0x14) = *(uint32_t *)(v4 + 0x14) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_204cc:
+    *(uint32_t *)(v4 + 0x10) = 0;
+    while ((*(int32_t *)(v4 + 0x10) < 9) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x10);
+        *(uint32_t *)(v4 + 0x10) = *(uint32_t *)(v4 + 0x10) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_2052c:
+    *(uint32_t *)(v4 + 0xc) = 0;
+    while ((*(int32_t *)(v4 + 0xc) < 10) > 0) {
+        v1 = *(uint32_t *)(v4 + 0x4);
+        *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0xc);
+        *(uint32_t *)(v4 + 0xc) = *(uint32_t *)(v4 + 0xc) + 1;
+    }
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+L_205a0:
+    return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn d7 @ 0x20170 (size 1108)
+  blk0 @ 0x20170:
+    v0 = #0x18450
+    store32(#0x385c0, (sp + #0xffffffffffffffc4))
+    at = a0
+    store32(at, (sp + #0xffffffffffffffc8))
+    at = (select cc at, #0xa ? #0x1, #0x0 & #0xffffffff)
+    brif eq at, #0x0 -> 0x2058c
+  blk1 @ 0x201a8:
+    at = load32((sp + #0xffffffffffffffc4))
+    v1 = load32(((at - #0x7fe8) & #0xffffffff))
+    v0 = load32(((((load32((sp + #0xffffffffffffffc8)) << #0x2) + v1) + #0x148) & #0xffffffff))
+    at = ((at + v0) & #0xffffffff)
+    br at
+  blk2 @ 0x201cc:
+    store32(#0x0, (fp + #0x30))
+  blk3 @ 0x201d4:
+    brif gt (select lt load32((fp + #0x30)), #0x1 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x201f0
+  blk4 @ 0x201e8:
+    br 0x20224
+  blk5 @ 0x201f0:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x30))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x30)) + #0x1), (fp + #0x30))
+    br 0x201d4
+  blk6 @ 0x20224:
+    br 0x205a0
+  blk7 @ 0x2022c:
+    store32(#0x0, (fp + #0x2c))
+  blk8 @ 0x20234:
+    brif gt (select lt load32((fp + #0x2c)), #0x2 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20250
+  blk9 @ 0x20248:
+    br 0x20284
+  blk10 @ 0x20250:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x2c))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x2c)) + #0x1), (fp + #0x2c))
+    br 0x20234
+  blk11 @ 0x20284:
+    br 0x205a0
+  blk12 @ 0x2028c:
+    store32(#0x0, (fp + #0x28))
+  blk13 @ 0x20294:
+    brif gt (select lt load32((fp + #0x28)), #0x3 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x202b0
+  blk14 @ 0x202a8:
+    br 0x202e4
+  blk15 @ 0x202b0:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x28))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x28)) + #0x1), (fp + #0x28))
+    br 0x20294
+  blk16 @ 0x202e4:
+    br 0x205a0
+  blk17 @ 0x202ec:
+    store32(#0x0, (fp + #0x24))
+  blk18 @ 0x202f4:
+    brif gt (select lt load32((fp + #0x24)), #0x4 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20310
+  blk19 @ 0x20308:
+    br 0x20344
+  blk20 @ 0x20310:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x24))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x24)) + #0x1), (fp + #0x24))
+    br 0x202f4
+  blk21 @ 0x20344:
+    br 0x205a0
+  blk22 @ 0x2034c:
+    store32(#0x0, (fp + #0x20))
+  blk23 @ 0x20354:
+    brif gt (select lt load32((fp + #0x20)), #0x5 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20370
+  blk24 @ 0x20368:
+    br 0x203a4
+  blk25 @ 0x20370:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x20))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x20)) + #0x1), (fp + #0x20))
+    br 0x20354
+  blk26 @ 0x203a4:
+    br 0x205a0
+  blk27 @ 0x203ac:
+    store32(#0x0, (fp + #0x1c))
+  blk28 @ 0x203b4:
+    brif gt (select lt load32((fp + #0x1c)), #0x6 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x203d0
+  blk29 @ 0x203c8:
+    br 0x20404
+  blk30 @ 0x203d0:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x1c))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x1c)) + #0x1), (fp + #0x1c))
+    br 0x203b4
+  blk31 @ 0x20404:
+    br 0x205a0
+  blk32 @ 0x2040c:
+    store32(#0x0, (fp + #0x18))
+  blk33 @ 0x20414:
+    brif gt (select lt load32((fp + #0x18)), #0x7 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20430
+  blk34 @ 0x20428:
+    br 0x20464
+  blk35 @ 0x20430:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x18))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x18)) + #0x1), (fp + #0x18))
+    br 0x20414
+  blk36 @ 0x20464:
+    br 0x205a0
+  blk37 @ 0x2046c:
+    store32(#0x0, (fp + #0x14))
+  blk38 @ 0x20474:
+    brif gt (select lt load32((fp + #0x14)), #0x8 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20490
+  blk39 @ 0x20488:
+    br 0x204c4
+  blk40 @ 0x20490:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x14))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x14)) + #0x1), (fp + #0x14))
+    br 0x20474
+  blk41 @ 0x204c4:
+    br 0x205a0
+  blk42 @ 0x204cc:
+    store32(#0x0, (fp + #0x10))
+  blk43 @ 0x204d4:
+    brif gt (select lt load32((fp + #0x10)), #0x9 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x204f0
+  blk44 @ 0x204e8:
+    br 0x20524
+  blk45 @ 0x204f0:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0x10))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0x10)) + #0x1), (fp + #0x10))
+    br 0x204d4
+  blk46 @ 0x20524:
+    br 0x205a0
+  blk47 @ 0x2052c:
+    store32(#0x0, (fp + #0xc))
+  blk48 @ 0x20534:
+    brif gt (select lt load32((fp + #0xc)), #0xa ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20550
+  blk49 @ 0x20548:
+    br 0x20584
+  blk50 @ 0x20550:
+    v0 = load32((fp + #0x4))
+    store32((load32(load32(((v0 - #0x7fe0) & #0xffffffff))) + load32((fp + #0xc))), load32(((v0 - #0x7fe0) & #0xffffffff)))
+    store32((load32((fp + #0xc)) + #0x1), (fp + #0xc))
+    br 0x20534
+  blk51 @ 0x20584:
+    br 0x205a0
+  blk52 @ 0x2058c:
+    store32(#0xffffffff, load32(((load32((sp + #0xffffffffffffffc4)) - #0x7fe0) & #0xffffffff)))
+  blk53 @ 0x205a0:
+    ret load32(load32(((load32((sp + #0xffffffffffffffc4)) - #0x7fe0) & #0xffffffff)))
+-- card
+{"addr":"0x20170","approxTokens":240,"blocks":54,"hardReasons":[],"name":"d7","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":1108,"unsupported":0}

@@ -1210,7 +1210,10 @@ fn render_with(
     // with no type known for it.
     let own = sanitize(&name);
     let stack_name = crate::ir::reg_name(ir.isa, stack_pointer(ir.isa), 64);
-    if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32) {
+    if matches!(
+        ir.isa,
+        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+    ) {
         super::frame_registers::drop_unused_adjustments(&mut body, &stack_name);
     }
     let mentions = variables::Mentions::new(&body);
@@ -1817,6 +1820,7 @@ fn machine_registers(
         crate::loader::Isa::AArch64 => 0..31,
         crate::loader::Isa::Arm32 => 0..15,
         crate::loader::Isa::RiscV64 => 0..31,
+        crate::loader::Isa::Mips32 => 0..33,
         crate::loader::Isa::Unsupported => 0..0,
     };
     let mut used = std::collections::HashSet::new();

@@ -1,0 +1,129 @@
+# mips32/instruction_addresses.O0.elf: elf mips32 no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 72 address_effect symtab,dwarf
+0x20198 56 address_add symtab,dwarf
+0x201d0 76 address_store symtab,dwarf
+0x2021c 152 address_branch symtab,dwarf
+0x202b4 84 address_call symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t address_effect_value; /* address: 0x30320 */
+
+uint64_t address_effect();
+/* end velk prelude */
+
+== 0x20150 address_effect
+-- decompile
+/* velk pseudo-C: address_effect @ 0x20150 */
+/* ref: 0x30320 .bss */
+uint32_t address_effect(uint32_t value) {
+    address_effect_value = value;
+    return value;
+}
+-- signature
+uint32_t (uint32_t value)
+-- references
+0x30320 .bss
+-- ir
+fn address_effect @ 0x20150 (size 72)
+  blk0 @ 0x20150:
+    store32(a0, (sp + #0xfffffffffffffff4))
+    store32(a0, #0x30320)
+    ret load32((sp + #0xfffffffffffffff4))
+-- card
+{"addr":"0x20150","approxTokens":204,"blocks":1,"hardReasons":[],"name":"address_effect","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":72,"unsupported":0}
+
+== 0x20198 address_add
+-- decompile
+/* velk pseudo-C: address_add @ 0x20198 */
+unsigned int address_add(unsigned int value) {
+    return value + 7;
+}
+-- signature
+unsigned int (unsigned int value)
+-- references
+
+-- ir
+fn address_add @ 0x20198 (size 56)
+  blk0 @ 0x20198:
+    ret ((a0 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x20198","approxTokens":180,"blocks":1,"hardReasons":[],"name":"address_add","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}
+
+== 0x201d0 address_store
+-- decompile
+/* velk pseudo-C: address_store @ 0x201d0 */
+unsigned int address_store(unsigned int *pointer, unsigned int value) {
+    uint32_t local_0; /* [sp-c] */
+
+    local_0 = (uint32_t)(uintptr_t)pointer;
+    *(uint32_t *)((uint32_t)(uintptr_t)pointer) = value + 3;
+    return *(uint32_t *)(local_0);
+}
+-- signature
+unsigned int (unsigned int * pointer, unsigned int value)
+-- references
+
+-- ir
+fn address_store @ 0x201d0 (size 76)
+  blk0 @ 0x201d0:
+    store32(a0, (sp + #0xfffffffffffffff4))
+    store32((a1 + #0x3), a0)
+    ret load32(load32((sp + #0xfffffffffffffff4)))
+-- card
+{"addr":"0x201d0","approxTokens":210,"blocks":1,"hardReasons":[],"name":"address_store","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":76,"unsupported":0}
+
+== 0x2021c address_branch
+-- decompile
+/* velk pseudo-C: address_branch @ 0x2021c */
+unsigned int address_branch(unsigned int *pointer, unsigned int value) {
+    uint32_t local_0; /* [sp-c] */
+
+    local_0 = (uint32_t)(uintptr_t)pointer;
+    if ((0 < (value & 0x1)) > 0) {
+        *(uint32_t *)(local_0) = value + 3;
+        return *(uint32_t *)(local_0) + 7;
+    }
+    *(uint32_t *)(local_0) = value ^ 0x55;
+    return *(uint32_t *)(local_0) + 7;
+}
+-- signature
+unsigned int (unsigned int * pointer, unsigned int value)
+-- references
+
+-- ir
+fn address_branch @ 0x2021c (size 152)
+  blk0 @ 0x2021c:
+    store32(a0, (sp + #0xfffffffffffffff4))
+    store32(a1, (sp + #0xfffffffffffffff0))
+    brif gt (select cc #0x0, (a1 & #0x1) ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x2025c
+  blk1 @ 0x20254:
+    br 0x20278
+  blk2 @ 0x2025c:
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x3), load32((sp + #0xfffffffffffffff4)))
+    br 0x2028c
+  blk3 @ 0x20278:
+    store32((load32((sp + #0xfffffffffffffff0)) ^ #0x55), load32((sp + #0xfffffffffffffff4)))
+  blk4 @ 0x2028c:
+    ret ((load32(load32((sp + #0xfffffffffffffff4))) + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x2021c","approxTokens":240,"blocks":5,"hardReasons":[],"name":"address_branch","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":152,"unsupported":0}
+
+== 0x202b4 address_call
+-- decompile
+/* velk pseudo-C: address_call @ 0x202b4 */
+unsigned int address_call(unsigned int value) {
+    address_effect(value);
+    return *(uint32_t *)(0 /* undefined */ + 0x14) + 7;
+}
+-- signature
+unsigned int (unsigned int value)
+-- references
+
+-- ir
+fn address_call @ 0x202b4 (size 84)
+  blk0 @ 0x202b4:
+    v0 = call 0x20150(a0)
+    ret ((load32((undefined() + #0x14)) + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x202b4","approxTokens":222,"blocks":1,"hardReasons":[],"name":"address_call","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}

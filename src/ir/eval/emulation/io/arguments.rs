@@ -106,7 +106,7 @@ impl Arguments {
                 slot: 8,
                 alignment: 8,
             },
-            Isa::I386 => Variadic::Linear {
+            Isa::I386 | Isa::Mips32 => Variadic::Linear {
                 next: base,
                 slot: 4,
                 alignment: 4,

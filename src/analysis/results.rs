@@ -682,6 +682,11 @@ fn branches(image: &Image) -> HashMap<u64, Vec<u64>> {
                     out.entry(target).or_default().push(site);
                 }
             }
+            Isa::Mips32 => {
+                for (site, target) in crate::lift::mips32::direct_transfers(bytes, section.vaddr) {
+                    out.entry(target).or_default().push(site);
+                }
+            }
             Isa::Arm32 | Isa::Unsupported => {}
         }
     }

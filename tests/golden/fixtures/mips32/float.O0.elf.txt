@@ -1,0 +1,298 @@
+# mips32/float.O0.elf: elf mips32 no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 332 average symtab,dwarf
+0x2029c 140 lerp symtab,dwarf
+0x20328 80 truncate_to_int symtab,dwarf
+0x20378 108 widen symtab,dwarf
+0x203e4 184 compare_doubles symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t g_304a8; /* address: 0x304a8 */
+extern uint32_t g_304ac; /* address: 0x304ac */
+extern uint32_t g_304b0; /* address: 0x304b0 */
+extern uint32_t g_304b4; /* address: 0x304b4 */
+extern uint32_t g_304b8; /* address: 0x304b8 */
+extern uint32_t g_304bc; /* address: 0x304bc */
+extern uint32_t g_304c0; /* address: 0x304c0 */
+extern uint32_t g_304c4; /* address: 0x304c4 */
+extern uint32_t g_304c8; /* address: 0x304c8 */
+extern uint32_t g_304cc; /* address: 0x304cc */
+/* end velk prelude */
+
+== 0x20150 average
+-- decompile
+/* velk pseudo-C: average @ 0x20150 */
+/* ref: 0x304a8 .got */
+/* ref: 0x304ac .got */
+/* ref: 0x304b0 .got */
+double average(double *values, int n) {
+    uint64_t v10;
+    uintptr_t v2;
+    uint32_t local_0; /* [sp-c] */
+    uint32_t local_1; /* [sp-14] */
+    uint32_t local_2; /* [sp-18] */
+    int32_t i; /* [sp-1c] */
+    uint32_t local_4; /* [sp-30] */
+    uint32_t local_5; /* [sp-2c] */
+    uint32_t result; /* [sp-28] */
+    uint32_t local_7; /* [sp-24] */
+
+    local_0 = (uint32_t)(uintptr_t)values;
+    local_1 = 0;
+    local_2 = 0;
+    for (i = 0; (i < n) > 0; i++) {
+        v2 = local_0 + ((uint64_t)i << 3);
+        int32_t v3 = *(uint32_t *)((uint32_t)v2);
+        int32_t v4 = *(uint32_t *)((uint32_t)v2 + 4);
+        int32_t v5 = local_2;
+        int32_t v6 = local_1;
+        int32_t v7 = g_304a8;
+        int32_t v8 = (uint32_t)(((uint32_t (*)())(uint32_t)v7)((uint32_t)v5, (uint32_t)v6, (uint32_t)v3, (uint32_t)v4));
+        int32_t v9 = (uint32_t)(v10); /* also returned by the call */
+        local_1 = v9;
+        local_2 = v8;
+    }
+    if ((0 < n) > 0) {
+        local_4 = local_2;
+        local_5 = local_1;
+        int32_t v24 = n;
+        int32_t v25 = g_304ac;
+        int32_t v26 = (uint32_t)(((uint32_t (*)())(uint32_t)v25)((uint32_t)v24));
+        int32_t v27 = (uint32_t)(v10); /* also returned by the call */
+        int32_t v28 = local_4;
+        int32_t v29 = local_5;
+        int32_t v30 = g_304b0;
+        int32_t v31 = (uint32_t)(((uint32_t (*)())(uint32_t)v30)((uint32_t)v28, (uint32_t)v29, (uint32_t)v26, (uint32_t)v27));
+        int32_t v32 = (uint32_t)(v10); /* also returned by the call */
+        result = v31;
+        local_7 = v32;
+        return result;
+    }
+    result = 0;
+    local_7 = 0;
+    return result;
+}
+-- signature
+double (double * values, int n)
+-- references
+0x304a8 .got
+0x304ac .got
+0x304b0 .got
+-- ir
+fn average @ 0x20150 (size 332)
+  blk0 @ 0x20150:
+    store32(a0, (sp + #0xfffffffffffffff4))
+    store32(a1, (sp + #0xfffffffffffffff0))
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+    store32(#0x0, (sp + #0xffffffffffffffe4))
+  blk1 @ 0x20188:
+    brif gt select lt load32((sp + #0xffffffffffffffe4)), load32((sp + #0xfffffffffffffff0)) ? #0x1, #0x0, #0x0 -> 0x201a4
+  blk2 @ 0x2019c:
+    br 0x201f4
+  blk3 @ 0x201a4:
+    v2 = ((load32((sp + #0xfffffffffffffff4)) + (load32((sp + #0xffffffffffffffe4)) << #0x3)) & #0xffffffff)
+    v3 = load32(v2)
+    v4 = load32(((v2 + #0x4) & #0xffffffff))
+    v5 = load32((sp + #0xffffffffffffffe8))
+    v6 = load32((sp + #0xffffffffffffffec))
+    v7 = load32(#0x304a8)
+    v8:v0, v9:v1 = call *v7(v5, v6, v3, v4)
+    store32(v9, (sp + #0xffffffffffffffec))
+    store32(v8, (sp + #0xffffffffffffffe8))
+    store32((load32((sp + #0xffffffffffffffe4)) + #0x1), (sp + #0xffffffffffffffe4))
+    br 0x20188
+  blk4 @ 0x201f4:
+    brif gt select lt #0x0, load32((sp + #0xfffffffffffffff0)) ? #0x1, #0x0, #0x0 -> 0x20210
+  blk5 @ 0x20208:
+    br 0x20264
+  blk6 @ 0x20210:
+    store32(load32((sp + #0xffffffffffffffe8)), (sp + #0xffffffffffffffd0))
+    store32(load32((sp + #0xffffffffffffffec)), (sp + #0xffffffffffffffd4))
+    v5 = load32((sp + #0xfffffffffffffff0))
+    v7 = load32(#0x304ac)
+    v8:v0, v9:v1 = call *v7(v5)
+    v5 = load32((sp + #0xffffffffffffffd0))
+    v6 = load32((sp + #0xffffffffffffffd4))
+    v7 = load32(#0x304b0)
+    v8:v0, v9:v1 = call *v7(v5, v6, v8, v9)
+    store32(v8, (sp + #0xffffffffffffffd8))
+    store32(v9, (sp + #0xffffffffffffffdc))
+    br 0x2027c
+  blk7 @ 0x20264:
+    store32(#0x0, (sp + #0xffffffffffffffd8))
+    store32(#0x0, (sp + #0xffffffffffffffdc))
+    br 0x2027c
+  blk8 @ 0x2027c:
+    ret load32((sp + #0xffffffffffffffd8))
+-- card
+{"addr":"0x20150","approxTokens":240,"blocks":9,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":332,"unsupported":0}
+
+== 0x2029c lerp
+-- decompile
+/* velk pseudo-C: lerp @ 0x2029c */
+/* ref: 0x304b4 .got */
+/* ref: 0x304b8 .got */
+/* ref: 0x304bc .got */
+float lerp(float a, float b, float t) {
+    uint32_t v5;
+    uint32_t v6;
+    uint32_t v7;
+    uint32_t local_0; /* [sp-14] */
+    uint32_t local_1; /* [sp-1c] */
+
+    local_0 = v7;
+    local_1 = v5;
+    int32_t v3 = g_304b4;
+    int32_t v4 = (uint32_t)(((uint32_t (*)())(uint32_t)v3)(v6));
+    int32_t v1 = local_0;
+    int32_t v13 = g_304b8;
+    int32_t v14 = (uint32_t)(((uint32_t (*)())(uint32_t)v13)((uint32_t)v4, (uint32_t)v1));
+    int32_t v15 = local_1;
+    int32_t v16 = g_304bc;
+    float v17 = ((union { uint32_t bits; float value; }){ .bits = (uint32_t)(((uint32_t (*)())(uint32_t)v16)((uint32_t)v14, (uint32_t)v15)) }).value;
+    return v17;
+}
+-- signature
+float ()
+-- references
+0x304b4 .got
+0x304b8 .got
+0x304bc .got
+-- ir
+fn lerp @ 0x2029c (size 140)
+  blk0 @ 0x2029c:
+    store32(a2, (sp + #0xffffffffffffffec))
+    store32(a0, (sp + #0xffffffffffffffe4))
+    v3 = load32(#0x304b4)
+    v4:v0, v1 = call *v3(a1)
+    v1 = load32((sp + #0xffffffffffffffec))
+    v3 = load32(#0x304b8)
+    v4:v0, v1 = call *v3(v4, v1)
+    v1 = load32((sp + #0xffffffffffffffe4))
+    v3 = load32(#0x304bc)
+    v4:v0, v1 = call *v3(v4, v1)
+    ret v4
+-- card
+{"addr":"0x2029c","approxTokens":240,"blocks":1,"hardReasons":[],"name":"lerp","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":140,"unsupported":0}
+
+== 0x20328 truncate_to_int
+-- decompile
+/* velk pseudo-C: truncate_to_int @ 0x20328 */
+/* ref: 0x304c0 .got */
+int truncate_to_int(double x) {
+    uint32_t v2;
+    uint32_t v5;
+
+    int32_t v3 = g_304c0;
+    return ((uint32_t (*)())(uint32_t)v3)(v2, v5);
+}
+-- signature
+int ()
+-- references
+0x304c0 .got
+-- ir
+fn truncate_to_int @ 0x20328 (size 80)
+  blk0 @ 0x20328:
+    v3 = load32(#0x304c0)
+    v4:v0, v1 = call *v3(a0, a1)
+    ret v4
+-- card
+{"addr":"0x20328","approxTokens":216,"blocks":1,"hardReasons":[],"name":"truncate_to_int","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":80,"unsupported":0}
+
+== 0x20378 widen
+-- decompile
+/* velk pseudo-C: widen @ 0x20378 */
+/* ref: 0x304a8 .got */
+/* ref: 0x304c4 .got */
+double widen(float x) {
+    uint64_t v1;
+    uint32_t v5;
+
+    int32_t v2 = g_304c4;
+    int32_t v3 = (uint32_t)(((uint32_t (*)())(uint32_t)v2)(v5));
+    int32_t v4 = (uint32_t)(v1); /* also returned by the call */
+    int32_t v11 = g_304a8;
+    double v12 = ((union { uint64_t bits; double value; }){ .bits = (uint32_t)(((uint32_t (*)())(uint32_t)v11)((uint32_t)v3, (uint32_t)v4)) }).value;
+    return v12;
+}
+-- signature
+double ()
+-- references
+0x304a8 .got
+0x304c4 .got
+-- ir
+fn widen @ 0x20378 (size 108)
+  blk0 @ 0x20378:
+    v2 = load32(#0x304c4)
+    v3:v0, v4:v1 = call *v2(a0)
+    v2 = load32(#0x304a8)
+    v3:v0, v1 = call *v2(v3, v4)
+    ret v3
+-- card
+{"addr":"0x20378","approxTokens":240,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":108,"unsupported":0}
+
+== 0x203e4 compare_doubles
+-- decompile
+/* velk pseudo-C: compare_doubles @ 0x203e4 */
+/* ref: 0x304c8 .got */
+/* ref: 0x304cc .got */
+int compare_doubles(double a, double b) {
+    uint32_t v2;
+    uint32_t v3;
+    uint32_t v4;
+    uint32_t v11;
+    uint32_t local_0; /* [sp-10] */
+    uint32_t local_1; /* [sp-c] */
+    uint32_t local_2; /* [sp-14] */
+    uint32_t local_3; /* [sp-18] */
+
+    local_0 = v2;
+    local_1 = v3;
+    local_2 = v11;
+    local_3 = v4;
+    int32_t v5 = g_304c8;
+    int32_t v6 = (uint32_t)(((uint32_t (*)())(uint32_t)v5)(v2, v3, v4, v11));
+    if (v6 >= 0) {
+        int32_t v7 = local_0;
+        int32_t v8 = local_1;
+        int32_t v9 = local_3;
+        int32_t v10 = local_2;
+        int32_t v13 = g_304cc;
+        int32_t v14 = (uint32_t)(((uint32_t (*)())(uint32_t)v13)((uint32_t)v7, (uint32_t)v8, (uint32_t)v9, (uint32_t)v10));
+        return 0 < v14;
+    }
+    return -1;
+}
+-- signature
+int ()
+-- references
+0x304c8 .got
+0x304cc .got
+-- ir
+fn compare_doubles @ 0x203e4 (size 184)
+  blk0 @ 0x203e4:
+    store32(a0, (sp + #0xfffffffffffffff0))
+    store32(a1, (sp + #0xfffffffffffffff4))
+    store32(a3, (sp + #0xffffffffffffffec))
+    store32(a2, (sp + #0xffffffffffffffe8))
+    v5 = load32(#0x304c8)
+    v6:v0, v1 = call *v5(a0, a1, a2, a3)
+    brif ge v6, #0x0 -> 0x20454
+  blk1 @ 0x20438:
+    br 0x20440
+  blk2 @ 0x20440:
+    store32(#0xffffffff, (sp + #0xffffffffffffffe0))
+    br 0x20480
+  blk3 @ 0x20454:
+    v7 = load32((sp + #0xfffffffffffffff0))
+    v8 = load32((sp + #0xfffffffffffffff4))
+    v9 = load32((sp + #0xffffffffffffffe8))
+    v10 = load32((sp + #0xffffffffffffffec))
+    v5 = load32(#0x304cc)
+    v6:v0, v1 = call *v5(v7, v8, v9, v10)
+    store32(select lt #0x0, v6 ? #0x1, #0x0, (sp + #0xffffffffffffffe0))
+  blk4 @ 0x20480:
+    ret load32((sp + #0xffffffffffffffe0))
+-- card
+{"addr":"0x203e4","approxTokens":240,"blocks":5,"hardReasons":[],"name":"compare_doubles","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":184,"unsupported":0}

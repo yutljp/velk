@@ -29,10 +29,25 @@ const R14: u16 = 14;
 
 pub fn initial_memory(image: &Image) -> Vec<(u64, u64)> {
     if image.go {
-        vec![(GO_GOROUTINE_ADDRESS + GO_STACK_GUARD, 0)]
-    } else {
-        Vec::new()
+        return vec![(GO_GOROUTINE_ADDRESS + GO_STACK_GUARD, 0)];
     }
+    // A MIPS image's global offset table holds what the image gives it:
+    // the passes read its fixed entries as constants.
+    if image.isa == Isa::Mips32
+        && let Some(table) = image.sections.iter().find(|section| section.name == ".got")
+        && let Some(bytes) = image.read_vaddr(table.vaddr, table.size)
+    {
+        return bytes
+            .chunks(8)
+            .enumerate()
+            .map(|(index, chunk)| {
+                let mut word = [0; 8];
+                word[..chunk.len()].copy_from_slice(chunk);
+                (table.vaddr + index as u64 * 8, u64::from_le_bytes(word))
+            })
+            .collect();
+    }
+    Vec::new()
 }
 
 /// The calling convention of the image's code.
@@ -68,6 +83,12 @@ pub fn convention(image: &Image) -> Convention<'static> {
         Isa::RiscV64 => Convention {
             arguments: &[0, 1, 2, 3, 4, 5, 6, 7],
             clobbered: &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 27],
+        },
+        Isa::Mips32 => Convention {
+            arguments: &[2, 3, 4, 5],
+            clobbered: &[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 30, 31, 32,
+            ],
         },
         Isa::Unsupported => Convention {
             arguments: &[],
@@ -105,6 +126,12 @@ pub fn registers(image: &Image, trial: u64) -> Vec<(u16, u64)> {
                 1 => BOUNDARY_VALUES[pick as usize % BOUNDARY_VALUES.len()],
                 _ => pick,
             };
+            // The MIPS lifter keeps each 32-bit register zero-extended.
+            let value = if image.isa == Isa::Mips32 {
+                value & 0xffff_ffff
+            } else {
+                value
+            };
             (*register, value)
         })
         .chain(entry_state(image))
@@ -125,14 +152,17 @@ pub fn entry_state(image: &Image) -> Vec<(u16, u64)> {
     goroutine.into_iter().chain(zero).collect()
 }
 
-/// The first core register of an ARM32 logical integer parameter.
+/// The first core register of a logical integer parameter held in two
+/// registers: on ARM32 one of r0 to r3, on MIPS one of a0 to a3.
 #[must_use]
 pub fn register_pair(ir: &super::FunctionIr, param: &super::Param) -> Option<u16> {
     let first = crate::lift::pairs32::PARAMETER_BASE;
-    if ir.isa == Isa::Arm32
-        && (first..first + 4).contains(&param.index)
-        && crate::lift::pairs32::wide(&param.ty)
-    {
+    let registers = match ir.isa {
+        Isa::Arm32 => first..first + 4,
+        Isa::Mips32 => first + 2..first + 6,
+        _ => return None,
+    };
+    if registers.contains(&param.index) && crate::lift::pairs32::wide(&param.ty) {
         Some(param.index - first)
     } else {
         None

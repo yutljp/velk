@@ -1,0 +1,449 @@
+# mips32/divmod_x64.O2.elf: elf mips32 no entry, 18 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 48 l3 symtab,dwarf
+0x20180 48 l10 symtab,dwarf
+0x201b0 96 h3 symtab,dwarf
+0x20210 112 h10 symtab,dwarf
+0x20280 24 u64 symtab,dwarf
+0x20298 20 sdiv16x symtab,dwarf
+0x202ac 40 ldiv16x symtab,dwarf
+0x202d4 40 umod3x symtab,dwarf
+0x202fc 40 smod3x symtab,dwarf
+0x20324 8 pmod8x symtab,dwarf
+0x2032c 28 pmod8s symtab,dwarf
+0x20348 48 pmod16l symtab,dwarf
+0x20378 40 pdiv16l symtab,dwarf
+0x203a0 48 lmod10x symtab,dwarf
+0x203d0 84 umod10x symtab,dwarf
+0x20424 20 pdiv64 symtab,dwarf
+0x20438 40 qdiv64 symtab,dwarf
+0x20460 32 pdiv10 symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t g_30488; /* address: 0x30488 */
+extern uint32_t g_3048c; /* address: 0x3048c */
+/* end velk prelude */
+
+== 0x20150 l3
+-- decompile
+/* velk pseudo-C: l3 @ 0x20150 */
+/* ref: 0x30488 .got */
+long long l3(long long x) {
+    uint64_t v3;
+
+    int32_t v6 = (uint64_t)x >> 32;
+    int32_t v1 = g_30488;
+    int32_t v4 = (uint32_t)(((uint32_t (*)())(uint32_t)v1)(x & 0xffffffff, (uint32_t)v6, 3, 0));
+    uint32_t v5 = (uint32_t)(v3); /* also returned by the call */
+    return (uint32_t)v4 | (uint64_t)v5 << 32;
+}
+-- signature
+long long (long long x)
+-- references
+0x30488 .got
+-- ir
+fn l3 @ 0x20150 (size 48)
+  blk0 @ 0x20150:
+    a1 = (t99 >> #0x20)
+    v1 = load32(#0x30488)
+    v4:v0, v5:v1 = call *v1((t99 & #0xffffffff), a1, #0x3, #0x0)
+    ret (v4 | (v5 << #0x20))
+-- card
+{"addr":"0x20150","approxTokens":168,"blocks":1,"hardReasons":[],"name":"l3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
+
+== 0x20180 l10
+-- decompile
+/* velk pseudo-C: l10 @ 0x20180 */
+/* ref: 0x30488 .got */
+long long l10(long long x) {
+    uint64_t v3;
+
+    int32_t v6 = (uint64_t)x >> 32;
+    int32_t v1 = g_30488;
+    int32_t v4 = (uint32_t)(((uint32_t (*)())(uint32_t)v1)(x & 0xffffffff, (uint32_t)v6, 10, 0));
+    uint32_t v5 = (uint32_t)(v3); /* also returned by the call */
+    return (uint32_t)v4 | (uint64_t)v5 << 32;
+}
+-- signature
+long long (long long x)
+-- references
+0x30488 .got
+-- ir
+fn l10 @ 0x20180 (size 48)
+  blk0 @ 0x20180:
+    a1 = (t99 >> #0x20)
+    v1 = load32(#0x30488)
+    v4:v0, v5:v1 = call *v1((t99 & #0xffffffff), a1, #0xa, #0x0)
+    ret (v4 | (v5 << #0x20))
+-- card
+{"addr":"0x20180","approxTokens":168,"blocks":1,"hardReasons":[],"name":"l10","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
+
+== 0x201b0 h3
+-- decompile
+/* velk pseudo-C: h3 @ 0x201b0 */
+unsigned long long h3(unsigned long long x) {
+    uint32_t v15 = x;
+    uint32_t v16 = x >> 32;
+    uint32_t v1 = v15 + v16;
+    uint32_t v17 = v1 + (v1 < v15);
+    uint32_t v5 = (uint64_t)v17 * 0xaaaaaaab >> 32;
+    uint32_t v18 = v17 - ((v5 & 0xfffffffe) + (v5 >> 1));
+    uint32_t v10 = v15 - v18;
+    uint64_t v11 = (uint64_t)v10 * 0xaaaaaaab;
+    uint32_t v12 = v11 >> 32;
+    return v11 & 0xffffffff | (uint64_t)(v12 + v10 * 0xaaaaaaaa + (v16 - (v15 < v18)) * 0xaaaaaaab) << 32;
+}
+-- signature
+unsigned long long (unsigned long long x)
+-- references
+
+-- ir
+fn h3 @ 0x201b0 (size 96)
+  blk0 @ 0x201b0:
+    a0 = (t99 & #0xffffffff)
+    a1 = (t99 >> #0x20)
+    v1 = (a0 + a1)
+    v1 = (v1 + select cc v1, a0 ? #0x1, #0x0)
+    v5 = ((v1 * #0xaaaaaaab) >> #0x20)
+    v1 = (v1 - ((v5 & #0xfffffffe) + (v5 >> #0x1)))
+    v10 = ((a0 - v1) & #0xffffffff)
+    v11 = (v10 * #0xaaaaaaab)
+    v12 = (v11 >> #0x20)
+    ret ((v11 & #0xffffffff) | ((((v12 + (v10 * #0xaaaaaaaa)) + (((a1 - select cc a0, v1 ? #0x1, #0x0) & #0xffffffff) * #0xaaaaaaab)) & #0xffffffff) << #0x20))
+-- card
+{"addr":"0x201b0","approxTokens":240,"blocks":1,"hardReasons":[],"name":"h3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"unsupported":0}
+
+== 0x20210 h10
+-- decompile
+/* velk pseudo-C: h10 @ 0x20210 */
+unsigned long long h10(unsigned long long x) {
+    uint32_t v15 = x >> 32;
+    uint32_t v1 = (x & 0xffffffff) >> 1 | v15 << 31;
+    uint32_t v2 = v15 >> 1;
+    uint32_t v3 = v1 + v2;
+    uint32_t v16 = v3 + (v3 < v1);
+    uint32_t v5 = (uint64_t)v16 * 0xcccccccd >> 32;
+    uint32_t v17 = v16 - ((v5 & 0xfffffffc) + (v5 >> 2));
+    uint32_t v10 = v1 - v17;
+    uint64_t v11 = (uint64_t)v10 * 0xcccccccd;
+    uint32_t v12 = v11 >> 32;
+    return v11 & 0xffffffff | (uint64_t)(v12 + v10 * 0xcccccccc + (v2 - (v1 < v17)) * 0xcccccccd) << 32;
+}
+-- signature
+unsigned long long (unsigned long long x)
+-- references
+
+-- ir
+fn h10 @ 0x20210 (size 112)
+  blk0 @ 0x20210:
+    a1 = (t99 >> #0x20)
+    v1 = (((t99 & #0xffffffff) >> #0x1) | ((a1 << #0x1f) & #0xffffffff))
+    v2 = (a1 >> #0x1)
+    v3 = (v1 + v2)
+    v3 = (v3 + select cc v3, v1 ? #0x1, #0x0)
+    v5 = ((v3 * #0xcccccccd) >> #0x20)
+    v5 = (v3 - ((v5 & #0xfffffffc) + (v5 >> #0x2)))
+    v10 = ((v1 - v5) & #0xffffffff)
+    v11 = (v10 * #0xcccccccd)
+    v12 = (v11 >> #0x20)
+    ret ((v11 & #0xffffffff) | ((((v12 + (v10 * #0xcccccccc)) + (((v2 - select cc v1, v5 ? #0x1, #0x0) & #0xffffffff) * #0xcccccccd)) & #0xffffffff) << #0x20))
+-- card
+{"addr":"0x20210","approxTokens":240,"blocks":1,"hardReasons":[],"name":"h10","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":112,"unsupported":0}
+
+== 0x20280 u64
+-- decompile
+/* velk pseudo-C: u64 @ 0x20280 */
+unsigned int u64(unsigned int x) {
+    return (uint64_t)x * 0xaaaaaaab >> 32 >> 1;
+}
+-- signature
+unsigned int (unsigned int x)
+-- references
+
+-- ir
+fn u64 @ 0x20280 (size 24)
+  blk0 @ 0x20280:
+    ret (((a0 * #0xaaaaaaab) >> #0x20) >> #0x1)
+-- card
+{"addr":"0x20280","approxTokens":132,"blocks":1,"hardReasons":[],"name":"u64","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":24,"unsupported":0}
+
+== 0x20298 sdiv16x
+-- decompile
+/* velk pseudo-C: sdiv16x @ 0x20298 */
+int sdiv16x(int x) {
+    return (int32_t)(x + ((uint32_t)(x >> 31) >> 28)) >> 4;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn sdiv16x @ 0x20298 (size 20)
+  blk0 @ 0x20298:
+    ret (((a0 + ((a0 >>> #0x1f) >> #0x1c)) & #0xffffffff) >>> #0x4)
+-- card
+{"addr":"0x20298","approxTokens":126,"blocks":1,"hardReasons":[],"name":"sdiv16x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x202ac ldiv16x
+-- decompile
+/* velk pseudo-C: ldiv16x @ 0x202ac */
+long long ldiv16x(long long x) {
+    uint32_t v5 = x;
+    int32_t v6 = (uint64_t)x >> 32;
+    uint32_t v1 = v5 + ((uint32_t)(v6 >> 31) >> 28);
+    uint32_t v4 = (uint32_t)v6 + (v1 < v5);
+    return v1 >> 4 | v4 << 28 | (uint64_t)((int32_t)v4 >> 4) << 32;
+}
+-- signature
+long long (long long x)
+-- references
+
+-- ir
+fn ldiv16x @ 0x202ac (size 40)
+  blk0 @ 0x202ac:
+    a0 = (t99 & #0xffffffff)
+    a1 = (t99 >> #0x20)
+    v1 = (a0 + ((a1 >>> #0x1f) >> #0x1c))
+    v4 = (a1 + select cc v1, a0 ? #0x1, #0x0)
+    ret (((v1 >> #0x4) | ((v4 << #0x1c) & #0xffffffff)) | ((v4 >>> #0x4) << #0x20))
+-- card
+{"addr":"0x202ac","approxTokens":156,"blocks":1,"hardReasons":[],"name":"ldiv16x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x202d4 umod3x
+-- decompile
+/* velk pseudo-C: umod3x @ 0x202d4 */
+int umod3x(unsigned int x) {
+    uint32_t v1 = (uint64_t)x * 0xaaaaaaab >> 32;
+    return x - ((v1 & 0xfffffffe) + (v1 >> 1));
+}
+-- signature
+int (unsigned int x)
+-- references
+
+-- ir
+fn umod3x @ 0x202d4 (size 40)
+  blk0 @ 0x202d4:
+    v1 = ((a0 * #0xaaaaaaab) >> #0x20)
+    ret ((a0 - ((v1 & #0xfffffffe) + (v1 >> #0x1))) & #0xffffffff)
+-- card
+{"addr":"0x202d4","approxTokens":156,"blocks":1,"hardReasons":[],"name":"umod3x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x202fc smod3x
+-- decompile
+/* velk pseudo-C: smod3x @ 0x202fc */
+int smod3x(int x) {
+    uint32_t v1 = (uint64_t)((int64_t)x * 0x55555556) >> 32;
+    return x - (v1 + (v1 >> 31)) * 3;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn smod3x @ 0x202fc (size 40)
+  blk0 @ 0x202fc:
+    v1 = ((sext32(a0) * sext32(#0x55555556)) >> #0x20)
+    ret ((a0 - (((v1 + (v1 >> #0x1f)) & #0xffffffff) * #0x3)) & #0xffffffff)
+-- card
+{"addr":"0x202fc","approxTokens":156,"blocks":1,"hardReasons":[],"name":"smod3x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x20324 pmod8x
+-- decompile
+/* velk pseudo-C: pmod8x @ 0x20324 */
+unsigned int pmod8x(unsigned int x) {
+    return x & 0x7;
+}
+-- signature
+unsigned int (unsigned int x)
+-- references
+
+-- ir
+fn pmod8x @ 0x20324 (size 8)
+  blk0 @ 0x20324:
+    ret (a0 & #0x7)
+-- card
+{"addr":"0x20324","approxTokens":108,"blocks":1,"hardReasons":[],"name":"pmod8x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x2032c pmod8s
+-- decompile
+/* velk pseudo-C: pmod8s @ 0x2032c */
+int pmod8s(int x) {
+    return x - (x + ((uint32_t)(x >> 31) >> 29) & 0xfffffff8);
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn pmod8s @ 0x2032c (size 28)
+  blk0 @ 0x2032c:
+    ret ((a0 - ((a0 + ((a0 >>> #0x1f) >> #0x1d)) & #0xfffffff8)) & #0xffffffff)
+-- card
+{"addr":"0x2032c","approxTokens":138,"blocks":1,"hardReasons":[],"name":"pmod8s","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x20348 pmod16l
+-- decompile
+/* velk pseudo-C: pmod16l @ 0x20348 */
+long long pmod16l(long long x) {
+    uint32_t v6 = x;
+    uint32_t v7 = (uint64_t)x >> 32;
+    uint32_t v1 = v6 + ((uint32_t)((int32_t)v7 >> 31) >> 28);
+    uint32_t v2 = v1 & 0xfffffff0;
+    return v6 - v2 | (uint64_t)(v7 - (v7 + (v1 < v6)) - (v6 < v2)) << 32;
+}
+-- signature
+long long (long long x)
+-- references
+
+-- ir
+fn pmod16l @ 0x20348 (size 48)
+  blk0 @ 0x20348:
+    a0 = (t99 & #0xffffffff)
+    a1 = (t99 >> #0x20)
+    v1 = (a0 + ((a1 >>> #0x1f) >> #0x1c))
+    v2 = (v1 & #0xfffffff0)
+    ret (((a0 - v2) & #0xffffffff) | ((((a1 - (a1 + select cc v1, a0 ? #0x1, #0x0)) - select cc a0, v2 ? #0x1, #0x0) & #0xffffffff) << #0x20))
+-- card
+{"addr":"0x20348","approxTokens":168,"blocks":1,"hardReasons":[],"name":"pmod16l","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
+
+== 0x20378 pdiv16l
+-- decompile
+/* velk pseudo-C: pdiv16l @ 0x20378 */
+long long pdiv16l(long long x) {
+    uint32_t v5 = x;
+    int32_t v6 = (uint64_t)x >> 32;
+    uint32_t v1 = v5 + ((uint32_t)(v6 >> 31) >> 28);
+    uint32_t v4 = (uint32_t)v6 + (v1 < v5);
+    return v1 >> 4 | v4 << 28 | (uint64_t)((int32_t)v4 >> 4) << 32;
+}
+-- signature
+long long (long long x)
+-- references
+
+-- ir
+fn pdiv16l @ 0x20378 (size 40)
+  blk0 @ 0x20378:
+    a0 = (t99 & #0xffffffff)
+    a1 = (t99 >> #0x20)
+    v1 = (a0 + ((a1 >>> #0x1f) >> #0x1c))
+    v4 = (a1 + select cc v1, a0 ? #0x1, #0x0)
+    ret (((v1 >> #0x4) | ((v4 << #0x1c) & #0xffffffff)) | ((v4 >>> #0x4) << #0x20))
+-- card
+{"addr":"0x20378","approxTokens":156,"blocks":1,"hardReasons":[],"name":"pdiv16l","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x203a0 lmod10x
+-- decompile
+/* velk pseudo-C: lmod10x @ 0x203a0 */
+/* ref: 0x3048c .got */
+long long lmod10x(long long x) {
+    uint64_t v3;
+
+    int32_t v6 = (uint64_t)x >> 32;
+    int32_t v1 = g_3048c;
+    int32_t v4 = (uint32_t)(((uint32_t (*)())(uint32_t)v1)(x & 0xffffffff, (uint32_t)v6, 10, 0));
+    uint32_t v5 = (uint32_t)(v3); /* also returned by the call */
+    return (uint32_t)v4 | (uint64_t)v5 << 32;
+}
+-- signature
+long long (long long x)
+-- references
+0x3048c .got
+-- ir
+fn lmod10x @ 0x203a0 (size 48)
+  blk0 @ 0x203a0:
+    a1 = (t99 >> #0x20)
+    v1 = load32(#0x3048c)
+    v4:v0, v5:v1 = call *v1((t99 & #0xffffffff), a1, #0xa, #0x0)
+    ret (v4 | (v5 << #0x20))
+-- card
+{"addr":"0x203a0","approxTokens":168,"blocks":1,"hardReasons":[],"name":"lmod10x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
+
+== 0x203d0 umod10x
+-- decompile
+/* velk pseudo-C: umod10x @ 0x203d0 */
+unsigned long long umod10x(unsigned long long x) {
+    uint32_t v8 = x;
+    uint32_t v9 = x >> 32;
+    uint32_t v1 = v8 >> 1 | v9 << 31;
+    uint32_t v2 = v1 + (v9 >> 1);
+    uint32_t v10 = v2 + (v2 < v1);
+    uint32_t v11 = (uint64_t)v10 * 0xcccccccd >> 32;
+    return v8 & 0x1 | (uint64_t)(v10 - ((v11 & 0x7ffffffc) + (v11 >> 2))) << 1 & 0xfffffffe;
+}
+-- signature
+unsigned long long (unsigned long long x)
+-- references
+
+-- ir
+fn umod10x @ 0x203d0 (size 84)
+  blk0 @ 0x203d0:
+    a0 = (t99 & #0xffffffff)
+    a1 = (t99 >> #0x20)
+    v1 = ((a0 >> #0x1) | ((a1 << #0x1f) & #0xffffffff))
+    v2 = ((v1 + (a1 >> #0x1)) & #0xffffffff)
+    v1 = (v2 + select cc v2, v1 ? #0x1, #0x0)
+    v2 = ((v1 * #0xcccccccd) >> #0x20)
+    ret ((a0 & #0x1) | ((((v1 - ((v2 & #0x7ffffffc) + (v2 >> #0x2))) & #0xffffffff) << #0x1) & #0xfffffffe))
+-- card
+{"addr":"0x203d0","approxTokens":222,"blocks":1,"hardReasons":[],"name":"umod10x","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":84,"unsupported":0}
+
+== 0x20424 pdiv64
+-- decompile
+/* velk pseudo-C: pdiv64 @ 0x20424 */
+int pdiv64(int x) {
+    return (int32_t)(x + ((uint32_t)(x >> 31) >> 26)) >> 6;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn pdiv64 @ 0x20424 (size 20)
+  blk0 @ 0x20424:
+    ret (((a0 + ((a0 >>> #0x1f) >> #0x1a)) & #0xffffffff) >>> #0x6)
+-- card
+{"addr":"0x20424","approxTokens":126,"blocks":1,"hardReasons":[],"name":"pdiv64","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+
+== 0x20438 qdiv64
+-- decompile
+/* velk pseudo-C: qdiv64 @ 0x20438 */
+long long qdiv64(long long x) {
+    uint32_t v5 = x;
+    int32_t v6 = (uint64_t)x >> 32;
+    uint32_t v1 = v5 + ((uint32_t)(v6 >> 31) >> 26);
+    uint32_t v4 = (uint32_t)v6 + (v1 < v5);
+    return v1 >> 6 | v4 << 26 | (uint64_t)((int32_t)v4 >> 6) << 32;
+}
+-- signature
+long long (long long x)
+-- references
+
+-- ir
+fn qdiv64 @ 0x20438 (size 40)
+  blk0 @ 0x20438:
+    a0 = (t99 & #0xffffffff)
+    a1 = (t99 >> #0x20)
+    v1 = (a0 + ((a1 >>> #0x1f) >> #0x1a))
+    v4 = (a1 + select cc v1, a0 ? #0x1, #0x0)
+    ret (((v1 >> #0x6) | ((v4 << #0x1a) & #0xffffffff)) | ((v4 >>> #0x6) << #0x20))
+-- card
+{"addr":"0x20438","approxTokens":156,"blocks":1,"hardReasons":[],"name":"qdiv64","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x20460 pdiv10
+-- decompile
+/* velk pseudo-C: pdiv10 @ 0x20460 */
+int pdiv10(int x) {
+    int32_t v1 = (uint64_t)((int64_t)x * 0x66666667) >> 32;
+    return (v1 >> 2) + ((uint32_t)v1 >> 31);
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn pdiv10 @ 0x20460 (size 32)
+  blk0 @ 0x20460:
+    v1 = ((sext32(a0) * sext32(#0x66666667)) >> #0x20)
+    ret (((v1 >>> #0x2) + (v1 >> #0x1f)) & #0xffffffff)
+-- card
+{"addr":"0x20460","approxTokens":144,"blocks":1,"hardReasons":[],"name":"pdiv10","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}

@@ -12,6 +12,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   constant search and function emulation. Functions are found in images without symbols, and
   linkage stubs carry the names of the functions they import. `docs/ARCHITECTURE.md` lists what is
   not lifted yet.
+- 32-bit little-endian MIPS (MIPS32 release 2) in ELF executables and shared objects and in raw
+  code (`--raw-arch mips32`): delay slots, the o32 convention with 64-bit values in two words,
+  calls and jump tables through the global offset table, import names, function discovery and
+  constant search. Floating-point instructions, big-endian images and relocatable objects are
+  not read yet.
 - Atomic minimum and maximum operations, printed with `__atomic_fetch_min` and `__atomic_fetch_max`.
 
 ### Fixed

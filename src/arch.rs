@@ -72,6 +72,44 @@ pub mod riscv64 {
     ];
 }
 
+pub mod mips32 {
+    /// v0 and v1 come first, so that v0 is the return register; then a0 to
+    /// a3, t0 to t9, s0 to s7, and at, k0, k1, gp, sp, fp and ra.
+    pub const GP: u16 = 27;
+    pub const SP: u16 = 28;
+    pub const FP: u16 = 29;
+    pub const RA: u16 = 30;
+    /// The two halves of a product, or a remainder and its quotient.
+    pub const HI: u16 = 31;
+    pub const LO: u16 = 32;
+    /// The thread pointer, read through hardware register 29.
+    pub const THREAD: u16 = 33;
+
+    /// The slot of general register `number`; None for $zero.
+    #[must_use]
+    pub fn slot(number: u8) -> Option<u16> {
+        let number = u16::from(number & 31);
+        Some(match number {
+            0 => return None,
+            1 => 24,
+            2..=15 => number - 2,
+            16..=23 => number,
+            24 | 25 => number - 10,
+            26 | 27 => number - 1,
+            28 => GP,
+            29 => SP,
+            30 => FP,
+            _ => RA,
+        })
+    }
+
+    pub const NAMES: [&str; 34] = [
+        "v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8",
+        "t9", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "at", "k0", "k1", "gp", "sp", "fp",
+        "ra", "hi", "lo", "tp",
+    ];
+}
+
 pub mod arm32 {
     /// D0; each pair of D registers also forms one Q register.
     pub const D0: u16 = 64;
@@ -97,7 +135,7 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
                 .contains(&index)
                 .then_some(false);
         }
-        Isa::Unsupported => return None,
+        Isa::Mips32 | Isa::Unsupported => return None,
     };
     (base..base + length)
         .contains(&index)
@@ -110,6 +148,7 @@ pub fn frame_pointer(isa: Isa) -> u16 {
         Isa::AArch64 => 29,
         Isa::Arm32 => 11,
         Isa::RiscV64 => riscv64::S0,
+        Isa::Mips32 => mips32::FP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => 5,
     }
 }
@@ -120,6 +159,7 @@ pub fn stack_pointer(isa: Isa) -> u16 {
         Isa::AArch64 => aarch64::SP,
         Isa::Arm32 => 13,
         Isa::RiscV64 => riscv64::SP,
+        Isa::Mips32 => mips32::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
     }
 }
@@ -144,7 +184,7 @@ pub fn extends_words(isa: Isa) -> bool {
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {
     match isa {
-        Isa::I386 | Isa::Arm32 => 4,
+        Isa::I386 | Isa::Arm32 | Isa::Mips32 => 4,
         Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Unsupported => 8,
     }
 }

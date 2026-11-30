@@ -190,7 +190,7 @@ fn pointer_factory(isa: Isa, table: bool, factory: Vec<u8>) -> (Image, Vec<Block
                 .flat_map(u32::to_le_bytes)
                 .collect(),
         ),
-        Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Unsupported => unreachable!(),
+        Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => unreachable!(),
     };
     let mut code = vec![0; 0x90];
     code[..caller.len()].copy_from_slice(&caller);
@@ -244,7 +244,7 @@ fn constant_factory(isa: Isa, value: u32) -> Vec<u8> {
             .into_iter()
             .flat_map(u32::to_le_bytes)
             .collect(),
-        Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Unsupported => unreachable!(),
+        Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => unreachable!(),
     }
 }
 

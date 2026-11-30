@@ -349,7 +349,6 @@ impl<'a> Lifter<'a> {
             rounding: mode,
             ..
         } = *instruction;
-        let float_slot = |register: u8| F0 + u16::from(register & 31);
         let apply = Expr::apply;
         match op {
             Op::FloatLoad(p) => {
@@ -432,7 +431,7 @@ impl<'a> Lifter<'a> {
                         Expr::bin(BinOp::Xor, a, Expr::bin(BinOp::And, b, sign))
                     }
                     _ => {
-                        self.unsupported(instruction, pc, vec![float_slot(rd)]);
+                        self.rounded(instruction, pc);
                         return;
                     }
                 };
@@ -544,8 +543,96 @@ impl<'a> Lifter<'a> {
                 let value = float_class(p, Self::read_float(rs1, p));
                 self.write(rd, value);
             }
-            _ => self.unsupported(instruction, pc, vec![float_slot(rd)]),
+            _ => self.rounded(instruction, pc),
         }
+    }
+
+    /// A float instruction whose mode field asks for a rounding the IR's
+    /// arithmetic does not do: a machine statement on the operands' bits.
+    fn rounded(&mut self, instruction: &Instruction, pc: u64) {
+        let Instruction {
+            op,
+            rd,
+            rs1,
+            rs2,
+            rs3,
+            rounding: mode,
+            ..
+        } = *instruction;
+        let suffixed = |single: &'static str, double: &'static str, p: decode::Precision| match p {
+            decode::Precision::Single => single,
+            decode::Precision::Double => double,
+        };
+        let float = |register: u8, p: decode::Precision| Self::read_float(register, precision(p));
+        let (mnemonic, inputs, result) = match op {
+            Op::FloatBinary { op, precision: p } => {
+                let mnemonic = match op {
+                    FloatBinary::Add => suffixed("fadd.s", "fadd.d", p),
+                    FloatBinary::Sub => suffixed("fsub.s", "fsub.d", p),
+                    FloatBinary::Multiply => suffixed("fmul.s", "fmul.d", p),
+                    FloatBinary::Divide => suffixed("fdiv.s", "fdiv.d", p),
+                    _ => {
+                        self.unsupported(instruction, pc, vec![F0 + u16::from(rd)]);
+                        return;
+                    }
+                };
+                (mnemonic, vec![float(rs1, p), float(rs2, p)], p)
+            }
+            Op::FloatSqrt(p) => (suffixed("fsqrt.s", "fsqrt.d", p), vec![float(rs1, p)], p),
+            Op::Fused { op, precision: p } => {
+                let mnemonic = match op {
+                    Fused::MultiplyAdd => suffixed("fmadd.s", "fmadd.d", p),
+                    Fused::MultiplySub => suffixed("fmsub.s", "fmsub.d", p),
+                    Fused::NegatedMultiplySub => suffixed("fnmsub.s", "fnmsub.d", p),
+                    Fused::NegatedMultiplyAdd => suffixed("fnmadd.s", "fnmadd.d", p),
+                };
+                (
+                    mnemonic,
+                    vec![float(rs1, p), float(rs2, p), float(rs3, p)],
+                    p,
+                )
+            }
+            Op::FloatConvert {
+                to: decode::Precision::Single,
+            } => (
+                "fcvt.s.d",
+                vec![float(rs1, decode::Precision::Double)],
+                decode::Precision::Single,
+            ),
+            Op::IntToFloat { to, word, signed } => {
+                let mnemonic = match (to, word, signed) {
+                    (decode::Precision::Single, true, true) => "fcvt.s.w",
+                    (decode::Precision::Single, true, false) => "fcvt.s.wu",
+                    (decode::Precision::Single, false, true) => "fcvt.s.l",
+                    (decode::Precision::Single, false, false) => "fcvt.s.lu",
+                    (decode::Precision::Double, true, true) => "fcvt.d.w",
+                    (decode::Precision::Double, true, false) => "fcvt.d.wu",
+                    (decode::Precision::Double, false, true) => "fcvt.d.l",
+                    (decode::Precision::Double, false, false) => "fcvt.d.lu",
+                };
+                (mnemonic, vec![self.read(rs1)], to)
+            }
+            _ => {
+                self.unsupported(instruction, pc, vec![F0 + u16::from(rd)]);
+                return;
+            }
+        };
+        let output = RegRef {
+            index: crate::ir::TEMP_BASE + 0x60,
+            width: 64,
+        };
+        self.stmts.push(Stmt::Machine {
+            at: None,
+            instruction: MachineInstruction::RiscvRounded { mnemonic, mode },
+            inputs,
+            outputs: vec![output],
+        });
+        let result = precision(result);
+        let bits = match result {
+            Precision::Double => Expr::reg(output.index, 64),
+            Precision::Single => low_word(Expr::reg(output.index, 64)),
+        };
+        self.write_float(rd, result, bits);
     }
 
     fn atomic(&mut self, instruction: &Instruction) {
@@ -1473,6 +1560,59 @@ mod tests {
         );
         let printed = crate::render::render(&ir, &[], &Default::default(), &[]);
         for expected in ["csrr %0, 0x3", "csrrw %0, 0x2, %1", "csrc 0x1, %0"] {
+            assert!(printed.contains(expected), "{printed}");
+        }
+    }
+
+    #[test]
+    fn a_static_rounding_mode_makes_a_machine_statement() {
+        use crate::ir::MachineInstruction;
+        // fadd.d fa0, fa0, fa1, rtz; fcvt.s.w fa0, a0, rup; fadd.d fa0, fa0, fa1; ret
+        let ir = lifted(code(&[0x02b5_1553, 0xd005_3553, 0x02b5_7553, RET]));
+        let machine: Vec<_> = ir.blocks[0]
+            .stmts
+            .iter()
+            .filter_map(|stmt| match stmt {
+                Stmt::Machine {
+                    instruction,
+                    inputs,
+                    ..
+                } => Some((*instruction, inputs.len())),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            machine,
+            [
+                (
+                    MachineInstruction::RiscvRounded {
+                        mnemonic: "fadd.d",
+                        mode: 1
+                    },
+                    2
+                ),
+                (
+                    MachineInstruction::RiscvRounded {
+                        mnemonic: "fcvt.s.w",
+                        mode: 3
+                    },
+                    1
+                ),
+            ],
+            "{}",
+            ir.render()
+        );
+        assert!(
+            !ir.blocks[0]
+                .stmts
+                .iter()
+                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
+        );
+        let printed = crate::render::render(&ir, &[], &Default::default(), &[]);
+        for expected in [
+            "fmv.d.x ft0, %1; fmv.d.x ft1, %2; fadd.d ft0, ft0, ft1, rtz; fmv.x.d %0, ft0",
+            "fcvt.s.w ft0, %1, rup; fmv.x.w %0, ft0",
+        ] {
             assert!(printed.contains(expected), "{printed}");
         }
     }

@@ -1052,7 +1052,7 @@ fn compute(
                 && !declaration.signature.variadic);
     let wide_return = matches!(
         image.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32
+        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
     ) && crate::lift::pairs32::types(image, addr)
         .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
     let runtime = super::go_types::runtime(image, addr);

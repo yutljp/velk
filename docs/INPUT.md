@@ -11,17 +11,17 @@ velk -D --raw-arch x86_64 --load-address 0x7000 code.bin 0x7000
 ```
 
 `--raw-arch` accepts `x86_64`, `i386`, `aarch64`, `arm32` (A32), `thumb`
-(T32), and `riscv64` (RV64GC). The file must have no recognized object header. The bytes occupy one
+(T32), `riscv64` (RV64GC), and `mips32` (little-endian MIPS32). The file must have no recognized object header. The bytes occupy one
 readable, executable region named `raw`. The first byte is at
 `--load-address`. Repeat `--entry ADDRESS` to supply function entries; without
 entries, the load address is the entry. Existing prologue discovery also runs.
 ARM entries with bit zero set select Thumb; physical addresses omit that bit.
-ARM, AArch64 and RISC-V load addresses require instruction alignment. A 32-bit mapping
+ARM, AArch64, RISC-V and MIPS load addresses require instruction alignment. A 32-bit mapping
 must fit the 32-bit address space. Invalid entries and address overflow fail.
 
 The default byte order is little endian. `--raw-byte-order big` returns an error;
 big-endian raw code is not supported. Calling conventions are System V on
-x86-64, cdecl on i386, AAPCS64 on AArch64, AAPCS32 on ARM32/Thumb, and LP64D on RISC-V.
+x86-64, cdecl on i386, AAPCS64 on AArch64, AAPCS32 on ARM32/Thumb, LP64D on RISC-V, and o32 on MIPS.
 The loader does not infer an operating system or import table from raw bytes.
 Relocations and external code/data must already be resolved in the supplied image.
 

@@ -42,6 +42,7 @@ pub(super) fn stack_arguments(
         Convention::Aapcs32
             | Convention::Aapcs64
             | Convention::Lp64
+            | Convention::O32
             | Convention::GoAmd64
             | Convention::GoArm64
     );

@@ -185,6 +185,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                         instruction,
                         crate::ir::MachineInstruction::ArmSystem { .. }
                             | crate::ir::MachineInstruction::RiscvCsr { .. }
+                            | crate::ir::MachineInstruction::RiscvRounded { .. }
                             | crate::ir::MachineInstruction::ArmBarrier { .. }
                             | crate::ir::MachineInstruction::ArmLoadAcquire { .. }
                             | crate::ir::MachineInstruction::ArmExclusive { .. }
@@ -222,6 +223,7 @@ pub(crate) fn memory_ordering_barrier(stmt: &Stmt) -> bool {
             instruction: crate::ir::MachineInstruction::Atomic { .. }
                 | crate::ir::MachineInstruction::ArmSystem { .. }
                 | crate::ir::MachineInstruction::RiscvCsr { .. }
+                | crate::ir::MachineInstruction::RiscvRounded { .. }
                 | crate::ir::MachineInstruction::ArmBarrier { .. }
                 | crate::ir::MachineInstruction::ArmLoadAcquire { .. }
                 | crate::ir::MachineInstruction::ArmExclusive { .. }
@@ -263,10 +265,11 @@ pub(crate) fn private_address(addr: &Expr, width: u8, sp: u16) -> bool {
 }
 
 pub(crate) fn spill_range(ir: &FunctionIr) -> Option<(i64, i64)> {
-    if ir.convention == crate::ir::Convention::Win64 {
-        Some((8, 40))
-    } else {
-        ir.stack_spills
+    match ir.convention {
+        crate::ir::Convention::Win64 => Some((8, 40)),
+        // The sixteen bytes the caller keeps for a0 to a3.
+        crate::ir::Convention::O32 if ir.stack_params.is_empty() => Some((0, 16)),
+        _ => ir.stack_spills,
     }
 }
 

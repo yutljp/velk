@@ -36,7 +36,9 @@ BIN=target/release/velk bash tests/scripts/ladder.sh
   同じアーキテクチャのホスト (Apple シリコンで x86-64 を試す場合は Rosetta) が必要です。ARM32 と x86-32 の整数命令のチェックは Docker の
   `linux/arm/v7` と `linux/386`、各ターゲット対応の clang、`ld.lld` を使い、Docker の実行環境が利用できない場合は理由を表示してスキップします。
   RISC-V のチェックは Docker の `linux/riscv64` を使い、`PATH` 上の `clang` が RISC-V に対応していない場合もスキップします。
-  `tests/riscv64.rs` は、`PATH` に `llvm-objdump` があれば逆アセンブル結果をその出力と比較します。
+  MIPS のチェックはコンテナにユーザーモードのエミュレーターを導入して実行し、Docker・ネットワーク・MIPS 対応の `clang` の
+  いずれかがない場合はスキップします。`tests/riscv64.rs` と `tests/mips32.rs` は、`PATH` に `llvm-objdump` があれば
+  逆アセンブル結果をその出力と比較します。
 - **最適化パス。** テスト用バイナリのすべての関数を最適化の前後でインタプリタ実行し、結果が一致することを確かめます
   (`tests/golden/semantics.txt` が空であること)。
 - **再コンパイル。** 各テスト関数の出力した C をコンパイルして実行し、レジスタの結果とメモリへの影響の両方を IR インタプリタと
@@ -117,8 +119,8 @@ b.libraryType("struct IUnknownVtbl");
 
 ARM32 A32/T32 は `sh tests/scripts/make_arm32_fixtures.sh`（ARM 対応 clang と `ld.lld` が必要）、x86-32 ELF・PE は
 `bash tests/scripts/make_i386_fixtures.sh` で、それぞれ `-O0` / `-O2` のフィクスチャを再生成します。
-RISC-V のフィクスチャは `sh tests/scripts/make_riscv64_fixtures.sh` で再生成します（RISC-V 対応の clang、`ld.lld`、
-`llvm-strip` が必要）。
+RISC-V のフィクスチャは `sh tests/scripts/make_riscv64_fixtures.sh`、MIPS のフィクスチャは
+`sh tests/scripts/make_mips32_fixtures.sh` で再生成します（それぞれ対象に対応した clang、`ld.lld`、`llvm-strip` が必要）。
 
 ## 性能
 

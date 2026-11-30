@@ -24,6 +24,9 @@ pub(super) fn imports(file: &ObjFile) -> HashMap<u64, String> {
     if let ObjFile::Pe64(pe) = file {
         return self::pe::imports(pe);
     }
+    if file.architecture() == object::Architecture::Mips {
+        return mips_imports(file);
+    }
     let (Some(relocations), Some(symbols)) =
         (file.dynamic_relocations(), file.dynamic_symbol_table())
     else {
@@ -43,6 +46,53 @@ pub(super) fn imports(file: &ObjFile) -> HashMap<u64, String> {
             (!name.is_empty() && symbol.is_undefined()).then(|| (slot, name.to_owned()))
         })
         .collect()
+}
+
+/// The entries of a 32-bit MIPS global offset table that stand for
+/// symbols other modules define. The table has no relocations: its
+/// dynamic tags give the number of local entries and the first dynamic
+/// symbol that has an entry, and the rest pair off in order.
+fn mips_imports(file: &ObjFile) -> HashMap<u64, String> {
+    const TABLE: u32 = 3;
+    const LOCAL_ENTRIES: u32 = 0x7000_000a;
+    const FIRST_SYMBOL: u32 = 0x7000_0013;
+    let mut imports = HashMap::new();
+    let Some(dynamic) = file
+        .section_by_name(".dynamic")
+        .and_then(|section| section.data().ok())
+    else {
+        return imports;
+    };
+    let tag = |wanted: u32| {
+        dynamic.as_chunks::<8>().0.iter().find_map(|entry| {
+            let (tag, value) = entry.split_at(4);
+            let tag = u32::from_le_bytes(<[u8; 4]>::try_from(tag).ok()?);
+            (tag == wanted)
+                .then(|| u32::from_le_bytes(<[u8; 4]>::try_from(value).unwrap_or([0; 4])))
+        })
+    };
+    let (Some(table), Some(local), Some(first)) =
+        (tag(TABLE), tag(LOCAL_ENTRIES), tag(FIRST_SYMBOL))
+    else {
+        return imports;
+    };
+    let Some(symbols) = file.dynamic_symbol_table() else {
+        return imports;
+    };
+    for symbol in symbols.symbols() {
+        let Some(position) = (symbol.index().0 as u64).checked_sub(u64::from(first)) else {
+            continue;
+        };
+        let Ok(name) = symbol.name() else {
+            continue;
+        };
+        if name.is_empty() || !symbol.is_undefined() {
+            continue;
+        }
+        let slot = u64::from(table) + (u64::from(local) + position) * 4;
+        imports.insert(slot, name.to_owned());
+    }
+    imports
 }
 
 pub(super) fn qualified_imports(file: &ObjFile) -> HashMap<u64, String> {

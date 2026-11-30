@@ -1,0 +1,89 @@
+# mips32/l0_arith.O0.elf: elf mips32 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 72 add3 symtab,dwarf
+0x20198 64 scale symtab,dwarf
+0x201d8 104 pick symtab,dwarf
+0x20240 56 negate symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 add3
+-- decompile
+/* velk pseudo-C: add3 @ 0x20150 */
+int add3(int a, int b, int c) {
+    return (uint32_t)a + b + c;
+}
+-- signature
+int (int a, int b, int c)
+-- references
+
+-- ir
+fn add3 @ 0x20150 (size 72)
+  blk0 @ 0x20150:
+    ret (((a0 + a1) + a2) & #0xffffffff)
+-- card
+{"addr":"0x20150","approxTokens":204,"blocks":1,"hardReasons":[],"name":"add3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":72,"unsupported":0}
+
+== 0x20198 scale
+-- decompile
+/* velk pseudo-C: scale @ 0x20198 */
+int scale(int x) {
+    return (uint32_t)x * 7 + 3;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn scale @ 0x20198 (size 64)
+  blk0 @ 0x20198:
+    ret (((a0 * #0x7) + #0x3) & #0xffffffff)
+-- card
+{"addr":"0x20198","approxTokens":192,"blocks":1,"hardReasons":[],"name":"scale","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":64,"unsupported":0}
+
+== 0x201d8 pick
+-- decompile
+/* velk pseudo-C: pick @ 0x201d8 */
+int pick(int a, int b) {
+    if ((b < a) > 0) {
+        return a;
+    }
+    return b;
+}
+-- signature
+int (int a, int b)
+-- references
+
+-- ir
+fn pick @ 0x201d8 (size 104)
+  blk0 @ 0x201d8:
+    v2 = a0
+    v3 = a1
+    brif gt (select lt a1, a0 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x2020c
+  blk1 @ 0x20204:
+    br 0x2021c
+  blk2 @ 0x2020c:
+    br 0x20224
+  blk3 @ 0x2021c:
+    v2 = v3
+  blk4 @ 0x20224:
+    ret v2
+-- card
+{"addr":"0x201d8","approxTokens":240,"blocks":5,"hardReasons":[],"name":"pick","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":104,"unsupported":0}
+
+== 0x20240 negate
+-- decompile
+/* velk pseudo-C: negate @ 0x20240 */
+int negate(int x) {
+    return -(uint32_t)x;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn negate @ 0x20240 (size 56)
+  blk0 @ 0x20240:
+    ret ((#0x0 - a0) & #0xffffffff)
+-- card
+{"addr":"0x20240","approxTokens":180,"blocks":1,"hardReasons":[],"name":"negate","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}

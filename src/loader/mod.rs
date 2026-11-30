@@ -92,6 +92,8 @@ pub enum Isa {
     Arm32,
     #[serde(rename = "riscv64")]
     RiscV64,
+    #[serde(rename = "mips32")]
+    Mips32,
     #[serde(rename = "unsupported")]
     Unsupported,
 }
@@ -104,6 +106,7 @@ impl fmt::Display for Isa {
             Isa::AArch64 => "aarch64",
             Isa::Arm32 => "arm32",
             Isa::RiscV64 => "riscv64",
+            Isa::Mips32 => "mips32",
             Isa::Unsupported => "unsupported",
         })
     }
@@ -411,6 +414,27 @@ impl Image {
         self.byte_order
     }
 
+    /// The address a 32-bit MIPS image keeps in the entry of its global
+    /// offset table at `address`: fixed before the image runs, unless the
+    /// entry names an import.
+    pub(crate) fn fixed_table_entry(&self, address: u64) -> Option<u64> {
+        if self.isa != Isa::Mips32
+            || self.imports.contains_key(&address)
+            || !self
+                .section_at(address)
+                .is_some_and(|section| section.name == ".got")
+        {
+            return None;
+        }
+        let Some(bytes) = self.read_vaddr(address, 4) else {
+            return None;
+        };
+        let Ok(word) = <[u8; 4]>::try_from(bytes) else {
+            return None;
+        };
+        Some(u64::from(u32::from_le_bytes(word))).filter(|value| *value != 0)
+    }
+
     /// The calling convention the function at `addr` follows.
     pub fn convention_of(&self, addr: u64) -> crate::ir::Convention {
         if self.isa == Isa::I386 {
@@ -592,9 +616,12 @@ impl Image {
             literal_sections: Vec::new(),
             literal_relocations: Default::default(),
             byte_order: match isa {
-                Isa::I386 | Isa::X86_64 | Isa::AArch64 | Isa::Arm32 | Isa::RiscV64 => {
-                    Some(object::Endianness::Little)
-                }
+                Isa::I386
+                | Isa::X86_64
+                | Isa::AArch64
+                | Isa::Arm32
+                | Isa::RiscV64
+                | Isa::Mips32 => Some(object::Endianness::Little),
                 Isa::Unsupported => None,
             },
             entry: None,
@@ -748,6 +775,9 @@ impl Image {
                 ),
                 crate::loader::Isa::RiscV64 => {
                     crate::lift::riscv64::function_starts(bytes, section.vaddr)
+                }
+                crate::loader::Isa::Mips32 => {
+                    crate::lift::mips32::function_starts(bytes, section.vaddr)
                 }
                 crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => continue,
             };
@@ -1048,6 +1078,7 @@ fn isa_of(arch: object::Architecture) -> Isa {
         object::Architecture::Aarch64 => Isa::AArch64,
         object::Architecture::Arm => Isa::Arm32,
         object::Architecture::Riscv64 => Isa::RiscV64,
+        object::Architecture::Mips => Isa::Mips32,
         _ => Isa::Unsupported,
     }
 }
@@ -1523,7 +1554,7 @@ pub(crate) fn load_input_with_saved(
         isa: isa_of(file.architecture()),
         global_pointer: file
             .symbols()
-            .find(|symbol| symbol.name() == Ok("__global_pointer$"))
+            .find(|symbol| matches!(symbol.name(), Ok("__global_pointer$" | "_gp")))
             .map(|symbol| symbol.address()),
         arm_modes,
         literal_sections,
@@ -1582,6 +1613,24 @@ pub(crate) fn load_input_with_saved(
         classes: Default::default(),
         installs: Default::default(),
     };
+    // The lifter reads little-endian words only, and an object's calls
+    // and data references go through a table only a linker builds.
+    if image.isa == Isa::Mips32 && (!file.is_little_endian() || image.relocatable) {
+        image.isa = Isa::Unsupported;
+    }
+    // Without the linker's symbol, the register information the linker
+    // writes still gives gp: its last word.
+    if image.isa == Isa::Mips32
+        && image.global_pointer.is_none()
+        && let Some(section) = image
+            .sections
+            .iter()
+            .find(|section| section.name == ".reginfo" && section.size == 24)
+        && let Some(bytes) = image.read_vaddr(section.vaddr + 20, 4)
+        && let Ok(word) = <[u8; 4]>::try_from(bytes)
+    {
+        image.global_pointer = Some(u64::from(u32::from_le_bytes(word))).filter(|gp| *gp != 0);
+    }
     if image.isa == Isa::RiscV64 && image.global_pointer.is_none() {
         image.global_pointer = crate::lift::riscv64::global_pointer_at_entry(&image);
     }
@@ -1629,9 +1678,9 @@ pub(crate) fn load_input_with_saved(
     }
     // Only an image without symbols, debug info or a Go pclntab needs the
     // prologue scan, and only for the code no unwind entry covers. RISC-V
-    // images often carry no unwind entries, so the names they export do
-    // not stand for the functions inside.
-    let exported = image.isa == Isa::RiscV64;
+    // and MIPS images often carry no unwind entries, so the names they
+    // export do not stand for the functions inside.
+    let exported = matches!(image.isa, Isa::RiscV64 | Isa::Mips32);
     if image.functions.values().all(|function| {
         function.sources.iter().all(|source| {
             matches!(

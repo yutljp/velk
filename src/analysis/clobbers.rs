@@ -408,6 +408,7 @@ pub(crate) fn clobbers_knowing(
             | Convention::Fastcall
             | Convention::Thiscall
             | Convention::Aapcs32
+            | Convention::O32
     );
     let starts: HashMap<u64, usize> = blocks
         .iter()
