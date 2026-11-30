@@ -105,10 +105,116 @@ fn float_return_slot(isa: crate::loader::Isa) -> Option<u16> {
 /// nothing, and on `AArch64` it is the first argument, which a function
 /// returning a float does not return. A float is a single when the last
 /// write on every path that says computes or loads one.
+#[cfg(test)]
 pub(super) fn float_result(
     blocks: &[crate::ir::Block],
     image: &Image,
     callee_float: &dyn Fn(u64) -> u8,
+) -> Option<crate::ir::Precision> {
+    float_result_read(blocks, image, callee_float, false)
+}
+
+/// As `float_result`, for the function at `addr`. On MIPS the integer
+/// return register is also the first a compiler takes for a value it needs
+/// for a moment, so a function may write it after its float result is
+/// set. There, a function is taken to return a float when a caller reads
+/// the float return register after a call to it, before writing it: what
+/// the caller reads is what the function left, as long as the function
+/// writes that register or calls something, and so does not just keep
+/// the caller's own value in it.
+pub(super) fn float_result_of(
+    blocks: &[crate::ir::Block],
+    image: &Image,
+    addr: u64,
+    callee_float: &dyn Fn(u64) -> u8,
+) -> Option<crate::ir::Precision> {
+    let read = image.isa == crate::loader::Isa::Mips32
+        && image
+            .float_readers
+            .get_or_init(|| float_readers(image))
+            .contains(&addr);
+    float_result_read(blocks, image, callee_float, read)
+}
+
+/// The functions some caller reads the float return register after,
+/// before the caller writes it or calls again, and the functions those
+/// end by jumping to, which return for them.
+fn float_readers(image: &Image) -> HashSet<u64> {
+    use crate::ir::Stmt;
+    let Some(slot) = float_return_slot(image.isa) else {
+        return HashSet::new();
+    };
+    let mut readers = HashSet::new();
+    let mut forwards: Vec<(u64, u64)> = Vec::new();
+    for function in image.functions.values() {
+        let Some(size) = function.size.filter(|size| *size > 0 && *size <= 0x20000) else {
+            continue;
+        };
+        let Ok(blocks) = lift::lift_with(image, function.addr, size, &HashSet::new(), &|_| {
+            crate::loader::Summary::default()
+        }) else {
+            continue;
+        };
+        for block in &blocks {
+            let mut called = None;
+            for stmt in &block.stmts {
+                if let Stmt::Call {
+                    kind,
+                    target,
+                    through: None,
+                    ..
+                } = stmt
+                {
+                    match (kind, target) {
+                        (crate::ir::CallKind::Invoke, Some(target)) => called = Some(*target),
+                        (crate::ir::CallKind::Tail, Some(target)) => {
+                            forwards.push((function.addr, *target));
+                            called = None;
+                        }
+                        _ => called = None,
+                    }
+                    continue;
+                }
+                let Some(target) = called else {
+                    continue;
+                };
+                // A write of one half of the register keeps the other and
+                // so reads it: that is no use of what the call left.
+                if crate::ir::visit::statement_registers(stmt)
+                    .0
+                    .contains(&slot)
+                {
+                    called = None;
+                    continue;
+                }
+                let mut read = HashSet::new();
+                for operand in stmt.operands() {
+                    crate::ir::visit::collect_reads(operand, &mut read);
+                }
+                if read.contains(&slot) {
+                    readers.insert(target);
+                }
+            }
+        }
+    }
+    loop {
+        let before = readers.len();
+        for (from, to) in &forwards {
+            if readers.contains(from) {
+                readers.insert(*to);
+            }
+        }
+        if readers.len() == before {
+            return readers;
+        }
+    }
+}
+
+fn float_result_read(
+    blocks: &[crate::ir::Block],
+    image: &Image,
+    callee_float: &dyn Fn(u64) -> u8,
+    read_by_callers: bool,
 ) -> Option<crate::ir::Precision> {
     use crate::ir::{Expr, Precision, Stmt};
     let Some(slot) = float_return_slot(image.isa) else {
@@ -235,7 +341,15 @@ pub(super) fn float_result(
         && returns
             .iter()
             .all(|state| state.precision != Some(Precision::Double));
-    (floats && integer_unwritten_or_float_last).then_some(if single {
+    // What a caller reads is the function's own when it writes the
+    // register or calls something that may.
+    let left_by_function = read_by_callers
+        && !returns.is_empty()
+        && blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
+            matches!(stmt, Stmt::Call { .. })
+                || matches!(stmt, Stmt::Assign { dest, .. } if dest.index == slot)
+        });
+    ((floats && integer_unwritten_or_float_last) || left_by_function).then_some(if single {
         Precision::Single
     } else {
         Precision::Double
@@ -1302,7 +1416,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     let float_return = match declared {
         Some(ret) => ret.precision(),
         None if !stack_results.is_empty() => None,
-        None => float_result(&blocks, image, &|target| {
+        None => float_result_of(&blocks, image, function.addr, &|target| {
             summary::summary(image, target).float_return
         }),
     };
@@ -1635,6 +1749,53 @@ mod tests {
 
     use crate::ir::Stmt;
     use crate::loader::{Image, Isa};
+
+    #[test]
+    fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
+        // caller: jal callee; nop; mov.d $f2, $f0; jr $ra; nop; nop; nop; nop
+        // callee: mtc1 $zero, $f0; mtc1 $zero, $f1; addiu $v0, $zero, 1;
+        //         jr $ra; nop
+        let image = |read: u32| {
+            let words: [u32; 13] = [
+                0x0c00_0408,
+                0,
+                read,
+                0x03e0_0008,
+                0,
+                0,
+                0,
+                0,
+                0x4480_0000,
+                0x4480_0800,
+                0x2402_0001,
+                0x03e0_0008,
+                0,
+            ];
+            let code = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+            let mut image = Image::from_code(Isa::Mips32, 0x1000, code);
+            for (addr, size) in [(0x1000, 0x20), (0x1020, 0x14)] {
+                image.functions.insert(
+                    addr,
+                    crate::loader::Function {
+                        addr,
+                        size: Some(size),
+                        size_estimated: false,
+                        name: None,
+                        aliases: Vec::new(),
+                        library: None,
+                        sources: Vec::new(),
+                    },
+                );
+            }
+            image
+        };
+        // The callee writes v0 after f0, which alone reads as an integer
+        // result. The caller's mov.d of f0 says otherwise.
+        assert_eq!(super::summary(&image(0x4620_0086), 0x1020).float_return, 8);
+        // A caller that reads v0 instead leaves it an integer:
+        // move $v1, $v0
+        assert_eq!(super::summary(&image(0x0040_1825), 0x1020).float_return, 0);
+    }
 
     #[test]
     fn explicit_scalar_return_types_take_precedence_over_pointer_producer_inference() {

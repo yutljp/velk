@@ -48,6 +48,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   format without conversions, the arguments on the stack past the fourth word, and no word for
   the gap before a 64-bit value. A function that only passes a message on no longer gains
   parameters from it.
+- MIPS: a function that writes v0 after setting its float result is still seen to return the
+  float when a caller reads the float return register after the call.
 - MIPS: a switch whose table address the code keeps in a slot of its frame, stored once and
   loaded before each jump, is recovered.
 - MIPS: a jump through t9 to an address the code sets is a call that does not return here; it

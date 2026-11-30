@@ -1172,7 +1172,9 @@ fn compute(
             (Some(prototype), _) => prototype.ret.precision(),
             (None, Ok(Some(declaration))) => declaration.signature.ret.precision(),
             (None, _) if signature.stack_results.is_empty() => {
-                super::float_result(&blocks, image, &|target| summaries(target).float_return)
+                super::float_result_of(&blocks, image, addr, &|target| {
+                    summaries(target).float_return
+                })
             }
             (None, _) => None,
         }
