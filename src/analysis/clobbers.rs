@@ -249,6 +249,18 @@ impl State {
             if held == incoming {
                 continue;
             }
+            // A stack pointer lowered on one way in, or by another amount,
+            // is at or below the higher of the two.
+            if let (Value::Beneath(a), Value::Beneath(b) | Value::Frame(b))
+            | (Value::Frame(a), Value::Beneath(b)) = (*held, *incoming)
+            {
+                let joined = Value::Beneath(a.max(b));
+                if *held != joined {
+                    *held = joined;
+                    changed = true;
+                }
+                continue;
+            }
             for value in [*held, *incoming] {
                 if let Value::Frame(at) = value {
                     changed |= self.exposed.insert(at);
@@ -869,10 +881,9 @@ mod tests {
     fn a_call_below_a_block_of_unknown_size_keeps_the_saves_above_it() {
         // push rbp; rbp = rsp; push rbx; rsp = rsp - rcx; f(); rbx = 7;
         // rsp = rbp - 8; pop rbx; pop rbp; ret
-        const FRAME: u16 = 5;
         let body = |lowered: bool| {
-            let mut stmts: Vec<Stmt> = push(FRAME).into();
-            stmts.push(assign(FRAME, reg(RSP)));
+            let mut stmts: Vec<Stmt> = push(RBP).into();
+            stmts.push(assign(RBP, reg(RSP)));
             stmts.extend(push(RBX));
             stmts.push(assign(
                 RSP,
@@ -884,12 +895,9 @@ mod tests {
             ));
             stmts.push(call());
             stmts.push(assign(RBX, Expr::Const(7)));
-            stmts.push(assign(
-                RSP,
-                Expr::bin(BinOp::Sub, reg(FRAME), Expr::Const(8)),
-            ));
+            stmts.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RBP), Expr::Const(8))));
             stmts.extend(pop(RBX));
-            stmts.extend(pop(FRAME));
+            stmts.extend(pop(RBP));
             stmts.push(ret());
             clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap()
         };
@@ -898,6 +906,41 @@ mod tests {
         // A stack pointer moved up by an amount not known may have the
         // callee's frame anywhere.
         assert!(body(false).contains(RBX));
+    }
+
+    #[test]
+    fn a_block_taken_on_one_path_only_keeps_the_saves_where_the_paths_meet() {
+        // push rbp; rbp = rsp; push rbx; if (rdi == 0) skip;
+        // rsp = rsp - rcx; skip: f(); rbx = 7; rsp = rbp - 8; pop rbx;
+        // pop rbp; ret
+        let mut entry: Vec<Stmt> = push(RBP).into();
+        entry.push(assign(RBP, reg(RSP)));
+        entry.extend(push(RBX));
+        entry.push(Stmt::Brif {
+            cond: crate::ir::Cond::Eq,
+            lhs: reg(7),
+            rhs: Expr::Const(0),
+            target: 0x1020,
+            at: None,
+        });
+        let taken = vec![assign(RSP, Expr::bin(BinOp::Sub, reg(RSP), reg(1)))];
+        let mut rest = vec![call(), assign(RBX, Expr::Const(7))];
+        rest.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RBP), Expr::Const(8))));
+        rest.extend(pop(RBX));
+        rest.extend(pop(RBP));
+        rest.push(ret());
+        let changed = clobbers(
+            &[
+                block(0x1000, entry),
+                block(0x1010, taken),
+                block(0x1020, rest),
+            ],
+            Convention::SysV,
+            RSP,
+        )
+        .unwrap();
+        assert!(!changed.contains(RBX));
+        assert!(!changed.contains(RBP));
     }
 
     #[test]
