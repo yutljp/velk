@@ -43,6 +43,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: an argument or temporary register the code reads after a call, before writing it, is
+  taken to be one the call leaves alone, as the compiler found of the callee. Such a read had
+  been printed as an undefined value.
 - MIPS: system calls are named by their O32 numbers and take the arguments their kind takes; one
   whose count is not known takes all four registers. A function that only makes a system call
   had been printed without parameters, and its callers passed it nothing.
