@@ -3051,6 +3051,62 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_the_callee_does_not_read_keeps_its_place() {
+        // jal 0x1010; nop; jr $ra; nop; 0x1010: jr $ra; nop
+        let words = [0x0c00_0404, NOP, RETURN, NOP, RETURN, NOP];
+        let arguments = |floats: usize| {
+            let mut image = Image::from_code(Isa::Mips32, 0x1000, code(&words));
+            image.functions.insert(
+                0x1010,
+                crate::loader::Function {
+                    addr: 0x1010,
+                    size: None,
+                    size_estimated: false,
+                    name: None,
+                    aliases: Vec::new(),
+                    library: None,
+                    sources: Vec::new(),
+                },
+            );
+            // The callee reads a0 and a3 of its four registers.
+            let blocks =
+                crate::lift::lift_shared(&image, 0x1000, 0x10, &|_| crate::loader::Summary {
+                    arity: Some(4),
+                    floats: Some(floats),
+                    inputs: Some([2u16, 5].into_iter().collect()),
+                    ..Default::default()
+                })
+                .unwrap();
+            blocks
+                .iter()
+                .flat_map(|block| &block.stmts)
+                .find_map(|stmt| match stmt {
+                    Stmt::Call {
+                        target: Some(0x1010),
+                        args: Some(args),
+                        ..
+                    } => Some(args.clone()),
+                    _ => None,
+                })
+                .unwrap()
+        };
+        // The two it does not read are passed as zero, in their places.
+        let plain = arguments(0);
+        assert_eq!(plain.len(), 4, "{plain:?}");
+        assert!(matches!(plain[1], crate::ir::Expr::Const(0)));
+        assert!(matches!(plain[2], crate::ir::Expr::Const(0)));
+        // Where float arguments take the place of general registers, the
+        // call passes only what is read.
+        assert_eq!(
+            arguments(1)
+                .iter()
+                .filter(|arg| matches!(arg, crate::ir::Expr::Reg { index: 2..=5, .. }))
+                .count(),
+            2
+        );
+    }
+
+    #[test]
     fn a_format_set_across_a_block_start_counts_the_arguments() {
         // beqz $a1, <add>; lui $a0, 0; nop; lui $a0, 0; add: addiu $a0, $a0, 0x1030;
         // jal 0x1040; nop; jr $ra; nop; ...; 0x1030: "none"; 0x1040: jr $ra; nop

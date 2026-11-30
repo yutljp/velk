@@ -1028,7 +1028,10 @@ pub(crate) fn call(
             matches!(arg, Expr::Reg { index, .. }
                 if convention.arguments().contains(index) && !inputs.contains(*index))
         };
-        if convention == Convention::O32 {
+        let floats = summary
+            .and_then(|summary| summary.floats)
+            .is_some_and(|floats| floats != 0);
+        if convention == Convention::O32 && floats {
             // A float argument takes the place of general registers, which
             // then hold no argument: the call passes only what is read.
             args.retain(|arg| !unread(arg));

@@ -13,6 +13,7 @@ const LINE: usize = 100;
 /// The longest call a condition may take in.
 const CONDITION_CALL: usize = 60;
 
+mod mips_syscalls;
 mod outputs;
 
 use outputs::precision;
@@ -1092,16 +1093,127 @@ pub(super) fn only_word(line: &str, word: &str) -> Option<usize> {
 /// How many arguments the Linux system call `name` takes.
 pub(crate) fn system_call_arity(name: &str) -> Option<usize> {
     Some(match name {
-        "fork" | "getpid" | "gettid" | "rt_sigreturn" | "sched_yield" => 0,
-        "brk" | "close" | "epoll_create1" | "exit" | "exit_group" | "uname" => 1,
-        "arch_prctl" | "clock_gettime" | "fstat" | "getcwd" | "kill" | "munmap" | "nanosleep"
-        | "pipe2" | "sigaltstack" | "stat" | "tkill" => 2,
-        "execve" | "fcntl" | "getrandom" | "ioctl" | "lseek" | "madvise" | "mincore"
-        | "mprotect" | "open" | "read" | "sched_getaffinity" | "tgkill" | "write" | "writev" => 3,
-        "clock_nanosleep" | "epoll_ctl" | "epoll_wait" | "openat" | "prlimit64"
-        | "rt_sigaction" | "rt_sigprocmask" | "wait4" => 4,
-        "clone" => 5,
-        "epoll_pwait" | "futex" | "mmap" => 6,
+        "fork" | "getegid" | "geteuid" | "getgid" | "getpgrp" | "getpid" | "getppid" | "gettid"
+        | "getuid" | "inotify_init" | "munlockall" | "pause" | "rt_sigreturn" | "sched_yield"
+        | "setsid" | "sigreturn" | "sync" | "vhangup" => 0,
+        "acct"
+        | "adjtimex"
+        | "alarm"
+        | "brk"
+        | "chdir"
+        | "chroot"
+        | "close"
+        | "dup"
+        | "epoll_create"
+        | "exit"
+        | "exit_group"
+        | "fchdir"
+        | "fdatasync"
+        | "fsync"
+        | "getpgid"
+        | "getsid"
+        | "mlockall"
+        | "nice"
+        | "personality"
+        | "rmdir"
+        | "sched_get_priority_max"
+        | "sched_get_priority_min"
+        | "set_thread_area"
+        | "set_tid_address"
+        | "setfsgid"
+        | "setfsuid"
+        | "setgid"
+        | "setuid"
+        | "stime"
+        | "swapoff"
+        | "syncfs"
+        | "sysinfo"
+        | "time"
+        | "times"
+        | "umask"
+        | "uname"
+        | "unlink"
+        | "unshare" => 1,
+        "access"
+        | "arch_prctl"
+        | "capget"
+        | "capset"
+        | "chmod"
+        | "clock_getres"
+        | "clock_gettime"
+        | "clock_settime"
+        | "creat"
+        | "delete_module"
+        | "dup2"
+        | "fchmod"
+        | "flock"
+        | "fstat"
+        | "fstat64"
+        | "fstatfs"
+        | "ftruncate"
+        | "getcwd"
+        | "getgroups"
+        | "getitimer"
+        | "getpriority"
+        | "getrlimit"
+        | "getrusage"
+        | "gettimeofday"
+        | "kill"
+        | "link"
+        | "listen"
+        | "lstat"
+        | "lstat64"
+        | "mkdir"
+        | "mlock"
+        | "munlock"
+        | "munmap"
+        | "nanosleep"
+        | "pipe2"
+        | "pivot_root"
+        | "rename"
+        | "rt_sigpending"
+        | "sched_getparam"
+        | "sched_rr_get_interval"
+        | "sched_setparam"
+        | "setdomainname"
+        | "setgroups"
+        | "sethostname"
+        | "setns"
+        | "setpgid"
+        | "setregid"
+        | "setreuid"
+        | "setrlimit"
+        | "settimeofday"
+        | "shutdown"
+        | "sigaltstack"
+        | "stat"
+        | "stat64"
+        | "statfs"
+        | "swapon"
+        | "symlink"
+        | "tkill"
+        | "truncate"
+        | "umount2"
+        | "utime"
+        | "utimes" => 2,
+        "accept" | "bind" | "chown" | "connect" | "dup3" | "execve" | "faccessat" | "fchmodat"
+        | "fchown" | "fcntl" | "fcntl64" | "fstatfs64" | "futimesat" | "getdents"
+        | "getdents64" | "getpeername" | "getrandom" | "getresgid" | "getresuid"
+        | "getsockname" | "init_module" | "ioctl" | "lchown" | "lseek" | "madvise" | "mincore"
+        | "mkdirat" | "mknod" | "mprotect" | "msync" | "open" | "poll" | "read" | "readlink"
+        | "readv" | "recvmsg" | "sched_getaffinity" | "sched_setaffinity"
+        | "sched_setscheduler" | "sendmsg" | "setitimer" | "setpriority" | "setresgid"
+        | "setresuid" | "socket" | "statfs64" | "symlinkat" | "syslog" | "tgkill" | "unlinkat"
+        | "waitpid" | "write" | "writev" => 3,
+        "clock_nanosleep" | "epoll_ctl" | "epoll_wait" | "fstatat64" | "ftruncate64"
+        | "mknodat" | "newfstatat" | "openat" | "prlimit64" | "ptrace" | "quotactl"
+        | "readlinkat" | "reboot" | "recv" | "renameat" | "rt_sigaction" | "rt_sigprocmask"
+        | "rt_sigtimedwait" | "send" | "sendfile" | "sendfile64" | "socketpair" | "truncate64"
+        | "utimensat" | "wait4" => 4,
+        "_llseek" | "_newselect" | "clone" | "fchownat" | "getsockopt" | "linkat" | "mount"
+        | "mremap" | "prctl" | "select" | "setsockopt" => 5,
+        "epoll_pwait" | "futex" | "ipc" | "mmap" | "mmap2" | "pselect6" | "recvfrom" | "sendto"
+        | "splice" => 6,
         _ => return None,
     })
 }
@@ -1206,24 +1318,7 @@ pub(crate) fn system_call_name(
         crate::ir::Convention::SyscallX86 => X86,
         // RISC-V Linux numbers its system calls as AArch64 Linux does.
         crate::ir::Convention::SyscallArm | crate::ir::Convention::SyscallRiscv => ARM,
-        crate::ir::Convention::SyscallMips => &[
-            (4001, "exit"),
-            (4003, "read"),
-            (4004, "write"),
-            (4005, "open"),
-            (4006, "close"),
-            (4011, "execve"),
-            (4020, "getpid"),
-            (4037, "kill"),
-            (4045, "brk"),
-            (4054, "ioctl"),
-            (4090, "mmap"),
-            (4091, "munmap"),
-            (4122, "uname"),
-            (4125, "mprotect"),
-            (4146, "writev"),
-            (4246, "exit_group"),
-        ],
+        crate::ir::Convention::SyscallMips => mips_syscalls::O32,
         _ => return None,
     };
     table
