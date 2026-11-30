@@ -43,6 +43,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: a call to a function of the program that takes further arguments passes what its format
+  asks for, where the code sets the format just before the call: no unset registers after a
+  format without conversions, the arguments on the stack past the fourth word, and no word for
+  the gap before a 64-bit value. A function that only passes a message on no longer gains
+  parameters from it.
 - MIPS: a switch whose table address the code keeps in a slot of its frame, stored once and
   loaded before each jump, is recovered.
 - MIPS: a jump through t9 to an address the code sets is a call that does not return here; it

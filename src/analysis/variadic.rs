@@ -186,6 +186,127 @@ pub(crate) fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
     })
 }
 
+/// How many arguments an O32 function names before the further ones it
+/// takes, or zero when it does not show that it takes any: as it starts
+/// it stores every argument register from some one on, each not yet
+/// written, to the place the caller leaves for it above the frame, and
+/// takes the address of the first of those places, where its argument
+/// list begins.
+pub(crate) fn further_arguments_from(blocks: &[crate::ir::Block], convention: Convention) -> u8 {
+    if convention != Convention::O32 {
+        return 0;
+    }
+    let Some(entry) = blocks.first() else {
+        return 0;
+    };
+    let sp = crate::arch::mips32::SP;
+    let fp = crate::arch::mips32::FP;
+    let based = |addr: &Expr| match addr {
+        Expr::Bin {
+            op: BinOp::Add,
+            lhs,
+            rhs,
+        } => match (lhs.as_ref(), rhs.as_ref()) {
+            (Expr::Reg { index, .. }, Expr::Const(offset)) if *index == sp || *index == fp => {
+                Some(*offset)
+            }
+            _ => None,
+        },
+        _ => None,
+    };
+    let arguments = convention.arguments();
+    let mut frame = None;
+    let mut written: HashSet<u16> = HashSet::new();
+    let mut saved: Vec<(usize, u64)> = Vec::new();
+    let mut taken: Vec<u64> = Vec::new();
+    for stmt in &entry.stmts {
+        match stmt {
+            Stmt::Assign { dest, value, .. } if dest.index == sp => {
+                let size = match value {
+                    Expr::Bin { op, lhs, rhs } => match (op, lhs.as_ref(), rhs.as_ref()) {
+                        (BinOp::Sub, Expr::Reg { index, .. }, Expr::Const(size))
+                            if *index == sp =>
+                        {
+                            Some(*size)
+                        }
+                        (BinOp::Add, Expr::Reg { index, .. }, Expr::Const(size))
+                            if *index == sp && (*size as i64) < 0 =>
+                        {
+                            Some((*size as i64).unsigned_abs())
+                        }
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                match (frame, size) {
+                    (None, Some(size)) => frame = Some(size),
+                    _ => break,
+                }
+            }
+            Stmt::Store {
+                addr,
+                value: Expr::Reg { index, .. },
+                width: 4,
+                ..
+            } => {
+                if let Some(offset) = based(addr)
+                    && let Some(position) = arguments.iter().position(|arg| arg == index)
+                    && !written.contains(index)
+                {
+                    saved.push((position, offset));
+                }
+            }
+            Stmt::Assign { value, .. } => {
+                let address = match value {
+                    Expr::Bin {
+                        op: BinOp::And,
+                        lhs,
+                        rhs,
+                    } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => lhs.as_ref(),
+                    other => other,
+                };
+                taken.extend(based(address));
+            }
+            Stmt::Call { .. } => break,
+            _ => {}
+        }
+        written.extend(crate::ir::visit::statement_registers(stmt).0);
+    }
+    let Some(frame) = frame else {
+        return 0;
+    };
+    // The place of argument `position` above the frame.
+    let place = |position: usize| frame + 4 * position as u64;
+    (1..arguments.len())
+        .find(|first| {
+            (*first..arguments.len()).all(|position| saved.contains(&(position, place(position))))
+                && taken.contains(&place(*first))
+        })
+        .map_or(0, |first| first as u8)
+}
+
+/// How many argument words an O32 call passes for a format's conversions
+/// after `named` arguments, and which of those words hold no argument: a
+/// 64-bit value or a double takes two words, the first of them at an even
+/// position, and the word skipped to get there is left unset.
+pub(crate) fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
+    let mut words = named;
+    let mut skipped = Vec::new();
+    for ty in super::prototypes::all_conversion_types(format, false) {
+        let wide = ty.is_sse_float() || ty.integer().is_some_and(|(bits, _)| bits > 32);
+        if wide {
+            if words % 2 == 1 {
+                skipped.push(words);
+                words += 1;
+            }
+            words += 2;
+        } else {
+            words += 1;
+        }
+    }
+    (words, skipped)
+}
+
 /// The offset from the stack pointer an address names.
 fn slot(addr: &Expr, sp: u16) -> Option<u64> {
     match addr {
@@ -237,6 +358,112 @@ pub(crate) fn drop_register_saves(ir: &mut FunctionIr) {
 mod tests {
     use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
     use crate::loader::Isa;
+
+    #[test]
+    fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {
+        use crate::arch::mips32::SP;
+        use crate::ir::{Block, Convention, RegRef};
+        let slot = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(offset));
+        let assign = |register: u16, value: Expr| Stmt::Assign {
+            dest: RegRef {
+                index: register,
+                width: 64,
+            },
+            value,
+            at: None,
+        };
+        let save = |register: u16, offset: u64| Stmt::Store {
+            addr: slot(offset),
+            value: Expr::reg(register, 32),
+            width: 4,
+            at: None,
+        };
+        let open = assign(
+            SP,
+            Expr::bin(BinOp::Sub, Expr::reg(SP, 64), Expr::Const(0x28)),
+        );
+        let from = |stmts: Vec<Stmt>, convention| {
+            super::further_arguments_from(
+                &[Block {
+                    start: 0x1000,
+                    stmts,
+                }],
+                convention,
+            )
+        };
+        // a1..a3 go to their places above a frame of 0x28 bytes, and the
+        // address of the first is taken: f(a0, ...).
+        let saves = vec![
+            open.clone(),
+            save(3, 0x2c),
+            save(4, 0x30),
+            save(5, 0x34),
+            assign(3, slot(0x2c)),
+        ];
+        assert_eq!(from(saves.clone(), Convention::O32), 1);
+        assert_eq!(from(saves, Convention::SysV), 0);
+        // From a2 on: f(a0, a1, ...).
+        assert_eq!(
+            from(
+                vec![
+                    open.clone(),
+                    save(4, 0x30),
+                    save(5, 0x34),
+                    assign(3, slot(0x30))
+                ],
+                Convention::O32
+            ),
+            2
+        );
+        // No address taken: the saves are those of unoptimized code.
+        assert_eq!(
+            from(
+                vec![open.clone(), save(3, 0x2c), save(4, 0x30), save(5, 0x34)],
+                Convention::O32
+            ),
+            0
+        );
+        // The last register is not saved.
+        assert_eq!(
+            from(
+                vec![
+                    open.clone(),
+                    save(3, 0x2c),
+                    save(4, 0x30),
+                    assign(3, slot(0x2c))
+                ],
+                Convention::O32
+            ),
+            0
+        );
+        // A register written before it is stored holds no argument.
+        assert_eq!(
+            from(
+                vec![
+                    open,
+                    assign(5, Expr::Const(0)),
+                    save(3, 0x2c),
+                    save(4, 0x30),
+                    save(5, 0x34),
+                    assign(3, slot(0x2c)),
+                ],
+                Convention::O32
+            ),
+            0
+        );
+    }
+
+    #[test]
+    fn o32_words_follow_the_conversions_of_the_format() {
+        assert_eq!(super::o32_argument_words("plain", 1), (1, vec![]));
+        assert_eq!(super::o32_argument_words("%d and %s", 1), (3, vec![]));
+        assert_eq!(super::o32_argument_words("100%% %c", 1), (2, vec![]));
+        // A 64-bit value starts at an even word: word 1 is skipped.
+        assert_eq!(super::o32_argument_words("%lld", 1), (4, vec![1]));
+        assert_eq!(super::o32_argument_words("%d %llu", 1), (4, vec![]));
+        assert_eq!(super::o32_argument_words("%f %d", 2), (5, vec![]));
+        assert_eq!(super::o32_argument_words("%d %f %d", 2), (7, vec![3]));
+    }
 
     /// An `AArch64` entry saving x`from`..x7 and every vector argument register.
     fn saves_from_register(from: u16) -> FunctionIr {

@@ -254,6 +254,10 @@ pub struct Summary {
     /// The registers it may return with changed, when every way out of it
     /// is known; the ones it saves and restores are not among them.
     pub clobbers: Option<crate::ir::Registers>,
+    /// How many integer arguments it names before the further ones it
+    /// takes, when its code shows that it takes further ones; else zero.
+    #[serde(default)]
+    pub further_from: u8,
 
     /// No path through it returns.
     pub noreturn: bool,
