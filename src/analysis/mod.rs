@@ -1351,6 +1351,114 @@ fn exception_starts(
         .collect()
 }
 
+/// Takes a call to leave alone the argument and temporary registers the
+/// code reads after it before writing them.
+///
+/// The convention lets a callee change those registers, and none of them
+/// returns a value. Compiled code reads one after a call only where the
+/// compiler knows the callee and that it leaves the register as it was,
+/// which it does for the functions of its own module. Here the callee of
+/// a call through a pointer is not known, and the summary of a known one
+/// may say more than the compiler found, as when it calls through a
+/// pointer itself; the read says what the compiler knew.
+fn keep_registers_read_after_calls(blocks: &mut [crate::ir::Block]) {
+    use crate::ir::{CallKind, Convention, Registers, Stmt};
+    // a0 to a3, t0 to t9 and at.
+    let candidates: Registers = (2..=15).chain([24]).collect();
+    let unknown = |stmt: &Stmt| {
+        matches!(
+            stmt,
+            Stmt::Call {
+                kind: CallKind::Invoke,
+                convention: Convention::O32,
+                ..
+            }
+        ) && !stmt.has_declared_call()
+    };
+    if !blocks.iter().flat_map(|block| &block.stmts).any(unknown) {
+        return;
+    }
+    // The candidates a statement reads, other than as what a call or a
+    // return passes on, and those it writes.
+    let reads = |stmt: &Stmt| -> Registers {
+        if matches!(stmt, Stmt::Call { .. } | Stmt::Ret { .. }) {
+            return Registers::default();
+        }
+        let mut read = HashSet::new();
+        for operand in stmt.operands() {
+            crate::ir::visit::collect_reads(operand, &mut read);
+        }
+        read.into_iter()
+            .filter(|register| candidates.contains(*register))
+            .collect()
+    };
+    let writes = |stmt: &Stmt| -> Registers {
+        crate::ir::visit::statement_registers(stmt)
+            .0
+            .into_iter()
+            .filter(|register| candidates.contains(*register))
+            .collect()
+    };
+    // The registers read before they are written from `position` on in
+    // a block, given those read after it.
+    let live_from = |block: &crate::ir::Block, position: usize, after: Registers| {
+        let mut live = after;
+        for stmt in block.stmts[position..].iter().rev() {
+            live = Registers(live.0 & !writes(stmt).0 | reads(stmt).0);
+        }
+        live
+    };
+    let successors: Vec<Vec<usize>> = (0..blocks.len())
+        .map(|index| crate::ir::cfg::block_successors(blocks, index))
+        .collect();
+    let mut entering = vec![Registers::default(); blocks.len()];
+    loop {
+        let mut changed = false;
+        for index in (0..blocks.len()).rev() {
+            let after = successors[index]
+                .iter()
+                .fold(Registers::default(), |all, next| {
+                    Registers(all.0 | entering[*next].0)
+                });
+            let live = live_from(&blocks[index], 0, after);
+            if live != entering[index] {
+                entering[index] = live;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    for index in 0..blocks.len() {
+        let after = successors[index]
+            .iter()
+            .fold(Registers::default(), |all, next| {
+                Registers(all.0 | entering[*next].0)
+            });
+        for position in 0..blocks[index].stmts.len() {
+            if !unknown(&blocks[index].stmts[position]) {
+                continue;
+            }
+            let kept = live_from(&blocks[index], position + 1, after);
+            if kept.0 == 0 {
+                continue;
+            }
+            if let Stmt::Call {
+                convention,
+                clobbers,
+                ..
+            } = &mut blocks[index].stmts[position]
+            {
+                let changed: Registers = convention.clobbered_by(*clobbers).into_iter().collect();
+                if changed.0 & kept.0 != 0 {
+                    *clobbers = Some(Registers(changed.0 & !kept.0));
+                }
+            }
+        }
+    }
+}
+
 fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError> {
     let size = function.size.unwrap_or(UNKNOWN_SIZE);
     let extent = function.addr..function.addr.saturating_add(size);
@@ -1387,6 +1495,9 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     let switched: HashSet<u64> = tables.iter().map(|table| table.block_start).collect();
     tail_calls_through_pointers(&mut blocks, &switched, image);
     indirect::resolve(&mut blocks, &landing_pads, image);
+    if image.isa == crate::loader::Isa::Mips32 {
+        keep_registers_read_after_calls(&mut blocks);
+    }
     let types = crate::loader::dwarf::function_types(image, function.addr);
     let declared_signature = types.as_ref().and_then(abi::declaration);
     // A function returning a float returns it in xmm0 or v0.
@@ -1759,6 +1870,76 @@ mod tests {
 
     use crate::ir::Stmt;
     use crate::loader::{Image, Isa};
+
+    #[test]
+    fn a_register_read_after_a_call_is_one_the_call_keeps() {
+        use crate::ir::{BinOp, Block, CallKind, Convention, Expr, RegRef};
+        let call = |args: Option<Vec<Expr>>| Stmt::Call {
+            kind: CallKind::Invoke,
+            target: None,
+            through: Some(Expr::reg(16, 32)),
+            convention: Convention::O32,
+            args,
+            floats_named: false,
+            abi: None,
+            outputs: crate::ir::fallback_call_outputs(Convention::O32, None),
+            clobbers: None,
+            via: None,
+            at: None,
+        };
+        let assign = |register: u16, value: Expr| Stmt::Assign {
+            dest: RegRef {
+                index: register,
+                width: 64,
+            },
+            value,
+            at: None,
+        };
+        let ret = Stmt::Ret {
+            value: Expr::reg(0, 32),
+            at: None,
+        };
+        // The registers the first call of `after` a call is taken to
+        // change, among a1 and a2.
+        let changed = |after: Vec<Stmt>| {
+            let mut stmts = vec![call(Some(Vec::new()))];
+            stmts.extend(after);
+            let mut blocks = vec![Block {
+                start: 0x1000,
+                stmts,
+            }];
+            super::keep_registers_read_after_calls(&mut blocks);
+            let Stmt::Call { clobbers, .. } = &blocks[0].stmts[0] else {
+                panic!("a call");
+            };
+            let set = Convention::O32.clobbered_by(*clobbers);
+            (set.contains(&3), set.contains(&4))
+        };
+        // call; s1 = a1 + 1: the code counts on a1, not on a2.
+        let read = assign(17, Expr::bin(BinOp::Add, Expr::reg(3, 32), Expr::Const(1)));
+        assert_eq!(changed(vec![read.clone(), ret.clone()]), (false, true));
+        // Written first, it is the new value that is read.
+        assert_eq!(
+            changed(vec![assign(3, Expr::Const(5)), read, ret.clone()]),
+            (true, true)
+        );
+        // What a later call passes on is no read: its arguments may be
+        // more than the code set.
+        assert_eq!(
+            changed(vec![call(Some(vec![Expr::reg(3, 32)])), ret.clone()]),
+            (true, true)
+        );
+        // v0 returns a value: reading it says nothing of the kind.
+        let mut blocks = vec![Block {
+            start: 0x1000,
+            stmts: vec![call(Some(Vec::new())), assign(17, Expr::reg(0, 32)), ret],
+        }];
+        super::keep_registers_read_after_calls(&mut blocks);
+        assert!(matches!(
+            &blocks[0].stmts[0],
+            Stmt::Call { clobbers: None, .. }
+        ));
+    }
 
     #[test]
     fn mips_system_calls_take_the_registers_their_number_asks_for() {
