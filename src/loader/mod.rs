@@ -312,6 +312,9 @@ pub struct Image {
     /// The addresses the code computes relative to the program counter, as
     /// where a table begins. Built on first use.
     pub addressed: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    /// The functions some caller reads the float return register after,
+    /// before anything else writes it. Built on first use.
+    pub(crate) float_readers: std::sync::OnceLock<std::collections::HashSet<u64>>,
     /// Go functions called through the assembly ABI: their callers zero
     /// xmm15 again right after each call. Built on first use.
     pub go_abi0: std::sync::OnceLock<std::collections::HashSet<u64>>,
@@ -651,6 +654,7 @@ impl Image {
             call_declarations: Default::default(),
             branches_to: Default::default(),
             addressed: Default::default(),
+            float_readers: Default::default(),
             go_types: Default::default(),
             go_stack_spills: Default::default(),
             go_argument_registers: Default::default(),
@@ -1649,6 +1653,7 @@ pub(crate) fn load_input_with_saved(
         call_declarations: Default::default(),
         branches_to: Default::default(),
         addressed: Default::default(),
+        float_readers: Default::default(),
         go_types: Default::default(),
         go_stack_spills: Default::default(),
         go_argument_registers: Default::default(),
