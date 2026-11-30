@@ -932,6 +932,13 @@ impl Machine for Lifter<'_> {
     type Instruction = Instruction;
 
     fn branch_target(&self, instruction: &Instruction, pc: u64) -> Option<u64> {
+        // In an object file a call or jump whose target the linker fills
+        // in encodes its own address: its relocation says where it goes.
+        if matches!(instruction.opcode, a64::Opcode::B | a64::Opcode::BL)
+            && let Some(target) = self.image.relocations.get(&pc)
+        {
+            return Some(*target);
+        }
         branch_target(instruction, pc)
     }
 

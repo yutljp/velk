@@ -42,6 +42,12 @@ fn object_calls_to_outside_functions_are_named() {
         let mut binary = Binary::open(&object).unwrap();
         let address = binary.find("twice").unwrap().addr;
         let code = binary.decompile(address, None, None).unwrap();
+        // Each call passes the registers set before it. On x86 the
+        // arguments are on the stack, and their number is not known.
+        if target != "i386-linux-gnu" {
+            assert!(code.contains("a0 + 1)"), "{target}:\n{code}");
+            assert!(code.contains(", 2)"), "{target}:\n{code}");
+        }
         assert!(code.contains("sink"), "{target}:\n{code}");
         assert!(code.contains("other"), "{target}:\n{code}");
         assert!(!code.contains("sub_"), "{target}:\n{code}");
