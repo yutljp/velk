@@ -1411,52 +1411,60 @@ fn keep_registers_read_after_calls(blocks: &mut [crate::ir::Block]) {
     let successors: Vec<Vec<usize>> = (0..blocks.len())
         .map(|index| crate::ir::cfg::block_successors(blocks, index))
         .collect();
-    let mut entering = vec![Registers::default(); blocks.len()];
-    loop {
-        let mut changed = false;
-        for index in (0..blocks.len()).rev() {
+    // A call that keeps a register lets a read after it reach the calls
+    // before it: once more for each call found to keep one.
+    while {
+        let mut entering = vec![Registers::default(); blocks.len()];
+        loop {
+            let mut changed = false;
+            for index in (0..blocks.len()).rev() {
+                let after = successors[index]
+                    .iter()
+                    .fold(Registers::default(), |all, next| {
+                        Registers(all.0 | entering[*next].0)
+                    });
+                let live = live_from(&blocks[index], 0, after);
+                if live != entering[index] {
+                    entering[index] = live;
+                    changed = true;
+                }
+            }
+            if !changed {
+                break;
+            }
+        }
+        let mut found = false;
+        for index in 0..blocks.len() {
             let after = successors[index]
                 .iter()
                 .fold(Registers::default(), |all, next| {
                     Registers(all.0 | entering[*next].0)
                 });
-            let live = live_from(&blocks[index], 0, after);
-            if live != entering[index] {
-                entering[index] = live;
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
-    for index in 0..blocks.len() {
-        let after = successors[index]
-            .iter()
-            .fold(Registers::default(), |all, next| {
-                Registers(all.0 | entering[*next].0)
-            });
-        for position in 0..blocks[index].stmts.len() {
-            if !unknown(&blocks[index].stmts[position]) {
-                continue;
-            }
-            let kept = live_from(&blocks[index], position + 1, after);
-            if kept.0 == 0 {
-                continue;
-            }
-            if let Stmt::Call {
-                convention,
-                clobbers,
-                ..
-            } = &mut blocks[index].stmts[position]
-            {
-                let changed: Registers = convention.clobbered_by(*clobbers).into_iter().collect();
-                if changed.0 & kept.0 != 0 {
-                    *clobbers = Some(Registers(changed.0 & !kept.0));
+            for position in 0..blocks[index].stmts.len() {
+                if !unknown(&blocks[index].stmts[position]) {
+                    continue;
+                }
+                let kept = live_from(&blocks[index], position + 1, after);
+                if kept.0 == 0 {
+                    continue;
+                }
+                if let Stmt::Call {
+                    convention,
+                    clobbers,
+                    ..
+                } = &mut blocks[index].stmts[position]
+                {
+                    let changed: Registers =
+                        convention.clobbered_by(*clobbers).into_iter().collect();
+                    if changed.0 & kept.0 != 0 {
+                        *clobbers = Some(Registers(changed.0 & !kept.0));
+                        found = true;
+                    }
                 }
             }
         }
-    }
+        found
+    } {}
 }
 
 fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError> {
@@ -1928,6 +1936,15 @@ mod tests {
         assert_eq!(
             changed(vec![call(Some(vec![Expr::reg(3, 32)])), ret.clone()]),
             (true, true)
+        );
+        // A second call in between keeps it too, and so the first does.
+        assert_eq!(
+            changed(vec![
+                call(Some(Vec::new())),
+                assign(17, Expr::bin(BinOp::Add, Expr::reg(3, 32), Expr::Const(1)),),
+                ret.clone(),
+            ]),
+            (false, true)
         );
         // v0 returns a value: reading it says nothing of the kind.
         let mut blocks = vec![Block {
