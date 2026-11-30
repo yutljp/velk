@@ -27,6 +27,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   counts entries; it had been read as a byte offset, which gave wrong cases.
 - A call to a function of the image that returns a float takes its value from the call; it had
   been printed as the value the float register held before the call.
+- The float arguments of such a call are printed as floats, in the order the callee declares its
+  parameters; they had been printed from their bits, integers first.
+- Without debug information, a function that pushes and pops the integer return register to
+  align the stack is still seen to return the float it computes.
 
 ## [0.2.1] - 2026-11-18
 

@@ -46,6 +46,10 @@ pub struct Analysis {
     pub unused_parameters: std::collections::BTreeMap<u64, prototypes::Prototype>,
     /// Recovered callee parameters that require a prototype under default promotions.
     pub callee_parameters: std::collections::BTreeMap<u64, Vec<CType>>,
+    /// For a callee whose arguments a call passes in another order than it
+    /// declares its parameters: the argument each parameter takes, in the
+    /// order of the parameters.
+    pub callee_orders: std::collections::BTreeMap<u64, Vec<usize>>,
     /// Predicate and dispatcher removals proved during analysis.
     pub simplification: crate::passes::deobfuscation::Simplification,
     pub ir: FunctionIr,
@@ -104,8 +108,9 @@ fn float_return_slot(isa: crate::loader::Isa) -> Option<u16> {
 pub(super) fn float_result(
     blocks: &[crate::ir::Block],
     image: &Image,
+    callee_float: &dyn Fn(u64) -> u8,
 ) -> Option<crate::ir::Precision> {
-    use crate::ir::{Precision, Stmt};
+    use crate::ir::{Expr, Precision, Stmt};
     let Some(slot) = float_return_slot(image.isa) else {
         return None;
     };
@@ -130,12 +135,29 @@ pub(super) fn float_result(
         float_last: false,
         precision: None,
     });
+    // A push of the integer return register on entry, which only aligns
+    // the stack: the pop that undoes it gives the register what it had.
+    let sp = crate::arch::stack_pointer(image.isa);
+    let at_stack = |addr: &Expr| matches!(addr, Expr::Reg { index, .. } if *index == sp);
+    let pushed = blocks[0]
+        .stmts
+        .iter()
+        .take_while(|stmt| !matches!(stmt, Stmt::Call { .. }))
+        .any(|stmt| {
+            matches!(stmt, Stmt::Store { addr, value: Expr::Reg { index, .. }, width: 8, .. }
+                if *index == crate::arch::RETURN && at_stack(addr))
+        });
     let mut work = vec![0];
     let mut returns = Vec::new();
     while let Some(index) = work.pop() {
         let mut state = entry[index].expect("visited");
         for stmt in &blocks[index].stmts {
             match stmt {
+                Stmt::Assign {
+                    dest,
+                    value: Expr::Load { addr, width: 8, .. },
+                    ..
+                } if pushed && dest.index == crate::arch::RETURN && at_stack(addr) => {}
                 Stmt::Assign { dest, .. } if dest.index == crate::arch::RETURN => {
                     state.int = true;
                     state.float_last = false;
@@ -156,9 +178,24 @@ pub(super) fn float_result(
                         state.int = true;
                         state.float_last = false;
                     }
+                    // A callee known to return a float gives this one.
+                    let returned = match prototypes::called(image, stmt) {
+                        Some(prototype) => prototype.ret.precision(),
+                        None => match stmt {
+                            Stmt::Call {
+                                target: Some(target),
+                                through: None,
+                                ..
+                            } => match callee_float(*target) {
+                                4 => Some(Precision::Single),
+                                8 => Some(Precision::Double),
+                                _ => None,
+                            },
+                            _ => None,
+                        },
+                    };
                     if written.contains(&slot)
-                        && let Some(prototype) = prototypes::called(image, stmt)
-                        && let Some(precision) = prototype.ret.precision()
+                        && let Some(precision) = returned
                     {
                         state.float = true;
                         state.float_last = true;
@@ -1208,7 +1245,9 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     let float_return = match declared {
         Some(ret) => ret.precision(),
         None if !stack_results.is_empty() => None,
-        None => float_result(&blocks, image),
+        None => float_result(&blocks, image, &|target| {
+            summary::summary(image, target).float_return
+        }),
     };
     // Without debug info, a function whose callers all ignore what is left
     // in the return register returns nothing either. A linkage stub returns
@@ -1785,11 +1824,80 @@ mod tests {
                     ],
                 }];
                 assert_eq!(
-                    super::float_result(&blocks, &Image::from_code(isa, 0, Vec::new())),
+                    super::float_result(&blocks, &Image::from_code(isa, 0, Vec::new()), &|_| 0),
                     (!changed).then_some(Precision::Single)
+                );
+                // A callee known to return a double gives that, whatever
+                // the call changes.
+                assert_eq!(
+                    super::float_result(&blocks, &Image::from_code(isa, 0, Vec::new()), &|_| 8),
+                    Some(if changed {
+                        Precision::Double
+                    } else {
+                        Precision::Single
+                    })
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_pop_that_undoes_an_aligning_push_is_no_integer_result() {
+        use crate::ir::{BinOp, Expr, Precision, RegRef};
+        let slot = crate::arch::x86::XMM0;
+        let sp = crate::arch::stack_pointer(Isa::X86_64);
+        let assign = |index, value| Stmt::Assign {
+            dest: RegRef { index, width: 64 },
+            value,
+            at: None,
+        };
+        let moved = |by: u64| {
+            assign(
+                sp,
+                Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(by)),
+            )
+        };
+        let reload = Expr::Load {
+            addr: Box::new(Expr::reg(sp, 64)),
+            width: 8,
+            signed: false,
+        };
+        // push rax; xmm0 = load; pop rax; ret
+        let body = |pushed: bool| {
+            let mut stmts = vec![moved((-8i64) as u64)];
+            if pushed {
+                stmts.push(Stmt::Store {
+                    addr: Expr::reg(sp, 64),
+                    value: Expr::reg(0, 64),
+                    width: 8,
+                    at: None,
+                });
+            }
+            stmts.extend([
+                assign(
+                    slot,
+                    Expr::Load {
+                        addr: Box::new(Expr::Const(0x1000)),
+                        width: 8,
+                        signed: false,
+                    },
+                ),
+                assign(0, reload.clone()),
+                moved(8),
+                Stmt::Ret {
+                    value: Expr::reg(0, 64),
+                    at: None,
+                },
+            ]);
+            [crate::ir::Block { start: 0, stmts }]
+        };
+        let image = Image::from_code(Isa::X86_64, 0, Vec::new());
+        assert_eq!(
+            super::float_result(&body(true), &image, &|_| 0),
+            Some(Precision::Double)
+        );
+        // Without the push the load is a value of the function's own.
+        assert_eq!(super::float_result(&body(false), &image, &|_| 0), None);
     }
 
     #[test]

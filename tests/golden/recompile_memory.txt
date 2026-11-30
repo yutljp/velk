@@ -8,8 +8,8 @@
 #   reads a register that is not a parameter: 155
 #   refers to data: 1130
 #   requires an external machine-state source: 8
-#   returns no integer: 238
-#   takes an argument that is no integer: 132
+#   returns no integer: 239
+#   takes an argument that is no integer: 131
 #   takes arguments on the stack: 136
 # runs left out:
 #   reaches memory no page can map: 547

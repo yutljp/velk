@@ -98,6 +98,17 @@ pub(crate) fn float_operand(
         {
             float_operand(lhs, precision, ctx, parent, right)
         }
+        // A single in a wider register with the bits above it set, as
+        // RISC-V keeps one: those bits are no part of the single.
+        Expr::Bin {
+            op: BinOp::Or,
+            lhs,
+            rhs,
+        } if precision == Precision::Single
+            && matches!(rhs.as_ref(), Expr::Const(0xffff_ffff_0000_0000)) =>
+        {
+            float_operand(lhs, precision, ctx, parent, right)
+        }
         // Memory read as a float names the float type.
         Expr::Load { addr, width, .. } if u32::from(*width) * 8 == u32::from(precision.bits()) => {
             let float_type = match precision {

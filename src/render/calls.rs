@@ -817,10 +817,20 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         callee
     };
     if unknown_arguments {
-        format!("/* unknown call arguments */ {callee}()")
-    } else {
-        format!("{callee}({})", args.join(", "))
+        return format!("/* unknown call arguments */ {callee}()");
     }
+    // The arguments in the order the callee declares its parameters.
+    if recovered
+        && let Some(order) = target.and_then(|address| ctx.symbols.function_orders.get(&address))
+        && order.len() == args.len()
+        && order.iter().all(|argument| *argument < args.len())
+    {
+        args = order
+            .iter()
+            .map(|argument| args[*argument].clone())
+            .collect();
+    }
+    format!("{callee}({})", args.join(", "))
 }
 
 /// The variables the structured function reads exactly once.

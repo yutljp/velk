@@ -1016,12 +1016,19 @@ pub(crate) fn call(
         summary.and_then(|summary| summary.floats),
     );
     if let (Some(args), Some(inputs)) = (&mut args, summary.and_then(|summary| summary.inputs)) {
-        for arg in args {
-            if let Expr::Reg { index, .. } = arg
-                && convention.arguments().contains(index)
-                && !inputs.contains(*index)
-            {
-                *arg = Expr::constant(0);
+        let unread = |arg: &Expr| {
+            matches!(arg, Expr::Reg { index, .. }
+                if convention.arguments().contains(index) && !inputs.contains(*index))
+        };
+        if convention == Convention::O32 {
+            // A float argument takes the place of general registers, which
+            // then hold no argument: the call passes only what is read.
+            args.retain(|arg| !unread(arg));
+        } else {
+            for arg in args {
+                if unread(arg) {
+                    *arg = Expr::constant(0);
+                }
             }
         }
     }

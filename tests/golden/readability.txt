@@ -158,10 +158,10 @@ flattened_x86_64_O0.o: 57 lines, 3 prelude lines, 11 variables, 1 casts, 0 regis
 flattened_x86_64_O2.o: 86 lines, 3 prelude lines, 13 variables, 2 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 frame_bounds_a64.o: 19 lines, 3 prelude lines, 4 variables, 4 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 frame_bounds_x64.o: 18 lines, 3 prelude lines, 3 variables, 4 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-go_probe: 60483 lines, 6767 prelude lines, 13114 variables, 11374 casts, 149 registers, 0 unsigned, 18 traps, 56 gotos, 121 indirect calls
+go_probe: 60488 lines, 6767 prelude lines, 13117 variables, 11374 casts, 149 registers, 0 unsigned, 18 traps, 56 gotos, 121 indirect calls
 go_probe_arm64: 66934 lines, 7201 prelude lines, 14837 variables, 16216 casts, 693 registers, 0 unsigned, 20 traps, 70 gotos, 124 indirect calls
 go_probe_arm64_1_27: 80930 lines, 9111 prelude lines, 18584 variables, 19394 casts, 791 registers, 0 unsigned, 21 traps, 79 gotos, 135 indirect calls
-go_stripped: 60414 lines, 6765 prelude lines, 13101 variables, 11365 casts, 149 registers, 0 unsigned, 18 traps, 56 gotos, 121 indirect calls
+go_stripped: 60419 lines, 6765 prelude lines, 13104 variables, 11365 casts, 149 registers, 0 unsigned, 18 traps, 56 gotos, 121 indirect calls
 go_stripped_arm64: 66873 lines, 7199 prelude lines, 14828 variables, 16206 casts, 693 registers, 0 unsigned, 20 traps, 70 gotos, 124 indirect calls
 i386_switch.elf: 68 lines, 13 prelude lines, 2 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 l0_arith_a64.o: 16 lines, 3 prelude lines, 0 variables, 0 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
@@ -271,7 +271,7 @@ metrics/float.aarch64.O0.stripped.elf: 33 lines, 4 prelude lines, 2 variables, 1
 metrics/float.aarch64.O2.debug.elf: 54 lines, 4 prelude lines, 12 variables, 5 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 metrics/float.aarch64.O2.stripped.elf: 54 lines, 4 prelude lines, 12 variables, 5 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 metrics/float.win64.O0.debug.dll: 34 lines, 5 prelude lines, 2 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-metrics/float.win64.O0.stripped.dll: 40 lines, 3 prelude lines, 5 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+metrics/float.win64.O0.stripped.dll: 34 lines, 5 prelude lines, 2 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 metrics/float.win64.O2.debug.dll: 62 lines, 3 prelude lines, 9 variables, 18 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 metrics/float.win64.O2.stripped.dll: 62 lines, 3 prelude lines, 9 variables, 18 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 metrics/float.x86_64.O0.debug.elf: 34 lines, 5 prelude lines, 2 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
@@ -613,7 +613,7 @@ riscv64/divmod_a64.O2.nodebug.elf: 116 lines, 6 prelude lines, 12 variables, 33 
 riscv64/divmod_x64.O0.elf: 82 lines, 6 prelude lines, 7 variables, 25 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/divmod_x64.O2.elf: 83 lines, 6 prelude lines, 8 variables, 29 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/divmod_x64.O2.nodebug.elf: 83 lines, 6 prelude lines, 8 variables, 31 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-riscv64/float.O0.elf: 38 lines, 4 prelude lines, 6 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+riscv64/float.O0.elf: 36 lines, 4 prelude lines, 5 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/float.O2.elf: 30 lines, 4 prelude lines, 3 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/float.O2.nodebug.elf: 30 lines, 4 prelude lines, 3 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 riscv64/frame_bounds.O0.elf: 23 lines, 3 prelude lines, 2 variables, 6 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
@@ -672,10 +672,10 @@ riscv64/tail_indirect.O0.elf: 8 lines, 3 prelude lines, 0 variables, 3 casts, 0 
 riscv64/tail_indirect.O2.elf: 8 lines, 3 prelude lines, 0 variables, 3 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 1 indirect calls
 riscv64/tail_indirect.O2.nodebug.elf: 8 lines, 3 prelude lines, 0 variables, 1 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 1 indirect calls
 rust_demo: 52994 lines, 2555 prelude lines, 10611 variables, 11034 casts, 11 registers, 0 unsigned, 30 traps, 1319 gotos, 124 indirect calls
-rust_demo_arm64: 49682 lines, 2822 prelude lines, 9960 variables, 9778 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
+rust_demo_arm64: 49682 lines, 2823 prelude lines, 9960 variables, 9798 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
 rust_probe: 52994 lines, 2555 prelude lines, 10611 variables, 11034 casts, 11 registers, 0 unsigned, 30 traps, 1319 gotos, 124 indirect calls
-rust_probe_arm64: 49682 lines, 2822 prelude lines, 9960 variables, 9778 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
-rust_probe_arm64_stripped: 50229 lines, 2829 prelude lines, 10280 variables, 9743 casts, 24 registers, 0 unsigned, 32 traps, 1278 gotos, 154 indirect calls
+rust_probe_arm64: 49682 lines, 2823 prelude lines, 9960 variables, 9798 casts, 24 registers, 0 unsigned, 32 traps, 1236 gotos, 154 indirect calls
+rust_probe_arm64_stripped: 50229 lines, 2830 prelude lines, 10280 variables, 9765 casts, 24 registers, 0 unsigned, 32 traps, 1278 gotos, 154 indirect calls
 rust_probe_stripped: 52947 lines, 2452 prelude lines, 10589 variables, 10902 casts, 11 registers, 0 unsigned, 30 traps, 1319 gotos, 124 indirect calls
 seh.O0.dll: 95 lines, 8 prelude lines, 14 variables, 11 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 seh.O2.dll: 73 lines, 8 prelude lines, 6 variables, 0 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

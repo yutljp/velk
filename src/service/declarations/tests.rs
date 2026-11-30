@@ -12,6 +12,7 @@ fn analysis(isa: Isa, address: u64, name: &str, statements: Vec<Stmt>) -> Analys
     Analysis {
         ir,
         callee_parameters: Default::default(),
+        callee_orders: Default::default(),
         unused_parameters: Default::default(),
         import_parameters: Default::default(),
         references: Vec::new(),
