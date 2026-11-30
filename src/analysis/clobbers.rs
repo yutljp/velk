@@ -16,6 +16,10 @@ enum Value {
     Frame(i64),
     /// Bits still computed from a frame address, possibly pointing anywhere in it.
     Derived(u64),
+    /// The stack pointer after an amount not known was taken from it, as
+    /// for a block of a size computed as the function runs: at or below
+    /// this offset from the stack pointer on entry.
+    Beneath(i64),
     Constant(u64),
     Other,
 }
@@ -500,13 +504,45 @@ pub(crate) fn clobbers_knowing(
                 }
                 Stmt::Assign { dest, value, .. } => {
                     // A choice between frame addresses is followed as each of them.
-                    let value = if dest.width == 64 && !matches!(value, Expr::Select { .. }) {
+                    let computed = if dest.width == 64 && !matches!(value, Expr::Select { .. }) {
                         state.value(value)
                     } else {
                         state.expose(value);
                         Value::Other
                     };
-                    state.set(dest.index, value);
+                    // The stack grows down: what is taken from the stack
+                    // pointer leaves it no higher.
+                    let lowered = match (value, state.register(sp)) {
+                        (
+                            Expr::Bin {
+                                op: BinOp::Sub,
+                                lhs,
+                                ..
+                            },
+                            Value::Frame(top) | Value::Beneath(top),
+                        ) if dest.index == sp
+                            && !matches!(computed, Value::Frame(_))
+                            && matches!(lhs.as_ref(), Expr::Reg { index, .. } if *index == sp) =>
+                        {
+                            Some(Value::Beneath(top))
+                        }
+                        // Clearing low bits of it aligns it downward.
+                        (
+                            Expr::Bin {
+                                op: BinOp::And,
+                                lhs,
+                                rhs,
+                            },
+                            Value::Beneath(top),
+                        ) if dest.index == sp
+                            && matches!(lhs.as_ref(), Expr::Reg { index, .. } if *index == sp)
+                            && matches!(rhs.as_ref(), Expr::Const(_)) =>
+                        {
+                            Some(Value::Beneath(top))
+                        }
+                        _ => None,
+                    };
+                    state.set(dest.index, lowered.unwrap_or(computed));
                 }
                 Stmt::Store {
                     addr, value, width, ..
@@ -561,7 +597,9 @@ pub(crate) fn clobbers_knowing(
                     }
                     // The callee's frame lies below the stack pointer.
                     match state.register(sp) {
-                        Value::Frame(top) => state.slots.retain(|slot, _| *slot >= top),
+                        Value::Frame(top) | Value::Beneath(top) => {
+                            state.slots.retain(|slot, _| *slot >= top);
+                        }
                         _ => state.slots.clear(),
                     }
                 }
@@ -825,6 +863,41 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_call_below_a_block_of_unknown_size_keeps_the_saves_above_it() {
+        // push rbp; rbp = rsp; push rbx; rsp = rsp - rcx; f(); rbx = 7;
+        // rsp = rbp - 8; pop rbx; pop rbp; ret
+        const FRAME: u16 = 5;
+        let body = |lowered: bool| {
+            let mut stmts: Vec<Stmt> = push(FRAME).into();
+            stmts.push(assign(FRAME, reg(RSP)));
+            stmts.extend(push(RBX));
+            stmts.push(assign(
+                RSP,
+                Expr::bin(
+                    if lowered { BinOp::Sub } else { BinOp::Add },
+                    reg(RSP),
+                    reg(1),
+                ),
+            ));
+            stmts.push(call());
+            stmts.push(assign(RBX, Expr::Const(7)));
+            stmts.push(assign(
+                RSP,
+                Expr::bin(BinOp::Sub, reg(FRAME), Expr::Const(8)),
+            ));
+            stmts.extend(pop(RBX));
+            stmts.extend(pop(FRAME));
+            stmts.push(ret());
+            clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap()
+        };
+        // The block lies below the saves, and the callee's frame below it.
+        assert!(!body(true).contains(RBX));
+        // A stack pointer moved up by an amount not known may have the
+        // callee's frame anywhere.
+        assert!(body(false).contains(RBX));
     }
 
     #[test]
