@@ -43,6 +43,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: system calls are named by their O32 numbers and take the arguments their kind takes; one
+  whose count is not known takes all four registers. A function that only makes a system call
+  had been printed without parameters, and its callers passed it nothing.
+- MIPS: an argument register the callee does not read keeps its place in the call, as zero; the
+  call had left it out, so that later arguments stood where the declaration has others.
 - MIPS: in an object file whose code is not position-independent, a call to a function another
   module defines is named; it had been printed as a call to address zero.
 - MIPS: the arguments a format asks for count a `long` as one word; a call with `%lu` had lost

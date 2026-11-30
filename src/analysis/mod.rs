@@ -803,9 +803,19 @@ pub(crate) fn system_call_arguments(
     convention: crate::ir::Convention,
     number: u64,
 ) -> Option<&'static [u16]> {
-    let name = crate::render::system_call_name(convention, number)?;
-    let arity = crate::render::system_call_arity(name)?;
     let registers = convention.arguments();
+    let name = crate::render::system_call_name(convention, number);
+    let arity = match name.and_then(crate::render::system_call_arity) {
+        // The MIPS kernel takes no address for pipe: it returns the two
+        // descriptors in v0 and v1.
+        _ if convention == crate::ir::Convention::SyscallMips && name == Some("pipe") => 0,
+        Some(arity) => arity,
+        // A MIPS system call takes four arguments in registers at most:
+        // one whose count is not known is given them all, so that a
+        // function that only makes the call keeps its parameters.
+        None if convention == crate::ir::Convention::SyscallMips => registers.len() - 1,
+        None => return None,
+    };
     registers.get(1..(arity + 1).min(registers.len()))
 }
 
@@ -1749,6 +1759,38 @@ mod tests {
 
     use crate::ir::Stmt;
     use crate::loader::{Image, Isa};
+
+    #[test]
+    fn mips_system_calls_take_the_registers_their_number_asks_for() {
+        use crate::ir::Convention;
+        let registers = |number: u64| {
+            super::system_call_arguments(Convention::SyscallMips, number).map(<[u16]>::to_vec)
+        };
+        let arguments = Convention::SyscallMips.arguments();
+        // stat64(path, buffer), by its number under O32.
+        assert_eq!(
+            crate::render::system_call_name(Convention::SyscallMips, 4213),
+            Some("stat64")
+        );
+        assert_eq!(registers(4213), Some(arguments[1..3].to_vec()));
+        // getpid takes none, and mmap no more than the four registers.
+        assert_eq!(registers(4020), Some(Vec::new()));
+        assert_eq!(registers(4090), Some(arguments[1..5].to_vec()));
+        // The kernel returns the two ends of a pipe in registers.
+        assert_eq!(registers(4042), Some(Vec::new()));
+        // A number without a name is given every register, so that a
+        // function that only makes the call keeps its parameters.
+        assert_eq!(
+            crate::render::system_call_name(Convention::SyscallMips, 4999),
+            None
+        );
+        assert_eq!(registers(4999), Some(arguments[1..5].to_vec()));
+        // Elsewhere a number without a name still asks for nothing.
+        assert_eq!(
+            super::system_call_arguments(Convention::SyscallX86, 9999),
+            None
+        );
+    }
 
     #[test]
     fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
