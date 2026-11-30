@@ -340,6 +340,15 @@ impl<'a> Lifter<'a> {
                     Expr::constant(u64::from(imm as u32))
                 };
                 let known = known.filter(|_| rt != 0 && rs != 0);
+                // Code at a fixed address sets gp from a constant as it
+                // starts.
+                if slot(rt) == Some(GP)
+                    && self.entry
+                    && self.global.is_none()
+                    && let Some(value) = known
+                {
+                    self.global = Some(value);
+                }
                 let value = match known {
                     Some(address) if !frame => Expr::constant(u64::from(address)),
                     // A negative amount reads as a subtraction.
@@ -1543,6 +1552,37 @@ mod tests {
             RETURN,
             NOP
         ]));
+    }
+
+    #[test]
+    fn gp_set_from_a_constant_stays_known_when_read_back_from_the_frame() {
+        // lui $gp, 0x5a; addiu $gp, $gp, 0x4c90; addiu $sp, $sp, -32;
+        // sw $gp, 16($sp); lw $gp, 16($sp); addiu $v0, $gp, 4; jr $ra; nop
+        let ir = lifted(code(&[
+            0x3c1c_005a,
+            0x279c_4c90,
+            0x27bd_ffe0,
+            0xafbc_0010,
+            0x8fbc_0010,
+            0x2782_0004,
+            RETURN,
+            NOP,
+        ]));
+        assert!(ir.render().contains("v0 = #0x5a4c94"), "{}", ir.render());
+    }
+
+    #[test]
+    fn a_system_call_gives_its_error_flag_and_second_value() {
+        // addiu $v0, $zero, 4004; syscall; jr $ra; nop
+        let ir = lifted(code(&[0x2402_0fa4, 0x0000_000c, RETURN, NOP]));
+        let outputs: Vec<u16> = ir.blocks[0]
+            .stmts
+            .iter()
+            .flat_map(Stmt::call_outputs)
+            .map(|output| output.register)
+            .collect();
+        // v0, v1 and a3.
+        assert_eq!(outputs, [0, 1, 5]);
     }
 
     #[test]

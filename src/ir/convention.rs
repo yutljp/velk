@@ -319,11 +319,10 @@ impl Convention {
             Self::GoArm64 => &[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 32, 34, 36, 38,
             ],
-            Self::SyscallI386
-            | Self::SyscallX86
-            | Self::SyscallArm
-            | Self::SyscallMips
-            | Self::SyscallRiscv => &[0],
+            Self::SyscallI386 | Self::SyscallX86 | Self::SyscallArm | Self::SyscallRiscv => &[0],
+            // v0, v1, which a call such as pipe gives a second value in,
+            // and a3, which is not zero when the call failed.
+            Self::SyscallMips => &[0, 1, 5],
             Self::GoWriteBarrier => &[11],
             Self::GoAbi0 => &[0, 3, 1, 7, 6, 8, 9, 10, 11],
             Self::GoAbi0Arm64 => &[0, 1, 2, 3, 4, 5, 6, 7, 9],
