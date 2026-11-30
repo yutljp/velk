@@ -301,7 +301,7 @@ int32_t ()
 fn lmod10 @ 0x20384 (size 48)
   blk0 @ 0x20384:
     v1 = load32(#0x30518)
-    v4:v0, v1 = call *v1(a0, a1, #0xa, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0xa, #0x0)
     ret v4
 -- card
 {"addr":"0x20384","approxTokens":168,"blocks":1,"hardReasons":[],"name":"lmod10","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
@@ -469,7 +469,7 @@ int32_t ()
 fn lmod3 @ 0x2047c (size 48)
   blk0 @ 0x2047c:
     v1 = load32(#0x30518)
-    v4:v0, v1 = call *v1(a0, a1, #0x3, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0x3, #0x0)
     ret v4
 -- card
 {"addr":"0x2047c","approxTokens":168,"blocks":1,"hardReasons":[],"name":"lmod3","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
@@ -493,7 +493,7 @@ int32_t ()
 fn ldiv3 @ 0x204ac (size 48)
   blk0 @ 0x204ac:
     v1 = load32(#0x3051c)
-    v4:v0, v1 = call *v1(a0, a1, #0x3, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0x3, #0x0)
     ret v4
 -- card
 {"addr":"0x204ac","approxTokens":168,"blocks":1,"hardReasons":[],"name":"ldiv3","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
@@ -517,7 +517,7 @@ int32_t ()
 fn ldiv10 @ 0x204dc (size 48)
   blk0 @ 0x204dc:
     v1 = load32(#0x3051c)
-    v4:v0, v1 = call *v1(a0, a1, #0xa, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0xa, #0x0)
     ret v4
 -- card
 {"addr":"0x204dc","approxTokens":168,"blocks":1,"hardReasons":[],"name":"ldiv10","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}

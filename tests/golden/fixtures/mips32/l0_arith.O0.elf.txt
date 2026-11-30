@@ -45,7 +45,7 @@ fn scale @ 0x20198 (size 64)
 -- decompile
 /* velk pseudo-C: pick @ 0x201d8 */
 int pick(int a, int b) {
-    if ((b < a) > 0) {
+    if (b < a) {
         return a;
     }
     return b;
@@ -57,17 +57,17 @@ int (int a, int b)
 -- ir
 fn pick @ 0x201d8 (size 104)
   blk0 @ 0x201d8:
-    v2 = a0
-    v3 = a1
-    brif gt (select lt a1, a0 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x2020c
+    v1 = a0
+    v2 = a1
+    brif ne select lt a1, a0 ? #0x1, #0x0, #0x0 -> 0x2020c
   blk1 @ 0x20204:
     br 0x2021c
   blk2 @ 0x2020c:
     br 0x20224
   blk3 @ 0x2021c:
-    v2 = v3
+    v1 = v2
   blk4 @ 0x20224:
-    ret v2
+    ret v1
 -- card
 {"addr":"0x201d8","approxTokens":240,"blocks":5,"hardReasons":[],"name":"pick","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":104,"unsupported":0}
 

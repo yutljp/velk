@@ -309,13 +309,13 @@ fn smod10 @ 0x20538 (size 60)
 /* velk pseudo-C: lmod10 @ 0x20574 */
 /* ref: 0x30928 .got */
 long long lmod10(long long x) {
-    uint64_t v2;
+    uint64_t v5;
 
     int32_t v8 = x;
     int32_t v9 = (uint64_t)x >> 32;
     int32_t v3 = g_30928;
     int32_t v6 = (uint32_t)(((uint32_t (*)())(uint32_t)v3)((uint32_t)v8, (uint32_t)v9, 10, 0));
-    uint32_t v7 = (uint32_t)(v2); /* also returned by the call */
+    uint32_t v7 = (uint32_t)(v5); /* also returned by the call */
     return (uint32_t)v6 | (uint64_t)v7 << 32;
 }
 -- signature
@@ -328,7 +328,7 @@ fn lmod10 @ 0x20574 (size 88)
     a0 = (t99 & #0xffffffff)
     a1 = (t99 >> #0x20)
     v3 = load32(#0x30928)
-    v6:v0, v7:v1 = call *v3(a0, a1, #0xa, #0x0)
+    v6:v0, v7:v1, f0, f2 = call *v3(a0, a1, #0xa, #0x0)
     ret (v6 | (v7 << #0x20))
 -- card
 {"addr":"0x20574","approxTokens":228,"blocks":1,"hardReasons":[],"name":"lmod10","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":0}
@@ -498,13 +498,13 @@ fn lnegate @ 0x207e0 (size 56)
 /* velk pseudo-C: lmod3 @ 0x20818 */
 /* ref: 0x30928 .got */
 long long lmod3(long long x) {
-    uint64_t v2;
+    uint64_t v5;
 
     int32_t v8 = x;
     int32_t v9 = (uint64_t)x >> 32;
     int32_t v3 = g_30928;
     int32_t v6 = (uint32_t)(((uint32_t (*)())(uint32_t)v3)((uint32_t)v8, (uint32_t)v9, 3, 0));
-    uint32_t v7 = (uint32_t)(v2); /* also returned by the call */
+    uint32_t v7 = (uint32_t)(v5); /* also returned by the call */
     return (uint32_t)v6 | (uint64_t)v7 << 32;
 }
 -- signature
@@ -517,7 +517,7 @@ fn lmod3 @ 0x20818 (size 88)
     a0 = (t99 & #0xffffffff)
     a1 = (t99 >> #0x20)
     v3 = load32(#0x30928)
-    v6:v0, v7:v1 = call *v3(a0, a1, #0x3, #0x0)
+    v6:v0, v7:v1, f0, f2 = call *v3(a0, a1, #0x3, #0x0)
     ret (v6 | (v7 << #0x20))
 -- card
 {"addr":"0x20818","approxTokens":228,"blocks":1,"hardReasons":[],"name":"lmod3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":0}
@@ -527,13 +527,13 @@ fn lmod3 @ 0x20818 (size 88)
 /* velk pseudo-C: ldiv3 @ 0x20870 */
 /* ref: 0x3092c .got */
 long long ldiv3(long long x) {
-    uint64_t v2;
+    uint64_t v5;
 
     int32_t v8 = x;
     int32_t v9 = (uint64_t)x >> 32;
     int32_t v3 = g_3092c;
     int32_t v6 = (uint32_t)(((uint32_t (*)())(uint32_t)v3)((uint32_t)v8, (uint32_t)v9, 3, 0));
-    uint32_t v7 = (uint32_t)(v2); /* also returned by the call */
+    uint32_t v7 = (uint32_t)(v5); /* also returned by the call */
     return (uint32_t)v6 | (uint64_t)v7 << 32;
 }
 -- signature
@@ -546,7 +546,7 @@ fn ldiv3 @ 0x20870 (size 88)
     a0 = (t99 & #0xffffffff)
     a1 = (t99 >> #0x20)
     v3 = load32(#0x3092c)
-    v6:v0, v7:v1 = call *v3(a0, a1, #0x3, #0x0)
+    v6:v0, v7:v1, f0, f2 = call *v3(a0, a1, #0x3, #0x0)
     ret (v6 | (v7 << #0x20))
 -- card
 {"addr":"0x20870","approxTokens":228,"blocks":1,"hardReasons":[],"name":"ldiv3","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":0}
@@ -556,13 +556,13 @@ fn ldiv3 @ 0x20870 (size 88)
 /* velk pseudo-C: ldiv10 @ 0x208c8 */
 /* ref: 0x3092c .got */
 long long ldiv10(long long x) {
-    uint64_t v2;
+    uint64_t v5;
 
     int32_t v8 = x;
     int32_t v9 = (uint64_t)x >> 32;
     int32_t v3 = g_3092c;
     int32_t v6 = (uint32_t)(((uint32_t (*)())(uint32_t)v3)((uint32_t)v8, (uint32_t)v9, 10, 0));
-    uint32_t v7 = (uint32_t)(v2); /* also returned by the call */
+    uint32_t v7 = (uint32_t)(v5); /* also returned by the call */
     return (uint32_t)v6 | (uint64_t)v7 << 32;
 }
 -- signature
@@ -575,7 +575,7 @@ fn ldiv10 @ 0x208c8 (size 88)
     a0 = (t99 & #0xffffffff)
     a1 = (t99 >> #0x20)
     v3 = load32(#0x3092c)
-    v6:v0, v7:v1 = call *v3(a0, a1, #0xa, #0x0)
+    v6:v0, v7:v1, f0, f2 = call *v3(a0, a1, #0xa, #0x0)
     ret (v6 | (v7 << #0x20))
 -- card
 {"addr":"0x208c8","approxTokens":228,"blocks":1,"hardReasons":[],"name":"ldiv10","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":88,"unsupported":0}

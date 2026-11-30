@@ -148,8 +148,10 @@ pub(super) fn optimize(
     };
     let general: Vec<u16> = match ir.isa {
         crate::loader::Isa::AArch64 | crate::loader::Isa::RiscV64 => (0..=30).collect::<Vec<u16>>(),
-        // The general registers, then HI and LO.
-        crate::loader::Isa::Mips32 => (0..=32).collect(),
+        // The general registers, then HI and LO, and the condition flags.
+        crate::loader::Isa::Mips32 => (0..=32)
+            .chain(crate::arch::mips32::FLAG0..crate::arch::mips32::FLAG0 + 8)
+            .collect(),
         _ => (0..16).collect(),
     }
     .into_iter()

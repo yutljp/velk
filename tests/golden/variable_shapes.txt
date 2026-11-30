@@ -10067,37 +10067,37 @@ metrics/windows.win64.O2.stripped.dll 0x1800010f0:
 metrics/windows.win64.O2.stripped.dll 0x180001100:
 mips32/aggregate_abi.O0.elf 0x20150:
 mips32/aggregate_abi.O0.elf 0x201e8:
-mips32/aggregate_abi.O0.elf 0x202a4:
-mips32/aggregate_abi.O0.elf 0x20338:
-mips32/aggregate_abi.O0.elf 0x203dc:
-mips32/aggregate_abi.O0.elf 0x20494:
-mips32/aggregate_abi.O0.elf 0x20560:
-mips32/aggregate_abi.O0.elf 0x207f8:
-mips32/aggregate_abi.O0.elf 0x20b70:
-mips32/aggregate_abi.O0.elf 0x20c30:
-mips32/aggregate_abi.O0.elf 0x20ec8:
+mips32/aggregate_abi.O0.elf 0x2026c:
+mips32/aggregate_abi.O0.elf 0x202d0:
+mips32/aggregate_abi.O0.elf 0x20344:
+mips32/aggregate_abi.O0.elf 0x203cc:
+mips32/aggregate_abi.O0.elf 0x20468:
+mips32/aggregate_abi.O0.elf 0x20700:
+mips32/aggregate_abi.O0.elf 0x20a78:
+mips32/aggregate_abi.O0.elf 0x20b38:
+mips32/aggregate_abi.O0.elf 0x20dd0:
 mips32/aggregate_abi.O2.elf 0x20150:
 mips32/aggregate_abi.O2.elf 0x20190:
-mips32/aggregate_abi.O2.elf 0x201fc:
-mips32/aggregate_abi.O2.elf 0x20248:
-mips32/aggregate_abi.O2.elf 0x202a8:
-mips32/aggregate_abi.O2.elf 0x20318:
-mips32/aggregate_abi.O2.elf 0x20398:
-mips32/aggregate_abi.O2.elf 0x205d4:
-mips32/aggregate_abi.O2.elf 0x208c8:
-mips32/aggregate_abi.O2.elf 0x20920:
-mips32/aggregate_abi.O2.elf 0x20b5c:
+mips32/aggregate_abi.O2.elf 0x201cc:
+mips32/aggregate_abi.O2.elf 0x201e8:
+mips32/aggregate_abi.O2.elf 0x20208:
+mips32/aggregate_abi.O2.elf 0x20238:
+mips32/aggregate_abi.O2.elf 0x20278:
+mips32/aggregate_abi.O2.elf 0x204b4:
+mips32/aggregate_abi.O2.elf 0x207a8:
+mips32/aggregate_abi.O2.elf 0x20800:
+mips32/aggregate_abi.O2.elf 0x20a3c:
 mips32/aggregate_abi.O2.nodebug.elf 0x20150:
 mips32/aggregate_abi.O2.nodebug.elf 0x20190:
-mips32/aggregate_abi.O2.nodebug.elf 0x201fc:
-mips32/aggregate_abi.O2.nodebug.elf 0x20248:
-mips32/aggregate_abi.O2.nodebug.elf 0x202a8:
-mips32/aggregate_abi.O2.nodebug.elf 0x20318:
-mips32/aggregate_abi.O2.nodebug.elf 0x20398:
-mips32/aggregate_abi.O2.nodebug.elf 0x205d4:
-mips32/aggregate_abi.O2.nodebug.elf 0x208c8:
-mips32/aggregate_abi.O2.nodebug.elf 0x20920:
-mips32/aggregate_abi.O2.nodebug.elf 0x20b5c:
+mips32/aggregate_abi.O2.nodebug.elf 0x201cc:
+mips32/aggregate_abi.O2.nodebug.elf 0x201e8:
+mips32/aggregate_abi.O2.nodebug.elf 0x20208:
+mips32/aggregate_abi.O2.nodebug.elf 0x20238:
+mips32/aggregate_abi.O2.nodebug.elf 0x20278:
+mips32/aggregate_abi.O2.nodebug.elf 0x204b4:
+mips32/aggregate_abi.O2.nodebug.elf 0x207a8:
+mips32/aggregate_abi.O2.nodebug.elf 0x20800:
+mips32/aggregate_abi.O2.nodebug.elf 0x20a3c:
 mips32/alt_names.O0.elf 0x20150:
 mips32/alt_names.O0.elf 0x20198: 4for (
 mips32/alt_names.O2.elf 0x20150:
@@ -10119,14 +10119,14 @@ mips32/arith_mixed.O2.nodebug.elf 0x201d0: 4if ( 4do { 4while (
 mips32/calls.O0.elf 0x20190:
 mips32/calls.O0.elf 0x201c4:
 mips32/calls.O0.elf 0x201fc:
-mips32/calls.O0.elf 0x20248:
-mips32/calls.O0.elf 0x202b4:
-mips32/calls.O0.elf 0x202fc: 4if (
-mips32/calls.O0.elf 0x2039c: 4if (
-mips32/calls.O0.elf 0x2042c: 4if (
-mips32/calls.O0.elf 0x204bc:
-mips32/calls.O0.elf 0x2054c:
-mips32/calls.O0.elf 0x205cc: 4for (
+mips32/calls.O0.elf 0x20254:
+mips32/calls.O0.elf 0x202c0:
+mips32/calls.O0.elf 0x20308: 4if (
+mips32/calls.O0.elf 0x203a8: 4if (
+mips32/calls.O0.elf 0x20438: 4if (
+mips32/calls.O0.elf 0x204c8:
+mips32/calls.O0.elf 0x20558:
+mips32/calls.O0.elf 0x205d8: 4for (
 mips32/calls.O2.elf 0x20150:
 mips32/calls.O2.elf 0x20158:
 mips32/calls.O2.elf 0x20160:
@@ -10300,20 +10300,20 @@ mips32/divmod_x64.O2.nodebug.elf 0x20424:
 mips32/divmod_x64.O2.nodebug.elf 0x20438:
 mips32/divmod_x64.O2.nodebug.elf 0x20460:
 mips32/float.O0.elf 0x20150: 4for ( 4if (
+mips32/float.O0.elf 0x2024c:
 mips32/float.O0.elf 0x2029c:
-mips32/float.O0.elf 0x20328:
-mips32/float.O0.elf 0x20378:
-mips32/float.O0.elf 0x203e4: 4if (
+mips32/float.O0.elf 0x202d4:
+mips32/float.O0.elf 0x2031c: 4if (
 mips32/float.O2.elf 0x20150: 4if ( 4do { 4while (
-mips32/float.O2.elf 0x20218:
-mips32/float.O2.elf 0x20294:
-mips32/float.O2.elf 0x202c0:
-mips32/float.O2.elf 0x20310:
+mips32/float.O2.elf 0x20198:
+mips32/float.O2.elf 0x201a8:
+mips32/float.O2.elf 0x201b4:
+mips32/float.O2.elf 0x201c0:
 mips32/float.O2.nodebug.elf 0x20150: 4if ( 4do { 4while (
-mips32/float.O2.nodebug.elf 0x20218:
-mips32/float.O2.nodebug.elf 0x20294:
-mips32/float.O2.nodebug.elf 0x202c0:
-mips32/float.O2.nodebug.elf 0x20310:
+mips32/float.O2.nodebug.elf 0x20198:
+mips32/float.O2.nodebug.elf 0x201a8:
+mips32/float.O2.nodebug.elf 0x201b4:
+mips32/float.O2.nodebug.elf 0x201c0:
 mips32/frame_bounds.O0.elf 0x20150: 4do { 4while ( 4do { 4while (
 mips32/frame_bounds.O2.elf 0x20150: 4do { 4while ( 4do { 4while (
 mips32/frame_bounds.O2.nodebug.elf 0x20150: 4do { 4while ( 4do { 4while (

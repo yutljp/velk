@@ -19,11 +19,11 @@ extern int grid[]; /* address: 0x304c0 */
 void copy_bytes(unsigned char *dst, unsigned char *src, uint32_t n) {
     uint32_t local_0; /* [sp-c] */
     uint32_t local_1; /* [sp-10] */
-    int32_t i; /* [sp-18] */
+    uint32_t i; /* [sp-18] */
 
     local_0 = (uint32_t)(uintptr_t)dst;
     local_1 = (uint32_t)(uintptr_t)src;
-    for (i = 0; (i < n) > 0; i++) {
+    for (i = 0; i < n; i++) {
         *(uint8_t *)(local_0 + i) = *(uint8_t *)(local_1 + i);
     }
 }
@@ -39,7 +39,7 @@ fn copy_bytes @ 0x20150 (size 144)
     store32(a2, (sp + #0xffffffffffffffec))
     store32(#0x0, (sp + #0xffffffffffffffe8))
   blk1 @ 0x20174:
-    brif gt select cc load32((sp + #0xffffffffffffffe8)), load32((sp + #0xffffffffffffffec)) ? #0x1, #0x0, #0x0 -> 0x20190
+    brif ne select cc load32((sp + #0xffffffffffffffe8)), load32((sp + #0xffffffffffffffec)) ? #0x1, #0x0, #0x0 -> 0x20190
   blk2 @ 0x20188:
     br 0x201c8
   blk3 @ 0x20190:
@@ -56,10 +56,10 @@ fn copy_bytes @ 0x20150 (size 144)
 /* velk pseudo-C: fill_bytes @ 0x201e0 */
 void fill_bytes(unsigned char *dst, unsigned char value, uint32_t n) {
     uint32_t local_0; /* [sp-c] */
-    int32_t i; /* [sp-18] */
+    uint32_t i; /* [sp-18] */
 
     local_0 = (uint32_t)(uintptr_t)dst;
-    for (i = 0; (i < n) > 0; i++) {
+    for (i = 0; i < n; i++) {
         *(uint8_t *)(local_0 + i) = value;
     }
 }
@@ -75,7 +75,7 @@ fn fill_bytes @ 0x201e0 (size 132)
     store32(a2, (sp + #0xffffffffffffffec))
     store32(#0x0, (sp + #0xffffffffffffffe8))
   blk1 @ 0x20204:
-    brif gt select cc load32((sp + #0xffffffffffffffe8)), load32((sp + #0xffffffffffffffec)) ? #0x1, #0x0, #0x0 -> 0x20220
+    brif ne select cc load32((sp + #0xffffffffffffffe8)), load32((sp + #0xffffffffffffffec)) ? #0x1, #0x0, #0x0 -> 0x20220
   blk2 @ 0x20218:
     br 0x2024c
   blk3 @ 0x20220:
@@ -95,7 +95,7 @@ uint32_t string_length(char *s) {
     uint32_t i; /* [sp-10] */
 
     local_0 = (uint32_t)(uintptr_t)s;
-    for (i = 0; ((*(int8_t *)(local_0 + i) ^ (int8_t)0) != 0) > 0; i++) {
+    for (i = 0; (*(int8_t *)(local_0 + i) ^ (int8_t)0) != 0; i++) {
     }
     return i;
 }
@@ -109,7 +109,7 @@ fn string_length @ 0x20264 (size 132)
     store32(a0, (sp + #0xfffffffffffffff4))
     store32(#0x0, (sp + #0xfffffffffffffff0))
   blk1 @ 0x20280:
-    brif gt select ne ((sext8(load8(((load32((sp + #0xfffffffffffffff4)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))) ^ sext8(#0x0)) & #0xffffffff), #0x0 ? #0x1, #0x0, #0x0 -> 0x202b4
+    brif ne select ne ((sext8(load8(((load32((sp + #0xfffffffffffffff4)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))) ^ sext8(#0x0)) & #0xffffffff), #0x0 ? #0x1, #0x0, #0x0 -> 0x202b4
   blk2 @ 0x202ac:
     br 0x202cc
   blk3 @ 0x202b4:

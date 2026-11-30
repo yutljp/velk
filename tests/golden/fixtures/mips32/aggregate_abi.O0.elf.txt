@@ -1,19 +1,21 @@
 # mips32/aggregate_abi.O0.elf: elf mips32 no entry, 11 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20150 152 abi_pair_adjust symtab,dwarf
-0x201e8 188 abi_mixed_adjust symtab,dwarf
-0x202a4 148 abi_hfa1_adjust symtab,dwarf
-0x20338 164 abi_hfa2_adjust symtab,dwarf
-0x203dc 184 abi_hfa3_adjust symtab,dwarf
-0x20494 204 abi_hfa4_adjust symtab,dwarf
-0x20560 664 abi_exhaust_five symtab,dwarf
-0x207f8 888 abi_exhaust_seven symtab,dwarf
-0x20b70 192 abi_indirect_make symtab,dwarf
-0x20c30 664 abi_exhaust_five_aligned symtab,dwarf
-0x20ec8 888 abi_exhaust_seven_aligned symtab,dwarf
+0x201e8 132 abi_mixed_adjust symtab,dwarf
+0x2026c 100 abi_hfa1_adjust symtab,dwarf
+0x202d0 116 abi_hfa2_adjust symtab,dwarf
+0x20344 136 abi_hfa3_adjust symtab,dwarf
+0x203cc 156 abi_hfa4_adjust symtab,dwarf
+0x20468 664 abi_exhaust_five symtab,dwarf
+0x20700 888 abi_exhaust_seven symtab,dwarf
+0x20a78 192 abi_indirect_make symtab,dwarf
+0x20b38 664 abi_exhaust_five_aligned symtab,dwarf
+0x20dd0 888 abi_exhaust_seven_aligned symtab,dwarf
 /* velk prelude */
 #include <stdint.h>
 
-extern uint32_t g_31248; /* address: 0x31248 */
+extern uint32_t g_31158; /* address: 0x31158 */
+
+uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
 /* end velk prelude */
 
 == 0x20150 abi_pair_adjust
@@ -71,330 +73,228 @@ fn abi_pair_adjust @ 0x20150 (size 152)
 == 0x201e8 abi_mixed_adjust
 -- decompile
 /* velk pseudo-C: abi_mixed_adjust @ 0x201e8 */
-/* ref: 0x31248 .got */
-int32_t abi_mixed_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9) {
-    uint64_t v7;
-    uint32_t local_0; /* [sp-10] */
-    uint32_t local_1; /* [sp-c] */
-    uint32_t local_2; /* [sp-1c] */
-    uint32_t local_3; /* [sp-20] */
-
-    int32_t v2 = a9;
-    int32_t v3 = a8;
-    int32_t v4 = a7;
-    int32_t v5 = a6;
-    int32_t v6 = a5;
-    local_0 = a4;
-    local_1 = v6;
-    local_2 = v4;
-    local_3 = v5;
-    int32_t v12 = g_31248;
-    int32_t v18 = (uint32_t)(((uint32_t (*)())(uint32_t)v12)((uint32_t)a2, (uint32_t)a3, (uint32_t)v3, (uint32_t)v2));
-    int32_t v19 = (uint32_t)(v7); /* also returned by the call */
-    *(uint32_t *)((uint32_t)a0 + 4) = v19;
-    *(uint32_t *)((uint32_t)a0) = v18;
-    int32_t v20 = local_0 ^ local_3;
-    int32_t v21 = local_1 ^ local_2;
-    *(uint32_t *)((uint32_t)a0 + 12) = v21;
-    *(uint32_t *)((uint32_t)a0 + 8) = v20;
-    return v21;
-}
--- signature
-int32_t (int32_t a0, int64_t a1, int32_t a2, int32_t a3)
--- references
-0x31248 .got
--- ir
-fn abi_mixed_adjust @ 0x201e8 (size 188)
-  blk0 @ 0x201e8:
-    store32(a0, (sp + #0xffffffffffffffd4))
-    v2 = load32((sp + #0x24))
-    v3 = load32((sp + #0x20))
-    v4 = load32((sp + #0x1c))
-    v5 = load32((sp + #0x18))
-    v6 = load32((sp + #0x14))
-    store32(load32((sp + #0x10)), (sp + #0xfffffffffffffff0))
-    store32(v6, (sp + #0xfffffffffffffff4))
-    store32(v4, (sp + #0xffffffffffffffe4))
-    store32(v5, (sp + #0xffffffffffffffe0))
-    v12 = load32(#0x31248)
-    v2:v0, v5:v1 = call *v12(a2, a3, v3, v2)
-    v15 = load32((sp + #0xffffffffffffffd4))
-    store32(v5, ((v15 + #0x4) & #0xffffffff))
-    store32(v2, v15)
-    v3 = (load32((sp + #0xfffffffffffffff0)) ^ load32((sp + #0xffffffffffffffe0)))
-    v2 = (load32((sp + #0xfffffffffffffff4)) ^ load32((sp + #0xffffffffffffffe4)))
-    store32(v2, ((v15 + #0xc) & #0xffffffff))
-    store32(v3, ((v15 + #0x8) & #0xffffffff))
-    ret v2
--- card
-{"addr":"0x201e8","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":188,"unsupported":0}
-
-== 0x202a4 abi_hfa1_adjust
--- decompile
-/* velk pseudo-C: abi_hfa1_adjust @ 0x202a4 */
-/* ref: 0x31248 .got */
-int32_t abi_hfa1_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5) {
-    uint64_t v3;
-    uintptr_t v11;
-    uint32_t local_0; /* [sp-1c] */
-    uint32_t local_1; /* [sp-20] */
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; } local_2; /* [sp-10] */
-    uint32_t local_3; /* [sp-14] */
-    uint32_t local_4; /* [sp-18] */
-
-    local_0 = 0x39230;
-    local_1 = a0;
-    int32_t v1 = a5;
-    int32_t v2 = a4;
-    local_2 = (__typeof__(local_2)){ a2, a3 };
-    local_3 = v1;
-    local_4 = v2;
-    int32_t v7 = g_31248;
-    int32_t v16 = (uint32_t)(((uint32_t (*)())(uint32_t)v7)((uint32_t)a2, (uint32_t)a3, (uint32_t)v2, (uint32_t)v1));
-    int32_t v9 = (uint32_t)(v3); /* also returned by the call */
-    int32_t v5 = local_1;
-    v11 = local_0;
-    local_2 = (__typeof__(local_2)){ v16, v9 };
-    int32_t v17 = *(uint32_t *)((uint32_t)v11 - 0x7fe4);
-    return ((uint32_t (*)())(uint32_t)v17)((uint32_t)v5, &local_2.f_0, 8);
-}
--- signature
-int32_t (int32_t a0, int64_t a1, int32_t a2, int32_t a3)
--- references
-0x31248 .got
--- ir
-fn abi_hfa1_adjust @ 0x202a4 (size 148)
-  blk0 @ 0x202a4:
-    store32(#0x39230, (sp + #0xffffffffffffffe4))
-    store32(a0, (sp + #0xffffffffffffffe0))
-    v1 = load32((sp + #0x14))
-    v2 = load32((sp + #0x10))
-    store32(a2, (sp + #0xfffffffffffffff0))
-    store32(a3, (sp + #0xfffffffffffffff4))
-    store32(v1, (sp + #0xffffffffffffffec))
-    store32(v2, (sp + #0xffffffffffffffe8))
-    v7 = load32(#0x31248)
-    v1:v0, v9:v1 = call *v7(a2, a3, v2, v1)
-    v5 = load32((sp + #0xffffffffffffffe0))
-    v11 = load32((sp + #0xffffffffffffffe4))
-    store32(v9, (sp + #0xfffffffffffffff4))
-    store32(v1, (sp + #0xfffffffffffffff0))
-    v7 = load32(((v11 - #0x7fe4) & #0xffffffff))
-    v1:v0, v1 = call *v7(v5, (sp + #0xfffffffffffffff0), #0x8)
-    ret v1
--- card
-{"addr":"0x202a4","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa1_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":148,"unsupported":0}
-
-== 0x20338 abi_hfa2_adjust
--- decompile
-/* velk pseudo-C: abi_hfa2_adjust @ 0x20338 */
-/* ref: 0x31248 .got */
-int32_t abi_hfa2_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7) {
-    uint64_t v5;
-    uintptr_t v13;
-    uint32_t local_0; /* [sp-24] */
-    uint32_t local_1; /* [sp-28] */
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; } local_2; /* [sp-18] */
+int32_t abi_mixed_adjust(uint32_t a0, int32_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9) {
+    uint64_t sp = velk_entry_stack_pointer();
+    double local_0; /* [sp-18] */
+    uint32_t local_1; /* [sp-10] */
+    uint32_t local_2; /* [sp-c] */
     uint32_t local_3; /* [sp-1c] */
     uint32_t local_4; /* [sp-20] */
 
-    local_0 = 0x39230;
-    local_1 = a0;
     int32_t v1 = a7;
     int32_t v2 = a6;
-    int32_t v3 = a5;
-    int32_t v4 = a4;
-    local_2 = (__typeof__(local_2)){ a2, a3, v4, v3 };
+    int32_t v4 = a5;
+    int32_t v5 = a4;
+    *(uint32_t *)&local_0 = a2;
+    *(uint32_t *)((uint8_t *)&local_0 + 0x4) = a3;
+    local_1 = v5;
+    local_2 = v4;
     local_3 = v1;
     local_4 = v2;
-    int32_t v9 = g_31248;
-    int32_t v18 = (uint32_t)(((uint32_t (*)())(uint32_t)v9)((uint32_t)v4, (uint32_t)v3, (uint32_t)v2, (uint32_t)v1));
-    int32_t v19 = (uint32_t)(v5); /* also returned by the call */
-    int32_t v20 = local_1;
-    v13 = local_0;
-    local_2.f_c = v19;
-    local_2.f_8 = v18;
-    int32_t v21 = *(uint32_t *)((uint32_t)v13 - 0x7fe4);
-    return ((uint32_t (*)())(uint32_t)v21)((uint32_t)v20, &local_2.f_0, 16);
+    *(uint64_t *)(a0) = ((union { double value; uint64_t bits; }){ .value = local_0 + *(double *)(sp + 0x20) }).bits;
+    int32_t v8 = local_1 ^ local_4;
+    int32_t v9 = local_2 ^ local_3;
+    *(uint32_t *)(a0 + 12) = v9;
+    *(uint32_t *)(a0 + 8) = v8;
+    return v9;
 }
 -- signature
-int32_t (int32_t a0, int64_t a1, int32_t a2, int32_t a3)
+int32_t (uint32_t a0, int32_t a1, int32_t a2, int32_t a3)
 -- references
-0x31248 .got
+
 -- ir
-fn abi_hfa2_adjust @ 0x20338 (size 164)
-  blk0 @ 0x20338:
-    store32(#0x39230, (sp + #0xffffffffffffffdc))
-    store32(a0, (sp + #0xffffffffffffffd8))
+fn abi_mixed_adjust @ 0x201e8 (size 132)
+  blk0 @ 0x201e8:
     v1 = load32((sp + #0x1c))
     v2 = load32((sp + #0x18))
-    v3 = load32((sp + #0x14))
-    v4 = load32((sp + #0x10))
+    v4 = load32((sp + #0x14))
+    v5 = load32((sp + #0x10))
     store32(a2, (sp + #0xffffffffffffffe8))
     store32(a3, (sp + #0xffffffffffffffec))
-    store32(v4, (sp + #0xfffffffffffffff0))
-    store32(v3, (sp + #0xfffffffffffffff4))
+    store32(v5, (sp + #0xfffffffffffffff0))
+    store32(v4, (sp + #0xfffffffffffffff4))
     store32(v1, (sp + #0xffffffffffffffe4))
     store32(v2, (sp + #0xffffffffffffffe0))
-    v9 = load32(#0x31248)
-    v1:v0, v3:v1 = call *v9(v4, v3, v2, v1)
-    v4 = load32((sp + #0xffffffffffffffd8))
-    v13 = load32((sp + #0xffffffffffffffdc))
-    store32(v3, (sp + #0xfffffffffffffff4))
-    store32(v1, (sp + #0xfffffffffffffff0))
-    v9 = load32(((v13 - #0x7fe4) & #0xffffffff))
-    v1:v0, v1 = call *v9(v4, (sp + #0xffffffffffffffe8), #0x10)
+    store64(fadd.d(load64((sp + #0xffffffffffffffe8)), load64((sp + #0x20))), a0)
+    v2 = (load32((sp + #0xfffffffffffffff0)) ^ load32((sp + #0xffffffffffffffe0)))
+    v1 = (load32((sp + #0xfffffffffffffff4)) ^ load32((sp + #0xffffffffffffffe4)))
+    store32(v1, ((a0 + #0xc) & #0xffffffff))
+    store32(v2, ((a0 + #0x8) & #0xffffffff))
     ret v1
 -- card
-{"addr":"0x20338","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa2_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":164,"unsupported":0}
+{"addr":"0x201e8","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_mixed_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":132,"unsupported":0}
 
-== 0x203dc abi_hfa3_adjust
+== 0x2026c abi_hfa1_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa3_adjust @ 0x203dc */
-/* ref: 0x31248 .got */
-int32_t abi_hfa3_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9) {
-    uint64_t v1;
-    uintptr_t v16;
-    uint32_t local_0; /* [sp-2c] */
-    uint32_t local_1; /* [sp-30] */
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; uint32_t f_10; uint32_t f_14; } local_2; /* [sp-20] */
-    uint32_t local_3; /* [sp-24] */
-    uint32_t local_4; /* [sp-28] */
+/* velk pseudo-C: abi_hfa1_adjust @ 0x2026c */
+/* ref: 0x31158 .got */
+int32_t abi_hfa1_adjust(int64_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5) {
+    uint64_t sp = velk_entry_stack_pointer();
+    _Alignas(16) struct __attribute__((packed)) { union { int64_t as_i64; uint32_t as_u32[2]; } f_0; } local_0; /* [sp-10] */
 
-    local_0 = 0x39230;
-    local_1 = a0;
-    int32_t v2 = a9;
-    int32_t v3 = a8;
-    int32_t v4 = a7;
-    int32_t v5 = a6;
-    int32_t v6 = a5;
-    int32_t v7 = a4;
-    local_2 = (__typeof__(local_2)){ a2, a3, v7, v6, v5, v4 };
-    local_3 = v2;
-    local_4 = v3;
-    int32_t v12 = g_31248;
-    int32_t v21 = (uint32_t)(((uint32_t (*)())(uint32_t)v12)((uint32_t)v5, (uint32_t)v4, (uint32_t)v3, (uint32_t)v2));
-    int32_t v22 = (uint32_t)(v1); /* also returned by the call */
-    int32_t v23 = local_1;
-    v16 = local_0;
-    local_2.f_14 = v22;
-    local_2.f_10 = v21;
-    int32_t v24 = *(uint32_t *)((uint32_t)v16 - 0x7fe4);
-    return ((uint32_t (*)())(uint32_t)v24)((uint32_t)v23, &local_2.f_0, 24);
+    local_0.f_0.as_u32[0] = a2;
+    local_0.f_0.as_u32[1] = a3;
+    local_0.f_0.as_i64 = ((union { double value; uint64_t bits; }){ .value = *(double *)&(local_0.f_0.as_i64) + *(double *)(sp + 0x10) }).bits;
+    int32_t v4 = g_31158;
+    return ((uint32_t (*)())(uint32_t)v4)((uint32_t)a0, &local_0.f_0.as_i64, 8);
 }
 -- signature
-int32_t (int32_t a0, int64_t a1, int32_t a2, int32_t a3)
+int32_t (int64_t a0, int64_t a1, int32_t a2, int32_t a3)
 -- references
-0x31248 .got
+0x31158 .got
 -- ir
-fn abi_hfa3_adjust @ 0x203dc (size 184)
-  blk0 @ 0x203dc:
-    store32(#0x39230, (sp + #0xffffffffffffffd4))
-    store32(a0, (sp + #0xffffffffffffffd0))
-    v2 = load32((sp + #0x24))
-    v3 = load32((sp + #0x20))
-    v4 = load32((sp + #0x1c))
-    v5 = load32((sp + #0x18))
-    v6 = load32((sp + #0x14))
-    v7 = load32((sp + #0x10))
+fn abi_hfa1_adjust @ 0x2026c (size 100)
+  blk0 @ 0x2026c:
+    store32(a2, (sp + #0xfffffffffffffff0))
+    store32(a3, (sp + #0xfffffffffffffff4))
+    store64(fadd.d(load64((sp + #0xfffffffffffffff0)), load64((sp + #0x10))), (sp + #0xfffffffffffffff0))
+    v4 = load32(#0x31158)
+    v5:v0, v1, f0, f2 = call *v4(a0, (sp + #0xfffffffffffffff0), #0x8)
+    ret v5
+-- card
+{"addr":"0x2026c","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa1_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":100,"unsupported":0}
+
+== 0x202d0 abi_hfa2_adjust
+-- decompile
+/* velk pseudo-C: abi_hfa2_adjust @ 0x202d0 */
+/* ref: 0x31158 .got */
+int32_t abi_hfa2_adjust(int64_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7) {
+    uint64_t sp = velk_entry_stack_pointer();
+    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; union { int64_t as_i64; uint32_t as_u32[2]; } f_8; } local_0; /* [sp-18] */
+
+    int32_t v2 = a5;
+    int32_t v3 = a4;
+    local_0.f_0 = a2;
+    local_0.f_4 = a3;
+    local_0.f_8.as_u32[0] = v3;
+    local_0.f_8.as_u32[1] = v2;
+    local_0.f_8.as_i64 = ((union { double value; uint64_t bits; }){ .value = *(double *)&(local_0.f_8.as_i64) + *(double *)(sp + 0x18) }).bits;
+    int32_t v6 = g_31158;
+    return ((uint32_t (*)())(uint32_t)v6)((uint32_t)a0, &local_0.f_0, 16);
+}
+-- signature
+int32_t (int64_t a0, int64_t a1, int32_t a2, int32_t a3)
+-- references
+0x31158 .got
+-- ir
+fn abi_hfa2_adjust @ 0x202d0 (size 116)
+  blk0 @ 0x202d0:
+    v2 = load32((sp + #0x14))
+    v3 = load32((sp + #0x10))
+    store32(a2, (sp + #0xffffffffffffffe8))
+    store32(a3, (sp + #0xffffffffffffffec))
+    store32(v3, (sp + #0xfffffffffffffff0))
+    store32(v2, (sp + #0xfffffffffffffff4))
+    store64(fadd.d(load64((sp + #0xfffffffffffffff0)), load64((sp + #0x18))), (sp + #0xfffffffffffffff0))
+    v6 = load32(#0x31158)
+    v2:v0, v1, f0, f2 = call *v6(a0, (sp + #0xffffffffffffffe8), #0x10)
+    ret v2
+-- card
+{"addr":"0x202d0","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa2_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":116,"unsupported":0}
+
+== 0x20344 abi_hfa3_adjust
+-- decompile
+/* velk pseudo-C: abi_hfa3_adjust @ 0x20344 */
+/* ref: 0x31158 .got */
+int32_t abi_hfa3_adjust(int64_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9) {
+    uint64_t sp = velk_entry_stack_pointer();
+    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; union { int64_t as_i64; uint32_t as_u32[2]; } f_10; } local_0; /* [sp-20] */
+
+    int32_t v3 = a7;
+    int32_t v4 = a6;
+    int32_t v5 = a5;
+    int32_t v6 = a4;
+    local_0.f_0 = a2;
+    local_0.f_4 = a3;
+    local_0.f_8 = v6;
+    local_0.f_c = v5;
+    local_0.f_10.as_u32[0] = v4;
+    local_0.f_10.as_u32[1] = v3;
+    local_0.f_10.as_i64 = ((union { double value; uint64_t bits; }){ .value = *(double *)&(local_0.f_10.as_i64) + *(double *)(sp + 0x20) }).bits;
+    int32_t v9 = g_31158;
+    return ((uint32_t (*)())(uint32_t)v9)((uint32_t)a0, &local_0.f_0, 24);
+}
+-- signature
+int32_t (int64_t a0, int64_t a1, int32_t a2, int32_t a3)
+-- references
+0x31158 .got
+-- ir
+fn abi_hfa3_adjust @ 0x20344 (size 136)
+  blk0 @ 0x20344:
+    v3 = load32((sp + #0x1c))
+    v4 = load32((sp + #0x18))
+    v5 = load32((sp + #0x14))
+    v6 = load32((sp + #0x10))
     store32(a2, (sp + #0xffffffffffffffe0))
     store32(a3, (sp + #0xffffffffffffffe4))
+    store32(v6, (sp + #0xffffffffffffffe8))
+    store32(v5, (sp + #0xffffffffffffffec))
+    store32(v4, (sp + #0xfffffffffffffff0))
+    store32(v3, (sp + #0xfffffffffffffff4))
+    store64(fadd.d(load64((sp + #0xfffffffffffffff0)), load64((sp + #0x20))), (sp + #0xfffffffffffffff0))
+    v9 = load32(#0x31158)
+    v3:v0, v1, f0, f2 = call *v9(a0, (sp + #0xffffffffffffffe0), #0x18)
+    ret v3
+-- card
+{"addr":"0x20344","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa3_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":136,"unsupported":0}
+
+== 0x203cc abi_hfa4_adjust
+-- decompile
+/* velk pseudo-C: abi_hfa4_adjust @ 0x203cc */
+/* ref: 0x31158 .got */
+int32_t abi_hfa4_adjust(int64_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11) {
+    uint64_t sp = velk_entry_stack_pointer();
+    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; uint32_t f_10; uint32_t f_14; union { int64_t as_i64; uint32_t as_u32[2]; } f_18; } local_0; /* [sp-28] */
+
+    int32_t v4 = a9;
+    int32_t v5 = a8;
+    int32_t v6 = a7;
+    int32_t v7 = a6;
+    int32_t v8 = a5;
+    int32_t v9 = a4;
+    local_0.f_0 = a2;
+    local_0.f_4 = a3;
+    local_0.f_8 = v9;
+    local_0.f_c = v8;
+    local_0.f_10 = v7;
+    local_0.f_14 = v6;
+    local_0.f_18.as_u32[0] = v5;
+    local_0.f_18.as_u32[1] = v4;
+    local_0.f_18.as_i64 = ((union { double value; uint64_t bits; }){ .value = *(double *)&(local_0.f_18.as_i64) + *(double *)(sp + 0x28) }).bits;
+    int32_t v12 = g_31158;
+    return ((uint32_t (*)())(uint32_t)v12)((uint32_t)a0, &local_0.f_0, 32);
+}
+-- signature
+int32_t (int64_t a0, int64_t a1, int32_t a2, int32_t a3)
+-- references
+0x31158 .got
+-- ir
+fn abi_hfa4_adjust @ 0x203cc (size 156)
+  blk0 @ 0x203cc:
+    v4 = load32((sp + #0x24))
+    v5 = load32((sp + #0x20))
+    v6 = load32((sp + #0x1c))
+    v7 = load32((sp + #0x18))
+    v8 = load32((sp + #0x14))
+    v9 = load32((sp + #0x10))
+    store32(a2, (sp + #0xffffffffffffffd8))
+    store32(a3, (sp + #0xffffffffffffffdc))
+    store32(v9, (sp + #0xffffffffffffffe0))
+    store32(v8, (sp + #0xffffffffffffffe4))
     store32(v7, (sp + #0xffffffffffffffe8))
     store32(v6, (sp + #0xffffffffffffffec))
     store32(v5, (sp + #0xfffffffffffffff0))
     store32(v4, (sp + #0xfffffffffffffff4))
-    store32(v2, (sp + #0xffffffffffffffdc))
-    store32(v3, (sp + #0xffffffffffffffd8))
-    v12 = load32(#0x31248)
-    v2:v0, v4:v1 = call *v12(v5, v4, v3, v2)
-    v5 = load32((sp + #0xffffffffffffffd0))
-    v16 = load32((sp + #0xffffffffffffffd4))
-    store32(v4, (sp + #0xfffffffffffffff4))
-    store32(v2, (sp + #0xfffffffffffffff0))
-    v12 = load32(((v16 - #0x7fe4) & #0xffffffff))
-    v2:v0, v1 = call *v12(v5, (sp + #0xffffffffffffffe0), #0x18)
-    ret v2
+    store64(fadd.d(load64((sp + #0xfffffffffffffff0)), load64((sp + #0x28))), (sp + #0xfffffffffffffff0))
+    v12 = load32(#0x31158)
+    v4:v0, v1, f0, f2 = call *v12(a0, (sp + #0xffffffffffffffd8), #0x20)
+    ret v4
 -- card
-{"addr":"0x203dc","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa3_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":184,"unsupported":0}
+{"addr":"0x203cc","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa4_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":156,"unsupported":0}
 
-== 0x20494 abi_hfa4_adjust
+== 0x20468 abi_exhaust_five
 -- decompile
-/* velk pseudo-C: abi_hfa4_adjust @ 0x20494 */
-/* ref: 0x31248 .got */
-int32_t abi_hfa4_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11) {
-    uint64_t v1;
-    uintptr_t v19;
-    uint32_t local_0; /* [sp-34] */
-    uint32_t local_1; /* [sp-38] */
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; uint32_t f_10; uint32_t f_14; uint32_t f_18; uint32_t f_1c; } local_2; /* [sp-28] */
-    uint32_t local_3; /* [sp-2c] */
-    uint32_t local_4; /* [sp-30] */
-
-    local_0 = 0x39230;
-    local_1 = a0;
-    int32_t v3 = a11;
-    int32_t v4 = a10;
-    int32_t v5 = a9;
-    int32_t v6 = a8;
-    int32_t v7 = a7;
-    int32_t v8 = a6;
-    int32_t v9 = a5;
-    int32_t v10 = a4;
-    local_2 = (__typeof__(local_2)){ a2, a3, v10, v9, v8, v7, v6, v5 };
-    local_3 = v3;
-    local_4 = v4;
-    int32_t v15 = g_31248;
-    int32_t v24 = (uint32_t)(((uint32_t (*)())(uint32_t)v15)((uint32_t)v6, (uint32_t)v5, (uint32_t)v4, (uint32_t)v3));
-    int32_t v25 = (uint32_t)(v1); /* also returned by the call */
-    int32_t v26 = local_1;
-    v19 = local_0;
-    local_2.f_1c = v25;
-    local_2.f_18 = v24;
-    int32_t v27 = *(uint32_t *)((uint32_t)v19 - 0x7fe4);
-    return ((uint32_t (*)())(uint32_t)v27)((uint32_t)v26, &local_2.f_0, 32);
-}
--- signature
-int32_t (int32_t a0, int64_t a1, int32_t a2, int32_t a3)
--- references
-0x31248 .got
--- ir
-fn abi_hfa4_adjust @ 0x20494 (size 204)
-  blk0 @ 0x20494:
-    store32(#0x39230, (sp + #0xffffffffffffffcc))
-    store32(a0, (sp + #0xffffffffffffffc8))
-    v3 = load32((sp + #0x2c))
-    v4 = load32((sp + #0x28))
-    v5 = load32((sp + #0x24))
-    v6 = load32((sp + #0x20))
-    v7 = load32((sp + #0x1c))
-    v8 = load32((sp + #0x18))
-    v9 = load32((sp + #0x14))
-    v10 = load32((sp + #0x10))
-    store32(a2, (sp + #0xffffffffffffffd8))
-    store32(a3, (sp + #0xffffffffffffffdc))
-    store32(v10, (sp + #0xffffffffffffffe0))
-    store32(v9, (sp + #0xffffffffffffffe4))
-    store32(v8, (sp + #0xffffffffffffffe8))
-    store32(v7, (sp + #0xffffffffffffffec))
-    store32(v6, (sp + #0xfffffffffffffff0))
-    store32(v5, (sp + #0xfffffffffffffff4))
-    store32(v3, (sp + #0xffffffffffffffd4))
-    store32(v4, (sp + #0xffffffffffffffd0))
-    v15 = load32(#0x31248)
-    v3:v0, v5:v1 = call *v15(v6, v5, v4, v3)
-    v6 = load32((sp + #0xffffffffffffffc8))
-    v19 = load32((sp + #0xffffffffffffffcc))
-    store32(v5, (sp + #0xfffffffffffffff4))
-    store32(v3, (sp + #0xfffffffffffffff0))
-    v15 = load32(((v19 - #0x7fe4) & #0xffffffff))
-    v3:v0, v1 = call *v15(v6, (sp + #0xffffffffffffffd8), #0x20)
-    ret v3
--- card
-{"addr":"0x20494","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_hfa4_adjust","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":204,"unsupported":0}
-
-== 0x20560 abi_exhaust_five
--- decompile
-/* velk pseudo-C: abi_exhaust_five @ 0x20560 */
+/* velk pseudo-C: abi_exhaust_five @ 0x20468 */
 uint32_t abi_exhaust_five(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15) {
     uint32_t v2 = a2;
     uint32_t v4 = a0;
@@ -456,8 +356,8 @@ uint32_t (int32_t a0, int32_t a1, int32_t a2, int32_t a3)
 -- references
 
 -- ir
-fn abi_exhaust_five @ 0x20560 (size 664)
-  blk0 @ 0x20560:
+fn abi_exhaust_five @ 0x20468 (size 664)
+  blk0 @ 0x20468:
     v1 = a3
     v2 = a2
     v4 = a0
@@ -514,11 +414,11 @@ fn abi_exhaust_five @ 0x20560 (size 664)
     v42 = (v8 + v5)
     ret (v42 | ((((((v26 + select cc v8, v20 ? #0x1, #0x0) & #0xffffffff) + (((v7 + v9) & #0xffffffff) + select cc v5, v10 ? #0x1, #0x0)) + select cc v42, v8 ? #0x1, #0x0) & #0xffffffff) << #0x20))
 -- card
-{"addr":"0x20560","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_five","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":664,"unsupported":0}
+{"addr":"0x20468","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_five","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":664,"unsupported":0}
 
-== 0x207f8 abi_exhaust_seven
+== 0x20700 abi_exhaust_seven
 -- decompile
-/* velk pseudo-C: abi_exhaust_seven @ 0x207f8 */
+/* velk pseudo-C: abi_exhaust_seven @ 0x20700 */
 uint32_t abi_exhaust_seven(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15, uint32_t a16, uint32_t a17, uint32_t a18, uint32_t a19) {
     uint32_t v2 = a2;
     uint32_t v4 = a0;
@@ -576,7 +476,7 @@ uint32_t abi_exhaust_seven(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint3
     uint8_t v165 = v158 + (v159 < v155) + ((v19 << 4 | v20 >> 28) + v162 + (v164 < v163));
     uint32_t v166 = v159 + v164;
     uint8_t v167 = v165 + (v166 < v159) + ((uint32_t)(v17 << 4) + v17 * 7);
-    uint32_t v168 = v166 + 0x522250;
+    uint32_t v168 = v166 + 0x520cc0;
     uint32_t v169 = v6 << 1;
     uint32_t v170 = v169 + v6;
     uint8_t v171 = (v5 << 1 | v6 >> 31) + v5 + (v170 < v169);
@@ -590,8 +490,8 @@ uint32_t (int32_t a0, int32_t a1, int32_t a2, int32_t a3)
 -- references
 
 -- ir
-fn abi_exhaust_seven @ 0x207f8 (size 888)
-  blk0 @ 0x207f8:
+fn abi_exhaust_seven @ 0x20700 (size 888)
+  blk0 @ 0x20700:
     v1 = a3
     v2 = a2
     v4 = a0
@@ -649,7 +549,7 @@ fn abi_exhaust_seven @ 0x207f8 (size 888)
     v30 = (((v30 + select cc v8, v24 ? #0x1, #0x0) & #0xffffffff) + ((((((v19 << #0x4) & #0xffffffff) | (v20 >> #0x1c)) + v9) + select cc v45, v10 ? #0x1, #0x0) & #0xffffffff))
     v24 = (v8 + v45)
     v30 = (((v30 + select cc v24, v8 ? #0x1, #0x0) & #0xffffffff) + (((v17 << #0x4) + (v17 * #0x7)) & #0xffffffff))
-    v8 = (v24 + #0x522250)
+    v8 = (v24 + #0x520cc0)
     v9 = (v6 << #0x1)
     v10 = (v9 + v6)
     v9 = ((((((v5 << #0x1) & #0xffffffff) | (v6 >> #0x1f)) + v5) & #0xffffffff) + select cc v10, v9 ? #0x1, #0x0)
@@ -658,11 +558,11 @@ fn abi_exhaust_seven @ 0x207f8 (size 888)
     v45 = (v8 + ((v5 - v10) & #0xffffffff))
     ret (v45 | ((((((v30 + select cc v8, v24 ? #0x1, #0x0) & #0xffffffff) + (((v7 - v9) & #0xffffffff) - select cc v5, v10 ? #0x1, #0x0)) + select cc v45, v8 ? #0x1, #0x0) & #0xffffffff) << #0x20))
 -- card
-{"addr":"0x207f8","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":888,"unsupported":0}
+{"addr":"0x20700","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":888,"unsupported":0}
 
-== 0x20b70 abi_indirect_make
+== 0x20a78 abi_indirect_make
 -- decompile
-/* velk pseudo-C: abi_indirect_make @ 0x20b70 */
+/* velk pseudo-C: abi_indirect_make @ 0x20a78 */
 int32_t abi_indirect_make(uint32_t a0, int32_t a1, int32_t a2, uint32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7) {
     uint32_t local_0; /* [sp-10] */
     uint32_t local_1; /* [sp-c] */
@@ -696,8 +596,8 @@ int32_t (uint32_t a0, int32_t a1, int32_t a2, uint32_t a3)
 -- references
 
 -- ir
-fn abi_indirect_make @ 0x20b70 (size 192)
-  blk0 @ 0x20b70:
+fn abi_indirect_make @ 0x20a78 (size 192)
+  blk0 @ 0x20a78:
     v1 = load32((sp + #0x1c))
     v2 = load32((sp + #0x18))
     v3 = load32((sp + #0x14))
@@ -723,11 +623,11 @@ fn abi_indirect_make @ 0x20b70 (size 192)
     store32(v2, ((a0 + #0x14) & #0xffffffff))
     ret v1
 -- card
-{"addr":"0x20b70","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_indirect_make","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":192,"unsupported":0}
+{"addr":"0x20a78","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_indirect_make","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":192,"unsupported":0}
 
-== 0x20c30 abi_exhaust_five_aligned
+== 0x20b38 abi_exhaust_five_aligned
 -- decompile
-/* velk pseudo-C: abi_exhaust_five_aligned @ 0x20c30 */
+/* velk pseudo-C: abi_exhaust_five_aligned @ 0x20b38 */
 uint32_t abi_exhaust_five_aligned(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15) {
     uint32_t v2 = a2;
     uint32_t v4 = a0;
@@ -789,8 +689,8 @@ uint32_t (int32_t a0, int32_t a1, int32_t a2, int32_t a3)
 -- references
 
 -- ir
-fn abi_exhaust_five_aligned @ 0x20c30 (size 664)
-  blk0 @ 0x20c30:
+fn abi_exhaust_five_aligned @ 0x20b38 (size 664)
+  blk0 @ 0x20b38:
     v1 = a3
     v2 = a2
     v4 = a0
@@ -847,11 +747,11 @@ fn abi_exhaust_five_aligned @ 0x20c30 (size 664)
     v42 = (v8 + v5)
     ret (v42 | ((((((v26 + select cc v8, v20 ? #0x1, #0x0) & #0xffffffff) + (((v7 + v9) & #0xffffffff) + select cc v5, v10 ? #0x1, #0x0)) + select cc v42, v8 ? #0x1, #0x0) & #0xffffffff) << #0x20))
 -- card
-{"addr":"0x20c30","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_five_aligned","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":664,"unsupported":0}
+{"addr":"0x20b38","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_five_aligned","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":664,"unsupported":0}
 
-== 0x20ec8 abi_exhaust_seven_aligned
+== 0x20dd0 abi_exhaust_seven_aligned
 -- decompile
-/* velk pseudo-C: abi_exhaust_seven_aligned @ 0x20ec8 */
+/* velk pseudo-C: abi_exhaust_seven_aligned @ 0x20dd0 */
 uint32_t abi_exhaust_seven_aligned(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15, uint32_t a16, uint32_t a17, uint32_t a18, uint32_t a19) {
     uint32_t v2 = a2;
     uint32_t v4 = a0;
@@ -909,7 +809,7 @@ uint32_t abi_exhaust_seven_aligned(int32_t a0, int32_t a1, int32_t a2, int32_t a
     uint8_t v165 = v158 + (v159 < v155) + ((v19 << 4 | v20 >> 28) + v162 + (v164 < v163));
     uint32_t v166 = v159 + v164;
     uint8_t v167 = v165 + (v166 < v159) + ((uint32_t)(v17 << 4) + v17 * 7);
-    uint32_t v168 = v166 + 0x522250;
+    uint32_t v168 = v166 + 0x520cc0;
     uint32_t v169 = v6 << 1;
     uint32_t v170 = v169 + v6;
     uint8_t v171 = (v5 << 1 | v6 >> 31) + v5 + (v170 < v169);
@@ -923,8 +823,8 @@ uint32_t (int32_t a0, int32_t a1, int32_t a2, int32_t a3)
 -- references
 
 -- ir
-fn abi_exhaust_seven_aligned @ 0x20ec8 (size 888)
-  blk0 @ 0x20ec8:
+fn abi_exhaust_seven_aligned @ 0x20dd0 (size 888)
+  blk0 @ 0x20dd0:
     v1 = a3
     v2 = a2
     v4 = a0
@@ -982,7 +882,7 @@ fn abi_exhaust_seven_aligned @ 0x20ec8 (size 888)
     v30 = (((v30 + select cc v8, v24 ? #0x1, #0x0) & #0xffffffff) + ((((((v19 << #0x4) & #0xffffffff) | (v20 >> #0x1c)) + v9) + select cc v45, v10 ? #0x1, #0x0) & #0xffffffff))
     v24 = (v8 + v45)
     v30 = (((v30 + select cc v24, v8 ? #0x1, #0x0) & #0xffffffff) + (((v17 << #0x4) + (v17 * #0x7)) & #0xffffffff))
-    v8 = (v24 + #0x522250)
+    v8 = (v24 + #0x520cc0)
     v9 = (v6 << #0x1)
     v10 = (v9 + v6)
     v9 = ((((((v5 << #0x1) & #0xffffffff) | (v6 >> #0x1f)) + v5) & #0xffffffff) + select cc v10, v9 ? #0x1, #0x0)
@@ -991,4 +891,4 @@ fn abi_exhaust_seven_aligned @ 0x20ec8 (size 888)
     v45 = (v8 + ((v5 - v10) & #0xffffffff))
     ret (v45 | ((((((v30 + select cc v8, v24 ? #0x1, #0x0) & #0xffffffff) + (((v7 - v9) & #0xffffffff) - select cc v5, v10 ? #0x1, #0x0)) + select cc v45, v8 ? #0x1, #0x0) & #0xffffffff) << #0x20))
 -- card
-{"addr":"0x20ec8","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven_aligned","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":888,"unsupported":0}
+{"addr":"0x20dd0","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven_aligned","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":888,"unsupported":0}

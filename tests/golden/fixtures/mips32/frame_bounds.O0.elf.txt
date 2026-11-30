@@ -41,7 +41,7 @@ unsigned long long frame_bounds(unsigned long long seed) {
         uint32_t v30 = v29 + 8;
         local_0.f_14 = v30;
         v31 = (v30 ^ sp - 16) != 0;
-    } while (v31 > 0);
+    } while (v31 != 0);
     local_0.f_c = 0;
     local_0.f_8 = 0;
     local_0.f_14 = (uintptr_t)(local_0.gap_18);
@@ -57,7 +57,7 @@ unsigned long long frame_bounds(unsigned long long seed) {
         uint32_t v35 = v34 + 8;
         local_0.f_14 = v35;
         v36 = (v35 ^ sp - 16) != 0;
-    } while (v36 > 0);
+    } while (v36 != 0);
     return local_0.f_8 | (uint64_t)local_0.f_c << 32;
 }
 -- signature
@@ -90,7 +90,7 @@ fn frame_bounds @ 0x20150 (size 328)
     v1 = (v1 + #0x8)
     store32(v1, (sp + #0xfffffffffffffdec))
     v1 = select ne (v1 ^ (sp + #0xfffffffffffffff0)), #0x0 ? #0x1, #0x0
-    brif gt v1, #0x0 -> 0x20170
+    brif ne v1, #0x0 -> 0x20170
   blk2 @ 0x20204:
     store32(#0x0, (sp + #0xfffffffffffffde4))
     store32(#0x0, (sp + #0xfffffffffffffde0))
@@ -107,7 +107,7 @@ fn frame_bounds @ 0x20150 (size 328)
     v1 = (v1 + #0x8)
     store32(v1, (sp + #0xfffffffffffffdec))
     v1 = select ne (v1 ^ (sp + #0xfffffffffffffff0)), #0x0 ? #0x1, #0x0
-    brif gt v1, #0x0 -> 0x20214
+    brif ne v1, #0x0 -> 0x20214
   blk4 @ 0x20278:
     ret (load32((sp + #0xfffffffffffffde0)) | (load32((sp + #0xfffffffffffffde4)) << #0x20))
 -- card

@@ -193,6 +193,8 @@ impl Convention {
         match self {
             Self::Aapcs64 => &[32, 34, 36, 38, 40, 42, 44, 46],
             Self::Lp64 => &[42, 43, 44, 45, 46, 47, 48, 49],
+            // f12 and f14.
+            Self::O32 => &[40, 41],
             Self::SysV => &[18, 20, 22, 24, 26, 28, 30, 32],
             Self::Win64 => &[18, 20, 22, 24],
             Self::GoAmd64 => &[18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46],
@@ -204,7 +206,6 @@ impl Convention {
             | Self::Fastcall
             | Self::Thiscall
             | Self::Aapcs32
-            | Self::O32
             | Self::SyscallI386
             | Self::SyscallX86
             | Self::SyscallArm
@@ -313,17 +314,18 @@ impl Convention {
             Self::SysV => &[0, 2, 18, 20],
             Self::Win64 => &[0, 18],
             Self::Aapcs64 => &[0, 1, 32, 34],
-            Self::Aapcs32 | Self::O32 => &[0, 1],
+            Self::Aapcs32 => &[0, 1],
+            // v0 and v1; f0 and f2.
+            Self::O32 => &[0, 1, 34, 35],
             Self::Lp64 => &[0, 1, 42, 43],
             Self::GoAmd64 => &[0, 3, 1, 7, 6, 8, 9, 10, 11, 18, 20, 22, 24],
             Self::GoArm64 => &[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 32, 34, 36, 38,
             ],
-            Self::SyscallI386
-            | Self::SyscallX86
-            | Self::SyscallArm
-            | Self::SyscallMips
-            | Self::SyscallRiscv => &[0],
+            Self::SyscallI386 | Self::SyscallX86 | Self::SyscallArm | Self::SyscallRiscv => &[0],
+            // v0, v1, which a call such as pipe gives a second value in,
+            // and a3, which is not zero when the call failed.
+            Self::SyscallMips => &[0, 1, 5],
             Self::GoWriteBarrier => &[11],
             Self::GoAbi0 => &[0, 3, 1, 7, 6, 8, 9, 10, 11],
             Self::GoAbi0Arm64 => &[0, 1, 2, 3, 4, 5, 6, 7, 9],
@@ -410,9 +412,10 @@ impl Convention {
                 39, 42, 43, 44, 45, 46, 47, 48, 49, 60, 61, 62, 63,
             ],
             // v0, v1, a0 to a3, t0 to t9, at, gp, which a callee sets for
-            // itself, ra, HI and LO.
+            // itself, ra, HI and LO; f0 to f18 and the condition flags.
             Self::O32 => &[
-                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 27, 30, 31, 32,
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 24, 27, 30, 31, 32, 34, 35,
+                36, 37, 38, 39, 40, 41, 42, 43, 50, 51, 52, 53, 54, 55, 56, 57,
             ],
             Self::SyscallMips => &[0, 1, 5],
             Self::SyscallX86 => &[0, 1, 11],

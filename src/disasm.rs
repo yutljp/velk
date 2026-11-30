@@ -452,7 +452,7 @@ fn mips32(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<RawI
             _ => None,
         };
         let reference = match instruction.op {
-            Op::Branch { .. } | Op::Jump { .. } => {
+            Op::Branch { .. } | Op::FloatBranch { .. } | Op::Jump { .. } => {
                 crate::lift::mips32::text::target(&instruction, pc).map(|address| Reference {
                     address,
                     kind: ReferenceKind::Branch,
