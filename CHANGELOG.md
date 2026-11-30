@@ -39,6 +39,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   variables.
 - A call to a function whose parameters no declaration fixes no longer prints the last argument
   registers the caller left unset; they had been printed as undefined arguments.
+- A call through a register that is found to go to one function ends the code there when that
+  function does not return, as a direct call to it does.
+- MIPS: a call through t9 whose address is set in two instructions with a branch target between
+  them names its callee, and ends the code there when the callee does not return.
 - MIPS: in code without symbols, a loop entered by a jump to its test is no longer split off as a
   function of its own at the loop's first instruction.
 - MIPS: a local of unoptimized code that is given a constant once and whose address is then
