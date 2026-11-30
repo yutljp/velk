@@ -16,6 +16,10 @@ enum Value {
     Frame(i64),
     /// Bits still computed from a frame address, possibly pointing anywhere in it.
     Derived(u64),
+    /// The stack pointer after an amount not known was taken from it, as
+    /// for a block of a size computed as the function runs: at or below
+    /// this offset from the stack pointer on entry.
+    Beneath(i64),
     Constant(u64),
     Other,
 }
@@ -243,6 +247,18 @@ impl State {
         // register keeps one computed from it as such, other storage not.
         for (held, incoming) in self.machine.iter_mut().zip(&other.machine) {
             if held == incoming {
+                continue;
+            }
+            // A stack pointer lowered on one way in, or by another amount,
+            // is at or below the higher of the two.
+            if let (Value::Beneath(a), Value::Beneath(b) | Value::Frame(b))
+            | (Value::Frame(a), Value::Beneath(b)) = (*held, *incoming)
+            {
+                let joined = Value::Beneath(a.max(b));
+                if *held != joined {
+                    *held = joined;
+                    changed = true;
+                }
                 continue;
             }
             for value in [*held, *incoming] {
@@ -500,13 +516,53 @@ pub(crate) fn clobbers_knowing(
                 }
                 Stmt::Assign { dest, value, .. } => {
                     // A choice between frame addresses is followed as each of them.
-                    let value = if dest.width == 64 && !matches!(value, Expr::Select { .. }) {
+                    let computed = if dest.width == 64 && !matches!(value, Expr::Select { .. }) {
                         state.value(value)
                     } else {
                         state.expose(value);
                         Value::Other
                     };
-                    state.set(dest.index, value);
+                    // The stack grows down: what is taken from the stack
+                    // pointer leaves it no higher.
+                    let lowered = match (value, state.register(sp)) {
+                        (
+                            Expr::Bin {
+                                op: BinOp::Sub,
+                                lhs,
+                                ..
+                            },
+                            Value::Frame(top) | Value::Beneath(top),
+                        ) if dest.index == sp
+                            && !matches!(computed, Value::Frame(_))
+                            && matches!(lhs.as_ref(), Expr::Reg { index, .. } if *index == sp) =>
+                        {
+                            Some(Value::Beneath(top))
+                        }
+                        // Clearing low bits of it aligns it downward.
+                        (
+                            Expr::Bin {
+                                op: BinOp::And,
+                                lhs,
+                                rhs,
+                            },
+                            Value::Beneath(top),
+                        ) if dest.index == sp
+                            && matches!(lhs.as_ref(), Expr::Reg { index, .. } if *index == sp)
+                            && matches!(rhs.as_ref(), Expr::Const(_)) =>
+                        {
+                            Some(Value::Beneath(top))
+                        }
+                        // A value not followed, given to a stack pointer
+                        // that was lowered: code puts back one it saved
+                        // before lowering it, and none above its frame.
+                        (_, Value::Beneath(top))
+                            if dest.index == sp && computed == Value::Other =>
+                        {
+                            Some(Value::Beneath(top))
+                        }
+                        _ => None,
+                    };
+                    state.set(dest.index, lowered.unwrap_or(computed));
                 }
                 Stmt::Store {
                     addr, value, width, ..
@@ -561,7 +617,9 @@ pub(crate) fn clobbers_knowing(
                     }
                     // The callee's frame lies below the stack pointer.
                     match state.register(sp) {
-                        Value::Frame(top) => state.slots.retain(|slot, _| *slot >= top),
+                        Value::Frame(top) | Value::Beneath(top) => {
+                            state.slots.retain(|slot, _| *slot >= top);
+                        }
                         _ => state.slots.clear(),
                     }
                 }
@@ -825,6 +883,99 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_call_below_a_block_of_unknown_size_keeps_the_saves_above_it() {
+        // push rbp; rbp = rsp; push rbx; rsp = rsp - rcx; f(); rbx = 7;
+        // rsp = rbp - 8; pop rbx; pop rbp; ret
+        let body = |lowered: bool| {
+            let mut stmts: Vec<Stmt> = push(RBP).into();
+            stmts.push(assign(RBP, reg(RSP)));
+            stmts.extend(push(RBX));
+            stmts.push(assign(
+                RSP,
+                Expr::bin(
+                    if lowered { BinOp::Sub } else { BinOp::Add },
+                    reg(RSP),
+                    reg(1),
+                ),
+            ));
+            stmts.push(call());
+            stmts.push(assign(RBX, Expr::Const(7)));
+            stmts.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RBP), Expr::Const(8))));
+            stmts.extend(pop(RBX));
+            stmts.extend(pop(RBP));
+            stmts.push(ret());
+            clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap()
+        };
+        // The block lies below the saves, and the callee's frame below it.
+        assert!(!body(true).contains(RBX));
+        // A stack pointer moved up by an amount not known may have the
+        // callee's frame anywhere.
+        assert!(body(false).contains(RBX));
+    }
+
+    #[test]
+    fn a_block_taken_on_one_path_only_keeps_the_saves_where_the_paths_meet() {
+        // push rbp; rbp = rsp; push rbx; if (rdi == 0) skip;
+        // rsp = rsp - rcx; skip: f(); rbx = 7; rsp = rbp - 8; pop rbx;
+        // pop rbp; ret
+        let mut entry: Vec<Stmt> = push(RBP).into();
+        entry.push(assign(RBP, reg(RSP)));
+        entry.extend(push(RBX));
+        entry.push(Stmt::Brif {
+            cond: crate::ir::Cond::Eq,
+            lhs: reg(7),
+            rhs: Expr::Const(0),
+            target: 0x1020,
+            at: None,
+        });
+        let taken = vec![assign(RSP, Expr::bin(BinOp::Sub, reg(RSP), reg(1)))];
+        let mut rest = vec![call(), assign(RBX, Expr::Const(7))];
+        rest.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RBP), Expr::Const(8))));
+        rest.extend(pop(RBX));
+        rest.extend(pop(RBP));
+        rest.push(ret());
+        let changed = clobbers(
+            &[
+                block(0x1000, entry),
+                block(0x1010, taken),
+                block(0x1020, rest),
+            ],
+            Convention::SysV,
+            RSP,
+        )
+        .unwrap();
+        assert!(!changed.contains(RBX));
+        assert!(!changed.contains(RBP));
+    }
+
+    #[test]
+    fn a_lowered_stack_pointer_given_back_a_saved_value_stays_bounded() {
+        // push rbp; rbp = rsp; push rbx; r12 = rsp; rsp = rsp - rcx; f();
+        // rsp = load [rdx]; f(); rbx = 7; rsp = rbp - 8; pop rbx; pop rbp; ret
+        let mut stmts: Vec<Stmt> = push(RBP).into();
+        stmts.push(assign(RBP, reg(RSP)));
+        stmts.extend(push(RBX));
+        stmts.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RSP), reg(1))));
+        stmts.push(call());
+        stmts.push(assign(
+            RSP,
+            Expr::Load {
+                addr: Box::new(reg(2)),
+                width: 8,
+                signed: false,
+            },
+        ));
+        stmts.push(call());
+        stmts.push(assign(RBX, Expr::Const(7)));
+        stmts.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RBP), Expr::Const(8))));
+        stmts.extend(pop(RBX));
+        stmts.extend(pop(RBP));
+        stmts.push(ret());
+        let changed = clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap();
+        assert!(!changed.contains(RBX));
     }
 
     #[test]

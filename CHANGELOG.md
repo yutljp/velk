@@ -37,6 +37,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A function that passes argument registers it was given on to a call whose arguments are not
   known, as one through a pointer, takes them as parameters; they had been printed as unset
   variables.
+- A call to a function whose parameters no declaration fixes no longer prints the last argument
+  registers the caller left unset; they had been printed as undefined arguments.
+- A function that takes a block of a size computed as it runs from its stack is still seen to
+  restore the registers it saves; every call it made after that had hidden the saves, and its
+  callers lost the registers it preserves.
 
 ## [0.2.1] - 2026-11-18
 
