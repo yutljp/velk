@@ -544,7 +544,8 @@ fn recognize(
         )),
         image,
     ));
-    let Some((base, table, index, scale, entry)) = table_pattern(&resolved) else {
+    let pattern = table_pattern(&resolved).or_else(|| scaled_before(&resolved, checked_block));
+    let Some((base, table, index, scale, entry)) = pattern else {
         return None;
     };
     // A table the program may write holds no cases known here.
@@ -971,7 +972,74 @@ fn unwrap_mask(expr: &Expr) -> &Expr {
 /// `base + sext(table[index])` with a 32-bit signed offset table, or
 /// `table[index]` with a table of 8-byte addresses or of 4-byte addresses,
 /// whose address may be masked to 32 bits.
+/// A table of 32-bit addresses read at a register the block before, which
+/// checks the bound, left the index in times four: the index is that
+/// register over four.
+fn scaled_before(
+    expr: &Expr,
+    checked_block: Option<&Block>,
+) -> Option<(u64, u64, Expr, i64, Entry)> {
+    let Expr::Load {
+        addr,
+        width: 4,
+        signed: false,
+    } = strip_constant_masks(expr)
+    else {
+        return None;
+    };
+    let Expr::Bin {
+        op: BinOp::Add,
+        lhs,
+        rhs,
+    } = unwrap_mask(addr)
+    else {
+        return None;
+    };
+    let (table, register) = match (lhs.as_ref(), rhs.as_ref()) {
+        (Expr::Const(table), Expr::Reg { index, .. })
+        | (Expr::Reg { index, .. }, Expr::Const(table)) => (*table, *index),
+        _ => return None,
+    };
+    let scaled = checked_block?
+        .stmts
+        .iter()
+        .rev()
+        .find_map(|stmt| match stmt {
+            Stmt::Assign { dest, value, .. } if dest.index == register => Some(matches!(
+                unwrap_mask(value),
+                Expr::Bin { op: BinOp::Shl, rhs, .. } if constant(rhs) == Some(2)
+            )),
+            _ => None,
+        });
+    if scaled != Some(true) {
+        return None;
+    }
+    let index = Expr::bin(BinOp::Shr, Expr::reg(register, 32), Expr::Const(2));
+    Some((0, table & 0xffff_ffff, index, 0, Entry::Absolute32))
+}
+
 fn table_pattern(expr: &Expr) -> Option<(u64, u64, Expr, i64, Entry)> {
+    // A 32-bit entry read without a sign is the same under a mask of 32
+    // bits.
+    let expr = match expr {
+        Expr::Bin {
+            op: BinOp::And,
+            lhs,
+            rhs,
+        } if constant(rhs) == Some(0xffff_ffff)
+            && matches!(
+                lhs.as_ref(),
+                Expr::Load {
+                    width: 4,
+                    signed: false,
+                    ..
+                }
+            ) =>
+        {
+            lhs.as_ref()
+        }
+        expr => expr,
+    };
     if let Expr::Load {
         addr,
         width,

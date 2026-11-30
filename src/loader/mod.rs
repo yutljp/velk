@@ -754,6 +754,33 @@ impl Image {
     fn scan_prologues(&mut self) {
         let mut found: Vec<u64> = Vec::new();
         let relocated_branches = (self.isa == Isa::AArch64).then(|| self.relocated_branches());
+        // The addresses of code that read-only data holds, as a table of
+        // a switch holds those of its cases.
+        let mut tabled = std::collections::HashSet::new();
+        if self.isa == Isa::Mips32 {
+            let code = |address: u64| {
+                address.is_multiple_of(4)
+                    && self
+                        .section_at(address)
+                        .is_some_and(|section| section.executable)
+            };
+            for section in &self.sections {
+                if section.executable || !section.loaded || !section.read_only {
+                    continue;
+                }
+                let Some(bytes) = self.read_vaddr(section.vaddr, section.file_size) else {
+                    continue;
+                };
+                tabled.extend(
+                    bytes
+                        .as_chunks::<4>()
+                        .0
+                        .iter()
+                        .map(|word| self.value(word))
+                        .filter(|address| code(*address)),
+                );
+            }
+        }
         for section in &self.sections {
             if !section.executable || plt::is_stub_section(&section.name) {
                 continue;
@@ -781,6 +808,7 @@ impl Image {
                     bytes,
                     section.vaddr,
                     self.byte_order == Some(object::Endianness::Big),
+                    &tabled,
                 ),
                 crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => continue,
             };
