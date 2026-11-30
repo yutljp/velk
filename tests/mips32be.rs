@@ -647,3 +647,41 @@ fn mips32be_tables_of_case_addresses_are_recovered() {
         assert!(!code.contains("velk_jump_target"), "{name}: {code}");
     }
 }
+
+/// Unoptimized code keeps its locals in the frame. One given a constant
+/// once is still not that constant when its address is passed on: the
+/// callee may write it. Skipped without the compiler or the linker.
+#[test]
+fn mips32be_a_local_whose_address_is_passed_on_is_read_from_the_frame() {
+    let scratch = common::root().join("target/mips32be-taken-local");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let source = scratch.join("taken.c");
+    std::fs::write(
+        &source,
+        "int scan(const char *, int *);\nint g;\n\
+         int changed(void) { int x = 5; scan(\"%d\", &x); return x + g; }\n\
+         int kept(void) { int x = 5; g += 1; return x + g; }\n",
+    )
+    .unwrap();
+    let object = scratch.join("taken.o");
+    let compiled = Command::new("clang")
+        .args(["--target=mips-linux-gnu", "-march=mips32r2", "-O0", "-c"])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output();
+    if !compiled.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the taken local check: no compiler for the target on PATH");
+        return;
+    }
+    let mut binary = Binary::open(&object).unwrap();
+    let address = binary.find("changed").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(!code.contains("return 5 + g"), "{code}");
+    assert!(code.contains("scan("), "{code}");
+    // The table of addresses is still reached through its frame slot.
+    let address = binary.find("kept").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(code.contains("g"), "{code}");
+    assert!(!code.contains("velk_jump_target"), "{code}");
+}

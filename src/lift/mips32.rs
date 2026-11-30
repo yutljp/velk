@@ -1370,6 +1370,56 @@ pub(super) fn fold_global_table(image: &crate::loader::Image, blocks: &mut [crat
                 && matches!(stmt, Stmt::Assign { dest, .. } if dest.index == FP)
         })
         .count();
+    // The lowest frame offset whose address the code takes as a value: an
+    // object there may reach every slot above it, and what holds its
+    // address may write it.
+    fn taken(expr: &Expr, address: bool, lowest: &mut Option<u64>) {
+        let offset = match expr {
+            Expr::Reg { index, .. } if matches!(*index, SP | FP) => Some(0),
+            Expr::Bin {
+                op: BinOp::Add,
+                lhs,
+                rhs,
+            } => match (lhs.as_ref(), rhs.as_ref()) {
+                (Expr::Reg { index, .. }, Expr::Const(offset)) if matches!(*index, SP | FP) => {
+                    Some(*offset)
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(offset) = offset {
+            if !address {
+                *lowest = Some(lowest.map_or(offset, |lowest| lowest.min(offset)));
+            }
+            return;
+        }
+        if let Expr::Load { addr, .. } = expr {
+            taken(addr, true, lowest);
+            return;
+        }
+        for child in crate::ir::visit::children(expr) {
+            taken(child, false, lowest);
+        }
+    }
+    let mut lowest_taken = None;
+    for stmt in blocks.iter().flat_map(|block| &block.stmts) {
+        match stmt {
+            // The stack and frame pointers themselves, and their saves.
+            Stmt::Assign { dest, .. } if matches!(dest.index, SP | FP) => {}
+            Stmt::Store { addr, value, .. } => {
+                taken(addr, true, &mut lowest_taken);
+                if !matches!(value, Expr::Reg { index, .. } if matches!(*index, SP | FP)) {
+                    taken(value, false, &mut lowest_taken);
+                }
+            }
+            _ => {
+                for operand in stmt.operands() {
+                    taken(operand, false, &mut lowest_taken);
+                }
+            }
+        }
+    }
     let mut stored: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Store { addr, .. } = stmt
@@ -1397,6 +1447,7 @@ pub(super) fn fold_global_table(image: &crate::loader::Image, blocks: &mut [crat
             && frame_sets == 1
             && let Some((FP, offset)) = frame_offset(addr)
             && stored.get(&offset) == Some(&1)
+            && lowest_taken.is_none_or(|lowest| lowest > offset)
         {
             let value = match value {
                 Expr::Const(value) => Some(*value),
