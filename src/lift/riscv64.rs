@@ -778,7 +778,15 @@ impl<'a> Lifter<'a> {
                 // A jump goes to a known place only where the instructions
                 // alone show it, so that the place starts a block; a call
                 // may also use what the block computed.
-                let known = step.far.or_else(|| {
+                // In an object file, the instruction before gives the
+                // place of a symbol another module defines.
+                let outside = self
+                    .image
+                    .relocations
+                    .get(&pc.wrapping_sub(4))
+                    .copied()
+                    .filter(|_| self.image.relocatable && step.far.is_some());
+                let known = outside.or(step.far).or_else(|| {
                     self.known[usize::from(rs1)]
                         .filter(|_| rs1 != 0 && rd != 0)
                         .map(|base| base.wrapping_add(imm as u64))

@@ -51,6 +51,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   had been printed without parameters, and its callers passed it nothing.
 - MIPS: an argument register the callee does not read keeps its place in the call, as zero; the
   call had left it out, so that later arguments stood where the declaration has others.
+- In an object file, a direct call to a function another module defines is named by the symbol of
+  its relocation on x86-64, x86, 32-bit ARM, AArch64 and RISC-V; it had been printed as a call
+  to the address the unrelocated instruction holds.
 - MIPS: in an object file whose code is not position-independent, a call to a function another
   module defines is named; it had been printed as a call to address zero.
 - MIPS: the arguments a format asks for count a `long` as one word; a call with `%lu` had lost

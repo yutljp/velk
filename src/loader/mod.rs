@@ -1390,6 +1390,19 @@ pub(crate) fn load_input_with_saved(
     // are only in the relocations.
     let mut relocations = BTreeMap::new();
     let mut relocation_symbols = BTreeMap::new();
+    // A symbol the object calls and does not define gets a place past the
+    // laid-out sections to stand for it, as a linkage stub of a linked
+    // program does: the place of each, by name.
+    let outside_base = file
+        .sections()
+        .filter_map(|section| {
+            bases
+                .get(&section.index())
+                .and_then(|base| base.checked_add(section.size()))
+        })
+        .max()
+        .and_then(|end| end.checked_next_multiple_of(0x1000));
+    let mut outside: Vec<(String, u64)> = Vec::new();
     for section in file.sections() {
         // Data sections such as `.eh_frame` also hold PC-relative relocations;
         // since every section of an object starts at zero, their offsets would
@@ -1427,6 +1440,20 @@ pub(crate) fn load_input_with_saved(
                         r_type: object::elf::R_RISCV_JAL | object::elf::R_RISCV_RVC_JUMP
                     }
                 );
+            // A RISC-V call is two instructions with one relocation at
+            // the first. For a symbol the object defines the relocation
+            // is applied to them; for another, the first is given the
+            // place that stands for the symbol.
+            let riscv_call = isa_of(file.architecture()) == Isa::RiscV64
+                && matches!(
+                    relocation.flags(),
+                    object::RelocationFlags::Elf {
+                        r_type: object::elf::R_RISCV_CALL | object::elf::R_RISCV_CALL_PLT
+                    }
+                )
+                && matches!(relocation.target(), object::RelocationTarget::Symbol(index)
+                    if file.symbol_by_index(index).is_ok_and(|symbol| symbol.is_undefined()));
+            let riscv_branch = riscv_branch || riscv_call;
             if isa_of(file.architecture()) == Isa::RiscV64 && !riscv_branch {
                 continue;
             }
@@ -1445,7 +1472,18 @@ pub(crate) fn load_input_with_saved(
             let Ok(symbol) = file.symbol_by_index(index) else {
                 continue;
             };
-            if symbol.is_undefined() {
+            // Whether the relocation is of a call or a jump: on x86 the
+            // opcode before the field says so below.
+            let branch = arm_branch
+                || riscv_branch
+                || matches!(isa_of(file.architecture()), Isa::I386 | Isa::X86_64)
+                || matches!(
+                    relocation.flags(),
+                    object::RelocationFlags::Elf {
+                        r_type: object::elf::R_AARCH64_CALL26 | object::elf::R_AARCH64_JUMP26
+                    }
+                ) && isa_of(file.architecture()) == Isa::AArch64;
+            if symbol.is_undefined() && !branch {
                 continue;
             }
             let address = if matches!(isa_of(file.architecture()), Isa::I386 | Isa::X86_64) {
@@ -1473,8 +1511,35 @@ pub(crate) fn load_input_with_saved(
             } else {
                 base.wrapping_add(offset)
             };
-            relocations.insert(address, relocate::symbol_address(&symbol, &bases));
+            let target = if symbol.is_undefined() {
+                let (Some(base), Some(name)) = (outside_base, symbol_name(&symbol)) else {
+                    continue;
+                };
+                match outside.iter().find(|(known, _)| *known == name) {
+                    Some((_, place)) => *place,
+                    None => {
+                        let place = base + outside.len() as u64 * 16;
+                        outside.push((name, place));
+                        place
+                    }
+                }
+            } else {
+                relocate::symbol_address(&symbol, &bases)
+            };
+            relocations.insert(address, target);
         }
+    }
+    if let (Some(base), false) = (outside_base, outside.is_empty()) {
+        sections.push(Section {
+            name: ".plt".to_owned(),
+            vaddr: base,
+            size: outside.len() as u64 * 16,
+            file_offset: None,
+            file_size: 0,
+            executable: true,
+            loaded: true,
+            read_only: true,
+        });
     }
 
     relocations.extend(plt::local_branches(&file));
@@ -1535,6 +1600,9 @@ pub(crate) fn load_input_with_saved(
         );
     }
     for (address, name) in plt::stubs(&file) {
+        upsert(&mut functions, address, Some(name), None, NameSource::Plt);
+    }
+    for (name, address) in outside {
         upsert(&mut functions, address, Some(name), None, NameSource::Plt);
     }
     for sym in file.dynamic_symbols() {
