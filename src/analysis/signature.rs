@@ -1104,9 +1104,51 @@ fn register_inputs(
                 Stmt::BrIndirect { target, .. } => reads(target, &mut used),
                 Stmt::Switch { index, .. } => reads(index, &mut used),
                 // What a call passes on is read here too.
-                Stmt::Call { through, args, .. } => {
+                Stmt::Call {
+                    kind,
+                    convention: called,
+                    through,
+                    args,
+                    ..
+                } => {
                     for value in through.iter().chain(args.iter().flatten()) {
                         reads(value, &mut used);
+                    }
+                    // A system call reads its number and the arguments
+                    // the call of that number takes. Where the block does
+                    // not set the number, the function passes on a number
+                    // and arguments of its own: every register is read.
+                    if *kind == crate::ir::CallKind::Syscall && args.is_none() {
+                        let registers = called.arguments();
+                        let number = registers.first().and_then(|first| {
+                            block.stmts[..position]
+                                .iter()
+                                .rev()
+                                .find_map(|earlier| match earlier {
+                                    Stmt::Assign { dest, value, .. } if dest.index == *first => {
+                                        Some(match value {
+                                            Expr::Const(number) => Some(*number),
+                                            _ => None,
+                                        })
+                                    }
+                                    _ => None,
+                                })
+                        });
+                        match number {
+                            Some(Some(number)) => used.extend(
+                                super::system_call_arguments(*called, number)
+                                    .into_iter()
+                                    .flatten(),
+                            ),
+                            Some(None) => {}
+                            // Another block may set the number.
+                            None if registers.first().is_some_and(|first| {
+                                blocks.iter().flat_map(|block| &block.stmts).any(|other| {
+                                    matches!(other, Stmt::Assign { dest, .. } if dest.index == *first)
+                                })
+                            }) => {}
+                            None => used.extend(registers),
+                        }
                     }
                     for &source in stmt.declared_call_reads() {
                         used.insert(source);

@@ -1711,3 +1711,64 @@ fn a_bit_scan_does_not_read_the_register_it_leaves_unchanged() {
     assert_eq!(super::scan_source(&scan(other), 10), None);
     assert_eq!(super::scan_source(&scan(Expr::reg(2, 64)), 10), None);
 }
+
+#[test]
+fn a_system_call_reads_the_arguments_its_number_takes() {
+    use crate::ir::{CallKind, Convention, Expr, RegRef, Stmt};
+    let call = Stmt::Call {
+        kind: CallKind::Syscall,
+        target: None,
+        through: None,
+        convention: Convention::SyscallX86,
+        args: None,
+        floats_named: true,
+        abi: None,
+        clobbers: None,
+        outputs: crate::ir::fallback_call_outputs(Convention::SyscallX86, None),
+        via: None,
+        at: None,
+    };
+    let returns = Stmt::Ret {
+        value: Expr::reg(0, 64),
+        at: None,
+    };
+    let number = |value: Expr| Stmt::Assign {
+        dest: RegRef {
+            index: 0,
+            width: 64,
+        },
+        value,
+        at: None,
+    };
+    let parameters = |stmts: Vec<Stmt>| -> Vec<u16> {
+        let blocks = [crate::ir::Block { start: 0, stmts }];
+        super::recover(&blocks, Isa::X86_64, Convention::SysV, false)
+            .params
+            .iter()
+            .map(|param| param.index)
+            .collect()
+    };
+    // write takes three arguments: rdi, rsi and rdx.
+    assert_eq!(
+        parameters(vec![number(Expr::Const(1)), call.clone(), returns.clone()]),
+        [7, 6, 2]
+    );
+    // getpid takes none, and a call whose number is not known is left
+    // as it was.
+    assert_eq!(
+        parameters(vec![number(Expr::Const(39)), call.clone(), returns.clone()]),
+        [0u16; 0]
+    );
+    assert_eq!(
+        parameters(vec![
+            number(Expr::Const(9999)),
+            call.clone(),
+            returns.clone()
+        ]),
+        [0u16; 0]
+    );
+    // A function that sets no number passes on its own: the kernel's
+    // fourth argument, r10, is no parameter register, so the first three
+    // and the last two are read.
+    assert_eq!(parameters(vec![call, returns]), [7, 6, 2, 1, 8, 9]);
+}

@@ -31,6 +31,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   parameters; they had been printed from their bits, integers first.
 - Without debug information, a function that pushes and pops the integer return register to
   align the stack is still seen to return the float it computes.
+- A system call whose number is known reads the arguments that call takes, so a function that
+  only makes one takes those arguments and its callers pass them; it had been taken to have no
+  parameters. A function that sets no number passes on every argument register.
 
 ## [0.2.1] - 2026-11-18
 

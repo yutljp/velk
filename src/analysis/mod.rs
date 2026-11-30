@@ -681,6 +681,20 @@ fn returned_type(image: &Image, addr: u64) -> Option<crate::ir::CType> {
 /// one written since the block's previous call and not used again before
 /// the call, as a register holding scratch is. Loading through a register,
 /// as a virtual call loads its table through the object, is no such use.
+/// The argument registers a system call reads, when its number is known:
+/// the number is the constant `number` gives for the convention's first
+/// register, and the call is one whose argument count is known. The
+/// registers pass no more arguments than there are of them.
+pub(crate) fn system_call_arguments(
+    convention: crate::ir::Convention,
+    number: u64,
+) -> Option<&'static [u16]> {
+    let name = crate::render::system_call_name(convention, number)?;
+    let arity = crate::render::system_call_arity(name)?;
+    let registers = convention.arguments();
+    registers.get(1..(arity + 1).min(registers.len()))
+}
+
 fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::FunctionTypes>) {
     // The registers an expression reads other than as the base of a load.
     fn used(expr: &crate::ir::Expr, out: &mut HashSet<u16>) {
@@ -730,7 +744,23 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
         } else {
             HashSet::new()
         };
+        // The registers the block has set to constants.
+        let mut constants: std::collections::HashMap<u16, u64> = std::collections::HashMap::new();
         for stmt in &mut block.stmts {
+            let assigned = match stmt {
+                Stmt::Assign {
+                    dest,
+                    value: crate::ir::Expr::Const(value),
+                    ..
+                } => Some((dest.index, *value)),
+                _ => None,
+            };
+            if !matches!(stmt, Stmt::Call { .. }) {
+                for register in crate::ir::visit::statement_registers(stmt).0 {
+                    constants.remove(&register);
+                }
+                constants.extend(assigned);
+            }
             // A declared call names what it reads; it keeps no argument
             // guessed from the writes before it.
             if stmt.has_declared_call() {
@@ -738,6 +768,7 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
                 continue;
             }
             let Stmt::Call {
+                kind,
                 convention,
                 args,
                 through,
@@ -761,6 +792,32 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
                 written.retain(|register| !read.contains(register));
             }
             let registers = convention.arguments();
+            let width = if matches!(
+                convention,
+                crate::ir::Convention::Aapcs32
+                    | crate::ir::Convention::O32
+                    | crate::ir::Convention::SyscallMips
+            ) {
+                32
+            } else {
+                64
+            };
+            // A system call of a known number reads the arguments it
+            // takes, whether or not the block set them.
+            if *kind == crate::ir::CallKind::Syscall
+                && args.is_none()
+                && let Some(number) = registers.first().and_then(|first| constants.get(first))
+                && let Some(read) = system_call_arguments(*convention, *number)
+            {
+                *args = Some(
+                    registers[..1]
+                        .iter()
+                        .chain(read)
+                        .map(|register| crate::ir::Expr::reg(*register, width))
+                        .collect(),
+                );
+            }
+            constants.clear();
             if args.is_none()
                 && let Some(last) = registers
                     .iter()
