@@ -1470,6 +1470,117 @@ pub(super) fn name_split_calls(
     }
 }
 
+/// Counts the arguments of a call from its format where the format's
+/// address is set in two instructions with a block's start between them,
+/// as `name_split_calls` names a callee: every block that comes before
+/// must itself give the register the same constant.
+pub(super) fn count_split_formats(
+    image: &crate::loader::Image,
+    summaries: super::Summaries<'_>,
+    blocks: &mut [crate::ir::Block],
+) {
+    fn value(expr: &Expr, register: u16, held: Option<u64>) -> Option<u64> {
+        match expr {
+            Expr::Const(value) => Some(*value),
+            Expr::Reg { index, .. } if *index == register => held,
+            Expr::Bin { op, lhs, rhs } => {
+                let (Some(a), Some(b)) = (value(lhs, register, held), value(rhs, register, held))
+                else {
+                    return None;
+                };
+                match op {
+                    BinOp::Add => Some(a.wrapping_add(b)),
+                    BinOp::Sub => Some(a.wrapping_sub(b)),
+                    BinOp::And => Some(a & b),
+                    BinOp::Or => Some(a | b),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+    fn step(stmt: &Stmt, register: u16, held: Option<u64>) -> Option<u64> {
+        match stmt {
+            Stmt::Assign {
+                dest, value: set, ..
+            } if dest.index == register => value(set, register, held),
+            other
+                if crate::ir::visit::statement_registers(other)
+                    .0
+                    .contains(&register) =>
+            {
+                None
+            }
+            _ => held,
+        }
+    }
+    // The calls that take further arguments: block, position, and how
+    // many arguments the callee names.
+    let mut calls = Vec::new();
+    for (index, block) in blocks.iter().enumerate().skip(1) {
+        for (position, stmt) in block.stmts.iter().enumerate() {
+            if let Stmt::Call {
+                kind: CallKind::Invoke,
+                target: Some(target),
+                through: None,
+                convention: Convention::O32,
+                ..
+            } = stmt
+            {
+                let named = usize::from(summaries(*target).further_from);
+                if (1..=4).contains(&named) {
+                    calls.push((index, position, named));
+                }
+            }
+        }
+    }
+    if calls.is_empty() {
+        return;
+    }
+    let mut entering: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
+    for index in 0..blocks.len() {
+        for next in crate::ir::cfg::block_successors(blocks, index) {
+            entering[next].push(index);
+        }
+    }
+    for (index, position, named) in calls {
+        let register = Convention::O32.arguments()[named - 1];
+        let through = |from: Option<u64>, stmts: &[Stmt]| {
+            stmts
+                .iter()
+                .fold(from, |held, stmt| step(stmt, register, held))
+        };
+        let before = &blocks[index].stmts[..position];
+        // Set whole in the block: the call has its count already.
+        if through(None, before).is_some() {
+            continue;
+        }
+        let Some((first, rest)) = entering[index].split_first() else {
+            continue;
+        };
+        let Some(start) = through(None, &blocks[*first].stmts) else {
+            continue;
+        };
+        if rest
+            .iter()
+            .any(|other| through(None, &blocks[*other].stmts) != Some(start))
+        {
+            continue;
+        }
+        let Some(address) =
+            through(Some(start), before).and_then(|address| u32::try_from(address).ok())
+        else {
+            continue;
+        };
+        count_from_format(
+            image,
+            &mut blocks[index].stmts[position],
+            named,
+            Some(address),
+        );
+    }
+}
+
 /// Reads the address of a jump table from the frame slot it is kept in:
 /// optimized code that runs out of registers stores the address once and
 /// loads it before each jump through the table.
@@ -2908,6 +3019,60 @@ mod tests {
             function_starts(&padded, 0x1000, false, &tabled),
             [0x1014, 0x1020]
         );
+    }
+
+    #[test]
+    fn a_format_set_across_a_block_start_counts_the_arguments() {
+        // beqz $a1, <add>; lui $a0, 0; nop; lui $a0, 0; add: addiu $a0, $a0, 0x1030;
+        // jal 0x1040; nop; jr $ra; nop; ...; 0x1030: "none"; 0x1040: jr $ra; nop
+        let mut words = [0u32; 18];
+        words[0] = 0x10a0_0003;
+        words[1] = 0x3c04_0000;
+        words[3] = 0x3c04_0000;
+        words[4] = 0x2484_1030;
+        words[5] = 0x0c00_0410;
+        words[7] = RETURN;
+        words[12] = u32::from_le_bytes(*b"none");
+        words[16] = RETURN;
+        let arguments = |words: &[u32]| {
+            let mut image = Image::from_code(Isa::Mips32, 0x1000, code(words));
+            image.functions.insert(
+                0x1040,
+                crate::loader::Function {
+                    addr: 0x1040,
+                    size: None,
+                    size_estimated: false,
+                    name: None,
+                    aliases: Vec::new(),
+                    library: None,
+                    sources: Vec::new(),
+                },
+            );
+            // The callee names one argument and takes further ones.
+            let blocks =
+                crate::lift::lift_shared(&image, 0x1000, 0x24, &|_| crate::loader::Summary {
+                    arity: Some(4),
+                    further_from: 1,
+                    ..Default::default()
+                })
+                .unwrap();
+            blocks
+                .iter()
+                .flat_map(|block| &block.stmts)
+                .find_map(|stmt| match stmt {
+                    Stmt::Call {
+                        target: Some(0x1040),
+                        args: Some(args),
+                        ..
+                    } => Some(args.len()),
+                    _ => None,
+                })
+        };
+        // A format without conversions: the format alone.
+        assert_eq!(arguments(&words), Some(1));
+        // The branch's slot leaves another address in a0: every register.
+        words[1] = 0x3c04_0001;
+        assert_eq!(arguments(&words), Some(4));
     }
 
     #[test]

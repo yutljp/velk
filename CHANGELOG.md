@@ -43,6 +43,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: the arguments a format asks for count a `long` as one word; a call with `%lu` had lost
+  its argument. The count is also made where the format's address is set in two instructions
+  with a branch target between them.
 - MIPS: a call to a function of the program that takes further arguments passes what its format
   asks for, where the code sets the format just before the call: no unset registers after a
   format without conversions, the arguments on the stack past the fourth word, and no word for

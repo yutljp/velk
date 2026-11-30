@@ -704,7 +704,8 @@ fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
          int two(int x, int y) { return say(\"%d and %d\", y, x) + 1; }\n\
          int pair(void) { return say(\"%lld\", wide) + 1; }\n\
          int many(int x) { return say(\"%d %d %d %d %d\", x, x + 1, x + 2, x + 3, x + 4) + 1; }\n\
-         int passed(const char *f, int x) { return say(f, x) + 1; }\n",
+         int passed(const char *f, int x) { return say(f, x) + 1; }\n\
+         int lng(unsigned long v) { return say(\"%lu\", v) + 1; }\n",
     )
     .unwrap();
     let object = scratch.join("further.o");
@@ -748,6 +749,10 @@ fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
         many.contains(r#"say("%d %d %d %d %d", a0, a0 + 1, a0 + 2, a0 + 3, a0 + 4)"#),
         "{many}"
     );
+    // A long is one word, in the register after the format.
+    let lng = code("lng");
+    assert!(lng.contains(r#"say("%lu", "#), "{lng}");
+    assert!(lng.contains("a0"), "{lng}");
     // A format the call does not set leaves every register passed.
     let passed = code("passed");
     assert!(

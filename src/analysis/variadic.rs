@@ -293,7 +293,10 @@ pub(crate) fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usiz
     let mut words = named;
     let mut skipped = Vec::new();
     for ty in super::prototypes::all_conversion_types(format, false) {
-        let wide = ty.is_sse_float() || ty.integer().is_some_and(|(bits, _)| bits > 32);
+        // A long is one word here; a long long and every float, which is
+        // passed as a double, are two.
+        let wide = matches!(&ty, crate::ir::CType::Named(name)
+            if name.contains("long long") || name.contains("double") || name.contains("float"));
         if wide {
             if words % 2 == 1 {
                 skipped.push(words);
@@ -461,6 +464,9 @@ mod tests {
         // A 64-bit value starts at an even word: word 1 is skipped.
         assert_eq!(super::o32_argument_words("%lld", 1), (4, vec![1]));
         assert_eq!(super::o32_argument_words("%d %llu", 1), (4, vec![]));
+        // A long is one word.
+        assert_eq!(super::o32_argument_words("%lu and %lx", 1), (3, vec![]));
+        assert_eq!(super::o32_argument_words("%zu %Lf", 1), (4, vec![]));
         assert_eq!(super::o32_argument_words("%f %d", 2), (5, vec![]));
         assert_eq!(super::o32_argument_words("%d %f %d", 2), (7, vec![3]));
     }
