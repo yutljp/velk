@@ -3,18 +3,18 @@
 #   computes on floats or vectors: 99
 #   computes on registers alone: 2280
 #   has an unsupported instruction: 4
-#   jumps indirectly: 3
+#   jumps indirectly: 2
 #   keeps the address of a local in memory: 2
 #   reads a register that is not a parameter: 155
-#   refers to data: 1130
+#   refers to data: 1132
 #   requires an external machine-state source: 8
 #   returns no integer: 239
 #   takes an argument that is no integer: 131
 #   takes arguments on the stack: 136
 # runs left out:
-#   reaches memory no page can map: 547
+#   reaches memory no page can map: 536
 #   reads a register that is not a parameter: 1528
-#   step limit: 1444
+#   step limit: 1443
 #   switch without a matching case: 36
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -251,7 +251,7 @@
 # mips32/instruction_addresses.O0.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # mips32/instruction_addresses.O2.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # mips32/instruction_addresses.O2.nodebug.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (14 runs), 0 differ
-# mips32/l2_loop.O0.elf: 4 functions, 4 qualify, 4 compile, 0 do not, 3 compared (26 runs), 0 differ
+# mips32/l2_loop.O0.elf: 4 functions, 3 qualify, 3 compile, 0 do not, 3 compared (26 runs), 0 differ
 # mips32/l2_loop.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
 # mips32/l2_loop.O2.nodebug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (5 runs), 0 differ
 # mips32/l4_memory.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ

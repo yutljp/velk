@@ -116,20 +116,14 @@ fn apply_pointer @ 0x202c0 (size 72)
 -- decompile
 /* velk pseudo-C: factorial @ 0x20308 */
 int factorial(int n) {
-    uintptr_t v1;
-    uint32_t local_0; /* [sp-10] */
-    uint32_t local_2; /* [sp-18] */
+    uint32_t local_1; /* [sp-18] */
 
-    local_0 = 0x48680;
     if (((1 < n) ^ 0x1) > 0) {
         return 1;
     }
-    v1 = local_0;
-    local_2 = n;
-    uint32_t v2 = n;
-    int32_t v3 = *(uint32_t *)((uint32_t)v1 - 0x7fd8);
-    uint32_t v5 = (uint32_t)(factorial(v2 - 1));
-    return local_2 * v5;
+    local_1 = n;
+    uint32_t v1 = (uint32_t)(factorial((uint32_t)n - 1));
+    return local_1 * v1;
 }
 -- signature
 int (int n)
@@ -138,7 +132,6 @@ int (int n)
 -- ir
 fn factorial @ 0x20308 (size 160)
   blk0 @ 0x20308:
-    store32(#0x48680, (sp + #0xfffffffffffffff0))
     store32(a0, (sp + #0xfffffffffffffff4))
     brif gt (select lt #0x1, a0 ? #0x1, #0x0 ^ #0x1), #0x0 -> 0x2034c
   blk1 @ 0x20344:
@@ -147,12 +140,9 @@ fn factorial @ 0x20308 (size 160)
     store32(#0x1, (sp + #0xffffffffffffffec))
     br 0x2038c
   blk3 @ 0x2035c:
-    v1 = load32((sp + #0xfffffffffffffff0))
     store32(load32((sp + #0xfffffffffffffff4)), (sp + #0xffffffffffffffe8))
-    v2 = load32((sp + #0xfffffffffffffff4))
-    v3 = load32(((v1 - #0x7fd8) & #0xffffffff))
-    v2:v0, v1 = call 0x20308(((v2 - #0x1) & #0xffffffff))
-    store32((load32((sp + #0xffffffffffffffe8)) * v2), (sp + #0xffffffffffffffec))
+    v1:v0, v1 = call 0x20308(((load32((sp + #0xfffffffffffffff4)) - #0x1) & #0xffffffff))
+    store32((load32((sp + #0xffffffffffffffe8)) * v1), (sp + #0xffffffffffffffec))
   blk4 @ 0x2038c:
     ret load32((sp + #0xffffffffffffffec))
 -- card
@@ -162,15 +152,10 @@ fn factorial @ 0x20308 (size 160)
 -- decompile
 /* velk pseudo-C: is_odd @ 0x203a8 */
 int is_odd(int n) {
-    uint32_t local_0; /* [sp-10] */
-
-    local_0 = 0x48680;
     if (n == 0) {
         return 0;
     }
-    uint32_t v1 = n;
-    int32_t v2 = *(uint32_t *)(local_0 - 0x7fd4);
-    return is_even(v1 - 1);
+    return is_even((uint32_t)n - 1);
 }
 -- signature
 int (int n)
@@ -179,7 +164,6 @@ int (int n)
 -- ir
 fn is_odd @ 0x203a8 (size 144)
   blk0 @ 0x203a8:
-    store32(#0x48680, (sp + #0xfffffffffffffff0))
     store32(a0, (sp + #0xfffffffffffffff4))
     brif ne select eq a0, #0x0 ? #0x1, #0x0, #0x0 -> 0x203ec
   blk1 @ 0x203e4:
@@ -188,9 +172,7 @@ fn is_odd @ 0x203a8 (size 144)
     store32(#0x0, (sp + #0xffffffffffffffec))
     br 0x2041c
   blk3 @ 0x203fc:
-    v1 = load32((sp + #0xfffffffffffffff4))
-    v2 = load32(((load32((sp + #0xfffffffffffffff0)) - #0x7fd4) & #0xffffffff))
-    v1:v0, v1 = call 0x20438(((v1 - #0x1) & #0xffffffff))
+    v1:v0, v1 = call 0x20438(((load32((sp + #0xfffffffffffffff4)) - #0x1) & #0xffffffff))
     store32(v1, (sp + #0xffffffffffffffec))
   blk4 @ 0x2041c:
     ret load32((sp + #0xffffffffffffffec))
@@ -201,15 +183,10 @@ fn is_odd @ 0x203a8 (size 144)
 -- decompile
 /* velk pseudo-C: is_even @ 0x20438 */
 int is_even(int n) {
-    uint32_t local_0; /* [sp-10] */
-
-    local_0 = 0x48680;
     if (n == 0) {
         return 1;
     }
-    uint32_t v1 = n;
-    int32_t v2 = *(uint32_t *)(local_0 - 0x7fd0);
-    return is_odd(v1 - 1);
+    return is_odd((uint32_t)n - 1);
 }
 -- signature
 int (int n)
@@ -218,7 +195,6 @@ int (int n)
 -- ir
 fn is_even @ 0x20438 (size 144)
   blk0 @ 0x20438:
-    store32(#0x48680, (sp + #0xfffffffffffffff0))
     store32(a0, (sp + #0xfffffffffffffff4))
     brif ne select eq a0, #0x0 ? #0x1, #0x0, #0x0 -> 0x2047c
   blk1 @ 0x20474:
@@ -227,9 +203,7 @@ fn is_even @ 0x20438 (size 144)
     store32(#0x1, (sp + #0xffffffffffffffec))
     br 0x204ac
   blk3 @ 0x2048c:
-    v1 = load32((sp + #0xfffffffffffffff4))
-    v2 = load32(((load32((sp + #0xfffffffffffffff0)) - #0x7fd0) & #0xffffffff))
-    v1:v0, v1 = call 0x203a8(((v1 - #0x1) & #0xffffffff))
+    v1:v0, v1 = call 0x203a8(((load32((sp + #0xfffffffffffffff4)) - #0x1) & #0xffffffff))
     store32(v1, (sp + #0xffffffffffffffec))
   blk4 @ 0x204ac:
     ret load32((sp + #0xffffffffffffffec))

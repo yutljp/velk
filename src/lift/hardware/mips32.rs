@@ -160,6 +160,22 @@ fn cases() -> Vec<String> {
     case(
         "addiu $sp, $sp, -32\nsw $a1, 4($sp)\nsw $a1, 8($sp)\nsw $a0, 12($sp)\nsw $a0, 16($sp)\nswl $a0, 8($sp)\nswl $a1, 16($sp)\naddiu $t2, $a1, 1\nswr $a0, 5($sp)\nswr $a1, 13($sp)\nlw $v0, 4($sp)\nlw $t0, 8($sp)\nxor $v0, $v0, $t0\nlw $t0, 12($sp)\nxor $v0, $v0, $t0\nlw $t0, 16($sp)\nxor $v0, $v0, $t0\naddu $v0, $v0, $t2\naddiu $sp, $sp, 32",
     );
+    // Each half alone, at every place in a word: the frame is aligned,
+    // so the offsets are the places.
+    for offset in 0..4 {
+        for half in ["lwl", "lwr"] {
+            case(&format!(
+                "addiu $sp, $sp, -16\nsw $a0, 4($sp)\nmove $v0, $a1\n{half} $v0, {}($sp)\naddiu $sp, $sp, 16",
+                4 + offset
+            ));
+        }
+        for half in ["swl", "swr"] {
+            case(&format!(
+                "addiu $sp, $sp, -16\nsw $a0, 4($sp)\n{half} $a1, {}($sp)\nlw $v0, 4($sp)\naddiu $sp, $sp, 16",
+                4 + offset
+            ));
+        }
+    }
     // A test for zero and for anything else, as a comparison below.
     case("sltu $v0, $zero, $a0\nsltiu $t0, $a1, 1\nsll $t0, $t0, 4\nor $v0, $v0, $t0");
     // Branches, each with a delay slot that changes an operand: the

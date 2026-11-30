@@ -1,10 +1,10 @@
 # functions left out:
-#   accesses memory: 345
+#   accesses memory: 343
 #   calls: 9508
 #   computes on floats or vectors: 1
 #   has an unsupported instruction: 4
 #   reads a register that is not a parameter: 61
-#   refers to data: 493
+#   refers to data: 495
 #   requires an external machine-state source: 7
 #   returns no integer: 382
 #   returns nothing: 754
