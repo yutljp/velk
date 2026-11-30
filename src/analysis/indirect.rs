@@ -951,6 +951,11 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
                 if kind == crate::ir::CallKind::Invoke {
                     let results = crate::lift::stack_results(image, &summaries, target);
                     stmts.splice(position + 1..position + 1, results);
+                    // What follows a call that does not return is not run.
+                    if summaries(target).noreturn {
+                        stmts.truncate(position + 1);
+                        stmts.push(Stmt::Trap { at: None });
+                    }
                 }
                 remove_call_target_assignments(stmts, position, &through);
             }

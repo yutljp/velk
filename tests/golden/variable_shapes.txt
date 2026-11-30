@@ -3827,7 +3827,7 @@ go_probe_arm64 0x752e0: 4if ( 4if ( 8if ( 8if ( 12if ( 12else 16if ( 16else 20if
 go_probe_arm64 0x75480: 4if ( 4if ( 8if ( 12if ( 16if ( 4if ( 8if ( 12if ( 12else 8if ( 8if ( 12if ( 16do { 16while ( 8if ( 12do { 12while ( 4if ( 8if ( 12if ( 8else 4else
 go_probe_arm64 0x756f0:
 go_probe_arm64 0x75830:
-go_probe_arm64 0x75840: 4for (
+go_probe_arm64 0x75840:
 go_probe_arm64 0x75860:
 go_probe_arm64 0x758d0:
 go_probe_arm64 0x758e0: 4for (
@@ -7830,7 +7830,7 @@ go_stripped_arm64 0x752e0: 4if ( 4if ( 8if ( 8if ( 12if ( 12else 16if ( 16else 2
 go_stripped_arm64 0x75480: 4if ( 4if ( 8if ( 12if ( 16if ( 4if ( 8if ( 12if ( 12else 8if ( 8if ( 12if ( 16do { 16while ( 8if ( 12do { 12while ( 4if ( 8if ( 12if ( 8else 4else
 go_stripped_arm64 0x756f0:
 go_stripped_arm64 0x75830:
-go_stripped_arm64 0x75840: 4for (
+go_stripped_arm64 0x75840:
 go_stripped_arm64 0x75860:
 go_stripped_arm64 0x758d0:
 go_stripped_arm64 0x758e0: 4for (

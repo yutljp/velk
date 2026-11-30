@@ -1280,6 +1280,112 @@ impl<'a> Lifter<'a> {
     }
 }
 
+/// Names the callee of a call through t9 whose address is set in two
+/// instructions with a block's start between them: a branch to the second
+/// carries a copy of the first in its delay slot. Every block that comes
+/// before must itself give t9 the same constant. A callee that does not
+/// return ends the block.
+pub(super) fn name_split_calls(
+    image: &crate::loader::Image,
+    summaries: super::Summaries<'_>,
+    blocks: &mut [crate::ir::Block],
+) {
+    const T9: u16 = 15;
+    fn value(expr: &Expr, held: Option<u64>) -> Option<u64> {
+        match expr {
+            Expr::Const(value) => Some(*value),
+            Expr::Reg { index: T9, .. } => held,
+            Expr::Bin { op, lhs, rhs } => {
+                let (Some(a), Some(b)) = (value(lhs, held), value(rhs, held)) else {
+                    return None;
+                };
+                match op {
+                    BinOp::Add => Some(a.wrapping_add(b)),
+                    BinOp::Sub => Some(a.wrapping_sub(b)),
+                    BinOp::And => Some(a & b),
+                    BinOp::Or => Some(a | b),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+    fn step(stmt: &Stmt, held: Option<u64>) -> Option<u64> {
+        match stmt {
+            Stmt::Assign {
+                dest, value: set, ..
+            } if dest.index == T9 => value(set, held),
+            other if crate::ir::visit::statement_registers(other).0.contains(&T9) => None,
+            _ => held,
+        }
+    }
+    let through_t9 = |stmt: &Stmt| {
+        matches!(
+            stmt,
+            Stmt::Call {
+                kind: CallKind::Invoke,
+                target: None,
+                through: Some(_),
+                convention: Convention::O32,
+                ..
+            }
+        )
+    };
+    if !blocks.iter().flat_map(|block| &block.stmts).any(through_t9) {
+        return;
+    }
+    // What each block leaves in t9 by its own statements alone.
+    let left: Vec<Option<u64>> = blocks
+        .iter()
+        .map(|block| block.stmts.iter().fold(None, |held, stmt| step(stmt, held)))
+        .collect();
+    let mut entering: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
+    for index in 0..blocks.len() {
+        for next in crate::ir::cfg::block_successors(blocks, index) {
+            entering[next].push(index);
+        }
+    }
+    for index in 1..blocks.len() {
+        let Some((first, rest)) = entering[index].split_first() else {
+            continue;
+        };
+        let Some(start) = left[*first] else {
+            continue;
+        };
+        if rest.iter().any(|before| left[*before] != Some(start)) {
+            continue;
+        }
+        let mut held = Some(start);
+        let mut named = None;
+        for (position, stmt) in blocks[index].stmts.iter().enumerate() {
+            if through_t9(stmt)
+                && let Stmt::Call {
+                    through: Some(through),
+                    ..
+                } = stmt
+                && let Some(target) = value(through, held)
+                && image.functions.contains_key(&target)
+            {
+                named = Some((position, target));
+                break;
+            }
+            held = step(stmt, held);
+            if held.is_none() {
+                break;
+            }
+        }
+        let Some((position, target)) = named else {
+            continue;
+        };
+        let stmts = &mut blocks[index].stmts;
+        stmts[position] = call(CallKind::Invoke, image, summaries, Some(target));
+        if summaries(target).noreturn {
+            stmts.truncate(position + 1);
+            stmts.push(Stmt::Trap { at: None });
+        }
+    }
+}
+
 /// Reads through the registers the function sets once to an address, as a
 /// saved copy of gp, and the entries of the global offset table that hold
 /// addresses of the image: a jump table's base and the functions called
@@ -2454,6 +2560,79 @@ mod tests {
             function_starts(&padded, 0x1000, false, &tabled),
             [0x1014, 0x1020]
         );
+    }
+
+    #[test]
+    fn a_call_whose_address_is_set_across_a_block_start_names_its_callee() {
+        // beqz $a0, <add>; lui $t9, 0; nop; lui $t9, 0; add: addiu $t9, $t9, 0x1028;
+        // jalr $t9; nop; jr $ra; nop
+        let words = [
+            0x1080_0003,
+            0x3c19_0000,
+            NOP,
+            0x3c19_0000,
+            0x2739_1028,
+            0x0320_f809,
+            NOP,
+            RETURN,
+            NOP,
+        ];
+        let lift = |words: &[u32], noreturn: bool| {
+            let bytes = code(words);
+            let size = bytes.len() as u64;
+            let mut image = Image::from_code(Isa::Mips32, 0x1000, bytes);
+            image.functions.insert(
+                0x1028,
+                crate::loader::Function {
+                    addr: 0x1028,
+                    size: None,
+                    size_estimated: false,
+                    name: None,
+                    aliases: Vec::new(),
+                    library: None,
+                    sources: Vec::new(),
+                },
+            );
+            let blocks =
+                crate::lift::lift_shared(&image, 0x1000, size, &|_| crate::loader::Summary {
+                    noreturn,
+                    ..Default::default()
+                })
+                .unwrap();
+            blocks
+                .iter()
+                .flat_map(|block| block.stmts.iter().cloned())
+                .collect::<Vec<Stmt>>()
+        };
+        let direct = |stmts: &[Stmt]| {
+            stmts.iter().any(|stmt| {
+                matches!(
+                    stmt,
+                    Stmt::Call {
+                        target: Some(0x1028),
+                        ..
+                    }
+                )
+            })
+        };
+        let returning = lift(&words, false);
+        assert!(direct(&returning), "{returning:?}");
+        assert!(
+            returning
+                .iter()
+                .any(|stmt| matches!(stmt, Stmt::Ret { .. }))
+        );
+        // A callee that does not return ends the code there.
+        let ending = lift(&words, true);
+        assert!(direct(&ending), "{ending:?}");
+        assert!(matches!(ending.last(), Some(Stmt::Trap { .. })));
+        // The branch's slot gives t9 another value: lui $t9, 1
+        let mut other = words;
+        other[1] = 0x3c19_0001;
+        assert!(!direct(&lift(&other, false)));
+        // Or leaves it as it was: nop
+        other[1] = NOP;
+        assert!(!direct(&lift(&other, false)));
     }
 
     #[test]

@@ -151,6 +151,16 @@ fn stored_code_addresses_use_the_target_pointer_width() {
 }
 
 fn pointer_factory(isa: Isa, table: bool, factory: Vec<u8>) -> (Image, Vec<Block>) {
+    pointer_factory_to(isa, table, factory, None)
+}
+
+/// As `pointer_factory`, with the code of the function called when given.
+fn pointer_factory_to(
+    isa: Isa,
+    table: bool,
+    factory: Vec<u8>,
+    called: Option<Vec<u8>>,
+) -> (Image, Vec<Block>) {
     let (caller, target) = match isa {
         Isa::X86_64 => (
             vec![
@@ -192,6 +202,7 @@ fn pointer_factory(isa: Isa, table: bool, factory: Vec<u8>) -> (Image, Vec<Block
         ),
         Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => unreachable!(),
     };
+    let target = called.unwrap_or(target);
     let mut code = vec![0; 0x90];
     code[..caller.len()].copy_from_slice(&caller);
     code[0x40..0x40 + factory.len()].copy_from_slice(&factory);
@@ -1083,6 +1094,59 @@ fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
     assert_eq!(state.reg(0), Value::Sym(Base::Def(0, 3, u32::MAX - 2), 0));
     assert_eq!(state.reg(VARIABLE_BASE), Value::Const(0x1111, None));
 }
+#[test]
+fn code_after_a_resolved_call_that_does_not_return_is_dropped() {
+    // The function called is `jmp .`, which never returns.
+    let (image, mut blocks) = pointer_factory_to(
+        Isa::X86_64,
+        false,
+        constant_factory(Isa::X86_64, 0x80),
+        Some(vec![0xeb, 0xfe]),
+    );
+    resolve(&mut blocks, &[], &image);
+    let block = blocks
+        .iter()
+        .find(|block| {
+            block.stmts.iter().any(|stmt| {
+                matches!(
+                    stmt,
+                    Stmt::Call {
+                        target: Some(0x80),
+                        ..
+                    }
+                )
+            })
+        })
+        .expect("the resolved call");
+    assert!(matches!(block.stmts.last(), Some(Stmt::Trap { .. })));
+    let [.., call, _] = block.stmts.as_slice() else {
+        panic!("a call and a trap");
+    };
+    assert!(matches!(
+        call,
+        Stmt::Call {
+            target: Some(0x80),
+            ..
+        }
+    ));
+    // One that returns leaves the code after it.
+    let (image, mut blocks) =
+        pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    resolve(&mut blocks, &[], &image);
+    assert!(
+        blocks
+            .iter()
+            .flat_map(|block| &block.stmts)
+            .any(|stmt| matches!(stmt, Stmt::Ret { .. }))
+    );
+    assert!(
+        !blocks
+            .iter()
+            .flat_map(|block| &block.stmts)
+            .any(|stmt| matches!(stmt, Stmt::Trap { .. }))
+    );
+}
+
 #[test]
 fn declared_calls_are_not_replaced_by_indirect_resolution() {
     for attached in [false, true] {
