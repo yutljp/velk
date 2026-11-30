@@ -217,6 +217,18 @@ pub(crate) fn pass<R>(
         }
         return result;
     }
+    // The solver's memory holds the least significant byte of a value
+    // first; code of the other order is not checked.
+    if ir.big_endian {
+        if changed {
+            STATE.lock().expect("validation state").applied += 1;
+            skip(
+                site,
+                "memory holds the most significant byte first".to_owned(),
+            );
+        }
+        return result;
+    }
     let (application, revisiting) = {
         let mut state = STATE.lock().expect("validation state");
         state.applied += 1;
