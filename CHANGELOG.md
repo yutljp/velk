@@ -39,6 +39,11 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   variables.
 - A call to a function whose parameters no declaration fixes no longer prints the last argument
   registers the caller left unset; they had been printed as undefined arguments.
+- MIPS: in code without symbols, a loop entered by a jump to its test is no longer split off as a
+  function of its own at the loop's first instruction.
+- MIPS: a local of unoptimized code that is given a constant once and whose address is then
+  passed on is read from the frame; it had been printed as that constant after the call that
+  may have written it.
 - A function that takes a block of a size computed as it runs from its stack is still seen to
   restore the registers it saves; every call it made after that had hidden the saves, and its
   callers lost the registers it preserves.
