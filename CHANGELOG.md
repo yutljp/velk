@@ -57,7 +57,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - MIPS: a function that writes v0 after setting its float result is still seen to return the
   float when a caller reads the float return register after the call.
 - MIPS: a switch whose table address the code keeps in a slot of its frame, stored once and
-  loaded before each jump, is recovered.
+  loaded before each jump, is recovered. So is one in a function that closes its frame just
+  before a block that only returns.
 - MIPS: a jump through t9 to an address the code sets is a call that does not return here; it
   had been left as a jump with no target when no function was known at the address.
 - MIPS: in code without symbols, code past a return that only later code of its own jumps back

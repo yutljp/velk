@@ -1648,7 +1648,14 @@ pub(super) fn fold_table_slots(image: &crate::loader::Image, blocks: &mut [crate
                 _ => {}
             }
         }
-        let returns = matches!(block.stmts.last(), Some(Stmt::Ret { .. }));
+        // The frame is closed where the function returns: in the block
+        // that does, or as the last thing before one that only returns,
+        // which a way out that opens no frame shares.
+        let returns = matches!(block.stmts.last(), Some(Stmt::Ret { .. }))
+            || (matches!(moves.last(), Some((last, false)) if last + 1 == block.stmts.len())
+                && blocks
+                    .get(index + 1)
+                    .is_some_and(|next| matches!(next.stmts.as_slice(), [Stmt::Ret { .. }])));
         body.push(match moves.as_slice() {
             [] => 0..block.stmts.len(),
             [(opened, true)] if opening.is_none() => {
@@ -3272,6 +3279,86 @@ mod tests {
             0x2000,
             vec![assign(crate::arch::mips32::FP, Expr::reg(SP, 64))]
         )));
+    }
+
+    #[test]
+    fn a_frame_closed_before_a_block_that_only_returns_is_closed_there() {
+        use crate::arch::mips32::SP;
+        use crate::ir::{BinOp, Block, Expr};
+        let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
+        image.sections.push(crate::loader::Section {
+            name: ".rodata".to_owned(),
+            vaddr: 0x2000,
+            size: 0x100,
+            file_offset: None,
+            file_size: 0,
+            executable: false,
+            loaded: true,
+            read_only: true,
+        });
+        let slot = Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x20));
+        let moved = |op: BinOp| Stmt::Assign {
+            dest: crate::ir::RegRef {
+                index: SP,
+                width: 64,
+            },
+            value: Expr::bin(op, Expr::reg(SP, 64), Expr::Const(0x40)),
+            at: None,
+        };
+        let read = Expr::Load {
+            addr: Box::new(slot.clone()),
+            width: 4,
+            signed: false,
+        };
+        let ret = Stmt::Ret {
+            value: Expr::reg(0, 32),
+            at: None,
+        };
+        // sp -= 0x40; [sp + 0x20] = table; jump through [[sp + 0x20] + a1];
+        // case: sp += 0x40; last: return
+        let folded = |last: Vec<Stmt>| {
+            let mut blocks = vec![
+                Block {
+                    start: 0x1000,
+                    stmts: vec![
+                        moved(BinOp::Sub),
+                        Stmt::Store {
+                            addr: slot.clone(),
+                            value: Expr::Const(0x2000),
+                            width: 4,
+                            at: None,
+                        },
+                        Stmt::BrIndirect {
+                            target: Expr::bin(BinOp::Add, read.clone(), Expr::reg(3, 32)),
+                            at: None,
+                        },
+                    ],
+                },
+                Block {
+                    start: 0x1010,
+                    stmts: vec![moved(BinOp::Add)],
+                },
+                Block {
+                    start: 0x1020,
+                    stmts: last,
+                },
+            ];
+            super::fold_table_slots(&image, &mut blocks);
+            !matches!(&blocks[0].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
+        };
+        assert!(folded(vec![ret.clone()]));
+        // A block that does more than return may read the frame.
+        assert!(!folded(vec![
+            Stmt::Assign {
+                dest: crate::ir::RegRef {
+                    index: 0,
+                    width: 64
+                },
+                value: Expr::Const(1),
+                at: None,
+            },
+            ret,
+        ]));
     }
 
     #[test]
