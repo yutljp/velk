@@ -1392,6 +1392,204 @@ pub(super) fn name_split_calls(
     }
 }
 
+/// Reads the address of a jump table from the frame slot it is kept in:
+/// optimized code that runs out of registers stores the address once and
+/// loads it before each jump through the table.
+///
+/// Only a block that ends in a jump through a register is read this way,
+/// and only a slot that holds an address of read-only data: no variable of
+/// the program is a jump table's address, so the slot is the compiler's
+/// own. The slot is at a fixed offset from the stack pointer, which the
+/// function moves only as it starts and as it returns, and which it does
+/// not copy to a frame pointer. Nothing else is stored over the slot
+/// through the stack pointer, and the store comes before the read on
+/// every path the code shows.
+pub(super) fn fold_table_slots(image: &crate::loader::Image, blocks: &mut [crate::ir::Block]) {
+    if !blocks
+        .iter()
+        .any(|block| matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })))
+    {
+        return;
+    }
+    let slot = |addr: &Expr| match addr {
+        Expr::Reg { index: SP, .. } => Some(0u64),
+        Expr::Bin {
+            op: BinOp::Add,
+            lhs,
+            rhs,
+        } => match (lhs.as_ref(), rhs.as_ref()) {
+            (Expr::Reg { index: SP, .. }, Expr::Const(offset)) => Some(*offset),
+            _ => None,
+        },
+        _ => None,
+    };
+    // Where each block's statements have the stack pointer of the body:
+    // past the move that opens the frame, before the one that closes it.
+    let mut body: Vec<std::ops::Range<usize>> = Vec::with_capacity(blocks.len());
+    // The block that opens the frame.
+    let mut opening = None;
+    for (index, block) in blocks.iter().enumerate() {
+        let mut moves = Vec::new();
+        for (position, stmt) in block.stmts.iter().enumerate() {
+            match stmt {
+                Stmt::Assign { dest, value, .. } if dest.index == SP => {
+                    let Expr::Bin { op, lhs, rhs } = value else {
+                        return;
+                    };
+                    let (Expr::Reg { index: SP, .. }, Expr::Const(amount)) =
+                        (lhs.as_ref(), rhs.as_ref())
+                    else {
+                        return;
+                    };
+                    // Down by a constant opens the frame, up closes it.
+                    let down = (*amount as i64) < 0;
+                    match op {
+                        BinOp::Sub => moves.push((position, !down)),
+                        BinOp::Add => moves.push((position, down)),
+                        _ => return,
+                    }
+                }
+                // A frame pointer names the slots too. The address of a
+                // local in that register, as in any other, is not one.
+                Stmt::Assign {
+                    dest,
+                    value: Expr::Reg { index: SP, .. },
+                    ..
+                } if dest.index == FP => return,
+                _ => {}
+            }
+        }
+        let returns = matches!(block.stmts.last(), Some(Stmt::Ret { .. }));
+        body.push(match moves.as_slice() {
+            [] => 0..block.stmts.len(),
+            [(opened, true)] if opening.is_none() => {
+                opening = Some(index);
+                opened + 1..block.stmts.len()
+            }
+            [(closed, false)] if returns => 0..*closed,
+            _ => return,
+        });
+    }
+    let Some(opening) = opening else {
+        return;
+    };
+    let successors: Vec<Vec<usize>> = (0..blocks.len())
+        .map(|index| crate::ir::cfg::block_successors(blocks, index))
+        .collect();
+    let idom = crate::ssa::dom::dominators(&successors).idom;
+    let dominates = |upper: usize, mut lower: usize| {
+        loop {
+            match idom[lower] {
+                Some(next) if next == upper => return true,
+                Some(next) if next != lower => lower = next,
+                _ => return false,
+            }
+        }
+    };
+    // The blocks that have the frame: those every path to which opens
+    // it, and those no path shown reaches, which are the cases of the
+    // tables not yet read, entered from blocks that have it.
+    let framed = |index: usize| {
+        index == opening || dominates(opening, index) || (index != 0 && idom[index].is_none())
+    };
+    let read_only = |address: u64| {
+        image
+            .section_at(address)
+            .is_some_and(|section| section.read_only && !section.executable)
+    };
+    // Every store through the stack pointer, and those of such addresses.
+    let mut written: Vec<(u64, u8)> = Vec::new();
+    let mut constants: Vec<(usize, usize, u64, u64)> = Vec::new();
+    for (index, block) in blocks.iter().enumerate() {
+        let mut known: std::collections::HashMap<u16, u64> = std::collections::HashMap::new();
+        for (position, stmt) in block.stmts.iter().enumerate() {
+            if let Stmt::Store {
+                addr, value, width, ..
+            } = stmt
+                && let Some(offset) = slot(addr)
+            {
+                // A store where the frame is not known to be open may be
+                // to any slot.
+                if !body[index].contains(&position) || !framed(index) {
+                    return;
+                }
+                written.push((offset, *width));
+                let value = match value {
+                    Expr::Const(value) => Some(*value),
+                    Expr::Reg { index, .. } => known.get(index).copied(),
+                    _ => None,
+                };
+                if *width == 4
+                    && let Some(value) = value.filter(|value| read_only(*value))
+                {
+                    constants.push((index, position, offset, value));
+                }
+            }
+            for register in crate::ir::visit::statement_registers(stmt).0 {
+                known.remove(&register);
+            }
+            if let Stmt::Assign {
+                dest,
+                value: Expr::Const(value),
+                ..
+            } = stmt
+            {
+                known.insert(dest.index, *value);
+            }
+        }
+    }
+    constants.retain(|(_, _, offset, _)| {
+        written
+            .iter()
+            .filter(|(other, width)| *other < offset + 4 && other + u64::from(*width) > *offset)
+            .count()
+            == 1
+    });
+    if constants.is_empty() {
+        return;
+    }
+    fn fold(expr: &mut Expr, read: &dyn Fn(&Expr) -> Option<u64>) {
+        if let Expr::Load { addr, width: 4, .. } = expr
+            && let Some(value) = read(addr)
+        {
+            *expr = Expr::Const(value);
+            return;
+        }
+        for child in crate::ir::visit::children_mut(expr) {
+            fold(child, read);
+        }
+    }
+    for (index, block) in blocks.iter_mut().enumerate() {
+        if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })) {
+            continue;
+        }
+        for (position, stmt) in block.stmts.iter_mut().enumerate() {
+            if !body[index].contains(&position) {
+                continue;
+            }
+            let read = |addr: &Expr| {
+                let Some(offset) = slot(addr) else {
+                    return None;
+                };
+                constants
+                    .iter()
+                    .find(|(stored, at, slot, _)| {
+                        *slot == offset
+                            && if *stored == index {
+                                *at < position
+                            } else {
+                                dominates(*stored, index)
+                            }
+                    })
+                    .map(|(_, _, _, value)| *value)
+            };
+            for operand in stmt.operands_mut() {
+                fold(operand, &read);
+            }
+        }
+    }
+}
+
 /// Reads through the registers the function sets once to an address, as a
 /// saved copy of gp, and the entries of the global offset table that hold
 /// addresses of the image: a jump table's base and the functions called
@@ -2705,6 +2903,200 @@ mod tests {
         // Or leaves it as it was: nop
         other[1] = NOP;
         assert!(!direct(&lift(&other, false)));
+    }
+
+    #[test]
+    fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
+        use crate::arch::mips32::SP;
+        use crate::ir::{BinOp, Block, Cond, Expr};
+        let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
+        image.sections.push(crate::loader::Section {
+            name: ".rodata".to_owned(),
+            vaddr: 0x2000,
+            size: 0x100,
+            file_offset: None,
+            file_size: 0,
+            executable: false,
+            loaded: true,
+            read_only: true,
+        });
+        let slot = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(offset));
+        let assign = |register: u16, value: Expr| Stmt::Assign {
+            dest: crate::ir::RegRef {
+                index: register,
+                width: 64,
+            },
+            value,
+            at: None,
+        };
+        let store = |offset: u64, value: Expr| Stmt::Store {
+            addr: slot(offset),
+            value,
+            width: 4,
+            at: None,
+        };
+        let load = |offset: u64| Expr::Load {
+            addr: Box::new(slot(offset)),
+            width: 4,
+            signed: false,
+        };
+        // sp -= 0x40; v0 = table; [sp + 0x20] = v0; if (a0 == 0) goto third;
+        // second: v1 = 1; third: v1 = [sp + 0x20]; jump through [v1 + a1]
+        let function = |table: u64, second: Vec<Stmt>| {
+            let mut blocks = vec![
+                Block {
+                    start: 0x1000,
+                    stmts: vec![
+                        assign(
+                            SP,
+                            Expr::bin(BinOp::Sub, Expr::reg(SP, 64), Expr::Const(0x40)),
+                        ),
+                        assign(0, Expr::Const(table)),
+                        store(0x20, Expr::reg(0, 32)),
+                        Stmt::Brif {
+                            cond: Cond::Eq,
+                            lhs: Expr::reg(2, 32),
+                            rhs: Expr::Const(0),
+                            target: 0x1020,
+                            at: None,
+                        },
+                    ],
+                },
+                Block {
+                    start: 0x1010,
+                    stmts: second,
+                },
+                Block {
+                    start: 0x1020,
+                    stmts: vec![
+                        assign(1, load(0x20)),
+                        Stmt::BrIndirect {
+                            target: Expr::Load {
+                                addr: Box::new(Expr::bin(
+                                    BinOp::Add,
+                                    Expr::reg(1, 32),
+                                    Expr::reg(3, 32),
+                                )),
+                                width: 4,
+                                signed: false,
+                            },
+                            at: None,
+                        },
+                    ],
+                },
+            ];
+            super::fold_table_slots(&image, &mut blocks);
+            blocks[2].stmts[0].clone()
+        };
+        let folded = |stmt: &Stmt| {
+            matches!(
+                stmt,
+                Stmt::Assign {
+                    value: Expr::Const(0x2000),
+                    ..
+                }
+            )
+        };
+        assert!(folded(&function(0x2000, vec![assign(1, Expr::Const(1))])));
+        // An address of code, or of data the program may write, is not a
+        // table's.
+        assert!(!folded(&function(0x1008, vec![assign(1, Expr::Const(1))])));
+        assert!(!folded(&function(0x5000, vec![assign(1, Expr::Const(1))])));
+        // Another store to the slot, whole or in part, leaves it unknown.
+        assert!(!folded(&function(
+            0x2000,
+            vec![store(0x20, Expr::reg(4, 32))]
+        )));
+        assert!(!folded(&function(
+            0x2000,
+            vec![Stmt::Store {
+                addr: slot(0x22),
+                value: Expr::reg(4, 32),
+                width: 1,
+                at: None,
+            }]
+        )));
+        // So does a stack pointer that moves in between, or a copy of it
+        // kept as a frame pointer.
+        assert!(!folded(&function(
+            0x2000,
+            vec![assign(
+                SP,
+                Expr::bin(BinOp::Sub, Expr::reg(SP, 64), Expr::Const(8))
+            )]
+        )));
+        assert!(!folded(&function(
+            0x2000,
+            vec![assign(crate::arch::mips32::FP, Expr::reg(SP, 64))]
+        )));
+    }
+
+    #[test]
+    fn a_store_on_one_path_only_does_not_give_the_slot_its_value() {
+        use crate::arch::mips32::SP;
+        use crate::ir::{BinOp, Block, Cond, Expr};
+        let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
+        image.sections.push(crate::loader::Section {
+            name: ".rodata".to_owned(),
+            vaddr: 0x2000,
+            size: 0x100,
+            file_offset: None,
+            file_size: 0,
+            executable: false,
+            loaded: true,
+            read_only: true,
+        });
+        let slot = Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x20));
+        let open = Stmt::Assign {
+            dest: crate::ir::RegRef {
+                index: SP,
+                width: 64,
+            },
+            value: Expr::bin(BinOp::Sub, Expr::reg(SP, 64), Expr::Const(0x40)),
+            at: None,
+        };
+        let read = Expr::Load {
+            addr: Box::new(slot.clone()),
+            width: 4,
+            signed: false,
+        };
+        // sp -= 0x40; if (a0 == 0) goto third; second: [sp + 0x20] = table;
+        // third: jump through [[sp + 0x20] + a1]
+        let mut blocks = vec![
+            Block {
+                start: 0x1000,
+                stmts: vec![
+                    open,
+                    Stmt::Brif {
+                        cond: Cond::Eq,
+                        lhs: Expr::reg(2, 32),
+                        rhs: Expr::Const(0),
+                        target: 0x1020,
+                        at: None,
+                    },
+                ],
+            },
+            Block {
+                start: 0x1010,
+                stmts: vec![Stmt::Store {
+                    addr: slot,
+                    value: Expr::Const(0x2000),
+                    width: 4,
+                    at: None,
+                }],
+            },
+            Block {
+                start: 0x1020,
+                stmts: vec![Stmt::BrIndirect {
+                    target: Expr::bin(BinOp::Add, read.clone(), Expr::reg(3, 32)),
+                    at: None,
+                }],
+            },
+        ];
+        super::fold_table_slots(&image, &mut blocks);
+        assert!(
+            matches!(&blocks[2].stmts[0], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
+        );
     }
 
     #[test]
