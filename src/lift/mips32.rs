@@ -1229,6 +1229,12 @@ impl<'a> Lifter<'a> {
                         Some(target) => self.call(Some(target), None),
                         None => self.call(None, Some(through)),
                     }
+                } else if let Some(target) = known.filter(|_| rs == 25) {
+                    // The ABI calls through t9: a jump through it to a
+                    // known address leaves for another function.
+                    self.stmts
+                        .extend(super::tail_call(self.image, self.summaries, Some(target)));
+                    true
                 } else if let Some(target) = known {
                     self.stmts.push(Stmt::Br {
                         target: Some(target),
@@ -2096,6 +2102,8 @@ pub(crate) fn function_starts(
     // The candidates read-only data points at that do not begin as a
     // function does.
     let mut doubtful = HashSet::new();
+    // The candidates that begin by setting gp from a constant.
+    let mut entries = HashSet::new();
     // Counts down the delay slot of what closed the code.
     let mut closing = 0;
     let mut closed = false;
@@ -2130,11 +2138,50 @@ pub(crate) fn function_starts(
                         || (opening.op == Op::Lui && opening.rt == 28)
                 })
         };
+        // gp set from a constant, as a function does first: lui $gp and,
+        // next or after one more, addiu $gp, $gp.
+        let sets_gp = instruction.op == Op::Lui
+            && instruction.rt == 28
+            && instructions[index + 1..]
+                .iter()
+                .take(2)
+                .flatten()
+                .any(|next| next.op == Op::Immediate(Alu::Add) && next.rs == 28 && next.rt == 28);
+        // A call that does not return has the next function right after
+        // its delay slot.
+        let after_call = index >= 2
+            && instructions[index - 2].is_some_and(|before| {
+                matches!(
+                    before.op,
+                    Op::Jump { link: true }
+                        | Op::JumpRegister { link: true }
+                        | Op::Branch { link: true, .. }
+                )
+                // A call to the instruction past its slot only reads
+                // the address it runs at.
+                && text::target(&before, pc.wrapping_sub(8)) != Some(pc)
+            });
+        // Or second, after it opens its frame.
+        let frame_then_gp = instruction.op == Op::Immediate(Alu::Add)
+            && instruction.rs == 29
+            && instruction.rt == 29
+            && instruction.imm < 0
+            && instructions
+                .get(index + 1)
+                .copied()
+                .flatten()
+                .is_some_and(|next| next.op == Op::Lui && next.rt == 28);
         if closed && !spanned(pc) {
             candidates.push(pc);
             if tabled.contains(&pc) && !opens(index) && !padded {
                 doubtful.insert(pc);
             }
+            if sets_gp || frame_then_gp {
+                entries.insert(pc);
+            }
+        } else if sets_gp && after_call && !closed && !spanned(pc) {
+            candidates.push(pc);
+            entries.insert(pc);
         }
         closed = false;
         padded = false;
@@ -2179,9 +2226,17 @@ pub(crate) fn function_starts(
             .filter(|candidate| !starts.contains(candidate))
             .filter(|candidate| {
                 let own = function(candidate.saturating_sub(1));
-                !jumps
-                    .get(candidate)
-                    .is_some_and(|sources| sources.iter().any(|source| function(*source) == own))
+                // One that sets gp is a function though the code before
+                // it jumps there, as a function that ends by going on to
+                // the next does.
+                entries.contains(candidate)
+                    // A jump back to it from further on is the candidate's
+                    // own, when it is a function.
+                    || !jumps.get(candidate).is_some_and(|sources| {
+                        sources
+                            .iter()
+                            .any(|source| source < candidate && function(*source) == own)
+                    })
             })
             // A doubtful one is a function only when a jump from another
             // function goes to it.
@@ -2509,6 +2564,23 @@ mod tests {
             ir.render()
         );
         assert!(matches!(stmts.last(), Some(Stmt::Ret { .. })));
+        // So is one to an address the code sets:
+        // lui $t9, 0x40; addiu $t9, $t9, 0x46a4; jr $t9; nop
+        let ir = lifted(code(&[0x3c19_0040, 0x2739_46a4, 0x0320_0008, NOP]));
+        let stmts = &ir.blocks[0].stmts;
+        assert!(
+            matches!(
+                stmts[stmts.len() - 2],
+                Stmt::Call {
+                    kind: crate::ir::CallKind::Tail,
+                    target: Some(0x4046a4),
+                    ..
+                }
+            ),
+            "{}",
+            ir.render()
+        );
+        assert!(matches!(stmts.last(), Some(Stmt::Ret { .. })));
         // Through another register it may follow the table of a switch:
         // lw $v0, 12($a0); jr $v0; nop
         let ir = lifted(code(&[0x8c82_000c, 0x0040_0008, NOP]));
@@ -2633,6 +2705,67 @@ mod tests {
         // Or leaves it as it was: nop
         other[1] = NOP;
         assert!(!direct(&lift(&other, false)));
+    }
+
+    #[test]
+    fn code_that_sets_gp_after_a_call_or_a_jump_to_it_begins_a_function() {
+        let none = HashSet::new();
+        // jal h; nop; g: lui $gp, 0x5a; addiu $gp, $gp, 0x4c90; jr $ra; nop;
+        // nop; nop; h: jr $ra; nop
+        let after_call = code(&[
+            0x0c00_0408,
+            NOP,
+            0x3c1c_005a,
+            0x279c_4c90,
+            RETURN,
+            NOP,
+            NOP,
+            NOP,
+            RETURN,
+            NOP,
+        ]);
+        assert_eq!(
+            function_starts(&after_call, 0x1000, false, &none),
+            [0x1008, 0x1020]
+        );
+        // A call to the instruction past its slot reads where the code
+        // runs, and the code goes on: bal <next>
+        let reads_address = code(&[0x0411_0001, NOP, 0x3c1c_005a, 0x279c_4c90, RETURN, NOP]);
+        assert_eq!(
+            function_starts(&reads_address, 0x1000, false, &none),
+            [0u64; 0]
+        );
+        // A function that ends by going on to the next: b <next>
+        let mut goes_on = reads_address;
+        goes_on[0..4].copy_from_slice(&0x1000_0001u32.to_le_bytes());
+        assert_eq!(function_starts(&goes_on, 0x1000, false, &none), [0x1008]);
+        // Code that does not set gp there is a part of the same function:
+        // move $v0, $a0; nop
+        goes_on[8..12].copy_from_slice(&0x0080_1025u32.to_le_bytes());
+        goes_on[12..16].copy_from_slice(&NOP.to_le_bytes());
+        assert_eq!(function_starts(&goes_on, 0x1000, false, &none), [0u64; 0]);
+        // gp may be set second, after the frame is opened:
+        // b <next>; nop; addiu $sp, $sp, -56; lui $gp, 0x5a; addiu $gp, $gp, 0x4c90
+        let framed = code(&[
+            0x1000_0001,
+            NOP,
+            0x27bd_ffc8,
+            0x3c1c_005a,
+            0x279c_4c90,
+            RETURN,
+            NOP,
+        ]);
+        assert_eq!(function_starts(&framed, 0x1000, false, &none), [0x1008]);
+    }
+
+    #[test]
+    fn a_jump_back_to_the_code_past_a_return_is_that_code_s_own() {
+        // jr $ra; nop; g: move $v0, $a0; b g; nop
+        let bytes = code(&[RETURN, NOP, 0x0080_1025, 0x1000_fffe, NOP]);
+        assert_eq!(
+            function_starts(&bytes, 0x1000, false, &HashSet::new()),
+            [0x1008]
+        );
     }
 
     #[test]

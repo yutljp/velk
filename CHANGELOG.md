@@ -43,6 +43,13 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   function does not return, as a direct call to it does.
 - MIPS: a call through t9 whose address is set in two instructions with a branch target between
   them names its callee, and ends the code there when the callee does not return.
+- MIPS: a jump through t9 to an address the code sets is a call that does not return here; it
+  had been left as a jump with no target when no function was known at the address.
+- MIPS: in code without symbols, code past a return that only later code of its own jumps back
+  to is a function, and so is code that opens a frame and then sets gp where the function before
+  jumps to it.
+- MIPS: in code without symbols, a function that sets gp from a constant is found where it
+  follows a call that does not return, or a jump to it from the function before.
 - MIPS: in code without symbols, a loop entered by a jump to its test is no longer split off as a
   function of its own at the loop's first instruction.
 - MIPS: a local of unoptimized code that is given a constant once and whose address is then
