@@ -552,6 +552,14 @@ pub(crate) fn clobbers_knowing(
                         {
                             Some(Value::Beneath(top))
                         }
+                        // A value not followed, given to a stack pointer
+                        // that was lowered: code puts back one it saved
+                        // before lowering it, and none above its frame.
+                        (_, Value::Beneath(top))
+                            if dest.index == sp && computed == Value::Other =>
+                        {
+                            Some(Value::Beneath(top))
+                        }
                         _ => None,
                     };
                     state.set(dest.index, lowered.unwrap_or(computed));
@@ -941,6 +949,33 @@ mod tests {
         .unwrap();
         assert!(!changed.contains(RBX));
         assert!(!changed.contains(RBP));
+    }
+
+    #[test]
+    fn a_lowered_stack_pointer_given_back_a_saved_value_stays_bounded() {
+        // push rbp; rbp = rsp; push rbx; r12 = rsp; rsp = rsp - rcx; f();
+        // rsp = load [rdx]; f(); rbx = 7; rsp = rbp - 8; pop rbx; pop rbp; ret
+        let mut stmts: Vec<Stmt> = push(RBP).into();
+        stmts.push(assign(RBP, reg(RSP)));
+        stmts.extend(push(RBX));
+        stmts.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RSP), reg(1))));
+        stmts.push(call());
+        stmts.push(assign(
+            RSP,
+            Expr::Load {
+                addr: Box::new(reg(2)),
+                width: 8,
+                signed: false,
+            },
+        ));
+        stmts.push(call());
+        stmts.push(assign(RBX, Expr::Const(7)));
+        stmts.push(assign(RSP, Expr::bin(BinOp::Sub, reg(RBP), Expr::Const(8))));
+        stmts.extend(pop(RBX));
+        stmts.extend(pop(RBP));
+        stmts.push(ret());
+        let changed = clobbers(&[block(0x1000, stmts)], Convention::SysV, RSP).unwrap();
+        assert!(!changed.contains(RBX));
     }
 
     #[test]
