@@ -53,6 +53,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   had been printed without parameters, and its callers passed it nothing.
 - MIPS: an argument register the callee does not read keeps its place in the call, as zero; the
   call had left it out, so that later arguments stood where the declaration has others.
+- AArch64: in an object file, a call whose target the linker fills in no longer starts a block of
+  its own; the registers set before it were not taken for its arguments.
 - In an object file, a direct call to a function another module defines is named by the symbol of
   its relocation on x86-64, x86, 32-bit ARM, AArch64 and RISC-V; it had been printed as a call
   to the address the unrelocated instruction holds.
