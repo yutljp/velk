@@ -2370,6 +2370,8 @@ fn decode_ordered(bytes: &[u8], addr: u64, big: bool) -> (Vec<Decoded<Step>>, Op
             }
         } else if let Some(next) = at(index + 1)
             && after.is_none()
+            // A branch to the second half keeps the two apart.
+            && !targets.contains(&(index + 1))
             && let Some(joined) = unaligned_pair(&instruction, &next, big)
         {
             (
@@ -2925,6 +2927,16 @@ mod tests {
             NOP,
             0x8882_0003,
             NOP,
+            0x9882_0000,
+            RETURN,
+            NOP
+        ]));
+        // So does one when the halves are next to each other:
+        // beqz $a1, <lwr>; nop; lwl; lwr
+        assert!(!whole(&[
+            0x10a0_0002,
+            NOP,
+            0x8882_0003,
             0x9882_0000,
             RETURN,
             NOP
