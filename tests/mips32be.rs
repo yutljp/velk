@@ -685,3 +685,73 @@ fn mips32be_a_local_whose_address_is_passed_on_is_read_from_the_frame() {
     assert!(code.contains("g"), "{code}");
     assert!(!code.contains("velk_jump_target"), "{code}");
 }
+
+/// A call to a function of the program that takes further arguments
+/// passes what its format asks for: none for a format without
+/// conversions, those on the stack past the fourth word, and no word for
+/// the gap before a 64-bit value. Skipped without the compiler.
+#[test]
+fn mips32be_calls_pass_what_the_format_of_a_local_function_asks_for() {
+    let scratch = common::root().join("target/mips32be-further-arguments");
+    std::fs::create_dir_all(&scratch).unwrap();
+    let source = scratch.join("further.c");
+    std::fs::write(
+        &source,
+        "#include <stdarg.h>\nlong long wide;\n\
+         __attribute__((noinline)) int sink(const char *f, va_list ap) { return f[0] + va_arg(ap, int); }\n\
+         __attribute__((noinline)) int say(const char *fmt, ...) { va_list ap; va_start(ap, fmt); int r = sink(fmt, ap); va_end(ap); return r; }\n\
+         int plain(int x) { return say(\"plain\") + 1; }\n\
+         int two(int x, int y) { return say(\"%d and %d\", y, x) + 1; }\n\
+         int pair(void) { return say(\"%lld\", wide) + 1; }\n\
+         int many(int x) { return say(\"%d %d %d %d %d\", x, x + 1, x + 2, x + 3, x + 4) + 1; }\n\
+         int passed(const char *f, int x) { return say(f, x) + 1; }\n",
+    )
+    .unwrap();
+    let object = scratch.join("further.o");
+    let compiled = Command::new("clang")
+        .args([
+            "--target=mips-linux-gnu",
+            "-march=mips32r2",
+            "-O1",
+            "-fno-pic",
+            "-mno-abicalls",
+            "-G0",
+            "-c",
+        ])
+        .arg(&source)
+        .arg("-o")
+        .arg(&object)
+        .output();
+    if !compiled.is_ok_and(|output| output.status.success()) {
+        eprintln!("skipping the further arguments check: no compiler for the target on PATH");
+        return;
+    }
+    let mut binary = Binary::open(&object).unwrap();
+    let mut code = |name: &str| {
+        let address = binary.find(name).unwrap().addr;
+        binary.decompile(address, None, None).unwrap()
+    };
+    let plain = code("plain");
+    assert!(plain.contains("plain(void)"), "{plain}");
+    assert!(plain.contains(r#"say("plain")"#), "{plain}");
+    let two = code("two");
+    assert!(
+        two.contains(r#"say("%d and %d", (uint32_t)a1, (uint32_t)a0)"#),
+        "{two}"
+    );
+    let pair = code("pair");
+    assert!(pair.contains("pair(void)"), "{pair}");
+    assert!(pair.contains(r#"say("%lld", "#), "{pair}");
+    assert!(!pair.contains("a1"), "{pair}");
+    let many = code("many");
+    assert!(
+        many.contains(r#"say("%d %d %d %d %d", a0, a0 + 1, a0 + 2, a0 + 3, a0 + 4)"#),
+        "{many}"
+    );
+    // A format the call does not set leaves every register passed.
+    let passed = code("passed");
+    assert!(
+        passed.contains("say((uint32_t)a0, (uint32_t)a1, (uint32_t)a2, (uint32_t)a3)"),
+        "{passed}"
+    );
+}

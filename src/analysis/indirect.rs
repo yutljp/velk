@@ -943,6 +943,14 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
         match decision {
             Decision::Direct(target, found) => {
                 let mut call = crate::lift::call(kind, image, &summaries, Some(target));
+                if image.isa == crate::loader::Isa::Mips32 && kind == crate::ir::CallKind::Invoke {
+                    crate::lift::mips32::count_from_block_format(
+                        image,
+                        &summaries,
+                        &stmts[..position],
+                        &mut call,
+                    );
+                }
                 if let Stmt::Call { via, .. } = &mut call {
                     *via = Some(Box::new(found));
                 }

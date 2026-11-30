@@ -328,10 +328,18 @@ impl<'a> Lifter<'a> {
 
     /// A call that returns past the delay slot.
     fn call(&mut self, target: Option<u64>, through: Option<Expr>) -> bool {
+        let known = self.known;
         self.forget();
         match (target, through) {
             (Some(target), _) => {
-                let made = call(CallKind::Invoke, self.image, self.summaries, Some(target));
+                let mut made = call(CallKind::Invoke, self.image, self.summaries, Some(target));
+                // A callee that takes further arguments is passed as many
+                // as its format, the last argument it names, asks for,
+                // where the code sets the format's address just before.
+                let named = usize::from((self.summaries)(target).further_from);
+                if (1..=4).contains(&named) {
+                    count_from_format(self.image, &mut made, named, known[3 + named]);
+                }
                 self.stmts.push(made);
                 if (self.summaries)(target).noreturn {
                     self.stmts.push(Stmt::Trap { at: None });
@@ -1286,6 +1294,74 @@ impl<'a> Lifter<'a> {
     }
 }
 
+/// Gives a call to a function that names `named` arguments and takes
+/// further ones as many as the format at `address` asks for.
+fn count_from_format(
+    image: &crate::loader::Image,
+    made: &mut Stmt,
+    named: usize,
+    address: Option<u32>,
+) {
+    if let Some(address) = address
+        && let Some(format) = crate::ssa::c_string(image, u64::from(address))
+        && let Stmt::Call { args, .. } = made
+    {
+        let (words, skipped) = crate::analysis::variadic::o32_argument_words(&format, named);
+        *args = super::arguments(
+            CallKind::Invoke,
+            Convention::O32,
+            image.isa,
+            Some(words.min(4)),
+            words.saturating_sub(4),
+        );
+        if let Some(args) = args {
+            for word in skipped.into_iter().rev() {
+                args.remove(word);
+            }
+        }
+    }
+}
+
+/// Gives a direct call, made after the block was lifted, the arguments its
+/// format asks for, where the statements before it in the block set the
+/// format's address whole.
+pub(crate) fn count_from_block_format(
+    image: &crate::loader::Image,
+    summaries: super::Summaries<'_>,
+    before: &[Stmt],
+    made: &mut Stmt,
+) {
+    let Stmt::Call {
+        target: Some(target),
+        convention: Convention::O32,
+        ..
+    } = made
+    else {
+        return;
+    };
+    let named = usize::from(summaries(*target).further_from);
+    if !(1..=4).contains(&named) {
+        return;
+    }
+    let register = Convention::O32.arguments()[named - 1];
+    let format = before.iter().fold(None, |held, stmt| match stmt {
+        Stmt::Assign {
+            dest,
+            value: Expr::Const(value),
+            ..
+        } if dest.index == register => u32::try_from(*value).ok(),
+        other
+            if crate::ir::visit::statement_registers(other)
+                .0
+                .contains(&register) =>
+        {
+            None
+        }
+        _ => held,
+    });
+    count_from_format(image, made, named, format);
+}
+
 /// Names the callee of a call through t9 whose address is set in two
 /// instructions with a block's start between them: a branch to the second
 /// carries a copy of the first in its delay slot. Every block that comes
@@ -1384,7 +1460,9 @@ pub(super) fn name_split_calls(
             continue;
         };
         let stmts = &mut blocks[index].stmts;
-        stmts[position] = call(CallKind::Invoke, image, summaries, Some(target));
+        let mut made = call(CallKind::Invoke, image, summaries, Some(target));
+        count_from_block_format(image, summaries, &stmts[..position], &mut made);
+        stmts[position] = made;
         if summaries(target).noreturn {
             stmts.truncate(position + 1);
             stmts.push(Stmt::Trap { at: None });

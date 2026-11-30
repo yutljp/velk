@@ -893,6 +893,7 @@ fn merge(current: Summary, next: Summary) -> Summary {
         indirect_result: current.indirect_result || next.indirect_result,
         narrow_return: current.narrow_return && next.narrow_return,
         float_return: next.float_return,
+        further_from: current.further_from.max(next.further_from),
         clobbers: next.clobbers,
     }
 }
@@ -945,6 +946,7 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
             .and_then(|prototype| prototype.ret.precision())
             .map_or(0, |precision| precision.bits() / 8),
         clobbers: None,
+        further_from: 0,
     }
 }
 
@@ -1178,6 +1180,11 @@ fn compute(
         clobbers: with_clobbers
             .then(|| clobbers_of(image, addr, &blocks))
             .flatten(),
+        further_from: if runtime.is_none() {
+            super::variadic::further_arguments_from(&blocks, convention)
+        } else {
+            0
+        },
     };
     (
         summary,
