@@ -27,7 +27,7 @@ fn fixtures() -> Vec<std::path::PathBuf> {
 #[test]
 fn every_mips32_fixture_function_has_valid_c_syntax() {
     let fixtures = fixtures();
-    assert_eq!(fixtures.len(), 79);
+    assert_eq!(fixtures.len(), 81);
     let scratch = common::root().join("target/mips32-syntax");
     std::fs::create_dir_all(&scratch).unwrap();
     let mut results = String::new();
@@ -495,6 +495,44 @@ fn mips32_imports_are_named_and_unnamed_code_is_found() {
         .map(|function| binary.decompile(function.addr, None, None).unwrap())
         .collect();
     assert!(all.contains("sink"), "{all}");
+}
+
+/// An object file's code reaches what it names through a table no linker
+/// has built yet: the loader builds it.
+#[test]
+fn mips32_object_files_are_relocated() {
+    let mut binary = Binary::open(&common::fixtures_dir().join("mips32/calls.O2.o")).unwrap();
+    for (caller, callee) in [
+        ("is_odd", "is_even("),
+        ("is_even", "is_odd("),
+        ("call_sum9", "sum9("),
+        ("apply_table", "twice("),
+    ] {
+        let address = binary.find(caller).unwrap().addr;
+        let code = binary.decompile(address, None, None).unwrap();
+        assert!(code.contains(callee), "{code}");
+    }
+    // What the object does not define is named by its symbol, and a global
+    // of its own by its address.
+    let mut binary = Binary::open(&common::fixtures_dir().join("mips32/memory.O2.o")).unwrap();
+    let address = binary.find("string_length").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(code.contains("strlen(a0)"), "{code}");
+    let address = binary.find("fill_bytes").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(code.contains("memset(a0, "), "{code}");
+    // The same functions as in the linked program, with nothing left
+    // unresolved.
+    let linked =
+        Binary::open(&common::fixtures_dir().join("mips32/memory.O2.nodebug.elf")).unwrap();
+    assert_eq!(binary.functions().len(), linked.functions().len());
+    for function in binary.functions() {
+        let code = binary.decompile(function.addr, None, None).unwrap();
+        assert!(
+            !code.contains("unsupported") && !code.contains("velk_jump_target"),
+            "{code}"
+        );
+    }
 }
 
 #[test]

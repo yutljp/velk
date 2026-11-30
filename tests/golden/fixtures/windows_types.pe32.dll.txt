@@ -13,7 +13,7 @@ uint32_t (GetLastError)(void);
 /* velk pseudo-C: windows_file @ 0x10001000 */
 /* ref: 0x100020c0 .rdata */
 int32_t windows_file(uint32_t a0) {
-    return ((uint32_t)(GetFileType((void *)a0)));
+    return GetFileType((void *)a0);
 }
 -- signature
 int32_t ()
@@ -32,7 +32,7 @@ fn windows_file @ 0x10001000 (size 16)
 /* velk pseudo-C: windows_error @ 0x10001010 */
 /* ref: 0x100020c4 .rdata */
 int32_t windows_error(void) {
-    return ((uint32_t)(GetLastError()));
+    return GetLastError();
 }
 -- signature
 int32_t ()

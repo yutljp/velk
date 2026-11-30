@@ -114,7 +114,7 @@ c542ea3ae09be21429b1ebec4e5855275cda0d16c7f5ac78b8c5a1da1f716c80  src/passes/sim
 0cd047fc33a7fbaefa4319c8486f8396b0545e88cf1fc20f10bc9c49dcf8fd93  src/passes/widths.rs	pub fn narrow_extended_words(
 bb6579a5fa30168d61c0fdf0fef1f7f5c0fd8f4db6bf2107387abfd890647fdc  src/passes/widths.rs	pub fn specialize_widths(
 cf000670e99aed0861b79b3b5ca9a8baec01ef2a7f1fced76d08f1af1ee2b06a  src/render/abi_objects.rs	fn rewrite_value(
-4a9fc2d0995bf2946384b59980418df6e668b151487c74d415e4aea329117029  src/render/calls.rs	fn return_type<'a>(
+233a7821f0be443464d4fe338ffdf68e15209ce9dd8a355d8bc1b9f56c8769c4  src/render/calls.rs	fn return_type<'a>(
 3dce6246c9ef69a3913604c14c1a1e98e1f4f92ad8f66b8c266c4a22a6ff20df  src/render/calls/outputs.rs	fn returned(call: &Stmt, ctx: &Ctx<'_>) -> Self
 798ef6e453d9cd68735c5b8bf85876e5af02540ff60c16ab4fd13f8a53af88c5  src/render/com_calls.rs	pub(super) fn prepare(
 05d0feb7a50dc3bee4c032dcec12a89472d6afaaf1925511cda5a19d473666c3  src/render/expr.rs	fn arithmetic(

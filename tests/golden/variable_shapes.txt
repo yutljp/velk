@@ -10149,6 +10149,17 @@ mips32/calls.O2.nodebug.elf 0x20298: 4if (
 mips32/calls.O2.nodebug.elf 0x202d0:
 mips32/calls.O2.nodebug.elf 0x20308:
 mips32/calls.O2.nodebug.elf 0x20364: 4if ( 4do { 4while (
+mips32/calls.O2.o 0x10000:
+mips32/calls.O2.o 0x10008:
+mips32/calls.O2.o 0x10010:
+mips32/calls.O2.o 0x10034: 4switch ( 4case 4case 4default:
+mips32/calls.O2.o 0x100c0:
+mips32/calls.O2.o 0x100e4: 4if ( 4do { 4while (
+mips32/calls.O2.o 0x10110: 4if (
+mips32/calls.O2.o 0x10148: 4if (
+mips32/calls.O2.o 0x10180:
+mips32/calls.O2.o 0x101b8:
+mips32/calls.O2.o 0x10214: 4if ( 4do { 4while (
 mips32/control.O0.elf 0x20160: 4for ( 8for ( 12if (
 mips32/control.O0.elf 0x20274: 4if (
 mips32/control.O0.elf 0x20328: 4if (
@@ -10515,6 +10526,14 @@ mips32/memory.O2.nodebug.elf 0x2020c:
 mips32/memory.O2.nodebug.elf 0x2023c:
 mips32/memory.O2.nodebug.elf 0x20248:
 mips32/memory.O2.nodebug.elf 0x20258:
+mips32/memory.O2.o 0x10000: 4if ( 4do { 4while (
+mips32/memory.O2.o 0x10028: 4if (
+mips32/memory.O2.o 0x1005c:
+mips32/memory.O2.o 0x10088:
+mips32/memory.O2.o 0x100bc:
+mips32/memory.O2.o 0x100ec:
+mips32/memory.O2.o 0x100f8:
+mips32/memory.O2.o 0x10108:
 mips32/strings.O0.elf 0x20160:
 mips32/strings.O2.elf 0x20160:
 mips32/strings.O2.nodebug.elf 0x20160:

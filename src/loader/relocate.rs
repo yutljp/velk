@@ -20,7 +20,14 @@ pub(super) fn layout(file: &ObjFile) -> HashMap<SectionIndex, u64> {
     if !relocatable {
         return bases;
     }
-    let mut cursor = 0u64;
+    // MIPS code reaches what it names through a table of addresses, which
+    // it loads: those are told from small constants, and from the address
+    // nothing is at, when the object does not start at zero.
+    let mut cursor: u64 = if file.architecture() == object::Architecture::Mips {
+        0x1_0000
+    } else {
+        0
+    };
     for section in file.sections() {
         if !allocated(&section) {
             continue;
@@ -154,6 +161,186 @@ pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &
             patch(bytes.to_mut(), place, pc, target, &relocation);
         }
     }
+}
+
+/// What relocating a MIPS object adds to it: the global offset table a
+/// linker would build, through which position-independent code reaches
+/// what it names.
+pub(super) struct MipsTable {
+    pub address: u64,
+    pub bytes: Vec<u8>,
+    /// What gp holds: 0x7ff0 past the table's start, as a linker sets it.
+    pub global_pointer: u64,
+    /// The entries for symbols the object does not define, with the names.
+    pub imports: Vec<(u64, String)>,
+}
+
+/// Applies the relocations of 32-bit MIPS code to `bytes` and builds the
+/// table its entries refer to, placed after the laid-out sections. The
+/// addends are in the instructions; the high half of an address takes the
+/// low half's addend with it, from the relocation that follows.
+pub(super) fn apply_mips(
+    file: &ObjFile,
+    bases: &HashMap<SectionIndex, u64>,
+    bytes: &mut Cow<'_, [u8]>,
+) -> Option<MipsTable> {
+    use object::elf::{
+        R_MIPS_26, R_MIPS_CALL16, R_MIPS_GOT16, R_MIPS_GPREL16, R_MIPS_GPREL32, R_MIPS_HI16,
+        R_MIPS_LO16, R_MIPS_PC16,
+    };
+    if file.architecture() != object::Architecture::Mips || bases.is_empty() {
+        return None;
+    }
+    let end = file
+        .sections()
+        .filter_map(|section| {
+            bases
+                .get(&section.index())
+                .and_then(|base| base.checked_add(section.size()))
+        })
+        .max()?;
+    let address = end.checked_next_multiple_of(16)?;
+    let global_pointer = address.checked_add(0x7ff0)?;
+    let mut entries: Vec<u64> = Vec::new();
+    let mut pages: HashMap<u64, usize> = HashMap::new();
+    let mut symbols: HashMap<object::SymbolIndex, usize> = HashMap::new();
+    let mut imports = Vec::new();
+    // The displacement from gp of the entry at `index`.
+    let displacement = |index: usize| (index as i64 * 4 - 0x7ff0) as u32 & 0xffff;
+    let with_low = |word: u32, low: u32| word & 0xffff_0000 | low & 0xffff;
+    for section in file.sections() {
+        let Some(base) = bases.get(&section.index()).copied() else {
+            continue;
+        };
+        let Some((file_offset, _)) = section.file_range() else {
+            continue;
+        };
+        // The high halves that wait for the low half's addend: where each
+        // is, its address, whether it is an entry of the table, and what
+        // it refers to.
+        let mut waiting: Vec<(usize, u64, bool, Option<u64>, bool)> = Vec::new();
+        for (offset, relocation) in section.relocations() {
+            let RelocationFlags::Elf { r_type } = relocation.flags() else {
+                continue;
+            };
+            let RelocationTarget::Symbol(index) = relocation.target() else {
+                continue;
+            };
+            let Ok(symbol) = file.symbol_by_index(index) else {
+                continue;
+            };
+            let Some(place) = usize::try_from(file_offset.saturating_add(offset)).ok() else {
+                continue;
+            };
+            let Some(word) = read_u32(bytes, place) else {
+                continue;
+            };
+            let pc = base.wrapping_add(offset);
+            let displaced = symbol.name() == Ok("_gp_disp");
+            let defined = (!symbol.is_undefined()).then(|| symbol_address(&symbol, bases));
+            match r_type {
+                R_MIPS_HI16 if displaced || defined.is_some() => {
+                    waiting.push((place, pc, false, defined, displaced));
+                }
+                // A local symbol's entry holds the high half of its
+                // address, and a low half follows.
+                R_MIPS_GOT16 if symbol.is_local() && defined.is_some() => {
+                    waiting.push((place, pc, true, defined, false));
+                }
+                R_MIPS_LO16 if displaced || defined.is_some() => {
+                    let low = i64::from(word as u16 as i16);
+                    for (place, high_pc, entry, target, displaced) in waiting.drain(..) {
+                        let Some(high) = read_u32(bytes, place) else {
+                            continue;
+                        };
+                        let addend = (i64::from(high & 0xffff) << 16).wrapping_add(low);
+                        let value = if displaced {
+                            global_pointer
+                                .wrapping_sub(high_pc)
+                                .wrapping_add_signed(addend)
+                        } else {
+                            target.unwrap_or(0).wrapping_add_signed(addend)
+                        };
+                        let page = value.wrapping_add(0x8000) & !0xffff;
+                        let field = if entry {
+                            let index = *pages.entry(page).or_insert_with(|| {
+                                entries.push(page);
+                                entries.len() - 1
+                            });
+                            displacement(index)
+                        } else {
+                            (page >> 16) as u32
+                        };
+                        write_u32(bytes.to_mut(), place, with_low(high, field));
+                    }
+                    let value = if displaced {
+                        global_pointer
+                            .wrapping_sub(pc)
+                            .wrapping_add(4)
+                            .wrapping_add_signed(low)
+                    } else {
+                        defined.unwrap_or(0).wrapping_add_signed(low)
+                    };
+                    write_u32(bytes.to_mut(), place, with_low(word, value as u32));
+                }
+                // The entry of a symbol other modules may define holds
+                // its address, or stands for an import.
+                R_MIPS_GOT16 | R_MIPS_CALL16 => {
+                    let index = *symbols.entry(index).or_insert_with(|| {
+                        entries.push(defined.unwrap_or(0));
+                        let slot = address + (entries.len() as u64 - 1) * 4;
+                        if defined.is_none()
+                            && let Ok(name) = symbol.name()
+                        {
+                            imports.push((slot, name.to_owned()));
+                        }
+                        entries.len() - 1
+                    });
+                    write_u32(bytes.to_mut(), place, with_low(word, displacement(index)));
+                }
+                R_MIPS_26 => {
+                    if let Some(target) = defined {
+                        let value = target.wrapping_add(u64::from(word & 0x03ff_ffff) << 2);
+                        let field = (value >> 2) as u32 & 0x03ff_ffff;
+                        write_u32(bytes.to_mut(), place, word & 0xfc00_0000 | field);
+                    }
+                }
+                R_MIPS_PC16 => {
+                    if let Some(target) = defined {
+                        let addend = i64::from(word as u16 as i16) << 2;
+                        let value = target.wrapping_add_signed(addend).wrapping_sub(pc);
+                        write_u32(bytes.to_mut(), place, with_low(word, (value >> 2) as u32));
+                    }
+                }
+                R_MIPS_GPREL16 => {
+                    if let Some(target) = defined {
+                        let value = target
+                            .wrapping_add_signed(i64::from(word as u16 as i16))
+                            .wrapping_sub(global_pointer);
+                        write_u32(bytes.to_mut(), place, with_low(word, value as u32));
+                    }
+                }
+                R_MIPS_GPREL32 => {
+                    if let Some(target) = defined {
+                        let value = target
+                            .wrapping_add(u64::from(word))
+                            .wrapping_sub(global_pointer);
+                        write_u32(bytes.to_mut(), place, value as u32);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    Some(MipsTable {
+        address,
+        bytes: entries
+            .iter()
+            .flat_map(|entry| (*entry as u32).to_le_bytes())
+            .collect(),
+        global_pointer,
+        imports,
+    })
 }
 
 /// Fills the pointers a dynamic loader would, at a load address of zero: a

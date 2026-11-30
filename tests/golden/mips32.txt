@@ -10,6 +10,7 @@ mips32/arith_mixed.O2.nodebug.elf: functions 4, complete lifts 4, syntax 4/4, do
 mips32/calls.O0.elf: functions 11, complete lifts 11, syntax 11/11, does not lift 0
 mips32/calls.O2.elf: functions 11, complete lifts 11, syntax 11/11, does not lift 0
 mips32/calls.O2.nodebug.elf: functions 11, complete lifts 11, syntax 11/11, does not lift 0
+mips32/calls.O2.o: functions 11, complete lifts 11, syntax 11/11, does not lift 0
 mips32/control.O0.elf: functions 7, complete lifts 7, syntax 7/7, does not lift 0
 mips32/control.O2.elf: functions 7, complete lifts 7, syntax 7/7, does not lift 0
 mips32/control.O2.nodebug.elf: functions 7, complete lifts 7, syntax 7/7, does not lift 0
@@ -56,6 +57,7 @@ mips32/loops.O2.nodebug.elf: functions 4, complete lifts 4, syntax 4/4, does not
 mips32/memory.O0.elf: functions 8, complete lifts 8, syntax 8/8, does not lift 0
 mips32/memory.O2.elf: functions 8, complete lifts 8, syntax 8/8, does not lift 0
 mips32/memory.O2.nodebug.elf: functions 8, complete lifts 8, syntax 8/8, does not lift 0
+mips32/memory.O2.o: functions 8, complete lifts 8, syntax 8/8, does not lift 0
 mips32/strings.O0.elf: functions 1, complete lifts 1, syntax 1/1, does not lift 0
 mips32/strings.O2.elf: functions 1, complete lifts 1, syntax 1/1, does not lift 0
 mips32/strings.O2.nodebug.elf: functions 1, complete lifts 1, syntax 1/1, does not lift 0

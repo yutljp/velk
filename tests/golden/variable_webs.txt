@@ -1,6 +1,6 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
 C/C++ debug: 283 -> 0; 971; 1; 2
-C/C++ stripped: 117 -> 0; 892; 0; 0
+C/C++ stripped: 118 -> 0; 898; 0; 0
 Go: 8060 -> 0; 36882; 649; 2
 Rust: 8316 -> 0; 51007; 711; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
@@ -514,6 +514,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # mips32/calls.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/calls.O2.elf | C/C++ debug: 1 -> 0; 4; 0; 0
 # mips32/calls.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 4; 0; 0
+# mips32/calls.O2.o | C/C++ stripped: 1 -> 0; 4; 0; 0
 # mips32/control.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 1
 # mips32/control.O2.elf | C/C++ debug: 0 -> 0; 14; 0; 0
 # mips32/control.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 14; 0; 0
@@ -560,6 +561,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # mips32/memory.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/memory.O2.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # mips32/memory.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 2; 0; 0
+# mips32/memory.O2.o | C/C++ stripped: 0 -> 0; 2; 0; 0
 # mips32/strings.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/strings.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/strings.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0

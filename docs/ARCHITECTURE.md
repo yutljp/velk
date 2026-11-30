@@ -90,7 +90,11 @@ of it is printed as `unsupported`, and so is a conversion that rounds as it says
 written it. Which NaN an operation gives is not modelled. The other coprocessors' instructions are
 printed as `unsupported`, a conditional trap is left out, and an addition that traps on overflow is taken
 as one that wraps. Unoptimized code keeps the table's address in a slot of its frame, which is read as
-the constant the function stores there once. Big-endian images and relocatable objects are not read.
+the constant the function stores there once. In an object file the table does not exist yet: the loader builds it after the
+object's sections from the relocations, with an entry for each symbol and each high half of a local
+address the code refers to, sets `gp` to it, and names the entries of undefined symbols as imports. The
+object is laid out from 0x10000, so that the addresses it loads are told from small constants. Big-endian
+images are not read.
 
 The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
 the processor and through the IR interpreter with many inputs, and the results must match.

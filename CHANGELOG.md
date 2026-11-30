@@ -16,7 +16,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   code (`--raw-arch mips32`): delay slots, the o32 convention with 64-bit values in two words,
   calls and jump tables through the global offset table, import names, function discovery and
   constant search, and the float instructions with the o32 rules for float arguments.
-  Big-endian images and relocatable objects are not read yet.
+  Object files are read too: the loader builds the global offset table their code refers to.
+  Big-endian images are not read yet.
 - Atomic minimum and maximum operations, printed with `__atomic_fetch_min` and `__atomic_fetch_max`.
 
 ### Fixed

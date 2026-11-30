@@ -1236,6 +1236,16 @@ pub(crate) fn load_input_with_saved(
     let bases = relocate::layout(&file);
     let mut relocated = std::borrow::Cow::Borrowed(bytes);
     relocate::apply(&file, &bases, &mut relocated);
+    // A little-endian MIPS object: its table follows the file's bytes.
+    let mips_table = if file.is_little_endian() {
+        relocate::apply_mips(&file, &bases, &mut relocated)
+    } else {
+        None
+    };
+    let mips_table_offset = relocated.len() as u64;
+    if let Some(table) = &mips_table {
+        relocated.to_mut().extend_from_slice(&table.bytes);
+    }
     relocate::apply_dynamic(&file, &mut relocated);
     let bindings = match macho::fixups::apply(&file, &mut relocated) {
         Ok(bindings) => bindings,
@@ -1316,6 +1326,19 @@ pub(crate) fn load_input_with_saved(
             executable: is_executable(section.kind()),
             loaded: relocate::allocated(&section),
             read_only: is_read_only(section.kind(), section.name().unwrap_or("")),
+        });
+    }
+
+    if let Some(table) = &mips_table {
+        sections.push(Section {
+            name: ".got".to_owned(),
+            vaddr: table.address,
+            size: table.bytes.len() as u64,
+            file_offset: mips_table_offset.checked_add(slice_offset),
+            file_size: table.bytes.len() as u64,
+            executable: false,
+            loaded: true,
+            read_only: is_read_only(object::SectionKind::Data, ".got"),
         });
     }
 
@@ -1617,10 +1640,13 @@ pub(crate) fn load_input_with_saved(
         classes: Default::default(),
         installs: Default::default(),
     };
-    // The lifter reads little-endian words only, and an object's calls
-    // and data references go through a table only a linker builds.
-    if image.isa == Isa::Mips32 && (!file.is_little_endian() || image.relocatable) {
+    // The lifter reads little-endian words only.
+    if image.isa == Isa::Mips32 && !file.is_little_endian() {
         image.isa = Isa::Unsupported;
+    }
+    if let Some(table) = mips_table {
+        image.global_pointer = Some(table.global_pointer);
+        image.imports.extend(table.imports);
     }
     // Without the linker's symbol, the register information the linker
     // writes still gives gp: its last word.

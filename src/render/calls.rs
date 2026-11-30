@@ -349,7 +349,10 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::ir::CType
         return Some(&signature.ret);
     }
     match through {
-        Some(Expr::Load { addr, width: 8, .. }) if let Expr::Const(slot) = addr.as_ref() => {
+        Some(Expr::Load { addr, width, .. })
+            if *width == crate::arch::pointer_bytes(ctx.isa)
+                && let Expr::Const(slot) = addr.as_ref() =>
+        {
             ctx.symbols.import_returns.get(slot)
         }
         Some(_) => None,

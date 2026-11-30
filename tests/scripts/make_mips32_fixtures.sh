@@ -14,6 +14,9 @@ for source in "$ROOT"/tests/cases/c/*.c; do
     done
     llvm-strip --strip-debug "$OUT/$name.O2.elf" -o "$OUT/$name.O2.nodebug.elf"
 done
+for name in calls memory; do
+    clang --target=mipsel-linux-gnu -march=mips32r2 -mhard-float -O2 -fno-inline "-ffile-prefix-map=$ROOT=." -c "$ROOT/tests/cases/c/$name.c" -o "$OUT/$name.O2.o"
+done
 clang --target=mipsel-linux-gnu -march=mips32r2 -mhard-float -O2 -fPIC -fno-inline -c "$ROOT/tests/cases/riscv64/imports.c" -o "$OUT/imports.o"
 ld.lld -m elf32ltsmip -shared -o "$OUT/imports.O2.stripped.so" "$OUT/imports.o"
 llvm-strip --strip-all "$OUT/imports.O2.stripped.so"
