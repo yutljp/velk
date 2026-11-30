@@ -1,6 +1,6 @@
-//! Decoding of the MIPS32 release 2 integer instructions. Every
-//! instruction is one word; floating-point and coprocessor instructions
-//! decode as `Other`, which the lifter does not model.
+//! Decoding of the MIPS32 release 2 integer and floating-point
+//! instructions. Every instruction is one word; the other coprocessors'
+//! instructions decode as `Other`, which the lifter does not model.
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Alu {
@@ -37,6 +37,50 @@ pub(crate) enum Trap {
     LessUnsigned,
     Equal,
     NotEqual,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FloatOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Sqrt,
+    Abs,
+    Move,
+    Negate,
+}
+
+/// How a conversion to a word rounds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Rounding {
+    Nearest,
+    Zero,
+    Up,
+    Down,
+    /// As the control register says when the instruction runs.
+    Current,
+}
+
+/// What a float register holds before a conversion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FloatFormat {
+    Single,
+    Double,
+    Word,
+}
+
+/// What decides a conditional move.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum FloatTest {
+    /// The general register `rt` is zero, or is not.
+    Zero,
+    NotZero,
+    /// A condition flag is set, or is clear.
+    Flag {
+        set: bool,
+        flag: u8,
+    },
 }
 
 /// What an instruction does. Register fields are `rs`, `rt` and `rd` as
@@ -123,8 +167,78 @@ pub(crate) enum Op {
     Sync,
     /// A hardware register read to `rt`; `rd` names it.
     ReadHardware,
-    /// An instruction this does not model: floating point, coprocessor,
-    /// cache control.
+    /// The float instructions name `ft` in `rt` and `fs` in `rd`; `imm` is
+    /// the destination `fd` where there is one. `fd = fs op ft`.
+    FloatArithmetic {
+        op: FloatOp,
+        double: bool,
+    },
+    /// `fd` = the word `fs` rounds to.
+    FloatToWord {
+        rounding: Rounding,
+        double: bool,
+    },
+    /// `fd = fs`, converted to a single or a double.
+    FloatConvert {
+        from: FloatFormat,
+        double: bool,
+    },
+    /// Sets a condition flag to whether `fs` and `ft` compare as the
+    /// condition asks: bit 0 for unordered, bit 1 for equal, bit 2 for
+    /// less. Bit 3 only asks for a signal on a quiet NaN.
+    FloatCompare {
+        condition: u8,
+        double: bool,
+        flag: u8,
+    },
+    /// `fd = fs` when the test holds.
+    FloatSelect {
+        test: FloatTest,
+        double: bool,
+    },
+    /// `rd = rs` when a condition flag is set, or is clear.
+    SelectOnFlag {
+        set: bool,
+        flag: u8,
+    },
+    /// A branch on a condition flag.
+    FloatBranch {
+        set: bool,
+        likely: bool,
+        flag: u8,
+    },
+    /// The low or high word of `fs` to or from the general register `rt`.
+    FloatTransfer {
+        to_float: bool,
+        high: bool,
+    },
+    /// The float control register `rd` to or from `rt`.
+    FloatControl {
+        write: bool,
+    },
+    /// `ft` loaded from or stored to `imm(rs)`.
+    FloatLoad {
+        double: bool,
+    },
+    FloatStore {
+        double: bool,
+    },
+    /// `fd` loaded from, or `fs` stored to, the sum of `rs` and `rt`.
+    FloatLoadIndexed {
+        double: bool,
+    },
+    FloatStoreIndexed {
+        double: bool,
+    },
+    /// `fd = fs * ft + fr`, with `fr` in `rs`; the addend taken away, or
+    /// the whole negated. The product is rounded before the sum.
+    FloatMultiplyAdd {
+        subtract: bool,
+        negate: bool,
+        double: bool,
+    },
+    /// An instruction this does not model: another coprocessor, cache
+    /// control.
     Other,
 }
 
@@ -144,7 +258,7 @@ impl Instruction {
     pub(crate) fn has_delay_slot(&self) -> bool {
         matches!(
             self.op,
-            Op::Jump { .. } | Op::JumpRegister { .. } | Op::Branch { .. }
+            Op::Jump { .. } | Op::JumpRegister { .. } | Op::Branch { .. } | Op::FloatBranch { .. }
         )
     }
 }
@@ -187,6 +301,13 @@ pub(crate) fn decode_word(word: u32) -> Option<Instruction> {
     Some(match word >> 26 {
         0 => match function {
             0 if rs == 0 => make(Op::Shift(Alu::ShiftLeft), i64::from(amount)),
+            1 if amount == 0 && rt & 2 == 0 => make(
+                Op::SelectOnFlag {
+                    set: rt & 1 == 1,
+                    flag: rt >> 2,
+                },
+                0,
+            ),
             2 if rs == 0 => make(Op::Shift(Alu::ShiftRight), i64::from(amount)),
             2 if rs == 1 => make(Op::Shift(Alu::Rotate), i64::from(amount)),
             3 if rs == 0 => make(Op::Shift(Alu::ShiftRightArithmetic), i64::from(amount)),
@@ -353,8 +474,131 @@ pub(crate) fn decode_word(word: u32) -> Option<Instruction> {
         46 => make(Op::StoreRight, signed),
         48 => make(Op::LoadLinked, signed),
         56 => make(Op::StoreConditional, signed),
-        // Coprocessors, their loads and stores, cache and prefetch hints.
-        16..=19 | 47 | 49..=51 | 53..=55 | 57..=59 | 61..=63 => make(Op::Other, 0),
+        17 => return float(word, &make, signed),
+        19 => {
+            let double = function & 1 == 1;
+            let op = match function {
+                0 | 1 if rd == 0 => Op::FloatLoadIndexed { double },
+                8 | 9 if amount == 0 => Op::FloatStoreIndexed { double },
+                32 | 33 | 40 | 41 | 48 | 49 | 56 | 57 => Op::FloatMultiplyAdd {
+                    subtract: function & 8 != 0,
+                    negate: function & 16 != 0,
+                    double,
+                },
+                _ => Op::Other,
+            };
+            make(op, i64::from(amount))
+        }
+        49 => make(Op::FloatLoad { double: false }, signed),
+        53 => make(Op::FloatLoad { double: true }, signed),
+        57 => make(Op::FloatStore { double: false }, signed),
+        61 => make(Op::FloatStore { double: true }, signed),
+        // The other coprocessors, their loads and stores, cache and
+        // prefetch hints.
+        16 | 18 | 47 | 50 | 51 | 54 | 55 | 58 | 59 | 62 | 63 => make(Op::Other, 0),
+        _ => return None,
+    })
+}
+
+/// An instruction of the float coprocessor.
+fn float(word: u32, make: &impl Fn(Op, i64) -> Instruction, signed: i64) -> Option<Instruction> {
+    let format = word >> 21 & 31;
+    let ft = (word >> 16 & 31) as u8;
+    let fd = i64::from(word >> 6 & 31);
+    let function = word & 63;
+    let low = word & 0x7ff;
+    let double = format == 17;
+    Some(match format {
+        0 | 3 | 4 | 7 if low == 0 => make(
+            Op::FloatTransfer {
+                to_float: format & 4 != 0,
+                high: format & 3 == 3,
+            },
+            0,
+        ),
+        2 | 6 if low == 0 => make(Op::FloatControl { write: format == 6 }, 0),
+        8 => make(
+            Op::FloatBranch {
+                set: ft & 1 == 1,
+                likely: ft & 2 != 0,
+                flag: ft >> 2,
+            },
+            signed.wrapping_mul(4),
+        ),
+        16 | 17 => {
+            let arithmetic = |op| make(Op::FloatArithmetic { op, double }, fd);
+            let to_word = |rounding| make(Op::FloatToWord { rounding, double }, fd);
+            match function {
+                0 => arithmetic(FloatOp::Add),
+                1 => arithmetic(FloatOp::Sub),
+                2 => arithmetic(FloatOp::Mul),
+                3 => arithmetic(FloatOp::Div),
+                4 if ft == 0 => arithmetic(FloatOp::Sqrt),
+                5 if ft == 0 => arithmetic(FloatOp::Abs),
+                6 if ft == 0 => arithmetic(FloatOp::Move),
+                7 if ft == 0 => arithmetic(FloatOp::Negate),
+                12 if ft == 0 => to_word(Rounding::Nearest),
+                13 if ft == 0 => to_word(Rounding::Zero),
+                14 if ft == 0 => to_word(Rounding::Up),
+                15 if ft == 0 => to_word(Rounding::Down),
+                36 if ft == 0 => to_word(Rounding::Current),
+                17 if ft & 2 == 0 => make(
+                    Op::FloatSelect {
+                        test: FloatTest::Flag {
+                            set: ft & 1 == 1,
+                            flag: ft >> 2,
+                        },
+                        double,
+                    },
+                    fd,
+                ),
+                18 => make(
+                    Op::FloatSelect {
+                        test: FloatTest::Zero,
+                        double,
+                    },
+                    fd,
+                ),
+                19 => make(
+                    Op::FloatSelect {
+                        test: FloatTest::NotZero,
+                        double,
+                    },
+                    fd,
+                ),
+                // A conversion to the format the value has is not defined.
+                32 if ft == 0 && double => make(
+                    Op::FloatConvert {
+                        from: FloatFormat::Double,
+                        double: false,
+                    },
+                    fd,
+                ),
+                33 if ft == 0 && !double => make(
+                    Op::FloatConvert {
+                        from: FloatFormat::Single,
+                        double: true,
+                    },
+                    fd,
+                ),
+                48..=63 if fd & 3 == 0 => make(
+                    Op::FloatCompare {
+                        condition: (function & 15) as u8,
+                        double,
+                        flag: (fd >> 2) as u8,
+                    },
+                    0,
+                ),
+                _ => return None,
+            }
+        }
+        20 if ft == 0 && matches!(function, 32 | 33) => make(
+            Op::FloatConvert {
+                from: FloatFormat::Word,
+                double: function == 33,
+            },
+            fd,
+        ),
         _ => return None,
     })
 }

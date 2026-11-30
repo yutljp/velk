@@ -1035,6 +1035,19 @@ fn compute(
     };
     // A Go closure's context is no argument a call passes in order.
     let count = |registers: &[u16]| {
+        // Under o32 a float argument takes the place of general registers,
+        // so the registers a call reads run up to the last one named.
+        if convention == crate::ir::Convention::O32 {
+            return registers
+                .iter()
+                .rposition(|register| {
+                    signature
+                        .params
+                        .iter()
+                        .any(|param| param.index == *register)
+                })
+                .map_or(0, |last| last + 1);
+        }
         signature
             .params
             .iter()

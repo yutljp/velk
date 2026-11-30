@@ -1,7 +1,9 @@
 //! Assembly text of a decoded instruction, with the registers' ABI names
 //! and the usual shorter spellings (`move`, `nop`, `b`, `beqz`, ...).
 
-use super::decode::{Alu, Branch, Instruction, Op, Trap};
+use super::decode::{
+    Alu, Branch, FloatFormat, FloatOp, FloatTest, Instruction, Op, Rounding, Trap,
+};
 
 const NAMES: [&str; 32] = [
     "zero", "at", "v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5", "t6",
@@ -11,6 +13,15 @@ const NAMES: [&str; 32] = [
 
 pub(crate) fn register_name(register: u8) -> &'static str {
     NAMES[usize::from(register & 31)]
+}
+
+fn precision(double: bool) -> char {
+    if double { 'd' } else { 's' }
+}
+
+/// A float register's name.
+fn f(register: i64) -> String {
+    format!("$f{}", register & 31)
 }
 
 fn hex(value: i64) -> String {
@@ -26,7 +37,9 @@ fn hex(value: i64) -> String {
 pub(crate) fn target(instruction: &Instruction, pc: u64) -> Option<u64> {
     let slot = pc.wrapping_add(4);
     match instruction.op {
-        Op::Branch { .. } => Some(slot.wrapping_add(instruction.imm as u64) & 0xffff_ffff),
+        Op::Branch { .. } | Op::FloatBranch { .. } => {
+            Some(slot.wrapping_add(instruction.imm as u64) & 0xffff_ffff)
+        }
         Op::Jump { .. } => Some(slot & 0xf000_0000 | instruction.imm as u64),
         _ => None,
     }
@@ -244,6 +257,158 @@ pub(crate) fn text(instruction: &Instruction, pc: u64) -> String {
         Op::Sync if imm == 0 => "sync".to_owned(),
         Op::Sync => format!("sync {}", hex(imm)),
         Op::ReadHardware => format!("rdhwr {}, ${}", r(rt), rd),
+        Op::FloatArithmetic { op, double } => {
+            let name = match op {
+                FloatOp::Add => "add",
+                FloatOp::Sub => "sub",
+                FloatOp::Mul => "mul",
+                FloatOp::Div => "div",
+                FloatOp::Sqrt => "sqrt",
+                FloatOp::Abs => "abs",
+                FloatOp::Move => "mov",
+                FloatOp::Negate => "neg",
+            };
+            let name = format!("{name}.{}", precision(double));
+            match op {
+                FloatOp::Add | FloatOp::Sub | FloatOp::Mul | FloatOp::Div => {
+                    format!("{name} {}, {}, {}", f(imm), f(rd.into()), f(rt.into()))
+                }
+                _ => format!("{name} {}, {}", f(imm), f(rd.into())),
+            }
+        }
+        Op::FloatToWord { rounding, double } => {
+            let name = match rounding {
+                Rounding::Nearest => "round",
+                Rounding::Zero => "trunc",
+                Rounding::Up => "ceil",
+                Rounding::Down => "floor",
+                Rounding::Current => "cvt",
+            };
+            format!(
+                "{name}.w.{} {}, {}",
+                precision(double),
+                f(imm),
+                f(rd.into())
+            )
+        }
+        Op::FloatConvert { from, double } => {
+            let from = match from {
+                FloatFormat::Single => "s",
+                FloatFormat::Double => "d",
+                FloatFormat::Word => "w",
+            };
+            format!(
+                "cvt.{}.{from} {}, {}",
+                precision(double),
+                f(imm),
+                f(rd.into())
+            )
+        }
+        Op::FloatCompare {
+            condition,
+            double,
+            flag,
+        } => {
+            const CONDITIONS: [&str; 16] = [
+                "f", "un", "eq", "ueq", "olt", "ult", "ole", "ule", "sf", "ngle", "seq", "ngl",
+                "lt", "nge", "le", "ngt",
+            ];
+            let name = format!(
+                "c.{}.{}",
+                CONDITIONS[usize::from(condition & 15)],
+                precision(double)
+            );
+            if flag == 0 {
+                format!("{name} {}, {}", f(rd.into()), f(rt.into()))
+            } else {
+                format!("{name} $fcc{flag}, {}, {}", f(rd.into()), f(rt.into()))
+            }
+        }
+        Op::FloatSelect { test, double } => {
+            let (name, last) = match test {
+                FloatTest::Zero => ("movz", r(rt)),
+                FloatTest::NotZero => ("movn", r(rt)),
+                FloatTest::Flag { set, flag } => {
+                    (if set { "movt" } else { "movf" }, format!("$fcc{flag}"))
+                }
+            };
+            format!(
+                "{name}.{} {}, {}, {last}",
+                precision(double),
+                f(imm),
+                f(rd.into())
+            )
+        }
+        Op::SelectOnFlag { set, flag } => format!(
+            "{} {}, {}, $fcc{flag}",
+            if set { "movt" } else { "movf" },
+            r(rd),
+            r(rs)
+        ),
+        Op::FloatBranch { set, likely, flag } => {
+            let name = format!(
+                "bc1{}{}",
+                if set { "t" } else { "f" },
+                if likely { "l" } else { "" }
+            );
+            if flag == 0 {
+                format!("{name} 0x{destination:x}")
+            } else {
+                format!("{name} $fcc{flag}, 0x{destination:x}")
+            }
+        }
+        Op::FloatTransfer { to_float, high } => format!(
+            "m{}{}c1 {}, {}",
+            if to_float { "t" } else { "f" },
+            if high { "h" } else { "" },
+            r(rt),
+            f(rd.into())
+        ),
+        Op::FloatControl { write } => {
+            format!("c{}c1 {}, ${rd}", if write { "t" } else { "f" }, r(rt))
+        }
+        Op::FloatLoad { double } => format!(
+            "l{}c1 {}, {}({})",
+            if double { "d" } else { "w" },
+            f(rt.into()),
+            hex(imm),
+            r(rs)
+        ),
+        Op::FloatStore { double } => format!(
+            "s{}c1 {}, {}({})",
+            if double { "d" } else { "w" },
+            f(rt.into()),
+            hex(imm),
+            r(rs)
+        ),
+        Op::FloatLoadIndexed { double } => format!(
+            "l{}xc1 {}, {}({})",
+            if double { "d" } else { "w" },
+            f(imm),
+            r(rt),
+            r(rs)
+        ),
+        Op::FloatStoreIndexed { double } => format!(
+            "s{}xc1 {}, {}({})",
+            if double { "d" } else { "w" },
+            f(rd.into()),
+            r(rt),
+            r(rs)
+        ),
+        Op::FloatMultiplyAdd {
+            subtract,
+            negate,
+            double,
+        } => format!(
+            "{}m{}.{} {}, {}, {}, {}",
+            if negate { "n" } else { "" },
+            if subtract { "sub" } else { "add" },
+            precision(double),
+            f(imm),
+            f(rs.into()),
+            f(rd.into()),
+            f(rt.into())
+        ),
         Op::Other => format!(".word 0x{word:08x}"),
     }
 }

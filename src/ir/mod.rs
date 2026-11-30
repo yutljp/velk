@@ -590,7 +590,11 @@ pub fn fallback_call_outputs(
             register,
             dest: RegRef {
                 index: register,
-                width: if matches!(convention, Convention::Aapcs32 | Convention::O32) {
+                // A general register of a 32-bit target; a float register
+                // is 64 bits wide there too.
+                width: if convention == Convention::Aapcs32
+                    || (convention == Convention::O32 && register < crate::arch::mips32::F0)
+                {
                     32
                 } else {
                     64

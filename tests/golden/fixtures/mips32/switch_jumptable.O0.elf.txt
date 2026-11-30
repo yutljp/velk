@@ -32,7 +32,7 @@ int d7(int x) {
     return velk_jump_target(v3);
 L_201cc:
     *(uint32_t *)(v4 + 0x30) = 0;
-    while ((*(int32_t *)(v4 + 0x30) < 1) > 0) {
+    while (*(int32_t *)(v4 + 0x30) < 1 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x30);
         *(uint32_t *)(v4 + 0x30) = *(uint32_t *)(v4 + 0x30) + 1;
@@ -40,7 +40,7 @@ L_201cc:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_2022c:
     *(uint32_t *)(v4 + 0x2c) = 0;
-    while ((*(int32_t *)(v4 + 0x2c) < 2) > 0) {
+    while (*(int32_t *)(v4 + 0x2c) < 2 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x2c);
         *(uint32_t *)(v4 + 0x2c) = *(uint32_t *)(v4 + 0x2c) + 1;
@@ -48,7 +48,7 @@ L_2022c:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_2028c:
     *(uint32_t *)(v4 + 0x28) = 0;
-    while ((*(int32_t *)(v4 + 0x28) < 3) > 0) {
+    while (*(int32_t *)(v4 + 0x28) < 3 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x28);
         *(uint32_t *)(v4 + 0x28) = *(uint32_t *)(v4 + 0x28) + 1;
@@ -56,7 +56,7 @@ L_2028c:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_202ec:
     *(uint32_t *)(v4 + 0x24) = 0;
-    while ((*(int32_t *)(v4 + 0x24) < 4) > 0) {
+    while (*(int32_t *)(v4 + 0x24) < 4 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x24);
         *(uint32_t *)(v4 + 0x24) = *(uint32_t *)(v4 + 0x24) + 1;
@@ -64,7 +64,7 @@ L_202ec:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_2034c:
     *(uint32_t *)(v4 + 0x20) = 0;
-    while ((*(int32_t *)(v4 + 0x20) < 5) > 0) {
+    while (*(int32_t *)(v4 + 0x20) < 5 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x20);
         *(uint32_t *)(v4 + 0x20) = *(uint32_t *)(v4 + 0x20) + 1;
@@ -72,7 +72,7 @@ L_2034c:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_203ac:
     *(uint32_t *)(v4 + 0x1c) = 0;
-    while ((*(int32_t *)(v4 + 0x1c) < 6) > 0) {
+    while (*(int32_t *)(v4 + 0x1c) < 6 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x1c);
         *(uint32_t *)(v4 + 0x1c) = *(uint32_t *)(v4 + 0x1c) + 1;
@@ -80,7 +80,7 @@ L_203ac:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_2040c:
     *(uint32_t *)(v4 + 0x18) = 0;
-    while ((*(int32_t *)(v4 + 0x18) < 7) > 0) {
+    while (*(int32_t *)(v4 + 0x18) < 7 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x18);
         *(uint32_t *)(v4 + 0x18) = *(uint32_t *)(v4 + 0x18) + 1;
@@ -88,7 +88,7 @@ L_2040c:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_2046c:
     *(uint32_t *)(v4 + 0x14) = 0;
-    while ((*(int32_t *)(v4 + 0x14) < 8) > 0) {
+    while (*(int32_t *)(v4 + 0x14) < 8 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x14);
         *(uint32_t *)(v4 + 0x14) = *(uint32_t *)(v4 + 0x14) + 1;
@@ -96,7 +96,7 @@ L_2046c:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_204cc:
     *(uint32_t *)(v4 + 0x10) = 0;
-    while ((*(int32_t *)(v4 + 0x10) < 9) > 0) {
+    while (*(int32_t *)(v4 + 0x10) < 9 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0x10);
         *(uint32_t *)(v4 + 0x10) = *(uint32_t *)(v4 + 0x10) + 1;
@@ -104,7 +104,7 @@ L_204cc:
     return *(uint32_t *)(*(uint32_t *)(local_0 - 0x7fe0));
 L_2052c:
     *(uint32_t *)(v4 + 0xc) = 0;
-    while ((*(int32_t *)(v4 + 0xc) < 10) > 0) {
+    while (*(int32_t *)(v4 + 0xc) < 10 != 0) {
         v1 = *(uint32_t *)(v4 + 0x4);
         *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) = *(uint32_t *)(*(uint32_t *)(v1 - 0x7fe0)) + *(uint32_t *)(v4 + 0xc);
         *(uint32_t *)(v4 + 0xc) = *(uint32_t *)(v4 + 0xc) + 1;
@@ -135,7 +135,7 @@ fn d7 @ 0x20170 (size 1108)
   blk2 @ 0x201cc:
     store32(#0x0, (fp + #0x30))
   blk3 @ 0x201d4:
-    brif gt (select lt load32((fp + #0x30)), #0x1 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x201f0
+    brif ne (select lt load32((fp + #0x30)), #0x1 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x201f0
   blk4 @ 0x201e8:
     br 0x20224
   blk5 @ 0x201f0:
@@ -148,7 +148,7 @@ fn d7 @ 0x20170 (size 1108)
   blk7 @ 0x2022c:
     store32(#0x0, (fp + #0x2c))
   blk8 @ 0x20234:
-    brif gt (select lt load32((fp + #0x2c)), #0x2 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20250
+    brif ne (select lt load32((fp + #0x2c)), #0x2 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20250
   blk9 @ 0x20248:
     br 0x20284
   blk10 @ 0x20250:
@@ -161,7 +161,7 @@ fn d7 @ 0x20170 (size 1108)
   blk12 @ 0x2028c:
     store32(#0x0, (fp + #0x28))
   blk13 @ 0x20294:
-    brif gt (select lt load32((fp + #0x28)), #0x3 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x202b0
+    brif ne (select lt load32((fp + #0x28)), #0x3 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x202b0
   blk14 @ 0x202a8:
     br 0x202e4
   blk15 @ 0x202b0:
@@ -174,7 +174,7 @@ fn d7 @ 0x20170 (size 1108)
   blk17 @ 0x202ec:
     store32(#0x0, (fp + #0x24))
   blk18 @ 0x202f4:
-    brif gt (select lt load32((fp + #0x24)), #0x4 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20310
+    brif ne (select lt load32((fp + #0x24)), #0x4 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20310
   blk19 @ 0x20308:
     br 0x20344
   blk20 @ 0x20310:
@@ -187,7 +187,7 @@ fn d7 @ 0x20170 (size 1108)
   blk22 @ 0x2034c:
     store32(#0x0, (fp + #0x20))
   blk23 @ 0x20354:
-    brif gt (select lt load32((fp + #0x20)), #0x5 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20370
+    brif ne (select lt load32((fp + #0x20)), #0x5 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20370
   blk24 @ 0x20368:
     br 0x203a4
   blk25 @ 0x20370:
@@ -200,7 +200,7 @@ fn d7 @ 0x20170 (size 1108)
   blk27 @ 0x203ac:
     store32(#0x0, (fp + #0x1c))
   blk28 @ 0x203b4:
-    brif gt (select lt load32((fp + #0x1c)), #0x6 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x203d0
+    brif ne (select lt load32((fp + #0x1c)), #0x6 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x203d0
   blk29 @ 0x203c8:
     br 0x20404
   blk30 @ 0x203d0:
@@ -213,7 +213,7 @@ fn d7 @ 0x20170 (size 1108)
   blk32 @ 0x2040c:
     store32(#0x0, (fp + #0x18))
   blk33 @ 0x20414:
-    brif gt (select lt load32((fp + #0x18)), #0x7 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20430
+    brif ne (select lt load32((fp + #0x18)), #0x7 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20430
   blk34 @ 0x20428:
     br 0x20464
   blk35 @ 0x20430:
@@ -226,7 +226,7 @@ fn d7 @ 0x20170 (size 1108)
   blk37 @ 0x2046c:
     store32(#0x0, (fp + #0x14))
   blk38 @ 0x20474:
-    brif gt (select lt load32((fp + #0x14)), #0x8 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20490
+    brif ne (select lt load32((fp + #0x14)), #0x8 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20490
   blk39 @ 0x20488:
     br 0x204c4
   blk40 @ 0x20490:
@@ -239,7 +239,7 @@ fn d7 @ 0x20170 (size 1108)
   blk42 @ 0x204cc:
     store32(#0x0, (fp + #0x10))
   blk43 @ 0x204d4:
-    brif gt (select lt load32((fp + #0x10)), #0x9 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x204f0
+    brif ne (select lt load32((fp + #0x10)), #0x9 ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x204f0
   blk44 @ 0x204e8:
     br 0x20524
   blk45 @ 0x204f0:
@@ -252,7 +252,7 @@ fn d7 @ 0x20170 (size 1108)
   blk47 @ 0x2052c:
     store32(#0x0, (fp + #0xc))
   blk48 @ 0x20534:
-    brif gt (select lt load32((fp + #0xc)), #0xa ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20550
+    brif ne (select lt load32((fp + #0xc)), #0xa ? #0x1, #0x0 & #0xffffffff), #0x0 -> 0x20550
   blk49 @ 0x20548:
     br 0x20584
   blk50 @ 0x20550:

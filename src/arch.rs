@@ -84,6 +84,11 @@ pub mod mips32 {
     pub const LO: u16 = 32;
     /// The thread pointer, read through hardware register 29.
     pub const THREAD: u16 = 33;
+    /// f0 and f1; each pair of float registers, which together hold one
+    /// double, is one slot, with the even register in its low half.
+    pub const F0: u16 = 34;
+    /// The first of the eight condition flags a float comparison sets.
+    pub const FLAG0: u16 = 50;
 
     /// The slot of general register `number`; None for $zero.
     #[must_use]
@@ -103,10 +108,12 @@ pub mod mips32 {
         })
     }
 
-    pub const NAMES: [&str; 34] = [
+    pub const NAMES: [&str; 58] = [
         "v0", "v1", "a0", "a1", "a2", "a3", "t0", "t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8",
         "t9", "s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "at", "k0", "k1", "gp", "sp", "fp",
-        "ra", "hi", "lo", "tp",
+        "ra", "hi", "lo", "tp", "f0", "f2", "f4", "f6", "f8", "f10", "f12", "f14", "f16", "f18",
+        "f20", "f22", "f24", "f26", "f28", "f30", "fcc0", "fcc1", "fcc2", "fcc3", "fcc4", "fcc5",
+        "fcc6", "fcc7",
     ];
 }
 
@@ -135,7 +142,14 @@ pub fn vector_half(isa: Isa, index: u16) -> Option<bool> {
                 .contains(&index)
                 .then_some(false);
         }
-        Isa::Mips32 | Isa::Unsupported => return None,
+        // Each slot is a pair of float registers: one double, or two
+        // singles.
+        Isa::Mips32 => {
+            return (mips32::F0..mips32::F0 + 16)
+                .contains(&index)
+                .then_some(false);
+        }
+        Isa::Unsupported => return None,
     };
     (base..base + length)
         .contains(&index)

@@ -1163,11 +1163,45 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
     let slot_bytes = u64::from(crate::arch::pointer_bytes(ir.isa));
     let mut params = Vec::new();
     let mut stack_params = Vec::new();
+    // Under o32 the words of the arguments so far, and whether every one
+    // of them was a float: only then does the next float go in a float
+    // register.
+    let (mut words, mut leading_floats) = (0usize, true);
     for (index, (name, ty)) in types.params.iter().enumerate() {
         let float = ty.as_ref().is_some_and(CType::is_sse_float);
         let name = name.clone().unwrap_or_else(|| format!("a{index}"));
-        let ty = ty.clone().unwrap_or(CType::U64);
+        let mut ty = ty.clone().unwrap_or(CType::U64);
+        let mut size = slot_bytes;
         let register = match convention {
+            Convention::O32 => {
+                let double = ty.precision() == Some(crate::ir::Precision::Double);
+                let pair = double || crate::lift::pairs32::wide(&ty);
+                if pair {
+                    words = (words + 1) & !1;
+                    size = 8;
+                }
+                let at = words;
+                words += if pair { 2 } else { 1 };
+                let in_float = float && leading_floats && next_float < floats.len();
+                leading_floats &= float;
+                if in_float {
+                    next_float += 1;
+                    Some(floats[next_float - 1])
+                } else if at >= integers.len() {
+                    stack = at as i64 * 4;
+                    None
+                } else if pair {
+                    // Two general registers hold the value: the registers
+                    // the body reads stay its parameters.
+                    return;
+                } else {
+                    // A float in a general register is its bits there.
+                    if float {
+                        ty = CType::U32;
+                    }
+                    Some(integers[at])
+                }
+            }
             Convention::Win64 => (index < 4).then(|| {
                 if float {
                     floats[index]
@@ -1193,12 +1227,12 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
             None => {
                 stack_params.push(StackParam {
                     offset: stack,
-                    size: slot_bytes,
+                    size,
                     name,
                     ty,
                     position: index,
                 });
-                stack += slot_bytes as i64;
+                stack += size as i64;
             }
         }
     }

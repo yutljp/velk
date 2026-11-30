@@ -1,4 +1,4 @@
-//! Runs MIPS32 integer code through a MIPS Linux emulator and the IR
+//! Runs MIPS32 integer and float code through a MIPS Linux emulator and the IR
 //! interpreter.
 
 use std::collections::HashSet;
@@ -32,7 +32,8 @@ fn compile(assembly: &Path, executable: &Path) {
         .args([
             "--target=mipsel-linux-gnu",
             "-march=mips32r2",
-            "-msoft-float",
+            "-mhard-float",
+            "-mfp32",
             "-fno-pic",
             "-mno-abicalls",
             "-fuse-ld=lld",
@@ -184,6 +185,7 @@ fn cases() -> Vec<String> {
             "{branch} $a0, 1f\naddiu $a0, $a0, 5\njr $ra\naddu $v0, $a0, $a1\n1:\naddiu $v0, $a0, 100"
         ));
     }
+    float_cases(&mut case);
     case("b 1f\naddiu $a0, $a0, 3\nli $a0, 9\n1:\naddu $v0, $a0, $a1");
     case("j 1f\naddiu $a0, $a0, 3\nli $a0, 9\n1:\naddu $v0, $a0, $a1");
     // The return's own delay slot.
@@ -191,7 +193,99 @@ fn cases() -> Vec<String> {
     cases
 }
 
-const EDGES: [u32; 22] = [
+/// The float cases. A single takes its operands' bits from a0 and a1; a
+/// double takes a0 as the high word of the first and the low word of the
+/// second, and a1 as the other two. A NaN result is given as one fixed
+/// value: the IR does not model which NaN an operation gives.
+fn float_cases(case: &mut impl FnMut(&str)) {
+    const SINGLES: &str = "mtc1 $a0, $f0\nmtc1 $a1, $f2\n";
+    const DOUBLES: &str = "mtc1 $a1, $f0\nmtc1 $a0, $f1\nmtc1 $a0, $f2\nmtc1 $a1, $f3\n";
+    const SINGLE_RESULT: &str = "c.un.s $f4, $f4\nmfc1 $v0, $f4\nbc1f 9f\nnop\nlui $v0, 0x7fc0\n9:";
+    const DOUBLE_RESULT: &str = "c.un.d $f4, $f4\nmfc1 $v0, $f4\nmfc1 $t0, $f5\nbc1f 9f\nxor $v0, $v0, $t0\nlui $v0, 0x7ff8\n9:";
+    for name in ["add", "sub", "mul", "div"] {
+        case(&format!("{SINGLES}{name}.s $f4, $f0, $f2\n{SINGLE_RESULT}"));
+        case(&format!("{DOUBLES}{name}.d $f4, $f0, $f2\n{DOUBLE_RESULT}"));
+    }
+    for name in ["sqrt", "abs", "neg", "mov"] {
+        case(&format!("{SINGLES}{name}.s $f4, $f0\n{SINGLE_RESULT}"));
+        case(&format!("{DOUBLES}{name}.d $f4, $f0\n{DOUBLE_RESULT}"));
+    }
+    // The sign of a NaN is its own.
+    case(&format!("{SINGLES}neg.s $f4, $f0\nmfc1 $v0, $f4"));
+    case(&format!("{SINGLES}abs.s $f4, $f0\nmfc1 $v0, $f4"));
+    for name in ["madd", "msub", "nmadd", "nmsub"] {
+        case(&format!(
+            "{SINGLES}{name}.s $f4, $f0, $f2, $f0\n{SINGLE_RESULT}"
+        ));
+        case(&format!(
+            "{DOUBLES}{name}.d $f4, $f2, $f0, $f2\n{DOUBLE_RESULT}"
+        ));
+    }
+    case(&format!("{SINGLES}cvt.d.s $f4, $f0\n{DOUBLE_RESULT}"));
+    case(&format!("{DOUBLES}cvt.s.d $f4, $f0\n{SINGLE_RESULT}"));
+    case(&format!("{SINGLES}cvt.s.w $f4, $f0\n{SINGLE_RESULT}"));
+    case(&format!("{SINGLES}cvt.d.w $f4, $f2\n{DOUBLE_RESULT}"));
+    for name in ["round", "trunc", "ceil", "floor", "cvt"] {
+        case(&format!("{SINGLES}{name}.w.s $f4, $f0\nmfc1 $v0, $f4"));
+        case(&format!("{DOUBLES}{name}.w.d $f4, $f0\nmfc1 $v0, $f4"));
+        case(&format!("{DOUBLES}{name}.w.d $f4, $f2\nmfc1 $v0, $f4"));
+    }
+    for condition in [
+        "f", "un", "eq", "ueq", "olt", "ult", "ole", "ule", "sf", "ngle", "seq", "ngl", "lt",
+        "nge", "le", "ngt",
+    ] {
+        case(&format!(
+            "{SINGLES}c.{condition}.s $f0, $f2\nli $v0, 5\nmovt $v0, $a0, $fcc0"
+        ));
+        case(&format!(
+            "{DOUBLES}c.{condition}.d $f0, $f2\nli $v0, 5\nmovf $v0, $a1, $fcc0"
+        ));
+    }
+    // A flag other than the first, and branches on flags; the delay slot
+    // of the second compares again after the branch has read the flag.
+    case(&format!(
+        "{SINGLES}c.lt.s $fcc3, $f0, $f2\nli $v0, 5\nbc1t $fcc3, 1f\nnop\nli $v0, 9\n1:"
+    ));
+    case(&format!(
+        "{SINGLES}c.lt.s $f0, $f2\nli $v0, 5\nbc1f 1f\nc.lt.s $f2, $f0\nli $v0, 9\n1:\nmovt $v0, $a1, $fcc0"
+    ));
+    for branch in ["bc1tl", "bc1fl"] {
+        case(&format!(
+            "{SINGLES}c.le.s $f0, $f2\n{branch} 1f\naddiu $a0, $a0, 5\njr $ra\naddu $v0, $a0, $a1\n1:\naddiu $v0, $a0, 100"
+        ));
+    }
+    for name in ["movz", "movn"] {
+        case(&format!("{SINGLES}{name}.s $f0, $f2, $a0\nmfc1 $v0, $f0"));
+        case(&format!(
+            "{DOUBLES}{name}.d $f0, $f2, $a1\nmfc1 $v0, $f0\nmfc1 $t0, $f1\nxor $v0, $v0, $t0"
+        ));
+    }
+    for name in ["movt", "movf"] {
+        case(&format!(
+            "{SINGLES}c.lt.s $f0, $f2\n{name}.s $f0, $f2, $fcc0\nmfc1 $v0, $f0"
+        ));
+        case(&format!(
+            "{DOUBLES}c.lt.d $f0, $f2\n{name}.d $f0, $f2, $fcc0\nmfc1 $v0, $f0\nmfc1 $t0, $f1\nxor $v0, $v0, $t0"
+        ));
+    }
+    // The two registers of a pair hold separate singles, and a single
+    // written to one leaves the other.
+    case(
+        "mtc1 $a0, $f1\nmtc1 $a1, $f0\nmov.s $f3, $f0\nmov.s $f2, $f1\nmtc1 $zero, $f0\nmfc1 $v0, $f3\nmfc1 $t0, $f2\nxor $v0, $v0, $t0\nmfc1 $t0, $f1\nxor $v0, $v0, $t0",
+    );
+    // Loads and stores, of each width and by an index.
+    case(
+        "addiu $sp, $sp, -16\nsw $a0, 4($sp)\nsw $a1, 8($sp)\nlwc1 $f0, 4($sp)\nlwc1 $f1, 8($sp)\nswc1 $f1, 0($sp)\nswc1 $f0, 12($sp)\nlw $v0, 0($sp)\nlw $t0, 12($sp)\nsll $t0, $t0, 1\nxor $v0, $v0, $t0\naddiu $sp, $sp, 16",
+    );
+    case(
+        "addiu $sp, $sp, -32\nsw $a0, 8($sp)\nsw $a1, 12($sp)\nldc1 $f0, 8($sp)\nsdc1 $f0, 16($sp)\nmfc1 $v0, $f1\nlw $t0, 16($sp)\nsll $t0, $t0, 1\nxor $v0, $v0, $t0\nlw $t0, 20($sp)\nxor $v0, $v0, $t0\naddiu $sp, $sp, 32",
+    );
+    case(
+        "addiu $sp, $sp, -32\nsw $a0, 8($sp)\nsw $a1, 12($sp)\nli $t1, 8\nlwxc1 $f0, $t1($sp)\nldxc1 $f2, $t1($sp)\nli $t1, 16\nsdxc1 $f2, $t1($sp)\nli $t1, 24\nswxc1 $f0, $t1($sp)\nlw $v0, 16($sp)\nlw $t0, 20($sp)\nsll $t0, $t0, 1\nxor $v0, $v0, $t0\nlw $t0, 24($sp)\nsll $t0, $t0, 2\nxor $v0, $v0, $t0\naddiu $sp, $sp, 32",
+    );
+}
+
+const EDGES: [u32; 38] = [
     0,
     1,
     2,
@@ -214,6 +308,24 @@ const EDGES: [u32; 22] = [
     0xffff_fffe,
     0xffff_ffff,
     0xdead_beef,
+    // Floats: 1, -1, pi, the infinities, a NaN, and the values about the
+    // range of a word as singles and as the high words of doubles.
+    0x3f80_0000,
+    0xbf80_0000,
+    0x4049_0fdb,
+    0x7f80_0000,
+    0xff80_0000,
+    0x7fc0_0000,
+    0x4f00_0000,
+    0xcf00_0000,
+    0xcf00_0001,
+    0x3fe0_0000,
+    0x3ff0_0000,
+    0xc1e0_0000,
+    0xc1e0_0000 | 0x0000_0001,
+    0x41df_ffff,
+    0x41e0_0000,
+    0x0020_0000,
 ];
 
 #[test]

@@ -68,8 +68,8 @@ instruction names a rounding mode other than to the nearest, are printed as inli
 calling convention, aggregates passed by value under a declared type, and the register saves of variadic
 functions are not modelled, and no library signatures are bundled.
 
-The MIPS lifter handles the MIPS32 release 2 integer instructions in little-endian ELF executables and
-shared objects and in raw code. A transfer runs the instruction after it, its delay slot, before control
+The MIPS lifter handles the MIPS32 release 2 integer and floating-point instructions in little-endian
+ELF executables and shared objects and in raw code. A transfer runs the instruction after it, its delay slot, before control
 leaves: the two are lifted together, the slot first, with the branch's operands set aside when the slot
 writes them; a branch that skips its slot when it is not taken is split in two. The two halves of an
 unaligned word access are one load or store. Calls follow the o32 convention: four integer arguments in
@@ -77,9 +77,17 @@ unaligned word access are one load or store. Calls follow the o32 convention: fo
 registers or stack words. In position-independent code `t9` holds a function's own address on entry and
 `gp`, or a saved copy of it, the global offset table: a call through an entry of the table goes to the
 function or the import the entry names, and a jump table reached through it is recovered. Functions are
-found in an image without symbols as for RISC-V. Floating-point and coprocessor instructions are printed
-as `unsupported`, a conditional trap is left out, and an addition that traps on overflow is taken as one
-that wraps. Big-endian images and relocatable objects are not read, and a jump table in code compiled
+found in an image without symbols as for RISC-V. The float registers are 32 bits wide and a double takes
+an even register and the odd one after it; the two are one 64-bit value in the IR, a single in either
+being one half of it. Where a function keeps nothing in the other half, a single fills the whole value.
+Float arguments follow o32: the first two in `f12` and `f14` while every argument before them is a float,
+any other in general registers or on the stack, where a float is printed as its bits; the result is in
+`f0`. A conversion to a word gives the highest word for a NaN and for a value outside the range, as the
+processor does. The control register is taken to hold its default, rounding to nearest; a read or write
+of it is printed as `unsupported`, and so is a conversion that rounds as it says once the block has
+written it. Which NaN an operation gives is not modelled. The other coprocessors' instructions are
+printed as `unsupported`, a conditional trap is left out, and an addition that traps on overflow is taken
+as one that wraps. Big-endian images and relocatable objects are not read, and a jump table in code compiled
 without optimization, which reloads `gp` from the frame, is not recovered.
 
 The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
@@ -88,7 +96,7 @@ the processor and through the IR interpreter with many inputs, and the results m
 ARM32 and x86-32 integer instruction results are also compared with Linux execution through Docker
 (`linux/arm/v7` and `linux/386`); each check prints a skip message when its platform is unavailable.
 RISC-V integer, atomic and floating-point results are compared the same way (`linux/riscv64`), and the
-decoder's text is compared with the toolchain's disassembler on every fixture. MIPS integer results are
+decoder's text is compared with the toolchain's disassembler on every fixture. MIPS integer and float results are
 compared with a user-mode emulator installed in a container, and its decoder's text with the disassembler.
 
 ## Intermediate representation (`src/ir/`)

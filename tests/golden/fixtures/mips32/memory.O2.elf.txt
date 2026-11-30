@@ -75,7 +75,7 @@ fn fill_bytes @ 0x20178 (size 52)
   blk1 @ 0x20188:
     store32(ra, (sp + #0xfffffffffffffffc))
     v1 = load32(#0x30278)
-    v0, v1 = call *v1
+    v0, v1, f0, f2 = call *v1
   blk2 @ 0x201a4:
     ret #0x0
 -- card
@@ -97,7 +97,7 @@ uint32_t (char * s)
 fn string_length @ 0x201ac (size 44)
   blk0 @ 0x201ac:
     v1 = load32(#0x3027c)
-    v2:v0, v1 = call *v1
+    v2:v0, v1, f0, f2 = call *v1
     ret v2
 -- card
 {"addr":"0x201ac","approxTokens":162,"blocks":1,"hardReasons":[],"name":"string_length","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":44,"unsupported":0}

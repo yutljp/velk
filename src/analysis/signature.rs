@@ -456,6 +456,25 @@ pub fn recover_with(
             params.push(param);
         }
     }
+    // Under o32 the leading float arguments take the place of the general
+    // registers their words would fill, and come first.
+    if convention == Convention::O32 && float_count > 0 {
+        let mut covered = Vec::new();
+        let mut words = 0;
+        for register in &float_arguments[..float_count] {
+            let double = wide_inputs.contains(register);
+            if double {
+                words = (words + 1) & !1;
+            }
+            covered.extend(arguments.iter().skip(words).take(1 + usize::from(double)));
+            words += 1 + usize::from(double);
+        }
+        params.retain(|param| !covered.contains(&param.index) || inputs.contains(&param.index));
+        params.sort_by_key(|param| !float_arguments.contains(&param.index));
+        for (position, param) in params.iter_mut().enumerate() {
+            param.name = format!("a{position}");
+        }
+    }
     // A Go function value's code reads its closure's context.
     if go && isa == Isa::X86_64 && inputs.contains(&GO_CLOSURE_REGISTER) {
         params.push(Param {

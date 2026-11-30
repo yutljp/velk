@@ -87,10 +87,10 @@ fn float_return_slot(isa: crate::loader::Isa) -> Option<u16> {
         crate::loader::Isa::X86_64 => Some(crate::arch::x86::XMM0),
         crate::loader::Isa::AArch64 => Some(crate::arch::aarch64::V0),
         crate::loader::Isa::RiscV64 => Some(crate::arch::riscv64::FA0),
-        crate::loader::Isa::Arm32
-        | crate::loader::Isa::I386
-        | crate::loader::Isa::Mips32
-        | crate::loader::Isa::Unsupported => None,
+        crate::loader::Isa::Mips32 => Some(crate::arch::mips32::F0),
+        crate::loader::Isa::Arm32 | crate::loader::Isa::I386 | crate::loader::Isa::Unsupported => {
+            None
+        }
     }
 }
 

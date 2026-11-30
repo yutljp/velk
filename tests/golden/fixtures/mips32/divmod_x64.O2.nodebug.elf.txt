@@ -43,7 +43,7 @@ int32_t ()
 fn l3 @ 0x20150 (size 48)
   blk0 @ 0x20150:
     v1 = load32(#0x30488)
-    v4:v0, v1 = call *v1(a0, a1, #0x3, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0x3, #0x0)
     ret v4
 -- card
 {"addr":"0x20150","approxTokens":168,"blocks":1,"hardReasons":[],"name":"l3","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
@@ -67,7 +67,7 @@ int32_t ()
 fn l10 @ 0x20180 (size 48)
   blk0 @ 0x20180:
     v1 = load32(#0x30488)
-    v4:v0, v1 = call *v1(a0, a1, #0xa, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0xa, #0x0)
     ret v4
 -- card
 {"addr":"0x20180","approxTokens":168,"blocks":1,"hardReasons":[],"name":"l10","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
@@ -300,7 +300,7 @@ int32_t ()
 fn lmod10x @ 0x203a0 (size 48)
   blk0 @ 0x203a0:
     v1 = load32(#0x3048c)
-    v4:v0, v1 = call *v1(a0, a1, #0xa, #0x0)
+    v4:v0, v1, f0, f2 = call *v1(a0, a1, #0xa, #0x0)
     ret v4
 -- card
 {"addr":"0x203a0","approxTokens":168,"blocks":1,"hardReasons":[],"name":"lmod10x","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}

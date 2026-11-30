@@ -18,7 +18,7 @@ int (void * f, int x)
 -- ir
 fn via_ptr @ 0x20150 (size 72)
   blk0 @ 0x20150:
-    v3:v0, v1 = call *a0(((a1 + #0x1) & #0xffffffff))
+    v3:v0, v1, f0, f2 = call *a0(((a1 + #0x1) & #0xffffffff))
     ret v3
 -- card
 {"addr":"0x20150","approxTokens":204,"blocks":1,"hardReasons":[],"name":"via_ptr","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":72,"unsupported":0}

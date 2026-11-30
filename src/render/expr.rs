@@ -156,8 +156,10 @@ impl Ctx<'_> {
     }
 
     fn bit_values(&self) -> bool {
-        self.isa == crate::loader::Isa::Arm32
-            || self.abi.is_some()
+        matches!(
+            self.isa,
+            crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        ) || self.abi.is_some()
             || self.declared.keys().any(|index| self.raw_vector(*index))
             || self
                 .floats

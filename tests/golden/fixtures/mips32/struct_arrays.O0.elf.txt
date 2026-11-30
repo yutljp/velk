@@ -61,8 +61,8 @@ int32_t item_last_key(struct item *items, int n) {
 
     local_0 = (uint32_t)(uintptr_t)items;
     result = 0;
-    for (i = 0; (i < n) > 0; i++) {
-        if ((0 < *(int32_t *)(local_0 + (uint32_t)i * 12 + 4)) > 0) {
+    for (i = 0; i < n; i++) {
+        if (0 < *(int32_t *)(local_0 + (uint32_t)i * 12 + 4)) {
             result = *(uint32_t *)(local_0 + (uint32_t)i * 12);
         }
     }
@@ -80,11 +80,11 @@ fn item_last_key @ 0x2022c (size 204)
     store32(#0x0, (sp + #0xffffffffffffffec))
     store32(#0x0, (sp + #0xffffffffffffffe8))
   blk1 @ 0x20254:
-    brif gt select lt load32((sp + #0xffffffffffffffe8)), load32((sp + #0xfffffffffffffff0)) ? #0x1, #0x0, #0x0 -> 0x20270
+    brif ne select lt load32((sp + #0xffffffffffffffe8)), load32((sp + #0xfffffffffffffff0)) ? #0x1, #0x0, #0x0 -> 0x20270
   blk2 @ 0x20268:
     br 0x202dc
   blk3 @ 0x20270:
-    brif gt select lt #0x0, load32((((load32((sp + #0xfffffffffffffff4)) + (load32((sp + #0xffffffffffffffe8)) * #0xc)) + #0x4) & #0xffffffff)) ? #0x1, #0x0, #0x0 -> 0x202a0
+    brif ne select lt #0x0, load32((((load32((sp + #0xfffffffffffffff4)) + (load32((sp + #0xffffffffffffffe8)) * #0xc)) + #0x4) & #0xffffffff)) ? #0x1, #0x0, #0x0 -> 0x202a0
   blk4 @ 0x20298:
     br 0x202bc
   blk5 @ 0x202a0:

@@ -37,8 +37,8 @@ int32_t (const char * a0)
 fn report @ 0x102f0 (size 116)
   blk0 @ 0x102f0:
     v1 = a0
-    v0, v1 = call *load32(#0x204c0)(a0)
-    v4:v0, v1 = call *load32(#0x204c4)(v1)
+    v0, v1, f0, f2 = call *load32(#0x204c0)(a0)
+    v4:v0, v1, f0, f2 = call *load32(#0x204c4)(v1)
     v6:v0, v1 = call 0x10364(v1, #0x3)
     ret ((v6 + v4) & #0xffffffff)
 -- card
@@ -107,7 +107,7 @@ int (const char * a0)
 -- ir
 fn forward @ 0x103b4 (size 44)
   blk0 @ 0x103b4:
-    v2:v0, v1 = call *load32(#0x204c0)(a0)
+    v2:v0, v1, f0, f2 = call *load32(#0x204c0)(a0)
     ret v2
 -- card
 {"addr":"0x103b4","approxTokens":162,"blocks":1,"hardReasons":[],"name":"forward","nameSources":["dynamic","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":44,"unsupported":0}
@@ -172,8 +172,8 @@ fn copy @ 0x1042c (size 124)
   blk0 @ 0x1042c:
     v1 = a1
     v2 = a0
-    v4:v0, v1 = call *load32(#0x204c4)(a1)
-    v0, v1 = call *load32(#0x204cc)(v2, v1, ((v4 + #0x1) & #0xffffffff))
+    v4:v0, v1, f0, f2 = call *load32(#0x204c4)(a1)
+    v0, v1, f0, f2 = call *load32(#0x204cc)(v2, v1, ((v4 + #0x1) & #0xffffffff))
     v4:v0, v1 = call 0x10364(v2, #0x1)
     ret v4
 -- card

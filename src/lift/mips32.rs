@@ -8,13 +8,13 @@ pub(crate) mod text;
 
 use std::collections::HashSet;
 
-use decode::{Alu, Branch, Instruction, Op};
+use decode::{Alu, Branch, FloatFormat, FloatOp, FloatTest, Instruction, Op, Rounding};
 
 use super::flags::Flags;
 use super::{Decoded, Machine, call};
-use crate::arch::mips32::{FP, GP, HI, LO, RA, SP, THREAD, slot};
+use crate::arch::mips32::{F0, FLAG0, FP, GP, HI, LO, RA, SP, THREAD, slot};
 use crate::ir::{
-    BinOp, CallKind, Cond, Convention, Expr, MachineInstruction, Operation, RegRef, Stmt,
+    BinOp, CallKind, Cond, Convention, Expr, MachineInstruction, Operation, Precision, RegRef, Stmt,
 };
 
 const WORD: u64 = 0xffff_ffff;
@@ -33,6 +33,9 @@ pub(super) struct Step {
     then: Option<u64>,
     /// The other half of an unaligned word access, already matched.
     unaligned: bool,
+    /// The pairs of float registers, a bit each, that the code uses for
+    /// more than a single in the even register.
+    shared_pairs: u16,
 }
 
 pub(super) struct Lifter<'a> {
@@ -54,6 +57,14 @@ pub(super) struct Lifter<'a> {
     imported: [Option<u64>; 32],
     /// Whether the entry block is still being lifted.
     entry: bool,
+    /// The registers the block has set to one or zero, the outcome of a
+    /// comparison.
+    truth: [bool; 32],
+    /// The step's `shared_pairs`.
+    shared_pairs: u16,
+    /// Whether the block has written the float control register, which
+    /// says how a conversion rounds.
+    control_written: bool,
     /// Whether t9 still holds the function's own address, as the caller
     /// of position-independent code leaves it: in the first block, until
     /// something writes it.
@@ -72,6 +83,52 @@ fn truth(cond: Cond, lhs: Expr, rhs: Expr) -> Expr {
         rhs: Box::new(rhs),
         then: Box::new(Expr::constant(1)),
         els: Box::new(Expr::constant(0)),
+    }
+}
+
+fn apply(op: Operation, args: Vec<Expr>) -> Expr {
+    Expr::Apply { op, args }
+}
+
+fn precision(double: bool) -> Precision {
+    if double {
+        Precision::Double
+    } else {
+        Precision::Single
+    }
+}
+
+/// The slot of the pair a float register is half of.
+fn pair(register: i64) -> u16 {
+    F0 + (register & 31) as u16 / 2
+}
+
+/// A float register's value: a double is the whole pair, a single the
+/// half the register is.
+fn read_float(register: i64, p: Precision) -> Expr {
+    let whole = Expr::reg(pair(register), 64);
+    match p {
+        Precision::Double => whole,
+        Precision::Single if register & 1 == 1 => Expr::bin(BinOp::Shr, whole, Expr::constant(32)),
+        Precision::Single => low(whole),
+    }
+}
+
+/// The least double, or single, whose conversion to a word is defined
+/// under `rounding`, as its bits, and whether that value itself is.
+fn lowest_word(p: Precision, rounding: crate::ir::Rounding) -> (u64, bool) {
+    use crate::ir::Rounding::{Down, NearestAway, NearestEven, TowardZero, Up};
+    let least = -2_147_483_648.0_f64;
+    match p {
+        // No single near this value has a fraction.
+        Precision::Single => (u64::from((least as f32).to_bits()), true),
+        Precision::Double => match rounding {
+            Down => (least.to_bits(), true),
+            // A tie goes to the even word, which is this one.
+            NearestEven => ((least - 0.5).to_bits(), true),
+            NearestAway => ((least - 0.5).to_bits(), false),
+            TowardZero | Up => ((least - 1.0).to_bits(), false),
+        },
     }
 }
 
@@ -98,6 +155,9 @@ impl<'a> Lifter<'a> {
             saved: [None; 32],
             imported: [None; 32],
             entry: true,
+            truth: [false; 32],
+            shared_pairs: u16::MAX,
+            control_written: false,
             own_address: false,
             entered: false,
         }
@@ -128,6 +188,9 @@ impl<'a> Lifter<'a> {
     }
 
     fn write(&mut self, register: u8, value: Expr) {
+        self.truth[usize::from(register & 31)] = register != 0
+            && matches!(&value, Expr::Select { then, els, .. }
+                if **then == Expr::constant(1) && **els == Expr::constant(0));
         self.known[usize::from(register & 31)] = None;
         self.imported[usize::from(register & 31)] = None;
         // A saved register read back from the frame is the caller's
@@ -205,6 +268,8 @@ impl<'a> Lifter<'a> {
         self.known = [None; 32];
         self.imported = [None; 32];
         self.own_address = false;
+        self.truth = [false; 32];
+        self.control_written = false;
     }
 
     fn alu(op: Alu, a: Expr, b: Expr) -> Expr {
@@ -605,7 +670,284 @@ impl<'a> Lifter<'a> {
             // guards a case, as a division by zero, the IR leaves undefined.
             Op::Sync | Op::Trap { .. } => {}
             Op::Other => self.unsupported(instruction, pc, None),
-            Op::Break | Op::Jump { .. } | Op::JumpRegister { .. } | Op::Branch { .. } => {}
+            Op::Break
+            | Op::Jump { .. }
+            | Op::JumpRegister { .. }
+            | Op::Branch { .. }
+            | Op::FloatBranch { .. } => {}
+            _ => self.float(instruction, pc),
+        }
+    }
+
+    fn write_float(&mut self, register: i64, p: Precision, value: Expr) {
+        let whole = Expr::reg(pair(register), 64);
+        // A single leaves the other half of its pair as it was. Where the
+        // code keeps nothing in that half, the pair holds the single alone.
+        let alone = self.shared_pairs >> ((register & 31) / 2) & 1 == 0;
+        let value = match p {
+            Precision::Double => value,
+            Precision::Single if alone => value,
+            Precision::Single if register & 1 == 1 => Expr::bin(
+                BinOp::Or,
+                low(whole),
+                Expr::bin(BinOp::Shl, value, Expr::constant(32)),
+            ),
+            Precision::Single => Expr::bin(
+                BinOp::Or,
+                Expr::bin(BinOp::And, whole, Expr::constant(!WORD)),
+                value,
+            ),
+        };
+        self.assign_slot(pair(register), value);
+    }
+
+    fn flag(flag: u8) -> Expr {
+        Expr::reg(FLAG0 + u16::from(flag & 7), 64)
+    }
+
+    /// An instruction of the float coprocessor that is no branch.
+    fn float(&mut self, instruction: &Instruction, pc: u64) {
+        let Instruction {
+            op,
+            rs,
+            rt,
+            rd,
+            imm,
+            ..
+        } = *instruction;
+        let (ft, fs, fd) = (i64::from(rt), i64::from(rd), imm);
+        match op {
+            Op::FloatArithmetic { op, double } => {
+                let p = precision(double);
+                let a = read_float(fs, p);
+                let b = read_float(ft, p);
+                let value = match op {
+                    FloatOp::Add => apply(Operation::FloatAdd(p), vec![a, b]),
+                    FloatOp::Sub => apply(Operation::FloatSub(p), vec![a, b]),
+                    FloatOp::Mul => apply(Operation::FloatMul(p), vec![a, b]),
+                    FloatOp::Div => apply(Operation::FloatDiv(p), vec![a, b]),
+                    FloatOp::Sqrt => apply(Operation::FloatSqrt(p), vec![a]),
+                    FloatOp::Abs => apply(Operation::FloatAbs(p), vec![a]),
+                    FloatOp::Negate => apply(Operation::FloatNegate(p), vec![a]),
+                    FloatOp::Move => a,
+                };
+                self.write_float(fd, p, value);
+            }
+            Op::FloatMultiplyAdd {
+                subtract,
+                negate,
+                double,
+            } => {
+                let p = precision(double);
+                let product = apply(
+                    Operation::FloatMul(p),
+                    vec![read_float(fs, p), read_float(ft, p)],
+                );
+                let addend = read_float(i64::from(rs), p);
+                let sum = if subtract {
+                    apply(Operation::FloatSub(p), vec![product, addend])
+                } else {
+                    apply(Operation::FloatAdd(p), vec![product, addend])
+                };
+                let value = if negate {
+                    apply(Operation::FloatNegate(p), vec![sum])
+                } else {
+                    sum
+                };
+                self.write_float(fd, p, value);
+            }
+            Op::FloatConvert { from, double } => {
+                let to = precision(double);
+                let value = match from {
+                    FloatFormat::Word => apply(
+                        Operation::IntToFloat {
+                            signed: true,
+                            bits: 32,
+                            to,
+                        },
+                        vec![read_float(fs, Precision::Single)],
+                    ),
+                    FloatFormat::Single | FloatFormat::Double => {
+                        let from = precision(from == FloatFormat::Double);
+                        apply(
+                            Operation::FloatConvert { from, to },
+                            vec![read_float(fs, from)],
+                        )
+                    }
+                };
+                self.write_float(fd, to, value);
+            }
+            // After a write of the control register the rounding is not
+            // known here.
+            Op::FloatToWord {
+                rounding: Rounding::Current,
+                ..
+            } if self.control_written => {
+                self.unsupported(instruction, pc, Some(vec![pair(fd)]));
+            }
+            Op::FloatToWord { rounding, double } => {
+                let from = precision(double);
+                let rounding = match rounding {
+                    Rounding::Zero => crate::ir::Rounding::TowardZero,
+                    Rounding::Up => crate::ir::Rounding::Up,
+                    Rounding::Down => crate::ir::Rounding::Down,
+                    // The control register is taken to hold its default.
+                    Rounding::Nearest | Rounding::Current => crate::ir::Rounding::NearestEven,
+                };
+                let source = read_float(fs, from);
+                let converted = apply(
+                    Operation::FloatToInt {
+                        signed: true,
+                        bits: 32,
+                        from,
+                        saturating: true,
+                        rounding,
+                    },
+                    vec![source.clone()],
+                );
+                // A NaN and a value below the least word give the highest
+                // word, as one above it does.
+                let (least, inclusive) = lowest_word(from, rounding);
+                let below = if inclusive {
+                    apply(
+                        Operation::FloatLess(from),
+                        vec![source.clone(), Expr::constant(least)],
+                    )
+                } else {
+                    apply(
+                        Operation::FloatLessEqual(from),
+                        vec![source.clone(), Expr::constant(least)],
+                    )
+                };
+                let invalid = Expr::bin(
+                    BinOp::Or,
+                    apply(
+                        Operation::FloatUnordered(from),
+                        vec![source.clone(), source],
+                    ),
+                    below,
+                );
+                let value = Expr::Select {
+                    cond: Cond::Ne,
+                    lhs: Box::new(invalid),
+                    rhs: Box::new(Expr::constant(0)),
+                    then: Box::new(Expr::constant(0x7fff_ffff)),
+                    els: Box::new(low(converted)),
+                };
+                self.write_float(fd, Precision::Single, value);
+            }
+            Op::FloatCompare {
+                condition,
+                double,
+                flag,
+            } => {
+                let p = precision(double);
+                let operands = || vec![read_float(fs, p), read_float(ft, p)];
+                let mut terms = Vec::new();
+                if condition & 6 == 6 {
+                    terms.push(apply(Operation::FloatLessEqual(p), operands()));
+                } else if condition & 4 != 0 {
+                    terms.push(apply(Operation::FloatLess(p), operands()));
+                } else if condition & 2 != 0 {
+                    terms.push(apply(Operation::FloatEqual(p), operands()));
+                }
+                if condition & 1 != 0 {
+                    terms.push(apply(Operation::FloatUnordered(p), operands()));
+                }
+                let value = terms
+                    .into_iter()
+                    .reduce(|a, b| Expr::bin(BinOp::Or, a, b))
+                    .unwrap_or(Expr::constant(0));
+                self.assign_slot(FLAG0 + u16::from(flag & 7), value);
+            }
+            Op::FloatSelect { test, double } => {
+                let p = precision(double);
+                let (cond, lhs) = match test {
+                    FloatTest::Zero => (Cond::Eq, self.read(rt)),
+                    FloatTest::NotZero => (Cond::Ne, self.read(rt)),
+                    FloatTest::Flag { set: true, flag } => (Cond::Ne, Self::flag(flag)),
+                    FloatTest::Flag { set: false, flag } => (Cond::Eq, Self::flag(flag)),
+                };
+                let value = Expr::Select {
+                    cond,
+                    lhs: Box::new(lhs),
+                    rhs: Box::new(Expr::constant(0)),
+                    then: Box::new(read_float(fs, p)),
+                    els: Box::new(read_float(fd, p)),
+                };
+                self.write_float(fd, p, value);
+            }
+            Op::SelectOnFlag { set, flag } => {
+                let value = Expr::Select {
+                    cond: if set { Cond::Ne } else { Cond::Eq },
+                    lhs: Box::new(Self::flag(flag)),
+                    rhs: Box::new(Expr::constant(0)),
+                    then: Box::new(self.read(rs)),
+                    els: Box::new(self.read(rd)),
+                };
+                self.write(rd, value);
+            }
+            Op::FloatTransfer {
+                to_float: false,
+                high,
+            } => {
+                let value = read_float(fs | i64::from(high), Precision::Single);
+                self.write(rt, value);
+            }
+            Op::FloatTransfer {
+                to_float: true,
+                high,
+            } => {
+                let value = self.read(rt);
+                self.write_float(fs | i64::from(high), Precision::Single, value);
+            }
+            Op::FloatControl { write } => {
+                let writes = if write {
+                    self.control_written = true;
+                    Vec::new()
+                } else {
+                    slot(rt).into_iter().collect()
+                };
+                self.unsupported(instruction, pc, Some(writes));
+                if !write {
+                    self.known[usize::from(rt)] = None;
+                }
+            }
+            Op::FloatLoad { double } => {
+                let value = Expr::Load {
+                    addr: Box::new(self.address(rs, imm)),
+                    width: if double { 8 } else { 4 },
+                    signed: false,
+                };
+                self.write_float(ft, precision(double), value);
+            }
+            Op::FloatStore { double } => {
+                self.stmts.push(Stmt::Store {
+                    addr: self.address(rs, imm),
+                    value: read_float(ft, precision(double)),
+                    width: if double { 8 } else { 4 },
+                    at: None,
+                });
+            }
+            Op::FloatLoadIndexed { double } => {
+                let addr = low(Expr::bin(BinOp::Add, self.read(rs), self.read(rt)));
+                let value = Expr::Load {
+                    addr: Box::new(addr),
+                    width: if double { 8 } else { 4 },
+                    signed: false,
+                };
+                self.write_float(fd, precision(double), value);
+            }
+            Op::FloatStoreIndexed { double } => {
+                let addr = low(Expr::bin(BinOp::Add, self.read(rs), self.read(rt)));
+                self.stmts.push(Stmt::Store {
+                    addr,
+                    value: read_float(fs, precision(double)),
+                    width: if double { 8 } else { 4 },
+                    at: None,
+                });
+            }
+            _ => {}
         }
     }
 
@@ -632,6 +974,7 @@ impl<'a> Lifter<'a> {
     }
 
     fn step(&mut self, step: &Step, pc: u64) -> bool {
+        self.shared_pairs = step.shared_pairs;
         let instruction = &step.instruction;
         let Instruction { op, rs, rt, rd, .. } = *instruction;
         if !self.entered {
@@ -654,6 +997,13 @@ impl<'a> Lifter<'a> {
                     Branch::GreaterZero => (Cond::Gt, Expr::constant(0)),
                     Branch::LessZero => (Cond::Lt, Expr::constant(0)),
                     Branch::GreaterEqualZero => (Cond::Ge, Expr::constant(0)),
+                };
+                // The outcome of a comparison is above zero when it is not
+                // zero.
+                let cond = match cond {
+                    Cond::Gt if self.truth[usize::from(rs)] => Cond::Ne,
+                    Cond::Le if self.truth[usize::from(rs)] => Cond::Eq,
+                    cond => cond,
                 };
                 let compared = match test {
                     Branch::Equal | Branch::NotEqual => rt,
@@ -710,6 +1060,45 @@ impl<'a> Lifter<'a> {
                         true
                     }
                 }
+            }
+            Op::FloatBranch { set, likely, flag } => {
+                let Some(target) = text::target(instruction, pc) else {
+                    return true;
+                };
+                let taken = if set { Cond::Ne } else { Cond::Eq };
+                if likely {
+                    self.stmts.push(Stmt::Brif {
+                        cond: if set { Cond::Eq } else { Cond::Ne },
+                        lhs: Self::flag(flag),
+                        rhs: Expr::constant(0),
+                        target: pc.wrapping_add(8),
+                        at: None,
+                    });
+                } else {
+                    // A comparison in the delay slot sets the flag after
+                    // the branch has read it.
+                    let compares = step
+                        .slot
+                        .as_ref()
+                        .is_some_and(|slot| matches!(slot.op, Op::FloatCompare { .. }));
+                    let lhs = if compares {
+                        self.assign_slot(HELD[0], Self::flag(flag));
+                        Expr::reg(HELD[0], 64)
+                    } else {
+                        Self::flag(flag)
+                    };
+                    if let Some(slot_instruction) = &step.slot {
+                        self.plain(slot_instruction, slot_pc, false);
+                    }
+                    self.stmts.push(Stmt::Brif {
+                        cond: taken,
+                        lhs,
+                        rhs: Expr::constant(0),
+                        target,
+                        at: None,
+                    });
+                }
+                true
             }
             Op::Jump { link } => {
                 let target = text::target(instruction, pc);
@@ -989,6 +1378,39 @@ fn unaligned_pair(first: &Instruction, second: &Instruction) -> Option<Instructi
     .then_some(*right)
 }
 
+/// The pairs of float registers an instruction uses for a double, or
+/// whose odd register it names: a bit for each.
+fn shared_pairs(instruction: &Instruction) -> u16 {
+    let Instruction {
+        op,
+        rs,
+        rt,
+        rd,
+        imm,
+        ..
+    } = *instruction;
+    let (fr, ft, fs, fd) = (i64::from(rs), i64::from(rt), i64::from(rd), imm);
+    let operands: &[(i64, bool)] = match op {
+        Op::FloatArithmetic { double, .. } => &[(fd, double), (fs, double), (ft, double)],
+        Op::FloatMultiplyAdd { double, .. } => {
+            &[(fd, double), (fr, double), (fs, double), (ft, double)]
+        }
+        Op::FloatConvert { from, double } => &[(fd, double), (fs, from == FloatFormat::Double)],
+        Op::FloatToWord { double, .. } => &[(fd, false), (fs, double)],
+        Op::FloatCompare { double, .. } => &[(fs, double), (ft, double)],
+        Op::FloatSelect { double, .. } => &[(fd, double), (fs, double)],
+        Op::FloatTransfer { high, .. } => &[(fs, high)],
+        Op::FloatLoad { double } | Op::FloatStore { double } => &[(ft, double)],
+        Op::FloatLoadIndexed { double } => &[(fd, double)],
+        Op::FloatStoreIndexed { double } => &[(fs, double)],
+        _ => &[],
+    };
+    operands
+        .iter()
+        .filter(|(register, double)| *double || register & 1 == 1)
+        .fold(0, |pairs, (register, _)| pairs | 1 << ((register & 31) / 2))
+}
+
 /// `sll $zero, $zero, 0`
 const NOP: Instruction = Instruction {
     op: Op::Shift(Alu::ShiftLeft),
@@ -1074,6 +1496,9 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
         })
         .collect();
     let mut joined: HashSet<usize> = HashSet::new();
+    let shared_pairs = (0..words.len())
+        .filter_map(&at)
+        .fold(0, |pairs, instruction| pairs | shared_pairs(&instruction));
     let mut index = 0;
     // Where the delay slot of a branch that may skip it goes on to.
     let mut then = None;
@@ -1092,7 +1517,10 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
         } else {
             instruction
         };
-        let likely = matches!(instruction.op, Op::Branch { likely: true, .. });
+        let likely = matches!(
+            instruction.op,
+            Op::Branch { likely: true, .. } | Op::FloatBranch { likely: true, .. }
+        );
         let (step, length) = if instruction.has_delay_slot() && !likely && after.is_none() {
             match at(index + 1) {
                 // A transfer in a delay slot is not defined.
@@ -1102,6 +1530,7 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
                         slot: Some(slot),
                         then: None,
                         unaligned: false,
+                        shared_pairs,
                     },
                     2,
                 ),
@@ -1122,6 +1551,7 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
                     slot: None,
                     then: None,
                     unaligned: true,
+                    shared_pairs,
                 },
                 2,
             )
@@ -1138,6 +1568,7 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
                     slot: None,
                     then: None,
                     unaligned: true,
+                    shared_pairs,
                 },
                 1,
             )
@@ -1151,6 +1582,7 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
                     slot: None,
                     then: after,
                     unaligned: false,
+                    shared_pairs,
                 },
                 1,
             )
@@ -1231,6 +1663,7 @@ pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
                 }
             }
             Op::Branch { .. } if !always => spans.push((pc.min(target), pc.max(target))),
+            Op::FloatBranch { .. } => spans.push((pc.min(target), pc.max(target))),
             _ => jumps.entry(target).or_default().push(pc),
         }
     }
@@ -1321,8 +1754,10 @@ impl Machine for Lifter<'_> {
             return Some(target);
         }
         match step.instruction.op {
-            Op::Branch { likely: true, .. } => Some(pc.wrapping_add(8)),
-            Op::Branch { link: false, .. } | Op::Jump { link: false } => {
+            Op::Branch { likely: true, .. } | Op::FloatBranch { likely: true, .. } => {
+                Some(pc.wrapping_add(8))
+            }
+            Op::Branch { link: false, .. } | Op::FloatBranch { .. } | Op::Jump { link: false } => {
                 text::target(&step.instruction, pc)
             }
             _ => None,
@@ -1412,13 +1847,8 @@ mod tests {
             let instruction = decode::decode_word(word).unwrap();
             assert_eq!(text::text(&instruction, 0x1000), expected, "{word:#x}");
         }
-        // A floating-point instruction decodes, as one the lifter does
-        // not model; a reserved word does not.
-        assert_eq!(
-            decode::decode_word(0x4620_0000).unwrap().op,
-            decode::Op::Other
-        );
-        assert_eq!(decode::decode_word(0x0000_0001), None);
+        // A reserved word does not decode.
+        assert_eq!(decode::decode_word(0x0000_0005), None);
         assert_eq!(decode::decode(&[0, 0]), None);
     }
 
@@ -1583,6 +2013,110 @@ mod tests {
             .collect();
         // v0, v1 and a3.
         assert_eq!(outputs, [0, 1, 5]);
+    }
+
+    #[test]
+    fn float_instructions_decode_to_their_usual_text() {
+        for (word, expected) in [
+            (0x4602_0100u32, "add.s $f4, $f0, $f2"),
+            (0x4622_0103, "div.d $f4, $f0, $f2"),
+            (0x4620_0104, "sqrt.d $f4, $f0"),
+            (0x4600_0106, "mov.s $f4, $f0"),
+            (0x4600_0121, "cvt.d.s $f4, $f0"),
+            (0x4620_0120, "cvt.s.d $f4, $f0"),
+            (0x4620_010d, "trunc.w.d $f4, $f0"),
+            (0x4600_0124, "cvt.w.s $f4, $f0"),
+            (0x4622_0036, "c.ole.d $f0, $f2"),
+            (0x4602_0035, "c.ult.s $f0, $f2"),
+            (0x4500_0002, "bc1f 0x100c"),
+            (0x0081_1001, "movt $v0, $a0, $fcc0"),
+            (0x00a0_1001, "movf $v0, $a1, $fcc0"),
+            (0x4484_0000, "mtc1 $a0, $f0"),
+            (0x4402_2000, "mfc1 $v0, $f4"),
+            (0x4c42_0121, "madd.d $f4, $f2, $f0, $f2"),
+            (0x4c00_1138, "nmsub.s $f4, $f0, $f2, $f0"),
+        ] {
+            let instruction = decode::decode_word(word).unwrap();
+            assert_eq!(text::text(&instruction, 0x1000), expected, "{word:#x}");
+        }
+        // A conversion to the format the value already has is not defined.
+        assert_eq!(decode::decode_word(0x4600_0120), None);
+        // Another coprocessor's instruction decodes as one not modelled.
+        assert_eq!(
+            decode::decode_word(0x4080_6000).unwrap().op,
+            decode::Op::Other
+        );
+    }
+
+    #[test]
+    fn a_single_fills_its_pair_unless_the_code_uses_the_other_half() {
+        // mtc1 $a0, $f0; mfc1 $v0, $f0; jr $ra; nop
+        let ir = lifted(code(&[0x4484_0000, 0x4402_0000, RETURN, NOP]));
+        assert!(ir.render().contains("f0 = a0"), "{}", ir.render());
+        // With mtc1 $a1, $f1 the pair holds two singles, and a write of one
+        // keeps the other.
+        let ir = lifted(code(&[0x4484_0000, 0x4485_0800, 0x4402_0000, RETURN, NOP]));
+        assert!(
+            ir.render()
+                .contains("f0 = ((f0 & #0xffffffff00000000) | a0)"),
+            "{}",
+            ir.render()
+        );
+        assert!(
+            ir.render()
+                .contains("f0 = ((f0 & #0xffffffff) | (a1 << #0x20))"),
+            "{}",
+            ir.render()
+        );
+    }
+
+    #[test]
+    fn a_float_branch_reads_its_flag_before_a_comparison_in_its_slot() {
+        // c.olt.s $f0, $f2; bc1f +8; c.olt.s $f2, $f0; jr $ra; nop; jr $ra; nop
+        let ir = lifted(code(&[
+            0x4602_0034,
+            0x4500_0002,
+            0x4600_1034,
+            RETURN,
+            NOP,
+            RETURN,
+            NOP,
+        ]));
+        let first = &ir.blocks[0].stmts;
+        assert!(
+            matches!(&first[1], Stmt::Assign { dest, .. } if dest.index == HELD[0]),
+            "{}",
+            ir.render()
+        );
+        assert!(matches!(
+            first.last(),
+            Some(Stmt::Brif {
+                lhs: crate::ir::Expr::Reg { index, .. },
+                target: 0x1010,
+                ..
+            }) if *index == HELD[0]
+        ));
+    }
+
+    #[test]
+    fn a_branch_on_the_outcome_of_a_comparison_tests_it() {
+        // slt $v0, $a0, $a1; bgtz $v0, +8; nop; jr $ra; nop; jr $ra; nop
+        let ir = lifted(code(&[
+            0x0085_102a,
+            0x1c40_0002,
+            NOP,
+            RETURN,
+            NOP,
+            RETURN,
+            NOP,
+        ]));
+        assert!(matches!(
+            ir.blocks[0].stmts.last(),
+            Some(Stmt::Brif {
+                cond: crate::ir::Cond::Ne,
+                ..
+            })
+        ));
     }
 
     #[test]
