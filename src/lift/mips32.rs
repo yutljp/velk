@@ -2101,6 +2101,14 @@ pub(crate) fn function_starts(
                     .any(|(_, target)| {
                         own < *target && target < candidate && !possible.contains(target)
                     })
+                    // So is code the function before it jumps into the
+                    // middle of.
+                    && {
+                        let before = leaving.partition_point(|(source, _)| *source < own);
+                        !leaving[before..first].iter().any(|(_, target)| {
+                            candidate < target && *target < end && !possible.contains(target)
+                        })
+                    }
             })
             .collect();
         if found.is_empty() {
@@ -2445,6 +2453,34 @@ mod tests {
         assert_eq!(
             function_starts(&padded, 0x1000, false, &tabled),
             [0x1014, 0x1020]
+        );
+    }
+
+    #[test]
+    fn code_the_function_before_it_jumps_into_is_a_part_of_that_function() {
+        // b <test>; nop; body: lbu $v1, 0($v0); nop; test: bne $a2, $a0, <body>;
+        // nop; jr $ra; nop
+        let bytes = code(&[
+            0x1000_0003,
+            NOP,
+            0x9043_0000,
+            NOP,
+            0x14c4_fffd,
+            NOP,
+            RETURN,
+            NOP,
+        ]);
+        assert_eq!(
+            function_starts(&bytes, 0x1000, false, &HashSet::new()),
+            [0u64; 0]
+        );
+        // Without the jump into it, the code past the return is a function:
+        // jr $ra; nop; ...
+        let mut apart = bytes;
+        apart[0..4].copy_from_slice(&RETURN.to_le_bytes());
+        assert_eq!(
+            function_starts(&apart, 0x1000, false, &HashSet::new()),
+            [0x1008]
         );
     }
 
