@@ -95,7 +95,7 @@ uint32_t string_length(char *s) {
     uint32_t i; /* [sp-10] */
 
     local_0 = (uint32_t)(uintptr_t)s;
-    for (i = 0; (0 < (uint32_t)(*(int8_t *)(local_0 + i) ^ (int8_t)0)) > 0; i++) {
+    for (i = 0; ((*(int8_t *)(local_0 + i) ^ (int8_t)0) != 0) > 0; i++) {
     }
     return i;
 }
@@ -109,7 +109,7 @@ fn string_length @ 0x20264 (size 132)
     store32(a0, (sp + #0xfffffffffffffff4))
     store32(#0x0, (sp + #0xfffffffffffffff0))
   blk1 @ 0x20280:
-    brif gt select cc #0x0, ((sext8(load8(((load32((sp + #0xfffffffffffffff4)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))) ^ sext8(#0x0)) & #0xffffffff) ? #0x1, #0x0, #0x0 -> 0x202b4
+    brif gt select ne ((sext8(load8(((load32((sp + #0xfffffffffffffff4)) + load32((sp + #0xfffffffffffffff0))) & #0xffffffff))) ^ sext8(#0x0)) & #0xffffffff), #0x0 ? #0x1, #0x0, #0x0 -> 0x202b4
   blk2 @ 0x202ac:
     br 0x202cc
   blk3 @ 0x202b4:

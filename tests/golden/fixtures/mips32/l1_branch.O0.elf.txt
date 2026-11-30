@@ -13,7 +13,7 @@ int classify(int x) {
     if ((x < 0) > 0) {
         return -1;
     }
-    if (((uint32_t)x < 1) > 0) {
+    if ((x == 0) > 0) {
         return 0;
     }
     return 1;
@@ -33,7 +33,7 @@ fn classify @ 0x20150 (size 152)
     v2 = #0xffffffff
     br 0x201cc
   blk3 @ 0x20194:
-    brif gt select cc v1, #0x1 ? #0x1, #0x0, #0x0 -> 0x201b4
+    brif gt select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x201b4
   blk4 @ 0x201ac:
     br 0x201c4
   blk5 @ 0x201b4:

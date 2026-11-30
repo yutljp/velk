@@ -115,7 +115,7 @@ fn rotate_left @ 0x202a0 (size 100)
 /* velk pseudo-C: popcount @ 0x20304 */
 int popcount(unsigned int x) {
     int32_t result = 0;
-    while ((0 < x) > 0) {
+    while ((x != 0) > 0) {
         x &= x - 1;
         result = (uint32_t)result + 1;
     }
@@ -131,7 +131,7 @@ fn popcount @ 0x20304 (size 136)
     v1 = a0
     v2 = #0x0
   blk1 @ 0x20320:
-    brif gt select cc #0x0, v1 ? #0x1, #0x0, #0x0 -> 0x20340
+    brif gt select ne v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x20340
   blk2 @ 0x20338:
     br 0x20370
   blk3 @ 0x20340:

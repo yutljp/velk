@@ -54,6 +54,13 @@ fn every_mips32_fixture_function_has_valid_c_syntax() {
                     .any(|stmt| matches!(stmt, Stmt::Unsupported { .. } | Stmt::BrifFlags { .. })),
             );
             let rendered = binary.decompile(function.addr, None, None).unwrap();
+            // A register a callee saves and restores holds its value
+            // after the call: nothing read is left without one.
+            assert!(
+                !rendered.contains("/* undefined */"),
+                "{}\n{rendered}",
+                fixture.display()
+            );
             let symbols = velk::render::callee_names(binary.image());
             // The headers declare the imported library functions.
             let imported =
