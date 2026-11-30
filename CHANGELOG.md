@@ -35,6 +35,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A system call whose number is known reads the arguments that call takes, so a function that
   only makes one takes those arguments and its callers pass them; it had been taken to have no
   parameters. A function that sets no number passes on every argument register.
+- A function that passes argument registers it was given on to a call whose arguments are not
+  known, as one through a pointer, takes them as parameters; they had been printed as unset
+  variables.
 
 ## [0.2.1] - 2026-11-18
 

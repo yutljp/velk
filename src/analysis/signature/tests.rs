@@ -1772,3 +1772,56 @@ fn a_system_call_reads_the_arguments_its_number_takes() {
     // and the last two are read.
     assert_eq!(parameters(vec![call, returns]), [7, 6, 2, 1, 8, 9]);
 }
+
+#[test]
+fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
+    use crate::ir::{CallKind, Convention, Expr, RegRef, Stmt};
+    let through = Expr::Load {
+        addr: Box::new(Expr::Const(0x4000)),
+        width: 8,
+        signed: false,
+    };
+    let call = Stmt::Call {
+        kind: CallKind::Invoke,
+        target: None,
+        through: Some(through),
+        convention: Convention::SysV,
+        args: None,
+        floats_named: true,
+        abi: None,
+        clobbers: None,
+        outputs: crate::ir::fallback_call_outputs(Convention::SysV, None),
+        via: None,
+        at: None,
+    };
+    let set = |index: u16| Stmt::Assign {
+        dest: RegRef { index, width: 64 },
+        value: Expr::Const(3),
+        at: None,
+    };
+    let returns = Stmt::Ret {
+        value: Expr::reg(0, 64),
+        at: None,
+    };
+    let parameters = |stmts: Vec<Stmt>| -> Vec<u16> {
+        let blocks = [crate::ir::Block { start: 0, stmts }];
+        super::recover(&blocks, Isa::X86_64, Convention::SysV, false)
+            .params
+            .iter()
+            .map(|param| param.index)
+            .collect()
+    };
+    // The block sets the third argument, rdx: the call takes the first
+    // two, rdi and rsi, as the function got them.
+    assert_eq!(
+        parameters(vec![set(2), call.clone(), returns.clone()]),
+        [7, 6]
+    );
+    // With nothing set for it the call is given no argument.
+    assert_eq!(parameters(vec![call.clone(), returns.clone()]), [0u16; 0]);
+    // What was set for an earlier call says nothing of this one.
+    assert_eq!(
+        parameters(vec![set(2), set(7), set(6), call.clone(), call, returns]),
+        [0u16; 0]
+    );
+}

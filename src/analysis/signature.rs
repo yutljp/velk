@@ -1114,6 +1114,37 @@ fn register_inputs(
                     for value in through.iter().chain(args.iter().flatten()) {
                         reads(value, &mut used);
                     }
+                    // A call whose callee's arguments are not known is given
+                    // the argument registers up to the last one the block
+                    // sets for it. Those before it that the block does not
+                    // set hold what the function itself was given.
+                    if *kind != crate::ir::CallKind::Syscall && args.is_none() && !go {
+                        let registers = called.arguments();
+                        let since = block.stmts[..position]
+                            .iter()
+                            .rposition(|earlier| matches!(earlier, Stmt::Call { .. }))
+                            .map_or(0, |call| call + 1);
+                        let mut set = HashSet::default();
+                        for earlier in &block.stmts[since..position] {
+                            let mut read = HashSet::default();
+                            for operand in earlier.operands() {
+                                reads(operand, &mut read);
+                            }
+                            set.retain(|register| !read.contains(register));
+                            set.extend(crate::ir::visit::statement_registers(earlier).0);
+                        }
+                        if let Some(through) = through {
+                            let mut read = HashSet::default();
+                            reads(through, &mut read);
+                            set.retain(|register| !read.contains(register));
+                        }
+                        if let Some(last) = registers
+                            .iter()
+                            .rposition(|register| set.contains(register))
+                        {
+                            used.extend(&registers[..last]);
+                        }
+                    }
                     // A system call reads its number and the arguments
                     // the call of that number takes. Where the block does
                     // not set the number, the function passes on a number
