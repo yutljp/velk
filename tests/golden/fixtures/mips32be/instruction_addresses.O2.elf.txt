@@ -1,0 +1,111 @@
+# mips32be/instruction_addresses.O2.elf: elf mips32 no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 28 address_effect symtab,dwarf
+0x2016c 8 address_add symtab,dwarf
+0x20174 12 address_store symtab,dwarf
+0x20180 28 address_branch symtab,dwarf
+0x2019c 56 address_call symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+extern uint32_t address_effect_value; /* address: 0x301f0 */
+
+uint64_t address_effect();
+/* end velk prelude */
+
+== 0x20150 address_effect
+-- decompile
+/* velk pseudo-C: address_effect @ 0x20150 */
+/* ref: 0x301f0 .bss */
+uint32_t address_effect(uint32_t value) {
+    address_effect_value = value;
+    return value;
+}
+-- signature
+uint32_t (uint32_t value)
+-- references
+0x301f0 .bss
+-- ir
+fn address_effect @ 0x20150 (size 28)
+  blk0 @ 0x20150:
+    store32(a0, #0x301f0)
+    ret a0
+-- card
+{"addr":"0x20150","approxTokens":138,"blocks":1,"hardReasons":[],"name":"address_effect","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x2016c address_add
+-- decompile
+/* velk pseudo-C: address_add @ 0x2016c */
+unsigned int address_add(unsigned int value) {
+    return value + 7;
+}
+-- signature
+unsigned int (unsigned int value)
+-- references
+
+-- ir
+fn address_add @ 0x2016c (size 8)
+  blk0 @ 0x2016c:
+    ret ((a0 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x2016c","approxTokens":108,"blocks":1,"hardReasons":[],"name":"address_add","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+
+== 0x20174 address_store
+-- decompile
+/* velk pseudo-C: address_store @ 0x20174 */
+unsigned int address_store(unsigned int *pointer, unsigned int value) {
+    uint32_t v1 = value + 3;
+    *(uint32_t *)((uint32_t)(uintptr_t)pointer) = v1;
+    return v1;
+}
+-- signature
+unsigned int (unsigned int * pointer, unsigned int value)
+-- references
+
+-- ir
+fn address_store @ 0x20174 (size 12)
+  blk0 @ 0x20174:
+    v1 = (a1 + #0x3)
+    store32(v1, a0)
+    ret v1
+-- card
+{"addr":"0x20174","approxTokens":114,"blocks":1,"hardReasons":[],"name":"address_store","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"unsupported":0}
+
+== 0x20180 address_branch
+-- decompile
+/* velk pseudo-C: address_branch @ 0x20180 */
+unsigned int address_branch(unsigned int *pointer, unsigned int value) {
+    uint32_t v1 = ((value & 0x1) == 0 ? value ^ 0x55 : value + 3);
+    *(uint32_t *)((uint32_t)(uintptr_t)pointer) = v1;
+    return v1 + 7;
+}
+-- signature
+unsigned int (unsigned int * pointer, unsigned int value)
+-- references
+
+-- ir
+fn address_branch @ 0x20180 (size 28)
+  blk0 @ 0x20180:
+    v1 = select eq (a1 & #0x1), #0x0 ? (a1 ^ #0x55), ((a1 + #0x3) & #0xffffffff)
+    store32(v1, a0)
+    ret ((v1 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x20180","approxTokens":138,"blocks":1,"hardReasons":[],"name":"address_branch","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x2019c address_call
+-- decompile
+/* velk pseudo-C: address_call @ 0x2019c */
+unsigned int address_call(unsigned int value) {
+    address_effect(value);
+    return value + 7;
+}
+-- signature
+unsigned int (unsigned int value)
+-- references
+
+-- ir
+fn address_call @ 0x2019c (size 56)
+  blk0 @ 0x2019c:
+    v0 = call 0x20150(a0)
+    ret ((a0 + #0x7) & #0xffffffff)
+-- card
+{"addr":"0x2019c","approxTokens":180,"blocks":1,"hardReasons":[],"name":"address_call","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":56,"unsupported":0}

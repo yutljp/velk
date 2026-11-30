@@ -1,0 +1,118 @@
+# mips32be/l1_branch.O0.elf: elf mips32 no entry, 3 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 152 classify symtab,dwarf
+0x201e8 152 clamp symtab,dwarf
+0x20280 128 sign_of symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 classify
+-- decompile
+/* velk pseudo-C: classify @ 0x20150 */
+int classify(int x) {
+    if (x < 0) {
+        return -1;
+    }
+    if (x == 0) {
+        return 0;
+    }
+    return 1;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn classify @ 0x20150 (size 152)
+  blk0 @ 0x20150:
+    v1 = a0
+    brif ne select lt a0, #0x0 ? #0x1, #0x0, #0x0 -> 0x20180
+  blk1 @ 0x20178:
+    br 0x20194
+  blk2 @ 0x20180:
+    v2 = #0xffffffff
+    br 0x201cc
+  blk3 @ 0x20194:
+    brif ne select eq v1, #0x0 ? #0x1, #0x0, #0x0 -> 0x201b4
+  blk4 @ 0x201ac:
+    br 0x201c4
+  blk5 @ 0x201b4:
+    v2 = #0x0
+    br 0x201cc
+  blk6 @ 0x201c4:
+    v2 = #0x1
+  blk7 @ 0x201cc:
+    ret v2
+-- card
+{"addr":"0x20150","approxTokens":240,"blocks":8,"hardReasons":[],"name":"classify","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":152,"unsupported":0}
+
+== 0x201e8 clamp
+-- decompile
+/* velk pseudo-C: clamp @ 0x201e8 */
+int clamp(int x, int lo, int hi) {
+    if (x < lo) {
+        return lo;
+    }
+    if (hi < x) {
+        return hi;
+    }
+    return x;
+}
+-- signature
+int (int x, int lo, int hi)
+-- references
+
+-- ir
+fn clamp @ 0x201e8 (size 152)
+  blk0 @ 0x201e8:
+    v3 = a0
+    v4 = a1
+    v5 = a2
+    brif ne select lt a0, a1 ? #0x1, #0x0, #0x0 -> 0x20220
+  blk1 @ 0x20218:
+    br 0x20230
+  blk2 @ 0x20220:
+    br 0x20264
+  blk3 @ 0x20230:
+    brif ne select lt v5, v3 ? #0x1, #0x0, #0x0 -> 0x2024c
+  blk4 @ 0x20244:
+    br 0x2025c
+  blk5 @ 0x2024c:
+    v4 = v5
+    br 0x20264
+  blk6 @ 0x2025c:
+    v4 = v3
+  blk7 @ 0x20264:
+    ret v4
+-- card
+{"addr":"0x201e8","approxTokens":240,"blocks":8,"hardReasons":[],"name":"clamp","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":152,"unsupported":0}
+
+== 0x20280 sign_of
+-- decompile
+/* velk pseudo-C: sign_of @ 0x20280 */
+int sign_of(int x) {
+    if (0 < x) {
+        return 1;
+    }
+    return (x < 0 ? 0xffffffff : 0);
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn sign_of @ 0x20280 (size 128)
+  blk0 @ 0x20280:
+    v1 = a0
+    brif ne select lt #0x0, a0 ? #0x1, #0x0, #0x0 -> 0x202b0
+  blk1 @ 0x202a8:
+    br 0x202c0
+  blk2 @ 0x202b0:
+    v2 = #0x1
+    br 0x202e4
+  blk3 @ 0x202c0:
+    v2 = select ne select lt v1, #0x0 ? #0x1, #0x0, #0x0 ? #0xffffffff, #0x0
+  blk4 @ 0x202e4:
+    ret v2
+-- card
+{"addr":"0x20280","approxTokens":240,"blocks":5,"hardReasons":[],"name":"sign_of","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":128,"unsupported":0}

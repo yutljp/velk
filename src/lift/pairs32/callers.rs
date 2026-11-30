@@ -58,6 +58,8 @@ struct State {
     objects: HashMap<Address, usize>,
     epoch: usize,
     serial: usize,
+    /// Whether the first of a pair's two words is the high one.
+    high_first: bool,
 }
 
 impl State {
@@ -84,7 +86,7 @@ impl State {
                 if let Some(base) = base
                     && let Some(version) = self.objects.get(&base)
                 {
-                    return Value::Word(Object::Memory(base, *version), high);
+                    return Value::Word(Object::Memory(base, *version), high != self.high_first);
                 }
             }
             if let Address::Frame(offset) = location {
@@ -198,9 +200,11 @@ impl State {
         } else if width == 8
             && let Value::Whole(object) = value
         {
-            self.stack.insert(offset, Value::Word(object, false));
-            if let Some(high) = offset.checked_add(4) {
-                self.stack.insert(high, Value::Word(object, true));
+            self.stack
+                .insert(offset, Value::Word(object, self.high_first));
+            if let Some(second) = offset.checked_add(4) {
+                self.stack
+                    .insert(second, Value::Word(object, !self.high_first));
             }
         }
     }
@@ -301,7 +305,11 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
         {
             complete_image = false;
         }
-        let mut entry = State::default();
+        let high_first = super::high_first(image);
+        let mut entry = State {
+            high_first,
+            ..State::default()
+        };
         entry
             .registers
             .insert(crate::arch::stack_pointer(image.isa), Value::Frame(0));
@@ -332,10 +340,11 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
                     super::Location::Register(register) => {
                         entry
                             .registers
-                            .insert(register, Value::Word(Object::Input(register), false));
-                        entry
-                            .registers
-                            .insert(register + 1, Value::Word(Object::Input(register), true));
+                            .insert(register, Value::Word(Object::Input(register), high_first));
+                        entry.registers.insert(
+                            register + 1,
+                            Value::Word(Object::Input(register), !high_first),
+                        );
                     }
                     super::Location::Stack(offset) => {
                         entry.objects.insert(Address::Frame(offset), 0);
@@ -417,7 +426,11 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
                                     state.load(Value::Frame(offset), 4)
                                 };
                                 if (!super::aligned_pairs(image.isa) || word % 2 == 0)
-                                    && let Some(object) = pair(read(word), read(word + 1))
+                                    && let Some(object) = if high_first {
+                                        pair(read(word + 1), read(word))
+                                    } else {
+                                        pair(read(word), read(word + 1))
+                                    }
                                 {
                                     pairs |= 1 << word;
                                     if let Object::Result(source, _) = object {
@@ -438,19 +451,23 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
                         }
                         state.clobber(*convention);
                         let object = Object::Result(*target, state.serial);
-                        state.registers.insert(0, Value::Word(object, false));
+                        state.registers.insert(0, Value::Word(object, high_first));
                         if super::declared_types(image, *target)
                             .is_none_or(|(_, ret)| super::wide(&ret))
                         {
                             state.registers.insert(
                                 if image.isa == Isa::I386 { 2 } else { 1 },
-                                Value::Word(object, true),
+                                Value::Word(object, !high_first),
                             );
                         }
                     }
                     Stmt::Ret { .. } => {
                         if let Value::Word(Object::Result(target, _), true) =
-                            state.register(if image.isa == Isa::I386 { 2 } else { 1 })
+                            state.register(match (image.isa, high_first) {
+                                (Isa::I386, _) => 2,
+                                (_, true) => 0,
+                                (_, false) => 1,
+                            })
                         {
                             returned.entry(function.addr).or_default().insert(target);
                             if super::declared_types(image, function.addr)

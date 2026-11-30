@@ -1282,15 +1282,15 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
     ) && declared.is_some_and(crate::lift::pairs32::wide)
     {
-        let high = if image.isa == crate::loader::Isa::I386 {
-            2
-        } else {
-            1
+        let (low, high) = match (image.isa, crate::lift::pairs32::high_first(image)) {
+            (crate::loader::Isa::I386, _) => (0, 2),
+            (_, true) => (1, 0),
+            (_, false) => (0, 1),
         };
         for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if let Stmt::Ret { value, .. } = stmt {
                 *value = crate::lift::pairs32::join(
-                    crate::ir::Expr::reg(0, 32),
+                    crate::ir::Expr::reg(low, 32),
                     crate::ir::Expr::reg(high, 32),
                 );
             }
@@ -1555,6 +1555,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         frame_bottom: 0,
         entry_alignment: entry_alignment(image, function.addr),
         callee_signatures: Default::default(),
+        big_endian: image.byte_order() == Some(object::Endianness::Big),
         callee_results: Default::default(),
         callee_float_returns: Default::default(),
         listed_callees: Default::default(),

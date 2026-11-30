@@ -78,6 +78,8 @@ struct Machine<'a> {
     strict_memory: Option<crate::emulation::Memory<'a>>,
     source: Option<&'a MachineSource<'a>>,
     isa: crate::loader::Isa,
+    /// Whether memory holds the most significant byte of a value first.
+    big_endian: bool,
     convention: &'a Convention<'a>,
     seed: u64,
     registers: HashMap<u16, u64>,
@@ -155,6 +157,7 @@ impl<'a> Machine<'a> {
             strict_memory: None,
             source: None,
             isa: ir.isa,
+            big_endian: ir.big_endian,
             convention: &setup.convention,
             seed: setup.seed,
             registers: setup.registers.iter().copied().collect(),
@@ -172,7 +175,8 @@ impl<'a> Machine<'a> {
             if let Some(register) = super::trials::register_pair(ir, param)
                 && !machine.registers.contains_key(&param.index)
             {
-                let value = super::trials::pair_input(register, setup.registers, setup.seed);
+                let value =
+                    super::trials::pair_input(register, setup.registers, setup.seed, ir.big_endian);
                 machine.registers.insert(param.index, value);
             }
         }
@@ -269,6 +273,16 @@ impl Machine<'_> {
             })
     }
 
+    /// Which byte of a value of `bytes` bytes the one at `offset` from
+    /// its address is, counted from the least significant.
+    fn place(&self, offset: u64, bytes: u8) -> u64 {
+        if self.big_endian {
+            u64::from(bytes) - 1 - offset
+        } else {
+            offset
+        }
+    }
+
     fn load(&self, addr: u64, bytes: u8) -> u64 {
         if let Some(memory) = &self.strict_memory
             && !memory.check(addr, u64::from(bytes), /* write */ false)
@@ -276,7 +290,8 @@ impl Machine<'_> {
             return 0;
         }
         (0..u64::from(bytes)).fold(0, |value, offset| {
-            value | (u64::from(self.byte(addr.wrapping_add(offset))) << (8 * offset))
+            let place = self.place(offset, bytes);
+            value | (u64::from(self.byte(addr.wrapping_add(offset))) << (8 * place))
         })
     }
 
@@ -292,8 +307,9 @@ impl Machine<'_> {
             return;
         }
         for offset in 0..u64::from(bytes) {
+            let place = self.place(offset, bytes);
             self.memory
-                .insert(addr.wrapping_add(offset), (value >> (8 * offset)) as u8);
+                .insert(addr.wrapping_add(offset), (value >> (8 * place)) as u8);
         }
     }
 

@@ -158,7 +158,13 @@ fn decode(
             ))
         }
         Isa::RiscV64 => Ok(riscv64(image, bytes, addr, max_lines, extent)),
-        Isa::Mips32 => Ok(mips32(bytes, addr, max_lines, extent)),
+        Isa::Mips32 => Ok(mips32(
+            bytes,
+            addr,
+            max_lines,
+            extent,
+            image.byte_order() == Some(object::Endianness::Big),
+        )),
         Isa::Arm32 | Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }
@@ -418,7 +424,13 @@ fn riscv64(
     lines
 }
 
-fn mips32(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<RawInstruction> {
+fn mips32(
+    bytes: &[u8],
+    addr: u64,
+    max_lines: usize,
+    extent: Extent,
+    big: bool,
+) -> Vec<RawInstruction> {
     use crate::lift::mips32::decode::{Alu, Op, decode};
     let mut lines = Vec::new();
     // The register a `lui` left the upper half of an address in, for the
@@ -435,7 +447,7 @@ fn mips32(bytes: &[u8], addr: u64, max_lines: usize, extent: Extent) -> Vec<RawI
         let Some(end) = pc.checked_add(4) else {
             break;
         };
-        let Some(instruction) = decode(word) else {
+        let Some(instruction) = decode(word, big) else {
             lines.push(RawInstruction {
                 addr: pc,
                 end,

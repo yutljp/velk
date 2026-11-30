@@ -1,0 +1,41 @@
+# mips32be/tail_indirect.O0.elf: elf mips32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20150 72 via_ptr symtab,dwarf
+0x20198 64 after_ptr symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+/* end velk prelude */
+
+== 0x20150 via_ptr
+-- decompile
+/* velk pseudo-C: via_ptr @ 0x20150 */
+int via_ptr(void *f, int x) {
+    return ((uint32_t (*)())(uint32_t)(uintptr_t)f)((uint32_t)x + 1);
+}
+-- signature
+int (void * f, int x)
+-- references
+
+-- ir
+fn via_ptr @ 0x20150 (size 72)
+  blk0 @ 0x20150:
+    v3:v0, v1, f0, f2 = call *a0(((a1 + #0x1) & #0xffffffff))
+    ret v3
+-- card
+{"addr":"0x20150","approxTokens":204,"blocks":1,"hardReasons":[],"name":"via_ptr","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":72,"unsupported":0}
+
+== 0x20198 after_ptr
+-- decompile
+/* velk pseudo-C: after_ptr @ 0x20198 */
+int after_ptr(int x) {
+    return (uint32_t)x + 5;
+}
+-- signature
+int (int x)
+-- references
+
+-- ir
+fn after_ptr @ 0x20198 (size 64)
+  blk0 @ 0x20198:
+    ret ((a0 + #0x5) & #0xffffffff)
+-- card
+{"addr":"0x20198","approxTokens":192,"blocks":1,"hardReasons":[],"name":"after_ptr","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":64,"unsupported":0}

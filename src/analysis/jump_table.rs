@@ -569,10 +569,7 @@ fn recognize(
                 let Some(vaddr) = image.read_vaddr(at, 8) else {
                     return None;
                 };
-                let Some(entry_bytes) = vaddr.try_into().ok() else {
-                    return None;
-                };
-                u64::from_le_bytes(entry_bytes) as i64
+                image.value(vaddr) as i64
             }
             Entry::Absolute32 => {
                 let Some(at) = entry_address32(table, position) else {
@@ -581,7 +578,7 @@ fn recognize(
                 let Some(bytes) = image.read_vaddr(at, 4) else {
                     return None;
                 };
-                i64::from(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+                image.value(bytes) as i64
             }
             Entry::Offset32 | Entry::Wrapped32 => {
                 let Some(at) = entry_address(table, position, 4) else {
@@ -590,7 +587,7 @@ fn recognize(
                 let Some(bytes) = image.read_vaddr(at, 4) else {
                     return None;
                 };
-                i64::from(i32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+                i64::from(image.value(bytes) as u32 as i32)
             }
             Entry::Byte => {
                 let Some(at) = entry_address(table, position, 1) else {

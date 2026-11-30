@@ -544,18 +544,6 @@ fn mips32_constant_search_reads_immediates() {
     assert!(!found.is_empty());
 }
 
-#[test]
-fn mips32_big_endian_images_are_refused() {
-    let mut swapped = std::fs::read(common::fixtures_dir().join("mips32/l0_arith.O2.elf")).unwrap();
-    // The same header marked big-endian is not read as little-endian code.
-    swapped[5] = 2;
-    let path = common::root().join("target/mips32-big-endian.elf");
-    std::fs::write(&path, swapped).unwrap();
-    if let Ok(binary) = Binary::open(&path) {
-        assert_ne!(binary.image().isa, Isa::Mips32);
-    }
-}
-
 /// Calls between functions of the image that pass and return floats, in
 /// code compiled here. Skipped without the compiler or the linker.
 #[test]

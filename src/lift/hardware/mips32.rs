@@ -27,10 +27,14 @@ fn compiler_available() -> bool {
     }
 }
 
-fn compile(assembly: &Path, executable: &Path) {
+fn compile(assembly: &Path, executable: &Path, big: bool) {
     let build = Command::new("clang")
         .args([
-            "--target=mipsel-linux-gnu",
+            if big {
+                "--target=mips-linux-gnu"
+            } else {
+                "--target=mipsel-linux-gnu"
+            },
             "-march=mips32r2",
             "-mhard-float",
             "-mfp32",
@@ -55,7 +59,8 @@ fn compile(assembly: &Path, executable: &Path) {
 
 /// Runs the program under a user-mode emulator installed in a container;
 /// None when the container or the emulator cannot be had.
-fn run(directory: &Path, executable: &str) -> Option<Vec<u8>> {
+fn run(directory: &Path, executable: &str, big: bool) -> Option<Vec<u8>> {
+    let emulator = if big { "qemu-mips" } else { "qemu-mipsel" };
     let output = Command::new("docker")
         .args(["run", "--rm", "-v"])
         .arg(format!("{}:/check:ro", directory.display()))
@@ -64,7 +69,7 @@ fn run(directory: &Path, executable: &str) -> Option<Vec<u8>> {
             "sh",
             "-c",
             &format!(
-                "apk add -q --no-progress qemu-mipsel >/dev/null 2>&1 && qemu-mipsel /check/{executable}"
+                "apk add -q --no-progress {emulator} >/dev/null 2>&1 && {emulator} /check/{executable}"
             ),
         ])
         .output();
@@ -349,7 +354,24 @@ fn instructions_match_mips_linux() {
     if !compiler_available() {
         return;
     }
-    let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/mips32-hardware");
+    matches_mips_linux(false);
+}
+
+/// The same with the most significant byte of a word first.
+#[test]
+fn instructions_match_big_endian_mips_linux() {
+    if !compiler_available() {
+        return;
+    }
+    matches_mips_linux(true);
+}
+
+fn matches_mips_linux(big: bool) {
+    let scratch = Path::new(env!("CARGO_MANIFEST_DIR")).join(if big {
+        "target/mips32-hardware-big"
+    } else {
+        "target/mips32-hardware"
+    });
     fs::create_dir_all(&scratch).unwrap();
     let cases = cases();
     let size = cases.len() * EDGES.len() * EDGES.len() * 4;
@@ -393,8 +415,8 @@ fn instructions_match_mips_linux() {
     let assembly = scratch.join("cases.s");
     let executable = scratch.join("cases.elf");
     fs::write(&assembly, source).unwrap();
-    compile(&assembly, &executable);
-    let Some(output) = run(&scratch, "cases.elf") else {
+    compile(&assembly, &executable, big);
+    let Some(output) = run(&scratch, "cases.elf", big) else {
         return;
     };
     assert_eq!(output.len(), size);
@@ -413,6 +435,7 @@ fn instructions_match_mips_linux() {
             .find(|function| function.name.as_deref() == Some(&name))
             .unwrap();
         let mut ir = FunctionIr::single_block(image.isa, Vec::new());
+        ir.big_endian = big;
         ir.blocks = match super::lift(
             &image,
             function.addr,
@@ -426,7 +449,11 @@ fn instructions_match_mips_linux() {
         let mut reported = false;
         for left in EDGES {
             for right in EDGES {
-                let expected = u32::from_le_bytes(*results.next().unwrap());
+                let expected = if big {
+                    u32::from_be_bytes(*results.next().unwrap())
+                } else {
+                    u32::from_le_bytes(*results.next().unwrap())
+                };
                 // The processor leaves the result of dividing the lowest
                 // number by minus one undefined.
                 if code.starts_with("div $") && left == 0x8000_0000 && right == u32::MAX {

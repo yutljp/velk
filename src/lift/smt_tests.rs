@@ -118,7 +118,18 @@ fn word_result_splitting_and_joining_preserve_all_bits() {
         return;
     }
     let mut proofs = Proofs::default();
-    for isa in [Isa::I386, Isa::Arm32] {
+    // The last has the high word in the first register.
+    for (isa, high_first) in [
+        (Isa::I386, false),
+        (Isa::Arm32, false),
+        (Isa::Mips32, false),
+        (Isa::Mips32, true),
+    ] {
+        let (low, high) = match (isa, high_first) {
+            (Isa::I386, _) => (0, 2),
+            (_, true) => (1, 0),
+            (_, false) => (0, 1),
+        };
         let before = [Stmt::Ret {
             value: Expr::reg(0, 64),
             at: None,
@@ -131,15 +142,12 @@ fn word_result_splitting_and_joining_preserve_all_bits() {
             value: Expr::reg(0, 64),
             at: None,
         }];
-        after.extend(pairs32::split_result(isa));
+        after.extend(pairs32::split_result(isa, high_first));
         after.push(Stmt::Ret {
-            value: pairs32::join(
-                Expr::reg(0, 32),
-                Expr::reg(if isa == Isa::I386 { 2 } else { 1 }, 32),
-            ),
+            value: pairs32::join(Expr::reg(low, 32), Expr::reg(high, 32)),
             at: None,
         });
-        proofs.program(format!("word result/{isa:?}"), &before, &after);
+        proofs.program(format!("word result/{isa:?}/{high_first}"), &before, &after);
     }
     proofs.check();
 }

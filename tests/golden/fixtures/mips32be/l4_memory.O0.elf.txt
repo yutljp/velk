@@ -1,0 +1,104 @@
+# mips32be/l4_memory.O0.elf: elf mips32 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x20160 92 point_dot symtab,dwarf
+0x201bc 152 array_sum symtab,dwarf
+0x20254 76 bump symtab,dwarf
+0x202a0 68 banner_first symtab,dwarf
+/* velk prelude */
+#include <stdint.h>
+
+extern int g_counter; /* address: 0x30310 */
+extern uint32_t banner; /* address: 0x302f0 */
+/* end velk prelude */
+
+== 0x20160 point_dot
+-- decompile
+/* velk pseudo-C: point_dot @ 0x20160 */
+int point_dot(struct point *a, struct point *b) {
+    return *(uint32_t *)((uint32_t)(uintptr_t)a) * *(uint32_t *)((uint32_t)(uintptr_t)b) + *(uint32_t *)((uint32_t)(uintptr_t)a + 4) * *(uint32_t *)((uint32_t)(uintptr_t)b + 4);
+}
+-- signature
+int (struct point * a, struct point * b)
+-- references
+
+-- ir
+fn point_dot @ 0x20160 (size 92)
+  blk0 @ 0x20160:
+    ret (((load32(a0) * load32(a1)) + (load32(((a0 + #0x4) & #0xffffffff)) * load32(((a1 + #0x4) & #0xffffffff)))) & #0xffffffff)
+-- card
+{"addr":"0x20160","approxTokens":234,"blocks":1,"hardReasons":[],"name":"point_dot","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":92,"unsupported":0}
+
+== 0x201bc array_sum
+-- decompile
+/* velk pseudo-C: array_sum @ 0x201bc */
+int array_sum(int *a, int n) {
+    uint32_t local_0; /* [sp-c] */
+    uint32_t result; /* [sp-14] */
+    int32_t i; /* [sp-18] */
+
+    local_0 = (uint32_t)(uintptr_t)a;
+    result = 0;
+    for (i = 0; i < n; i++) {
+        result += *(uint32_t *)((local_0 + ((uint64_t)i << 2)) & 0xffffffff);
+    }
+    return result;
+}
+-- signature
+int (int * a, int n)
+-- references
+
+-- ir
+fn array_sum @ 0x201bc (size 152)
+  blk0 @ 0x201bc:
+    store32(a0, (sp + #0xfffffffffffffff4))
+    store32(a1, (sp + #0xfffffffffffffff0))
+    store32(#0x0, (sp + #0xffffffffffffffec))
+    store32(#0x0, (sp + #0xffffffffffffffe8))
+  blk1 @ 0x201e4:
+    brif ne select lt load32((sp + #0xffffffffffffffe8)), load32((sp + #0xfffffffffffffff0)) ? #0x1, #0x0, #0x0 -> 0x20200
+  blk2 @ 0x201f8:
+    br 0x20238
+  blk3 @ 0x20200:
+    store32((load32((sp + #0xffffffffffffffec)) + load32(((load32((sp + #0xfffffffffffffff4)) + (load32((sp + #0xffffffffffffffe8)) << #0x2)) & #0xffffffff))), (sp + #0xffffffffffffffec))
+    store32((load32((sp + #0xffffffffffffffe8)) + #0x1), (sp + #0xffffffffffffffe8))
+    br 0x201e4
+  blk4 @ 0x20238:
+    ret load32((sp + #0xffffffffffffffec))
+-- card
+{"addr":"0x201bc","approxTokens":240,"blocks":5,"hardReasons":[],"name":"array_sum","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":152,"unsupported":0}
+
+== 0x20254 bump
+-- decompile
+/* velk pseudo-C: bump @ 0x20254 */
+/* ref: 0x30310 .bss */
+void bump(void) {
+    g_counter += 1;
+}
+-- signature
+void ()
+-- references
+0x30310 .bss
+-- ir
+fn bump @ 0x20254 (size 76)
+  blk0 @ 0x20254:
+    store32((load32(#0x30310) + #0x1), #0x30310)
+    ret #0x0
+-- card
+{"addr":"0x20254","approxTokens":210,"blocks":1,"hardReasons":[],"name":"bump","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":76,"unsupported":0}
+
+== 0x202a0 banner_first
+-- decompile
+/* velk pseudo-C: banner_first @ 0x202a0 */
+/* ref: 0x302f0 -> 0x10148 "velk ladder" */
+int banner_first(void) {
+    return *(int8_t *)(banner);
+}
+-- signature
+int ()
+-- references
+0x302f0 -> 0x10148 "velk ladder"
+-- ir
+fn banner_first @ 0x202a0 (size 68)
+  blk0 @ 0x202a0:
+    ret (sext8(load8(load32(#0x302f0))) & #0xffffffff)
+-- card
+{"addr":"0x202a0","approxTokens":198,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":68,"strings":["velk ladder"],"unsupported":0}

@@ -130,7 +130,7 @@ fn dwarf<'a>(
     info: &'a [u8],
     abbreviations: &'a [u8],
     ranges: &'a [u8],
-) -> Dwarf<EndianSlice<'a, LittleEndian>> {
+) -> Dwarf<EndianSlice<'a, RunTimeEndian>> {
     Dwarf::load(|id| -> Result<_, gimli::Error> {
         Ok(EndianSlice::new(
             match id {
@@ -139,7 +139,7 @@ fn dwarf<'a>(
                 SectionId::DebugRanges => ranges,
                 _ => &[],
             },
-            LittleEndian,
+            RunTimeEndian::Little,
         ))
     })
     .unwrap()

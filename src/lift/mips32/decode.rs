@@ -263,12 +263,16 @@ impl Instruction {
     }
 }
 
-/// Decodes one little-endian word.
-pub(crate) fn decode(bytes: &[u8]) -> Option<Instruction> {
+/// Decodes one word, stored most significant byte first when `big`.
+pub(crate) fn decode(bytes: &[u8], big: bool) -> Option<Instruction> {
     let Some(&word) = bytes.first_chunk::<4>() else {
         return None;
     };
-    decode_word(u32::from_le_bytes(word))
+    decode_word(if big {
+        u32::from_be_bytes(word)
+    } else {
+        u32::from_le_bytes(word)
+    })
 }
 
 pub(crate) fn decode_word(word: u32) -> Option<Instruction> {

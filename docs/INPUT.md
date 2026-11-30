@@ -19,8 +19,8 @@ ARM entries with bit zero set select Thumb; physical addresses omit that bit.
 ARM, AArch64, RISC-V and MIPS load addresses require instruction alignment. A 32-bit mapping
 must fit the 32-bit address space. Invalid entries and address overflow fail.
 
-The default byte order is little endian. `--raw-byte-order big` returns an error;
-big-endian raw code is not supported. Calling conventions are System V on
+The default byte order is little endian. `--raw-byte-order big` reads `mips32` code most
+significant byte first and returns an error for the other architectures. Calling conventions are System V on
 x86-64, cdecl on i386, AAPCS64 on AArch64, AAPCS32 on ARM32/Thumb, LP64D on RISC-V, and o32 on MIPS.
 The loader does not infer an operating system or import table from raw bytes.
 Relocations and external code/data must already be resolved in the supplied image.

@@ -43,7 +43,13 @@ pub fn initial_memory(image: &Image) -> Vec<(u64, u64)> {
             .map(|(index, chunk)| {
                 let mut word = [0; 8];
                 word[..chunk.len()].copy_from_slice(chunk);
-                (table.vaddr + index as u64 * 8, u64::from_le_bytes(word))
+                // The interpreter stores each in the image's byte order.
+                let value = if image.byte_order() == Some(object::Endianness::Big) {
+                    u64::from_be_bytes(word)
+                } else {
+                    u64::from_le_bytes(word)
+                };
+                (table.vaddr + index as u64 * 8, value)
             })
             .collect();
     }
@@ -171,7 +177,7 @@ pub fn register_pair(ir: &super::FunctionIr, param: &super::Param) -> Option<u16
 
 /// Joins the physical input words of an ARM32 logical integer parameter.
 #[must_use]
-pub fn pair_input(register: u16, registers: &[(u16, u64)], seed: u64) -> u64 {
+pub fn pair_input(register: u16, registers: &[(u16, u64)], seed: u64, high_first: bool) -> u64 {
     let word = |index| {
         registers
             .iter()
@@ -182,8 +188,12 @@ pub fn pair_input(register: u16, registers: &[(u16, u64)], seed: u64) -> u64 {
             )
             & 0xffff_ffff
     };
-    let high = register.checked_add(1).map_or(0, word);
-    word(register) | high << 32
+    let second = register.checked_add(1).map_or(0, word);
+    if high_first {
+        second | word(register) << 32
+    } else {
+        word(register) | second << 32
+    }
 }
 
 #[must_use]

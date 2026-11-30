@@ -158,7 +158,21 @@ pub(super) fn apply(file: &ObjFile, bases: &HashMap<SectionIndex, u64>, bytes: &
                 }
                 continue;
             }
+            // The patch reads and writes its field least significant byte
+            // first: a big-endian file's field is turned round for it.
+            let field = usize::from(relocation.size() / 8);
+            let turn = |bytes: &mut [u8]| {
+                if !file.is_little_endian()
+                    && let Some(field) = place
+                        .checked_add(field)
+                        .and_then(|end| bytes.get_mut(place..end))
+                {
+                    field.reverse();
+                }
+            };
+            turn(bytes.to_mut());
             patch(bytes.to_mut(), place, pc, target, &relocation);
+            turn(bytes.to_mut());
         }
     }
 }
@@ -208,6 +222,13 @@ pub(super) fn apply_mips(
     // The displacement from gp of the entry at `index`.
     let displacement = |index: usize| (index as i64 * 4 - 0x7ff0) as u32 & 0xffff;
     let with_low = |word: u32, low: u32| word & 0xffff_0000 | low & 0xffff;
+    let big = !file.is_little_endian();
+    let read = |bytes: &[u8], place: usize| {
+        read_u32(bytes, place).map(|word| if big { word.swap_bytes() } else { word })
+    };
+    let write = |bytes: &mut [u8], place: usize, word: u32| {
+        write_u32(bytes, place, if big { word.swap_bytes() } else { word });
+    };
     for section in file.sections() {
         let Some(base) = bases.get(&section.index()).copied() else {
             continue;
@@ -232,7 +253,7 @@ pub(super) fn apply_mips(
             let Some(place) = usize::try_from(file_offset.saturating_add(offset)).ok() else {
                 continue;
             };
-            let Some(word) = read_u32(bytes, place) else {
+            let Some(word) = read(bytes, place) else {
                 continue;
             };
             let pc = base.wrapping_add(offset);
@@ -250,7 +271,7 @@ pub(super) fn apply_mips(
                 R_MIPS_LO16 if displaced || defined.is_some() => {
                     let low = i64::from(word as u16 as i16);
                     for (place, high_pc, entry, target, displaced) in waiting.drain(..) {
-                        let Some(high) = read_u32(bytes, place) else {
+                        let Some(high) = read(bytes, place) else {
                             continue;
                         };
                         let addend = (i64::from(high & 0xffff) << 16).wrapping_add(low);
@@ -271,7 +292,7 @@ pub(super) fn apply_mips(
                         } else {
                             (page >> 16) as u32
                         };
-                        write_u32(bytes.to_mut(), place, with_low(high, field));
+                        write(bytes.to_mut(), place, with_low(high, field));
                     }
                     let value = if displaced {
                         global_pointer
@@ -281,7 +302,7 @@ pub(super) fn apply_mips(
                     } else {
                         defined.unwrap_or(0).wrapping_add_signed(low)
                     };
-                    write_u32(bytes.to_mut(), place, with_low(word, value as u32));
+                    write(bytes.to_mut(), place, with_low(word, value as u32));
                 }
                 // The entry of a symbol other modules may define holds
                 // its address, or stands for an import.
@@ -296,20 +317,20 @@ pub(super) fn apply_mips(
                         }
                         entries.len() - 1
                     });
-                    write_u32(bytes.to_mut(), place, with_low(word, displacement(index)));
+                    write(bytes.to_mut(), place, with_low(word, displacement(index)));
                 }
                 R_MIPS_26 => {
                     if let Some(target) = defined {
                         let value = target.wrapping_add(u64::from(word & 0x03ff_ffff) << 2);
                         let field = (value >> 2) as u32 & 0x03ff_ffff;
-                        write_u32(bytes.to_mut(), place, word & 0xfc00_0000 | field);
+                        write(bytes.to_mut(), place, word & 0xfc00_0000 | field);
                     }
                 }
                 R_MIPS_PC16 => {
                     if let Some(target) = defined {
                         let addend = i64::from(word as u16 as i16) << 2;
                         let value = target.wrapping_add_signed(addend).wrapping_sub(pc);
-                        write_u32(bytes.to_mut(), place, with_low(word, (value >> 2) as u32));
+                        write(bytes.to_mut(), place, with_low(word, (value >> 2) as u32));
                     }
                 }
                 R_MIPS_GPREL16 => {
@@ -317,7 +338,7 @@ pub(super) fn apply_mips(
                         let value = target
                             .wrapping_add_signed(i64::from(word as u16 as i16))
                             .wrapping_sub(global_pointer);
-                        write_u32(bytes.to_mut(), place, with_low(word, value as u32));
+                        write(bytes.to_mut(), place, with_low(word, value as u32));
                     }
                 }
                 R_MIPS_GPREL32 => {
@@ -325,7 +346,7 @@ pub(super) fn apply_mips(
                         let value = target
                             .wrapping_add(u64::from(word))
                             .wrapping_sub(global_pointer);
-                        write_u32(bytes.to_mut(), place, value as u32);
+                        write(bytes.to_mut(), place, value as u32);
                     }
                 }
                 _ => {}
@@ -336,7 +357,13 @@ pub(super) fn apply_mips(
         address,
         bytes: entries
             .iter()
-            .flat_map(|entry| (*entry as u32).to_le_bytes())
+            .flat_map(|entry| {
+                if big {
+                    (*entry as u32).to_be_bytes()
+                } else {
+                    (*entry as u32).to_le_bytes()
+                }
+            })
             .collect(),
         global_pointer,
         imports,

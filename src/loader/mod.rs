@@ -433,10 +433,7 @@ impl Image {
         let Some(bytes) = self.read_vaddr(address, 4) else {
             return None;
         };
-        let Ok(word) = <[u8; 4]>::try_from(bytes) else {
-            return None;
-        };
-        Some(u64::from(u32::from_le_bytes(word))).filter(|value| *value != 0)
+        Some(self.value(bytes)).filter(|value| *value != 0)
     }
 
     /// The calling convention the function at `addr` follows.
@@ -780,9 +777,11 @@ impl Image {
                 crate::loader::Isa::RiscV64 => {
                     crate::lift::riscv64::function_starts(bytes, section.vaddr)
                 }
-                crate::loader::Isa::Mips32 => {
-                    crate::lift::mips32::function_starts(bytes, section.vaddr)
-                }
+                crate::loader::Isa::Mips32 => crate::lift::mips32::function_starts(
+                    bytes,
+                    section.vaddr,
+                    self.byte_order == Some(object::Endianness::Big),
+                ),
                 crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => continue,
             };
             // Code begins with a function unless padding opens the section.
@@ -883,6 +882,14 @@ impl Image {
     /// Relocated image bytes at a virtual address; absent for unbacked data.
     /// Chained rebases contain addresses. Unresolved chained imports contain zero;
     /// use `read_pointer` to retain their symbol names and byte addends.
+    /// The value of up to eight bytes of the image, in its byte order.
+    pub(crate) fn value(&self, bytes: &[u8]) -> u64 {
+        image_reads::unsigned(
+            &bytes[..bytes.len().min(8)],
+            self.byte_order != Some(object::Endianness::Big),
+        )
+    }
+
     pub fn read_vaddr(&self, vaddr: u64, len: u64) -> Option<&[u8]> {
         self.virtual_offset(vaddr)
             .and_then(|offset| self.read(offset, len))
@@ -1236,12 +1243,8 @@ pub(crate) fn load_input_with_saved(
     let bases = relocate::layout(&file);
     let mut relocated = std::borrow::Cow::Borrowed(bytes);
     relocate::apply(&file, &bases, &mut relocated);
-    // A little-endian MIPS object: its table follows the file's bytes.
-    let mips_table = if file.is_little_endian() {
-        relocate::apply_mips(&file, &bases, &mut relocated)
-    } else {
-        None
-    };
+    // A MIPS object: its table follows the file's bytes.
+    let mips_table = relocate::apply_mips(&file, &bases, &mut relocated);
     let mips_table_offset = relocated.len() as u64;
     if let Some(table) = &mips_table {
         relocated.to_mut().extend_from_slice(&table.bytes);
@@ -1640,10 +1643,7 @@ pub(crate) fn load_input_with_saved(
         classes: Default::default(),
         installs: Default::default(),
     };
-    // The lifter reads little-endian words only.
-    if image.isa == Isa::Mips32 && !file.is_little_endian() {
-        image.isa = Isa::Unsupported;
-    }
+
     if let Some(table) = mips_table {
         image.global_pointer = Some(table.global_pointer);
         image.imports.extend(table.imports);
@@ -1657,9 +1657,8 @@ pub(crate) fn load_input_with_saved(
             .iter()
             .find(|section| section.name == ".reginfo" && section.size == 24)
         && let Some(bytes) = image.read_vaddr(section.vaddr + 20, 4)
-        && let Ok(word) = <[u8; 4]>::try_from(bytes)
     {
-        image.global_pointer = Some(u64::from(u32::from_le_bytes(word))).filter(|gp| *gp != 0);
+        image.global_pointer = Some(image.value(bytes)).filter(|gp| *gp != 0);
     }
     if image.isa == Isa::RiscV64 && image.global_pointer.is_none() {
         image.global_pointer = crate::lift::riscv64::global_pointer_at_entry(&image);
@@ -1891,17 +1890,22 @@ mod byte_order_tests {
     }
 
     #[test]
-    fn byte_order_nonlittle_dwarf_is_not_read_as_little() {
-        let big = parsed_elf(Endianness::Big);
-        let unknown = Image::from_code(Isa::Unsupported, 0, Vec::new());
-        for image in [&big, &unknown] {
-            assert!(dwarf::function_types(image, 0).is_none());
-            assert!(dwarf::functions(image).is_empty());
-            assert!(matches!(
-                dwarf::calls::call_index(image),
-                Err(crate::ir::AbiIssue::UnsupportedProfile)
-            ));
+    fn byte_order_debug_information_is_read_in_the_images_order() {
+        // An image of either order with no debug information has none to
+        // read, and reading it is no error.
+        for order in [Endianness::Big, Endianness::Little] {
+            let image = parsed_elf(order);
+            assert!(dwarf::function_types(&image, 0).is_none());
+            assert!(dwarf::functions(&image).is_empty());
+            assert!(dwarf::calls::call_index(&image).is_ok());
         }
-        assert!(dwarf::calls::call_index(&parsed_elf(Endianness::Little)).is_ok());
+        assert_eq!(
+            dwarf::order(&parsed_elf(Endianness::Big)),
+            gimli::RunTimeEndian::Big
+        );
+        assert_eq!(
+            dwarf::order(&parsed_elf(Endianness::Little)),
+            gimli::RunTimeEndian::Little
+        );
     }
 }

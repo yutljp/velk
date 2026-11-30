@@ -1,9 +1,9 @@
 use super::{attribute, attribute_string, byte_count, plausible_type, type_name, type_size};
 use crate::ir::abi::{LayoutField, LayoutKind, TypeLayout};
 use crate::ir::{AbiIssue, Precision};
-use gimli::{AttributeValue, Dwarf, EndianSlice, LittleEndian, Unit};
+use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
-type Reader<'a> = EndianSlice<'a, LittleEndian>;
+type Reader<'a> = EndianSlice<'a, RunTimeEndian>;
 
 pub(super) fn function_profile(
     unit: &Unit<Reader<'_>>,

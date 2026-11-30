@@ -133,7 +133,7 @@ type ComparisonReport = {
 type ComparedFunction = Pick<Func, "addr" | "name" | "aliases" | "size" | "sizeEstimated" | "nameSources">;
 
 /** Headerless bytes, mapped as one readable and executable region.
- * Defaults to little endian; big-endian code is currently rejected. */
+ * Defaults to little endian; big-endian code is read for mips32 only. */
 interface RawOptions {
   arch: "x86_64" | "i386" | "aarch64" | "arm32" | "thumb" | "riscv64" | "mips32";
   base: string | number;

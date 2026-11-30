@@ -93,8 +93,15 @@ as one that wraps. Unoptimized code keeps the table's address in a slot of its f
 the constant the function stores there once. In an object file the table does not exist yet: the loader builds it after the
 object's sections from the relocations, with an entry for each symbol and each high half of a local
 address the code refers to, sets `gp` to it, and names the entries of undefined symbols as imports. The
-object is laid out from 0x10000, so that the addresses it loads are told from small constants. Big-endian
-images are not read.
+object is laid out from 0x10000, so that the addresses it loads are told from small constants.
+
+Big-endian MIPS images are read too. A function's IR records that memory holds the most significant byte
+of a value first, and the interpreter loads and stores that way; the lifter, the table and image readers
+and the debug information follow the image's byte order. The first of the two words of a 64-bit value,
+in a register pair or in memory, is then its high one, and the left half of an unaligned word lies at
+its lowest address. The passes forward a stored value only to a load of the same width at the same
+address, which does not depend on the order; the few places that number the bytes of a value follow it.
+The solver's memory model and the other architectures' code are little-endian only.
 
 The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
 the processor and through the IR interpreter with many inputs, and the results must match.

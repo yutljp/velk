@@ -1,6 +1,6 @@
 //! Scalar virtual-method declarations whose result type is in a specification.
 
-use gimli::{AttributeValue, Dwarf, EndianSlice, LittleEndian};
+use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian};
 
 use crate::loader::Image;
 
@@ -16,8 +16,11 @@ pub(crate) fn function_types(image: &Image, address: u64) -> Option<FunctionType
     let Ok(profile) = crate::ir::abi::profile(image.isa, image.format) else {
         return None;
     };
-    let Ok(dwarf) = Dwarf::load(|id| -> Result<EndianSlice<'_, LittleEndian>, ()> {
-        Ok(EndianSlice::new(super::section(image, id), LittleEndian))
+    let Ok(dwarf) = Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, ()> {
+        Ok(EndianSlice::new(
+            super::section(image, id),
+            super::order(image),
+        ))
     }) else {
         return None;
     };
