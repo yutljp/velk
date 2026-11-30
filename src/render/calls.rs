@@ -822,6 +822,29 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     if unknown_arguments {
         return format!("/* unknown call arguments */ {callee}()");
     }
+    // Where nothing declares how many arguments the callee takes, the
+    // last registers the caller left unset pass none.
+    if parameters.is_none()
+        && !own
+        && through.is_none()
+        && let Some(values) = values
+        && values.len() == args.len()
+    {
+        let unset = |value: &Expr| {
+            matches!(
+                value,
+                Expr::Apply {
+                    op: crate::ir::Operation::Undefined,
+                    ..
+                }
+            )
+        };
+        let kept = values
+            .iter()
+            .rposition(|value| !unset(value))
+            .map_or(0, |last| last + 1);
+        args.truncate(kept);
+    }
     // The arguments in the order the callee declares its parameters.
     if recovered
         && let Some(order) = target.and_then(|address| ctx.symbols.function_orders.get(&address))
@@ -1572,6 +1595,32 @@ mod tests {
         assert!(!text.contains("also returned by the call"), "{text}");
         assert!(text.contains("double twice();"), "{text}");
         assert!(text.contains("double v1 = twice();"), "{text}");
+    }
+
+    #[test]
+    fn trailing_arguments_the_caller_left_unset_are_not_passed() {
+        let unset = || Expr::Apply {
+            op: crate::ir::Operation::Undefined,
+            args: Vec::new(),
+        };
+        let render = |args: Vec<Expr>| {
+            let ir = FunctionIr::single_block(
+                Isa::X86_64,
+                vec![
+                    call(0x1000, args),
+                    Stmt::Ret {
+                        value: Expr::Const(0),
+                        at: None,
+                    },
+                ],
+            );
+            crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[])
+        };
+        let text = render(vec![Expr::Const(7), unset(), unset()]);
+        assert!(text.contains("sub_1000(7);"), "{text}");
+        // One before a set argument holds its place.
+        let text = render(vec![unset(), Expr::Const(7)]);
+        assert!(text.contains("sub_1000(0 /* undefined */, 7);"), "{text}");
     }
 
     #[test]
