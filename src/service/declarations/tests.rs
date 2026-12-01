@@ -554,7 +554,7 @@ fn borrowed_call_parameters_print_like_owned_symbols() {
         root.import_parameters.insert(0x3000, vec![CType::I32]);
         root.unused_parameters.insert(
             0x4000,
-            crate::analysis::prototypes::Prototype {
+            crate::prototypes::Prototype {
                 params: vec![CType::I32],
                 parameter_names: Vec::new(),
                 ret: CType::U64,

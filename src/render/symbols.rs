@@ -8,8 +8,7 @@ pub(crate) struct FunctionSymbols<'symbols> {
     pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<crate::types::CType>>>,
     pub(super) function_orders: Cow<'symbols, HashMap<u64, Vec<usize>>>,
     pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<crate::types::CType>>>,
-    pub(super) unused_parameters:
-        Cow<'symbols, HashMap<u64, crate::analysis::prototypes::Prototype>>,
+    pub(super) unused_parameters: Cow<'symbols, HashMap<u64, crate::prototypes::Prototype>>,
 }
 
 impl<'symbols> FunctionSymbols<'symbols> {
@@ -68,7 +67,7 @@ pub struct Symbols {
     /// Linkage stubs call imports rather than defining another C function.
     pub import_thunks: HashSet<u64>,
     /// Parameters unused by the body, including positions omitted by some callers.
-    pub unused_parameters: HashMap<u64, crate::analysis::prototypes::Prototype>,
+    pub unused_parameters: HashMap<u64, crate::prototypes::Prototype>,
     /// Recovered parameters that require a prototype under default promotions.
     pub function_parameters: HashMap<u64, Vec<crate::types::CType>>,
     /// Where a call passes those in another order than the function
@@ -90,7 +89,7 @@ pub struct Symbols {
     /// The object format of a known little-endian target.
     pub target_format: Option<crate::target::Format>,
     /// Target-specific declarations of imported functions, keyed by printed name.
-    pub library_prototypes: HashMap<String, crate::analysis::prototypes::Prototype>,
+    pub library_prototypes: HashMap<String, crate::prototypes::Prototype>,
     pub functions: HashMap<u64, String>,
     /// C++ method signatures without their owning class.
     pub cpp_methods: HashMap<u64, String>,
@@ -114,7 +113,7 @@ pub struct Symbols {
     /// Exact constant-table names used only for already identified global accesses.
     pub constant_names: HashMap<u64, String>,
     /// Header declarations for data objects stored at their symbol addresses.
-    pub library_variables: HashMap<u64, crate::analysis::prototypes::LibraryVariable>,
+    pub library_variables: HashMap<u64, crate::prototypes::LibraryVariable>,
     pub objc_selectors: HashMap<u64, String>,
     /// Additional source names to keep generated identifiers distinct from.
     /// Only names supplied by the caller or retained by the loader are known.
@@ -302,9 +301,7 @@ mod tests {
             import_slots: HashMap::from([(6, "_memcpy".into())]),
             library_prototypes: HashMap::from([(
                 "_memcpy".into(),
-                crate::analysis::prototypes::of("memcpy", false)
-                    .unwrap()
-                    .clone(),
+                crate::prototypes::of("memcpy", false).unwrap().clone(),
             )]),
             data: HashMap::from([(7, "taken".into()), (8, "_object".into())]),
             ..Default::default()

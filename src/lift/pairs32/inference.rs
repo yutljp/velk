@@ -945,7 +945,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
             image.isa,
             image.convention_of(address),
             false,
-            &|stmt| crate::analysis::prototypes::called(image, stmt),
+            &|stmt| crate::prototypes::called(image, stmt),
         );
         let registers = if image.isa == Isa::I386 {
             0

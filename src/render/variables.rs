@@ -53,7 +53,7 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
                                     .library_prototypes
                                     .get(&name)
                                     .or_else(|| {
-                                        crate::analysis::prototypes::of(
+                                        crate::prototypes::of(
                                             &name,
                                             symbols.target_format
                                                 == Some(crate::target::Format::MachO),
@@ -188,14 +188,12 @@ fn pointer_constraint(
     match types.get(&index) {
         Some(previous) if previous == ty => false,
         Some(previous)
-            if crate::analysis::prototypes::void_pointer(ty)
+            if crate::prototypes::void_pointer(ty)
                 && !matches!(previous, CType::Pointer(target) if matches!(target.as_ref(), CType::Function { .. })) =>
         {
             false
         }
-        Some(previous) if !crate::analysis::prototypes::void_pointer(previous) => {
-            rejected.insert(index)
-        }
+        Some(previous) if !crate::prototypes::void_pointer(previous) => rejected.insert(index),
         _ => {
             types.insert(index, ty.clone());
             true
@@ -823,7 +821,7 @@ fn compatible_type(used: CType, given: &CType, narrow: bool, arithmetic: Pointer
         return given.clone();
     }
     if given.is_pointer() {
-        let vague = crate::analysis::prototypes::void_pointer(given) && used.is_pointer();
+        let vague = crate::prototypes::void_pointer(given) && used.is_pointer();
         return if narrow || arithmetic || vague {
             used
         } else {

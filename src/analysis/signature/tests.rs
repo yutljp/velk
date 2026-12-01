@@ -1668,7 +1668,7 @@ fn declared_calls_do_not_offer_positional_parameter_types() {
             Isa::AArch64,
             Convention::Aapcs64,
             false,
-            &|_| crate::analysis::prototypes::of("free", false),
+            &|_| crate::prototypes::of("free", false),
         );
         let param = signature
             .params

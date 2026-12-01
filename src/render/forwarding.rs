@@ -55,7 +55,7 @@ pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
     }
     params.push("...".to_owned());
     let signature = declaration(&prototype.ret, &format!("{name}({})", params.join(", ")));
-    let counterpart = crate::analysis::prototypes::va_list_counterpart(&target);
+    let counterpart = crate::prototypes::va_list_counterpart(&target);
     let (Some((counterpart, header)), Some(last)) = (counterpart, names.last()) else {
         return Some(format!(
             "{signature}; /* Forwards all arguments to {target}. */\n"

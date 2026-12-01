@@ -397,7 +397,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
         symbols.functions.insert(0x1000, "malloc".to_owned());
         symbols.function_returns.insert(
             0x1000,
-            crate::analysis::prototypes::of("malloc", false)
+            crate::prototypes::of("malloc", false)
                 .expect("malloc has a library prototype")
                 .ret
                 .clone(),

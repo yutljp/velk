@@ -683,7 +683,7 @@ pub(crate) fn is_library_record(definition: &Definition) -> bool {
             && record.fields.iter().all(|field| {
                 definition.members.contains(&format!(
                     "{};",
-                    crate::render::declaration(&super::parse_type(field.ty), field.name)
+                    super::parse_type(field.ty).declaration(field.name)
                 ))
             })
     })
@@ -783,7 +783,7 @@ pub(crate) fn apply_records(ir: &mut FunctionIr, image: &Image) {
             }
             let ty = super::parse_type(text);
             record_dependencies(&ty, &mut pending);
-            members.push(format!("{};", crate::render::declaration(&ty, field_name)));
+            members.push(format!("{};", ty.declaration(field_name)));
             fields.push(field_name.to_owned());
             ir.members.push(Member {
                 structure: name[7..].to_owned(),

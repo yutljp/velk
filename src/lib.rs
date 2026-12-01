@@ -23,6 +23,7 @@ pub mod mcp;
 mod parallel;
 pub mod passes;
 pub mod project;
+pub mod prototypes;
 pub mod render;
 pub mod script;
 pub mod serve;

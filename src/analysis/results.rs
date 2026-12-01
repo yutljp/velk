@@ -224,7 +224,7 @@ fn declared(image: &Image, addr: u64) -> bool {
         || function
             .name
             .as_deref()
-            .is_some_and(|name| super::prototypes::for_image(name, image).is_some())
+            .is_some_and(|name| crate::prototypes::for_image(name, image).is_some())
 }
 
 /// The count, and whether some caller returns with results still unread.

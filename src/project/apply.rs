@@ -113,8 +113,8 @@ impl Project {
                 Target::Function { address } => {
                     if let Some(name) = &entry.name {
                         let existing = symbols.functions.get(address).map(String::as_str);
-                        if (crate::analysis::prototypes::of(name, false).is_some()
-                            || crate::analysis::prototypes::runtime(name).is_some())
+                        if (crate::prototypes::of(name, false).is_some()
+                            || crate::prototypes::runtime(name).is_some())
                             && existing != Some(name.as_str())
                         {
                             return Err(error(

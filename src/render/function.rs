@@ -64,7 +64,7 @@ fn render_unaligned(
             .map(String::as_str)
             .unwrap_or("function");
         let code = match symbols.library_prototypes.get(name).or_else(|| {
-            crate::analysis::prototypes::of(
+            crate::prototypes::of(
                 name,
                 symbols.target_format == Some(crate::target::Format::MachO),
             )
@@ -1692,7 +1692,7 @@ fn debug_definitions(
             {
                 continue;
             }
-            let Some(name) = crate::analysis::prototypes::record_name(&member.ty) else {
+            let Some(name) = crate::prototypes::record_name(&member.ty) else {
                 continue;
             };
             if let Some(inner) = all.iter().find(|candidate| candidate.name == name) {
@@ -1754,7 +1754,7 @@ fn debug_definitions(
             }
             let text = defined(&definition.name, &members);
             if definition.name.starts_with("struct go_")
-                || crate::analysis::prototypes::is_library_record(definition)
+                || crate::prototypes::is_library_record(definition)
                 || code.contains("; /* address: 0x")
             {
                 super::prelude::section(&format!("{text}\n"))

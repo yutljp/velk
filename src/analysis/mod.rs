@@ -11,7 +11,6 @@ mod jump_table;
 pub(crate) mod navigation;
 mod optimization;
 mod pairs32;
-pub mod prototypes;
 pub mod refs;
 pub(crate) mod results;
 #[cfg(test)]
@@ -23,6 +22,7 @@ pub(crate) mod summary;
 pub(crate) mod typing;
 pub(crate) mod variadic;
 
+use crate::prototypes;
 use std::collections::HashSet;
 use std::time::Instant;
 

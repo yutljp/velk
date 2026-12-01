@@ -454,10 +454,7 @@ pub fn handle(
                 Ok(binary) => binary,
                 Err(error) => return Err(error),
             };
-            Ok(json!(crate::analysis::prototypes::record(
-                &name,
-                binary.image()
-            )))
+            Ok(json!(crate::prototypes::record(&name, binary.image())))
         }
         Request::Classes { bin } => {
             let binary = match bin.open(session) {

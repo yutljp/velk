@@ -139,8 +139,8 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
         if import_wrappers && function.sources.contains(&crate::loader::NameSource::Plt) {
             format!("{base}_plt")
         } else if !function.sources.contains(&crate::loader::NameSource::Plt)
-            && crate::analysis::prototypes::runtime(name).is_none()
-            && crate::analysis::prototypes::for_image(name, image).is_some()
+            && crate::prototypes::runtime(name).is_none()
+            && crate::prototypes::for_image(name, image).is_some()
         {
             // A defined body may implement a stub with a different signature.
             // Keep its recovered types without redeclaring a header's identifier.
@@ -213,7 +213,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .imports
             .values()
             .filter_map(|name| {
-                crate::analysis::prototypes::for_image(name, image)
+                crate::prototypes::for_image(name, image)
                     .map(|prototype| (sanitize(name), prototype.clone()))
             })
             .collect(),
@@ -298,9 +298,9 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
                     return None;
                 };
                 let prototype = if function.sources.contains(&crate::loader::NameSource::Plt) {
-                    crate::analysis::prototypes::for_image(name, image)
+                    crate::prototypes::for_image(name, image)
                 } else {
-                    crate::analysis::prototypes::runtime(name)
+                    crate::prototypes::runtime(name)
                 };
                 let Some(prototype) = prototype else {
                     return None;
@@ -312,7 +312,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .imports
             .iter()
             .filter_map(|(address, name)| {
-                let prototype = crate::analysis::prototypes::for_image(name, image);
+                let prototype = crate::prototypes::for_image(name, image);
                 let Some(prototype) = prototype else {
                     return None;
                 };
@@ -323,7 +323,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .imports
             .iter()
             .map(|(address, name)| {
-                let name = match crate::analysis::prototypes::variable(name, image) {
+                let name = match crate::prototypes::variable(name, image) {
                     Some(variable) => format!("data_{}", variable.name),
                     None => name.clone(),
                 };
@@ -339,8 +339,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .data_symbols
             .iter()
             .filter_map(|(address, name)| {
-                crate::analysis::prototypes::variable(name, image)
-                    .map(|variable| (*address, variable))
+                crate::prototypes::variable(name, image).map(|variable| (*address, variable))
             })
             .collect(),
         data: image

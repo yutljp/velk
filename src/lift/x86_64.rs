@@ -603,9 +603,7 @@ fn lift_instruction(
                     let noreturn = super::import_called(lifter.image, &through)
                         .is_some_and(|summary| summary.noreturn);
                     let cleanup = super::import_name(lifter.image, &through)
-                        .and_then(|name| {
-                            crate::analysis::prototypes::i386_import(lifter.image, name)
-                        })
+                        .and_then(|name| crate::prototypes::i386_import(lifter.image, name))
                         .map_or(0, |properties| properties.1);
                     lifter
                         .stmts

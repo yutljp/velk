@@ -311,14 +311,14 @@ pub(in crate::render) fn infer_with_nodes(
                         .library_prototypes
                         .get(&crate::types::sanitize(name))
                         .or_else(|| {
-                            crate::analysis::prototypes::of(
+                            crate::prototypes::of(
                                 name,
                                 symbols.target_format == Some(crate::target::Format::MachO),
                             )
                         })
                 })
             });
-        let hints = callee.and_then(crate::analysis::prototypes::effects::lookup);
+        let hints = callee.and_then(crate::prototypes::effects::lookup);
         let naming = hints.and_then(|effects| effects.naming.as_ref());
         if let Some(args) = args {
             for (position, arg) in args.iter().enumerate() {
@@ -636,7 +636,7 @@ mod tests {
         symbols.functions.insert(43, "ReadBuffer".into());
         symbols.library_prototypes.insert(
             "ReadBuffer".into(),
-            crate::analysis::prototypes::Prototype {
+            crate::prototypes::Prototype {
                 params: vec![CType::U64],
                 parameter_names: vec!["buffer".into()],
                 ret: CType::U64,
@@ -681,7 +681,7 @@ mod tests {
         symbols.cpp_signatures.insert(42, signature("cppCount"));
         symbols.unused_parameters.insert(
             43,
-            crate::analysis::prototypes::Prototype {
+            crate::prototypes::Prototype {
                 params: vec![CType::U64],
                 parameter_names: vec!["unusedPath".into()],
                 ret: CType::U64,

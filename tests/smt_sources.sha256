@@ -54,7 +54,7 @@ bb3df3b1b1efcecab0d07224566101d42a4ad96965f2536bb7041c9c846ac606  src/lift/pairs
 741ab007a1a79528afdc94ebd8a4b43e3c400c55500052ace4736266be2fca01  src/lift/pairs32.rs	pub(super) fn remainder_value(
 eac5524ed846a8717e267adc2d0720600e8433eeed4c2d1f19353bc24d110a11  src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  src/lift/x86_64.rs	fn return_address_register(
-4fdc720c6c585407edb8168473573c258831e0d71e359b30f52c51c5ce0f9828  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
+70a3f8d77a41bae7019107ec3438fb13794537cf11daece11d1904cc8e4869a6  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
 a38be22a2da48455b12f51caa3d1dc7b0a9f6a27a00c5d575abd2c9e06aeeba1  src/lift/x86_64/operands.rs	pub(super) fn write_operand(
 fb5e52c139fa6fc23e89b7979aa30b19370bcfc2cabb5ecc69387a0d7624ca8e  src/lift/x86_64/string.rs	fn save_flags(
 f924f54ba3f12b136fa987407717f0e76d0639f884fb966243593a2cb855542f  src/loader/packed/filter.rs	pub(super) fn decode(
@@ -171,7 +171,7 @@ add4d6a4fa3528d2f5db4b56c666f840daed6f3ddf406cd75d7584acf90deb6c  src/render/str
 d6ed2930da3050a1e796935096262bd31b5c04a40d9547f751d04af0fe1c2c7f  src/render/transfers.rs	fn filled_range<'a>(
 18fb23fdc36c18a5e7de1929192883e0e84e3b678ce442192836940088f57286  src/render/transfers.rs	fn string_copy(
 c19ef36667f9edf174ec74d965005929aa4c2ad68d62321ca01989d73363d91c  src/render/variables.rs	pub(crate) fn variable_types(
-468ecd0d6ce7bc3177ba80fd8659d566e87e305f61a733fd8d78fbba6071f7e2  src/render/variables.rs	pub(super) fn call_pointer_types(
+fd226e864c1a7023877197ef23b871dc248909943d2b1a857b2dc402dd873878  src/render/variables.rs	pub(super) fn call_pointer_types(
 a52bf042c32122e73378bb0d973435905b93db070f4f76949e9c225612b435e4  src/render/virtual_calls.rs	pub(super) fn prepare(
 bfdcdef48102d3e0d46218a589765c63baaff91dc48d6173ab2f781ceec3508d  src/render/widths.rs	pub(crate) fn narrow_variables(
 26f830b012a0705cb34935621e00778faed704abfe59a539505868ae5cd93da0  src/sigs/bytes/registers.rs	pub(super) fn alternative(

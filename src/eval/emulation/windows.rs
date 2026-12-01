@@ -533,7 +533,7 @@ impl Runner<'_> {
                 let cleanup = if signature(&export).is_some() {
                     arguments.len() as u64 * 4
                 } else {
-                    crate::analysis::prototypes::i386_import(self.image, &qualified)
+                    crate::prototypes::i386_import(self.image, &qualified)
                         .map_or(0, |(_, bytes)| u64::from(bytes))
                 };
                 self.return_cleanup = cleanup;
@@ -546,9 +546,7 @@ impl Runner<'_> {
                                 .image
                                 .imports
                                 .get(slot)
-                                .and_then(|name| {
-                                    crate::analysis::prototypes::i386_import(self.image, name)
-                                })
+                                .and_then(|name| crate::prototypes::i386_import(self.image, name))
                                 .map(|(_, bytes)| bytes),
                             _ => None,
                         },

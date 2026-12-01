@@ -9,7 +9,7 @@ use crate::types::CType;
 pub(crate) fn runtime(
     image: &Image,
     address: u64,
-) -> Option<&'static super::prototypes::Prototype> {
+) -> Option<&'static crate::prototypes::Prototype> {
     if !image.go
         || !matches!(
             (image.isa, image.convention_of(address)),
@@ -44,7 +44,7 @@ pub(crate) fn runtime(
     ) {
         return None;
     }
-    super::prototypes::runtime(name)
+    crate::prototypes::runtime(name)
 }
 
 pub(super) fn apply_runtime_signature(ir: &mut FunctionIr, image: &Image) {
@@ -69,7 +69,7 @@ pub(super) fn apply_runtime_signature(ir: &mut FunctionIr, image: &Image) {
                 name: format!("a{position}"),
                 ty: ty.clone(),
             });
-        if !param.ty.is_pointer() || !super::prototypes::void_pointer(ty) {
+        if !param.ty.is_pointer() || !crate::prototypes::void_pointer(ty) {
             param.ty = ty.clone();
         }
         params.push(param);

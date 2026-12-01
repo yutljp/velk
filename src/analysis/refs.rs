@@ -15,7 +15,7 @@ pub struct Reference {
     pub text: Option<String>,
     pub pointer: Option<u64>,
     /// Matching Windows header GUID identifiers and their exact bytes.
-    pub guid: Option<super::prototypes::LibraryGuid>,
+    pub guid: Option<crate::prototypes::LibraryGuid>,
 }
 
 impl Reference {
@@ -128,7 +128,7 @@ pub fn collect(ir: &FunctionIr, image: &Image) -> Vec<Reference> {
         let Some(section) = image.section_at(addr) else {
             continue;
         };
-        let guid = super::prototypes::guid_at(image, addr);
+        let guid = crate::prototypes::guid_at(image, addr);
         let mut text = if guid.is_none() {
             string_at(image, addr, /* line_endings */ false)
         } else {
@@ -191,7 +191,7 @@ pub fn collect(ir: &FunctionIr, image: &Image) -> Vec<Reference> {
                 Some(through) => crate::lift::import_name(image, through),
                 None => None,
             })
-            .and_then(|name| crate::analysis::prototypes::for_image(name, image));
+            .and_then(|name| crate::prototypes::for_image(name, image));
         // A parameter the prototype declares a C string ends at its zero byte,
         // whatever argument follows it.
         let c_string = |position: usize| {
@@ -231,7 +231,7 @@ pub fn collect(ir: &FunctionIr, image: &Image) -> Vec<Reference> {
             if !read_only {
                 continue;
             }
-            if super::prototypes::guid_at(image, *addr).is_some() {
+            if crate::prototypes::guid_at(image, *addr).is_some() {
                 continue;
             }
             if let Some(text) = string_at(image, *addr, /* line_endings */ c_string(position)) {
@@ -298,7 +298,7 @@ fn note_sized_string(references: &mut Vec<Reference>, image: &Image, addr: u64, 
             section,
             text: Some(text),
             pointer: None,
-            guid: super::prototypes::guid_at(image, addr),
+            guid: crate::prototypes::guid_at(image, addr),
         }),
     }
 }

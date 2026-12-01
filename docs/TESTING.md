@@ -114,7 +114,7 @@ padded structure sizes, alignments, and field offsets are checked by its compile
 Function pointer fields are also checked for type compatibility, including their calling
 conventions. The Rust tests compile their printed declarations for both Windows targets.
 Fields whose types or alignment cannot be represented remain padding.
-The header license notices are in [windows.LICENSE](../src/analysis/prototypes/windows.LICENSE).
+The header license notices are in [windows.LICENSE](../src/prototypes/windows.LICENSE).
 
 The script API returns these layouts as data, including method parameters, result types,
 and calling conventions. This example also runs through the CLI's `-r` operation and MCP's

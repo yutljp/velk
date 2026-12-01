@@ -13,7 +13,7 @@ pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
             }
             let ordinal = call_index;
             call_index += 1;
-            let Some(prototype) = crate::analysis::prototypes::called(image, stmt) else {
+            let Some(prototype) = crate::prototypes::called(image, stmt) else {
                 continue;
             };
             let Some(format) = prototype.format else {
@@ -58,7 +58,7 @@ pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
         let Some(text) = super::c_string(image, *address) else {
             continue;
         };
-        let conversions = crate::analysis::prototypes::all_conversion_types(&text, prototype.scans);
+        let conversions = crate::prototypes::all_conversion_types(&text, prototype.scans);
         if conversions
             .iter()
             .any(|ty| !ty.is_pointer() && ty.integer().is_none_or(|(bits, _)| bits > 32))

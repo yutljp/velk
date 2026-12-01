@@ -334,7 +334,7 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
 
 pub(super) fn scalar_output<'a>(call: &'a Stmt, ctx: &Ctx<'_>) -> Option<&'a CallOutput> {
     match return_type(call, ctx) {
-        Some(ty) => crate::analysis::prototypes::scalar_call_output(call, ty),
+        Some(ty) => crate::prototypes::scalar_call_output(call, ty),
         None => call.primary_call_output(),
     }
 }
@@ -721,12 +721,12 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             };
         }
     } else if let Some(prototype) = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
-        crate::analysis::prototypes::of(
+        crate::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
             ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
     }) {
-        let fallback = crate::analysis::prototypes::of(
+        let fallback = crate::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
             ctx.symbols.target_format == Some(crate::target::Format::MachO),
         );
@@ -788,7 +788,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         *text = format!("{text} /* @selector({selector}) */");
     }
     let prototype = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
-        crate::analysis::prototypes::of(
+        crate::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
             ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )

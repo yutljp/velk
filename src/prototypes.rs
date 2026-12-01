@@ -1327,15 +1327,12 @@ mod tests {
             };
             assert_eq!(*actual, convention, "{text}");
             assert_eq!(parse_type(&ty.to_string()), ty, "{text}");
-            let declaration = crate::render::declaration(&ty, "Method");
+            let declaration = ty.declaration("Method");
             assert!(declaration.contains("(*Method)("), "{declaration}");
         }
         let ty = parse_type("void (**)(int)");
         assert_eq!(ty.to_string(), "void (**)(int)");
-        assert_eq!(
-            crate::render::declaration(&ty, "methods"),
-            "void (**methods)(int)"
-        );
+        assert_eq!(ty.declaration("methods"), "void (**methods)(int)");
     }
 
     #[test]

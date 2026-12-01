@@ -172,11 +172,9 @@ fn com_methods_compile_and_preserve_arguments_results_and_writes() {
                 code.contains(&format!("->lpVtbl->{method}(")),
                 "{arch}: {code}"
             );
-            let record = velk::analysis::prototypes::record(
-                &format!("struct {interface}Vtbl"),
-                binary.image(),
-            )
-            .unwrap();
+            let record =
+                velk::prototypes::record(&format!("struct {interface}Vtbl"), binary.image())
+                    .unwrap();
             let signature = record
                 .fields
                 .iter()

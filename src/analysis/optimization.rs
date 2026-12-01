@@ -1,5 +1,6 @@
 //! Optimization scheduling before and after variable splitting and type recovery.
 
+use crate::prototypes;
 use std::collections::HashSet;
 use std::time::Instant;
 
@@ -12,8 +13,7 @@ use crate::passes;
 use super::{
     Analysis, Lifted, apply_call_return, constant_spills, drop_dead_constant_reads,
     drop_folded_away, drop_stack_protector, drop_unread_indirect_result, go_types,
-    name_indirect_result, prototypes, refs, set_up_arguments, structures, summary, typing,
-    variadic,
+    name_indirect_result, refs, set_up_arguments, structures, summary, typing, variadic,
 };
 
 pub(super) fn optimize(
@@ -394,7 +394,7 @@ pub(super) fn optimize(
     passes::checked("analysis::pairs32::type_temporaries", &mut ir, |ir| {
         super::pairs32::type_temporaries(ir)
     });
-    passes::checked("analysis::prototypes::apply_records", &mut ir, |ir| {
+    passes::checked("prototypes::apply_records", &mut ir, |ir| {
         prototypes::apply_records(ir, image)
     });
     if let Err(error) = passed(deadline) {

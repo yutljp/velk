@@ -60,4 +60,4 @@ docker compose run --rm fixtures sh tests/scripts/make_com_fixtures.sh
 Windows のサービスや PE バイナリ自体を実行するテストではありません。
 
 生成時のコンパイラとヘッダーのハッシュは `windows.json` に記録します。ヘッダーの
-ライセンス表記は [windows.LICENSE](../src/analysis/prototypes/windows.LICENSE) に保持します。
+ライセンス表記は [windows.LICENSE](../src/prototypes/windows.LICENSE) に保持します。

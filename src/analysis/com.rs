@@ -7,7 +7,7 @@ use crate::loader::Image;
 use crate::target::{Format, Isa};
 use crate::types::{CType, Convention};
 
-use super::prototypes;
+use crate::prototypes;
 
 fn unmask(value: &Expr) -> &Expr {
     match value {

@@ -988,7 +988,7 @@ pub(crate) fn call(
             .functions
             .get(&target)
             .and_then(|function| function.name.as_deref())
-            .and_then(|name| crate::analysis::prototypes::for_image(name, image))
+            .and_then(|name| crate::prototypes::for_image(name, image))
             .is_some_and(|prototype| prototype.format.is_some())
     });
     let summary = target.filter(|_| !variadic).map(summaries);
@@ -1181,10 +1181,10 @@ pub(crate) fn call_through_as(
     default: Convention,
 ) -> Stmt {
     let convention = import_name(image, &through)
-        .and_then(|name| crate::analysis::prototypes::i386_import(image, name))
+        .and_then(|name| crate::prototypes::i386_import(image, name))
         .map_or(default, |properties| properties.0);
     let variadic = crate::lift::import_name(image, &through)
-        .and_then(|name| crate::analysis::prototypes::for_image(name, image))
+        .and_then(|name| crate::prototypes::for_image(name, image))
         .is_some_and(|prototype| {
             prototype.format.is_some() || (kind == CallKind::Tail && prototype.variadic)
         });

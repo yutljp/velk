@@ -2348,7 +2348,7 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
     let mut symbols = symbols;
     symbols.unused_parameters.insert(
         0x40,
-        crate::analysis::prototypes::Prototype {
+        crate::prototypes::Prototype {
             params: vec![CType::U64],
             parameter_names: Vec::new(),
             ret: CType::I64,

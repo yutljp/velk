@@ -305,7 +305,7 @@ impl Runner<'_> {
         if !self.options.skip_calls {
             return;
         }
-        for name in crate::analysis::prototypes::library_functions(self.image, dll) {
+        for name in crate::prototypes::library_functions(self.image, dll) {
             functions.insert(name.to_owned());
         }
     }

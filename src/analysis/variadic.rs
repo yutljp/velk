@@ -293,7 +293,7 @@ pub(crate) fn further_arguments_from(blocks: &[crate::ir::Block], convention: Co
 pub(crate) fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     let mut words = named;
     let mut skipped = Vec::new();
-    for ty in super::prototypes::all_conversion_types(format, false) {
+    for ty in crate::prototypes::all_conversion_types(format, false) {
         // A long is one word here; a long long and every float, which is
         // passed as a double, are two.
         let wide = matches!(&ty, crate::types::CType::Named(name)

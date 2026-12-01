@@ -2,9 +2,9 @@ mod common;
 
 use object::Object;
 
-use velk::analysis::prototypes;
 use velk::ir::Stmt;
 use velk::loader::NameSource;
+use velk::prototypes;
 use velk::service::Binary;
 use velk::target::Format;
 

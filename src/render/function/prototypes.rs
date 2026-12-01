@@ -124,7 +124,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
             declared_callees.insert(callee.clone(), format!("#include <{header}>\n"));
             continue;
         }
-        let Some(prototype) = crate::analysis::prototypes::of(
+        let Some(prototype) = crate::prototypes::of(
             callee,
             symbols.target_format == Some(crate::target::Format::MachO),
         ) else {

@@ -466,7 +466,7 @@ fn selected_global_addresses_keep_the_requested_access_width() {
             .map(|(address, name)| {
                 (
                     address,
-                    velk::analysis::prototypes::LibraryVariable {
+                    velk::prototypes::LibraryVariable {
                         name: name.into(),
                         ty: CType::U64,
                         size: 8,

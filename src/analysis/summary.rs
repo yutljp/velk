@@ -178,7 +178,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
         match name {
             "runtime.panicdivide" => (Some(0), Some(0), true, false, 0),
             _ if runtime_noreturn(name) => {
-                let Some(prototype) = super::prototypes::runtime(name) else {
+                let Some(prototype) = crate::prototypes::runtime(name) else {
                     return None;
                 };
                 (
@@ -190,7 +190,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
                 )
             }
             _ if name.starts_with("runtime.") => {
-                let Some(prototype) = super::prototypes::runtime(name) else {
+                let Some(prototype) = crate::prototypes::runtime(name) else {
                     return None;
                 };
                 (
@@ -925,24 +925,24 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
         .unwrap_or(name);
     let noreturn = NORETURN_IMPORTS.contains(&unprefixed) || runtime_noreturn(unprefixed);
     let prototype = imported
-        .then(|| super::prototypes::for_image(name, image))
+        .then(|| crate::prototypes::for_image(name, image))
         .flatten();
     Summary {
-        arity: prototype.map(super::prototypes::Prototype::fixed),
+        arity: prototype.map(crate::prototypes::Prototype::fixed),
         promoted_parameters: None,
         // A variadic function may read floating-point arguments its format
         // string asks for.
         floats: prototype
             .filter(|prototype| !prototype.variadic)
-            .map(super::prototypes::Prototype::floats),
+            .map(crate::prototypes::Prototype::floats),
         inputs: None,
-        pointers: prototype.map_or(0, super::prototypes::Prototype::pointers),
+        pointers: prototype.map_or(0, crate::prototypes::Prototype::pointers),
         noreturn,
         stack: 0,
         stack_widths: [0; 16],
         stack_results: [(0, 0); 9],
         indirect_result: false,
-        narrow_return: prototype.is_some_and(super::prototypes::Prototype::narrow_return),
+        narrow_return: prototype.is_some_and(crate::prototypes::Prototype::narrow_return),
         float_return: prototype
             .and_then(|prototype| prototype.ret.precision())
             .map_or(0, |precision| precision.bits() / 8),
@@ -1025,7 +1025,7 @@ fn compute(
                 image.isa,
                 convention,
                 image.go,
-                &|stmt| super::prototypes::called(image, stmt),
+                &|stmt| crate::prototypes::called(image, stmt),
             );
             if function.sources.contains(&NameSource::Call)
                 || (image.isa == crate::target::Isa::I386
@@ -1096,7 +1096,7 @@ fn compute(
                 || signature.stack_widths.iter().any(|width| *width < 4)
                 // Optimization can expose a parameter passed unchanged to a prototype.
                 || blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-                    super::prototypes::called(image, stmt).is_some_and(|prototype| {
+                    crate::prototypes::called(image, stmt).is_some_and(|prototype| {
                         prototype.params.iter().any(crate::types::promoted_parameter)
                     })
                 })
@@ -1165,7 +1165,7 @@ fn compute(
                         summaries(target).narrow_return
                     })
             },
-            super::prototypes::Prototype::narrow_return,
+            crate::prototypes::Prototype::narrow_return,
         ),
         // What the debug information declares, or else what the body
         // leaves in the float return register on every path.
@@ -1612,7 +1612,7 @@ mod tests {
             })
             .expect("runtime.unlock2");
         let summary = super::summary(&image, unlock);
-        let prototype = crate::analysis::prototypes::runtime("runtime.unlock2").expect("prototype");
+        let prototype = crate::prototypes::runtime("runtime.unlock2").expect("prototype");
         let clobbers: crate::types::Registers = image
             .convention_of(unlock)
             .clobbered()
@@ -1639,7 +1639,7 @@ mod tests {
             })
             .expect("runtime.mcall");
         let summary = super::summary(&image, mcall);
-        let prototype = crate::analysis::prototypes::runtime("runtime.mcall").expect("prototype");
+        let prototype = crate::prototypes::runtime("runtime.mcall").expect("prototype");
         let clobbers: crate::types::Registers = image
             .convention_of(mcall)
             .clobbered()

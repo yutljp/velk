@@ -675,9 +675,7 @@ fn check_pointer_return(mut ir: FunctionIr, expected: CType) -> FunctionIr {
     let mut image = crate::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     image.imports.insert(0x1000, "memcpy".to_owned());
     let before = ir.clone();
-    super::apply_pointer_return_with(&mut ir, &|stmt| {
-        crate::analysis::prototypes::called(&image, stmt)
-    });
+    super::apply_pointer_return_with(&mut ir, &|stmt| crate::prototypes::called(&image, stmt));
     assert_eq!(ir.ret_type, expected);
     let mut restored = ir.clone();
     restored.ret_type = before.ret_type.clone();

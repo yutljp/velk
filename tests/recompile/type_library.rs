@@ -223,7 +223,7 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
             "int send(unsigned long long socket, const char *buffer, int length, int flags) { observed = socket == 7 && length == 8 && !flags && buffer[0] == 65 && buffer[3] == 0 && buffer[7] == 94; return length; }",
         ),
     ] {
-        let prototype = velk::analysis::prototypes::for_image(import, binary.image()).unwrap();
+        let prototype = velk::prototypes::for_image(import, binary.image()).unwrap();
         let ir = synthetic_ir(
             "check_pointer",
             vec![],

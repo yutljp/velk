@@ -2,8 +2,8 @@
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
-use crate::analysis::prototypes::{Prototype, preferred};
 use crate::ir::{Block, Expr, Operation, Stmt};
+use crate::prototypes::{Prototype, preferred};
 use crate::target::Isa;
 use crate::types::{Access, CType, Convention, Param};
 

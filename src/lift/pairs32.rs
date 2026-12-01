@@ -60,10 +60,9 @@ fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
         return None;
     };
     let prototype = if function.sources.contains(&NameSource::Plt) {
-        crate::analysis::prototypes::for_image(name, image)
-            .or_else(|| crate::analysis::prototypes::runtime(name))
+        crate::prototypes::for_image(name, image).or_else(|| crate::prototypes::runtime(name))
     } else {
-        crate::analysis::prototypes::runtime(name)
+        crate::prototypes::runtime(name)
     };
     if let Some(prototype) = prototype
         && !prototype.variadic
