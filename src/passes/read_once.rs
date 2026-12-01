@@ -82,7 +82,7 @@ fn fold(ir: &mut FunctionIr, frame_loads: FrameLoads) {
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
     let chained = chained(ir);
-    let predecessors = crate::render::structure::compare_chain::predecessor_counts(ir);
+    let predecessors = crate::ir::cfg::predecessor_counts(ir);
     let mut uses = std::collections::HashMap::<u16, usize>::new();
     let mut definitions = std::collections::HashMap::<u16, usize>::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {

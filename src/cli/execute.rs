@@ -17,7 +17,7 @@ fn compare_binaries(
     other: &Path,
     project: Option<&Path>,
     other_project: Option<&Path>,
-    input_options: &velk::loader::OpenOptions,
+    input_options: &velk::service::OpenOptions,
     carry_annotations: bool,
     signature_options: &velk::service::SignatureOptions,
 ) -> Result<velk::compare::Report> {
@@ -36,7 +36,7 @@ fn compare_binaries(
 pub(crate) fn run(
     command: Command,
     project: Option<&Path>,
-    input_options: &velk::loader::OpenOptions,
+    input_options: &velk::service::OpenOptions,
     decode_strings: bool,
     signature_options: &velk::service::SignatureOptions,
 ) -> Result<ExitCode> {

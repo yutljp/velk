@@ -99,7 +99,7 @@ fn called_and_file_entries_preserve_the_enclosing_code() {
                     &binary,
                     &format!("0x{function:x}"),
                     &Options {
-                        arguments: vec![emulation::Word::Integer(input)],
+                        arguments: vec![velk::addr::Word::Integer(input)],
                         ..Options::default()
                     },
                     None,

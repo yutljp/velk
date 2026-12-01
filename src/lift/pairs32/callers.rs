@@ -325,7 +325,7 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
         }
         if let Some((params, _)) = super::declared_types(image, function.addr)
             && matches!(
-                image.convention_of(function.addr),
+                crate::lift::convention_of(image, function.addr),
                 Convention::Cdecl | Convention::Aapcs32 | Convention::O32
             )
             && let Some(locations) = super::locations(image.isa, &params)

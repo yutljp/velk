@@ -8,7 +8,8 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use crate::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
-use crate::render::expr::{Ctx, type_of};
+use crate::render::expr::Ctx;
+use crate::types::type_of;
 
 /// The agreement of a value equal to the IR's in every bit.
 pub(crate) const ALL: u32 = 128;

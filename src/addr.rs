@@ -1,3 +1,7 @@
+use serde::Deserialize;
+
+use crate::error::Error;
+
 #[must_use]
 pub fn format(value: u64) -> String {
     format!("0x{value:x}")
@@ -36,5 +40,32 @@ pub fn deserialize<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<
     match parse(&text) {
         Some(address) => Ok(address),
         None => Err(serde::de::Error::custom("invalid address")),
+    }
+}
+
+/// An unsigned integer, or a decimal or hexadecimal string for full precision.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum Word {
+    /// An integer representable exactly in JavaScript.
+    Integer(u64),
+    /// A decimal or hexadecimal integer.
+    Text(String),
+}
+
+impl Word {
+    pub(crate) fn value(&self) -> Result<u64, Error> {
+        match self {
+            Self::Integer(value) if *value < (1 << 53) => Ok(*value),
+            Self::Text(text) => match parse(text) {
+                Some(value) => Ok(value),
+                None => Err(Error::Emulation(format!(
+                    "invalid unsigned integer: {text}"
+                ))),
+            },
+            Self::Integer(_) => Err(Error::Emulation(
+                "use a string for integers above 2^53 - 1".to_owned(),
+            )),
+        }
     }
 }

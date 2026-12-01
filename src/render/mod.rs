@@ -34,7 +34,6 @@ pub mod structure;
 mod support;
 mod symbols;
 mod transfers;
-pub(crate) mod unions;
 mod variables;
 mod variadic;
 mod vector_helpers;
@@ -46,7 +45,6 @@ use crate::program::Program;
 use crate::types::sanitize;
 pub use addresses::instruction_addresses;
 use body::{indent, render_node, render_nodes, via_comment};
-pub(crate) use calls::{system_call_arity, system_call_name};
 #[cfg(test)]
 use function::code_mentions;
 pub(crate) use function::declaration;
@@ -106,7 +104,6 @@ use crate::render::expr::render_at;
 use crate::render::expr::render_expr;
 use crate::render::expr::render_value;
 use crate::render::expr::slot_access;
-use crate::render::expr::type_of;
 use crate::render::locals::Locals;
 #[cfg(test)]
 use crate::render::locals::stack_locals;
@@ -114,6 +111,7 @@ use crate::render::naming::member_access;
 use crate::render::naming::narrow_registers;
 use crate::render::structure::{Node, structure_best};
 use crate::types::CType;
+use crate::types::type_of;
 
 /// The loaded, non-executable ranges, where a constant address names data.
 pub fn data_ranges(image: &crate::loader::Image) -> Vec<(u64, u64)> {
@@ -163,7 +161,7 @@ pub fn callee_names(program: &Program) -> Symbols {
         .collect();
     let named: Vec<(u64, &crate::loader::Function, String, String)> =
         crate::parallel::map(&with_names, |&(address, function, name)| {
-            let short = short_name(name);
+            let short = crate::types::short_name(name);
             let base = base_name(function, name, &short);
             (address, function, base, short)
         });
@@ -390,100 +388,6 @@ pub fn callee_names(program: &Program) -> Symbols {
         symbols.reserve_name(&name);
     }
     symbols
-}
-
-/// A demangled name as callers read it: without its parameter list, its
-/// generic arguments, or the module path past the last two parts, as
-/// `<core::io::error::Error>::new::<&str>` reads `Error::new`.
-pub(crate) fn short_name(name: &str) -> String {
-    let base = without_parameters(name);
-    let last = |path: &str, keep: usize| -> String {
-        let parts: Vec<&str> = path.split("::").filter(|part| !part.is_empty()).collect();
-        parts[parts.len().saturating_sub(keep)..].join("::")
-    };
-    // `<Type as Trait>::method` is the type's method.
-    if let Some(inner) = base.strip_prefix('<')
-        && let Some(close) = matching_angle_close(inner)
-    {
-        let (qualified, rest) = (&inner[..close], &inner[close + 1..]);
-        let owner = without_generics(qualified.split(" as ").next().unwrap_or(qualified));
-        let owner = last(&owner, 1);
-        let rest = without_generics(rest);
-        let short = format!("{owner}::{}", last(&rest, 2));
-        return short.trim_end_matches("::").to_owned();
-    }
-    let short = last(&without_generics(base), 2);
-    if short.is_empty() {
-        base.to_owned()
-    } else {
-        short
-    }
-}
-
-/// The name a function's own structures start with: its short name, which
-/// need not differ from another function's, as each function's output
-/// defines its structures afresh.
-pub(crate) fn structure_prefix(name: Option<&str>, addr: u64) -> String {
-    match name {
-        Some(name) => sanitize(&short_name(name)),
-        None => format!("sub_{addr:x}"),
-    }
-}
-
-/// Where the `>` closing the `<` before `text` falls in it.
-fn matching_angle_close(text: &str) -> Option<usize> {
-    let mut depth = 1usize;
-    for (at, c) in text.char_indices() {
-        match c {
-            '<' => depth += 1,
-            '>' => {
-                depth -= 1;
-                if depth == 0 {
-                    return Some(at);
-                }
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// The text without any `<...>` and what they hold.
-fn without_generics(text: &str) -> String {
-    let mut out = String::new();
-    let mut depth = 0usize;
-    for c in text.chars() {
-        match c {
-            '<' => depth += 1,
-            '>' => depth = depth.saturating_sub(1),
-            _ if depth == 0 => out.push(c),
-            _ => {}
-        }
-    }
-    out.replace("::::", "::")
-}
-
-/// A demangled name without the parameter list it ends in, as
-/// `ns::f(int, long) const` without `(int, long) const`.
-fn without_parameters(name: &str) -> &str {
-    let trimmed = name.trim_end_matches(" const").trim_end_matches(['&', ' ']);
-    if !trimmed.ends_with(')') {
-        return name;
-    }
-    let mut depth = 0;
-    for (at, c) in trimmed.char_indices().rev() {
-        match c {
-            ')' => depth += 1,
-            '(' => {
-                depth -= 1;
-                if depth == 0 {
-                    return if at == 0 { name } else { &trimmed[..at] };
-                }
-            }
-            _ => {}
-        }
-    }
-    name
 }
 
 #[cfg(test)]

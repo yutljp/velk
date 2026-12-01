@@ -1,6 +1,7 @@
 //! Deterministic thread-local state for bounded execution, without a runtime loader.
 
-use crate::emulation::{Memory, Word};
+use crate::addr::Word;
+use crate::emulation::Memory;
 use crate::loader::Image;
 use crate::target::{Format, Isa};
 

@@ -3,6 +3,17 @@ use std::collections::HashSet;
 use crate::ir::visit::statement_registers;
 use crate::ir::{Block, Expr, FunctionIr, Stmt};
 
+/// How many edges, normal and exceptional, enter each block, by its start.
+pub(crate) fn predecessor_counts(ir: &FunctionIr) -> std::collections::HashMap<u64, usize> {
+    let mut counts: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+    for edges in all_edges(&ir.blocks, &ir.landing_pads) {
+        for successor in edges.normal.into_iter().chain(edges.exceptional) {
+            *counts.entry(ir.blocks[successor].start).or_default() += 1;
+        }
+    }
+    counts
+}
+
 /// Normal successors and the landing pads of protected calls in the block.
 /// Unwinding can leave before the block's later statements execute.
 pub(crate) fn successors(ir: &FunctionIr, index: usize) -> Vec<usize> {

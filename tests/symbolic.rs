@@ -8,7 +8,8 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use serde_json::json;
-use velk::emulation::{self, Word};
+use velk::addr::Word;
+use velk::emulation;
 use velk::ir::Cond;
 use velk::service::Binary;
 use velk::symbolic::{self, Options, State, Step, Term};
@@ -747,10 +748,11 @@ fn initial_state_writes_are_in_the_concrete_inputs() {
         options.argument_values.clear();
         options.arguments = vec![0];
         let mut state = State::new(&binary, "recurse", &options).expect("symbolic argument state");
-        let register = binary
-            .image()
-            .convention_of(binary.find("recurse").expect("recursive function").addr)
-            .arguments()[0];
+        let register = velk::lift::convention_of(
+            binary.image(),
+            binary.find("recurse").expect("recursive function").addr,
+        )
+        .arguments()[0];
         state
             .write_register(register, Term::constant(3))
             .expect("initial physical argument");

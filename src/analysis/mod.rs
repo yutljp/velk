@@ -817,8 +817,8 @@ pub(crate) fn system_call_arguments(
     operation: Option<u64>,
 ) -> Option<&'static [u16]> {
     let registers = convention.arguments();
-    let name = crate::render::system_call_name(convention, number);
-    let arity = match name.and_then(crate::render::system_call_arity) {
+    let name = crate::prototypes::syscalls::name(convention, number);
+    let arity = match name.and_then(crate::prototypes::syscalls::arity) {
         // futex(address, operation, value): waking takes no more, and
         // waiting takes a timeout. The operation's low bits say which.
         Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(1) => 3,
@@ -1132,7 +1132,7 @@ fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
     // The failing blocks nothing reaches any more.
     loop {
         let reached: HashSet<usize> = (0..ir.blocks.len())
-            .flat_map(|from| crate::render::structure::compare_chain::successors(ir, from))
+            .flat_map(|from| crate::ir::cfg::block_successors(&ir.blocks, from))
             .collect();
         let before = ir.blocks.len();
         let mut position = 0;
@@ -1399,7 +1399,7 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
 /// under Go's assembly ABI, as it finds them when it returns.
 fn stack_results(program: &Program, addr: u64) -> Vec<crate::ir::Expr> {
     let image = &program.image;
-    let convention = image.convention_of(addr);
+    let convention = crate::lift::convention_of(image, addr);
     let Some(start) = convention.stack_arguments() else {
         return Vec::new();
     };
@@ -1690,7 +1690,10 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
             Some(results) => results == 0,
             None => {
                 results::ignored_by_callers(program, function.addr)
-                    || results::returns_unset(&blocks, image.convention_of(function.addr))
+                    || results::returns_unset(
+                        &blocks,
+                        crate::lift::convention_of(image, function.addr),
+                    )
             }
         };
     // A function the debug info says returns nothing returns no register.
@@ -1774,7 +1777,7 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
         &blocks,
         &landing_pads,
         image.isa,
-        image.convention_of(function.addr),
+        crate::lift::convention_of(image, function.addr),
         image.go,
         &|stmt| prototypes::called(image, stmt),
     );
@@ -1788,13 +1791,13 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
             &blocks,
             &landing_pads,
             image.isa,
-            image.convention_of(function.addr),
+            crate::lift::convention_of(image, function.addr),
         );
     }
     // Go lists the registers that pass a function's arguments: one read
     // past them, as one handed on to a callee is, is no parameter.
     if let Some(listed) = crate::loader::go::argument_registers(image, function.addr) {
-        let arguments = image.convention_of(function.addr).arguments();
+        let arguments = crate::lift::convention_of(image, function.addr).arguments();
         signature.params.retain(|param| {
             param.name == "closure"
                 || arguments
@@ -1830,7 +1833,7 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
             let position = signature.params.len();
             let name = format!(
                 "{}_a{position}",
-                crate::render::structure_prefix(function.name.as_deref(), function.addr)
+                crate::types::structure_prefix(function.name.as_deref(), function.addr)
             );
             structures.push(crate::types::Structure {
                 name: name.clone(),
@@ -1873,7 +1876,7 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
     };
     let mut ir = FunctionIr {
         isa: image.isa,
-        convention: image.convention_of(function.addr),
+        convention: crate::lift::convention_of(image, function.addr),
         params: signature.params,
         declared_signature,
         stack_params,
@@ -1987,7 +1990,7 @@ fn entry_alignment(
             _ => {}
         }
     }
-    image.convention_of(addr).entry_alignment()
+    crate::lift::convention_of(image, addr).entry_alignment()
 }
 
 #[cfg(test)]
@@ -2165,7 +2168,7 @@ mod tests {
         let arguments = Convention::SyscallMips.arguments();
         // stat64(path, buffer), by its number under O32.
         assert_eq!(
-            crate::render::system_call_name(Convention::SyscallMips, 4213),
+            crate::prototypes::syscalls::name(Convention::SyscallMips, 4213),
             Some("stat64")
         );
         assert_eq!(registers(4213), Some(arguments[1..3].to_vec()));
@@ -2177,7 +2180,7 @@ mod tests {
         // A number without a name is given every register, so that a
         // function that only makes the call keeps its parameters.
         assert_eq!(
-            crate::render::system_call_name(Convention::SyscallMips, 4999),
+            crate::prototypes::syscalls::name(Convention::SyscallMips, 4999),
             None
         );
         assert_eq!(registers(4999), Some(arguments[1..5].to_vec()));

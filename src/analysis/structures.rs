@@ -21,7 +21,7 @@ pub(super) struct MemoryAccess {
 /// body indexes otherwise or moves points into an array of scalars, and
 /// keeps its scalar type.
 pub(crate) fn recover(ir: &mut FunctionIr) {
-    let function = crate::render::structure_prefix(ir.name.as_deref(), ir.addr);
+    let function = crate::types::structure_prefix(ir.name.as_deref(), ir.addr);
     let assigned: HashSet<u16> = ir
         .blocks
         .iter()
@@ -539,7 +539,7 @@ fn layout_aliases(
     let Some(settled) = settle(&fields) else {
         return None;
     };
-    if crate::render::unions::cells(&settled).len() < minimum {
+    if crate::types::unions::cells(&settled).len() < minimum {
         return None;
     }
     Some(settled)
@@ -575,7 +575,7 @@ fn settle(fields: &BTreeMap<(u64, u8), bool>) -> Option<Vec<(u64, CType)>> {
         else {
             return None;
         };
-        if group.len() > 1 && crate::render::unions::cell(&relative).is_none() {
+        if group.len() > 1 && crate::types::unions::cell(&relative).is_none() {
             return None;
         }
         for ((offset, width), _) in group {

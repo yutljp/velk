@@ -83,7 +83,7 @@ fn i386_calling_conventions_preserve_arguments_and_cleanup() {
                 ("thiscall_add", Convention::Thiscall, "17, 3"),
             ] {
                 let address = binary.find(function).unwrap().addr;
-                assert_eq!(binary.image().convention_of(address), expected);
+                assert_eq!(velk::lift::convention_of(binary.image(), address), expected);
                 let rendered =
                     velk::render::callee_names(binary.program()).functions[&address].clone();
                 let code = binary.decompile(address, None, None).unwrap();

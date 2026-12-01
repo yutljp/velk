@@ -90,7 +90,7 @@ impl<'a> Lifter<'a> {
         summaries: super::Summaries<'a>,
         addr: u64,
     ) -> Self {
-        let indirect = if image.convention_of(addr).go_assembly() {
+        let indirect = if crate::lift::convention_of(image, addr).go_assembly() {
             crate::types::Convention::Aapcs64
         } else {
             crate::types::Convention::of(image.isa, image.format, image.go)

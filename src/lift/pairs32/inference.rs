@@ -40,7 +40,7 @@ pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<
     }
     if size > 0x20000
         || !matches!(
-            image.convention_of(address),
+            crate::lift::convention_of(image, address),
             crate::types::Convention::Cdecl
                 | crate::types::Convention::Aapcs32
                 | crate::types::Convention::O32
@@ -927,7 +927,7 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
             &blocks,
             &[],
             image.isa,
-            image.convention_of(address),
+            crate::lift::convention_of(image, address),
             false,
             &|stmt| crate::prototypes::called(image, stmt),
         );

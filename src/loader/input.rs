@@ -8,22 +8,6 @@ use super::{ArmMode, Image, NameSource, bytes, discover, upsert};
 use crate::error::{Error, Result};
 use crate::target::{Format, Isa};
 
-/// Selection options for a normal file or a headerless image.
-#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct OpenOptions {
-    /// Architecture selection for a normal file.
-    pub arch: Option<super::Architecture>,
-    /// Explicit description of headerless bytes.
-    pub raw: Option<RawOptions>,
-    /// Emulation bounds and stop address for ELF unpacking.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unpack: Option<crate::unpack::Options>,
-    /// Persistent cache path or false to disable it; omission uses `VELK_CACHE`.
-    #[serde(default)]
-    pub cache: Option<crate::service::CacheLocation>,
-}
-
 /// The instruction set of headerless code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, clap::ValueEnum)]
 pub enum RawArchitecture {
@@ -106,7 +90,7 @@ fn serialize_entries<S: serde::Serializer>(
 fn deserialize_address<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<u64, D::Error> {
-    let word = match crate::emulation::Word::deserialize(deserializer) {
+    let word = match crate::addr::Word::deserialize(deserializer) {
         Ok(word) => word,
         Err(error) => return Err(error),
     };
@@ -116,7 +100,7 @@ fn deserialize_address<'de, D: serde::Deserializer<'de>>(
 fn deserialize_entries<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<Vec<u64>, D::Error> {
-    let words = match Vec::<crate::emulation::Word>::deserialize(deserializer) {
+    let words = match Vec::<crate::addr::Word>::deserialize(deserializer) {
         Ok(words) => words,
         Err(error) => return Err(error),
     };

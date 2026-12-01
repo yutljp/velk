@@ -125,7 +125,7 @@ pub(super) fn handle(
             registry.term(term)
         }
         "constant" => {
-            let value: crate::emulation::Word = match field(&request, "value") {
+            let value: crate::addr::Word = match field(&request, "value") {
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
@@ -161,7 +161,7 @@ pub(super) fn handle(
             Ok(Value::Null)
         }
         "readMemory" => {
-            let at: crate::emulation::Word = match field(&request, "at") {
+            let at: crate::addr::Word = match field(&request, "at") {
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
@@ -191,7 +191,7 @@ pub(super) fn handle(
             Ok(json!(handles))
         }
         "writeMemory" => {
-            let at: crate::emulation::Word = match field(&request, "at") {
+            let at: crate::addr::Word = match field(&request, "at") {
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
@@ -295,13 +295,13 @@ pub(super) fn handle(
         }
         "address" => Ok(json!(crate::addr::format(state.address()))),
         "step" => {
-            let words: Vec<crate::emulation::Word> = match field(&request, "until") {
+            let words: Vec<crate::addr::Word> = match field(&request, "until") {
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
             let until = match words
                 .iter()
-                .map(crate::emulation::Word::value)
+                .map(crate::addr::Word::value)
                 .collect::<Result<Vec<_>>>()
             {
                 Ok(value) => value,

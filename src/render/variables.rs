@@ -764,7 +764,7 @@ pub(crate) fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) 
     }
     for structure in &mut ir.structures {
         // A field sharing its cell with others is a member of a union.
-        let shared: HashSet<u64> = crate::render::unions::cells(&structure.fields)
+        let shared: HashSet<u64> = crate::types::unions::cells(&structure.fields)
             .into_iter()
             .filter(|(_, _, fields)| fields.len() > 1)
             .flat_map(|(_, _, fields)| fields.into_iter().map(|(offset, _)| offset))

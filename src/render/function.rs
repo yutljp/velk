@@ -1,7 +1,6 @@
 mod declarations;
 mod prototypes;
 
-use super::unions::MemberIndex;
 use super::{
     CType, Ctx, Expr, FunctionIr, FunctionSymbols, HashMap, Locals, Node, Reference, Rendered,
     SegmentBase, SegmentBaseRead, Stmt, Symbols, abi, block_entry_frame_offsets, calls, expr,
@@ -9,6 +8,7 @@ use super::{
     stack_pointer, type_of, variables,
 };
 use crate::types::sanitize;
+use crate::types::unions::MemberIndex;
 
 #[must_use]
 pub fn render(
@@ -1383,7 +1383,7 @@ fn structure_members(ir: &FunctionIr) -> StructureMembers {
         .map(|member| ((member.structure.clone(), member.offset), member))
         .collect();
     for structure in &ir.structures {
-        for (start, size, fields) in super::unions::cells(&structure.fields) {
+        for (start, size, fields) in crate::types::unions::cells(&structure.fields) {
             let Ok(start) = i64::try_from(start) else {
                 continue;
             };
@@ -1409,7 +1409,7 @@ fn structure_members(ir: &FunctionIr) -> StructureMembers {
                 let indexed = views
                     .iter()
                     .any(|(other, size, _)| size == width && *other != 0);
-                let member = super::unions::member(
+                let member = crate::types::unions::member(
                     *width,
                     *signed,
                     *offset,
@@ -1589,7 +1589,7 @@ pub(super) fn code_names(text: &str) -> impl Iterator<Item = &str> {
 pub(crate) fn structure_definition(structure: &crate::types::Structure) -> String {
     let mut members = Vec::new();
     let mut end = 0;
-    for (offset, size, fields) in super::unions::cells(&structure.fields) {
+    for (offset, size, fields) in crate::types::unions::cells(&structure.fields) {
         if offset > end {
             members.push(format!("uint8_t gap_0x{end:x}[0x{:x}];", offset - end));
         }
@@ -1598,7 +1598,7 @@ pub(crate) fn structure_definition(structure: &crate::types::Structure) -> Strin
             [(_, ty)] => members.push(format!("{};", declaration(ty, &name))),
             _ => members.push(format!(
                 "union {{ {} }} {name};",
-                super::unions::members(
+                crate::types::unions::members(
                     u8::try_from(size).unwrap_or(8),
                     &union_views(offset, &fields)
                 )
@@ -1909,7 +1909,7 @@ fn union_declaration(field: &super::locals::Local, name: &str) -> String {
             view.signed,
         ));
     }
-    let mut members = super::unions::members(field.width, &views);
+    let mut members = crate::types::unions::members(field.width, &views);
     for (layer, mut fields) in layers {
         fields.sort_by_key(|view| view.slot);
         let mut parts = Vec::new();

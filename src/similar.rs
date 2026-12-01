@@ -403,7 +403,7 @@ mod tests {
         let mut binary = Binary::open_input(
             &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/arm64.o"),
             None,
-            &crate::loader::OpenOptions {
+            &crate::service::OpenOptions {
                 cache: Some(crate::service::CacheLocation::Enabled(false)),
                 ..Default::default()
             },

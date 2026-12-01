@@ -51,16 +51,6 @@ pub(crate) fn successors(ir: &FunctionIr, index: usize) -> Vec<usize> {
     crate::ir::cfg::block_successors(&ir.blocks, index)
 }
 
-pub(crate) fn predecessor_counts(ir: &FunctionIr) -> std::collections::HashMap<u64, usize> {
-    let mut counts: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
-    for edges in crate::ir::cfg::all_edges(&ir.blocks, &ir.landing_pads) {
-        for successor in edges.normal.into_iter().chain(edges.exceptional) {
-            *counts.entry(ir.blocks[successor].start).or_default() += 1;
-        }
-    }
-    counts
-}
-
 fn incoming_comparison(
     ir: &FunctionIr,
     destination: usize,
@@ -588,7 +578,7 @@ pub fn recover_chains(ir: &FunctionIr) -> Vec<ChainSwitch> {
         .enumerate()
         .map(|(index, block)| (block.start, index))
         .collect();
-    let predecessor_counts = predecessor_counts(ir);
+    let predecessor_counts = crate::ir::cfg::predecessor_counts(ir);
     let mut out: Vec<ChainSwitch> = Vec::new();
     for (block_index, block) in ir.blocks.iter().enumerate() {
         let Some(Stmt::Brif { lhs, rhs, .. }) = block.stmts.last() else {
@@ -726,9 +716,7 @@ pub fn apply_chains(ir: &mut FunctionIr, chains: &[ChainSwitch]) {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        apply_chains, chain_is_available, equality_chain, predecessor_counts, recover_chains,
-    };
+    use super::{apply_chains, chain_is_available, equality_chain, recover_chains};
     use crate::eval;
     use crate::ir::{Block, Cond, Expr, FunctionIr, Stmt};
     use crate::target::Isa;
@@ -847,7 +835,7 @@ mod tests {
             .enumerate()
             .map(|(position, block)| (block.start, position))
             .collect();
-        equality_chain(ir, 0, &positions, &predecessor_counts(ir))
+        equality_chain(ir, 0, &positions, &crate::ir::cfg::predecessor_counts(ir))
     }
 
     fn compare_dispatch(ir: &FunctionIr, values: &[u64], width: u8, inputs: &[u64]) {
@@ -1280,7 +1268,7 @@ mod tests {
                 finish(0x50, 11),
                 finish(0x60, 12),
             ];
-            assert_eq!(predecessor_counts(&ir).get(&0), Some(&1));
+            assert_eq!(crate::ir::cfg::predecessor_counts(&ir).get(&0), Some(&1));
             let chains = recover_chains(&ir);
             assert_eq!(chains.len(), 1);
             assert_eq!(chains[0].blocks, [0, 0x10]);

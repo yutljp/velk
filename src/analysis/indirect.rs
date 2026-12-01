@@ -152,7 +152,7 @@ impl Tracker<'_> {
         let Some(returns) = self.returns.as_ref() else {
             return None;
         };
-        if self.program.image.convention_of(target) != convention {
+        if crate::lift::convention_of(&self.program.image, target) != convention {
             return None;
         }
         if let Some(known) = returns.borrow().get(&target) {
@@ -696,7 +696,7 @@ fn find_installed_table(program: &Program, addr: u64) -> Option<u64> {
     let Some(blocks) = crate::lift::lift(program, addr, size, &HashSet::new()).ok() else {
         return None;
     };
-    let Some(value) = image.convention_of(addr).arguments().first() else {
+    let Some(value) = crate::lift::convention_of(image, addr).arguments().first() else {
         return None;
     };
     let first = *value;
@@ -749,7 +749,7 @@ fn returned_by(program: &Program, addr: u64) -> Option<u64> {
     let Some(end) = addr.checked_add(size) else {
         return None;
     };
-    let convention = image.convention_of(addr);
+    let convention = crate::lift::convention_of(image, addr);
     if !matches!(
         convention,
         Convention::SysV

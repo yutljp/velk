@@ -88,7 +88,7 @@ impl Default for SignatureOptions {
 /// Loaded binaries, kept across calls so repeated queries reuse the analysis.
 #[derive(Default)]
 pub struct Session {
-    binaries: HashMap<(PathBuf, loader::OpenOptions, SignatureOptions), Binary>,
+    binaries: HashMap<(PathBuf, OpenOptions, SignatureOptions), Binary>,
 }
 
 impl Session {
@@ -102,7 +102,7 @@ impl Session {
         self.open_input_with_signatures(
             path,
             project,
-            &loader::OpenOptions {
+            &OpenOptions {
                 arch,
                 raw: None,
                 unpack: None,
@@ -127,7 +127,7 @@ impl Session {
         &mut self,
         path: &Path,
         project: Option<&Path>,
-        options: &loader::OpenOptions,
+        options: &OpenOptions,
     ) -> Result<&mut Binary> {
         self.open_input_with_signatures(path, project, options, &SignatureOptions::default())
     }
@@ -136,7 +136,7 @@ impl Session {
         &mut self,
         path: &Path,
         project: Option<&Path>,
-        options: &loader::OpenOptions,
+        options: &OpenOptions,
         signatures: &SignatureOptions,
     ) -> Result<&mut Binary> {
         let path = match canonicalize(path) {
@@ -198,6 +198,22 @@ impl Session {
     }
 }
 
+/// Selection options for a normal file or a headerless image.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OpenOptions {
+    /// Architecture selection for a normal file.
+    pub arch: Option<loader::Architecture>,
+    /// Explicit description of headerless bytes.
+    pub raw: Option<loader::RawOptions>,
+    /// Emulation bounds and stop address for ELF unpacking.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unpack: Option<crate::unpack::Options>,
+    /// Persistent cache path or false to disable it; omission uses `VELK_CACHE`.
+    #[serde(default)]
+    pub cache: Option<CacheLocation>,
+}
+
 pub struct Binary {
     cache: Option<cache::Cache>,
     source_digest: Option<String>,
@@ -214,7 +230,9 @@ pub struct Binary {
     project_path: PathBuf,
     pub(crate) project_digest: Option<String>,
     program: Program,
-    options: loader::OpenOptions,
+    /// What unpacking by emulation reported, when it was asked for.
+    unpacking: Option<crate::unpack::Report>,
+    options: OpenOptions,
     signature_options: SignatureOptions,
     signature_database: Cow<'static, Database>,
     symbolic_identifications: OnceLock<BTreeMap<u64, crate::loader::library::Evidence>>,
@@ -276,7 +294,7 @@ impl Binary {
         Self::open_input(
             path,
             project,
-            &loader::OpenOptions {
+            &OpenOptions {
                 arch,
                 raw: None,
                 unpack: None,
@@ -286,11 +304,7 @@ impl Binary {
     }
 
     /// Opens a normal or raw image with explicit mapping options.
-    pub fn open_input(
-        path: &Path,
-        project: Option<&Path>,
-        options: &loader::OpenOptions,
-    ) -> Result<Self> {
+    pub fn open_input(path: &Path, project: Option<&Path>, options: &OpenOptions) -> Result<Self> {
         let modified = match modified(path) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -315,7 +329,7 @@ impl Binary {
         Self::open_input_with_signatures(
             path,
             project,
-            &loader::OpenOptions {
+            &OpenOptions {
                 arch,
                 raw: None,
                 unpack: None,
@@ -329,7 +343,7 @@ impl Binary {
     pub fn open_input_with_signatures(
         path: &Path,
         project: Option<&Path>,
-        options: &loader::OpenOptions,
+        options: &OpenOptions,
         signatures: &SignatureOptions,
     ) -> Result<Self> {
         let modified = match modified(path) {
@@ -344,7 +358,7 @@ impl Binary {
         modified: SystemTime,
         project_path: Option<&Path>,
         mut project_digest: Option<String>,
-        options: &loader::OpenOptions,
+        options: &OpenOptions,
         signatures: &SignatureOptions,
     ) -> Result<Self> {
         let path = match canonicalize(path) {
@@ -371,33 +385,44 @@ impl Binary {
             }
             options.raw = Some(raw.clone());
         }
+        if options.raw.is_some() && options.unpack.is_some() {
+            return Err(Error::Emulation(
+                "emulation based unpacking requires an ELF image".to_owned(),
+            ));
+        }
         let read_at = SystemTime::now();
         let mut source_digest = None;
         let mut cache = None;
         let mut saved = None;
-        let mut program = match loader::load(&path, &options, &crate::lift::scan, |image| {
-            if options.unpack.is_some() {
-                return false;
-            }
-            source_digest = cache::image_source_digest(image, signatures);
-            cache = cache::Cache::new(
-                &path,
-                &project_path,
-                image.debug_path.as_deref(),
-                source_digest.as_deref(),
-                &options,
-                signatures,
-                project.as_ref(),
-            );
-            saved = cache.as_mut().and_then(cache::Cache::read);
-            match &mut saved {
-                Some(saved) => {
-                    saved.restore_image(image);
-                    true
+        let mut program = match loader::load(
+            &path,
+            options.arch,
+            options.raw.as_ref(),
+            &crate::lift::scan,
+            |image| {
+                if options.unpack.is_some() {
+                    return false;
                 }
-                None => false,
-            }
-        }) {
+                source_digest = cache::image_source_digest(image, signatures);
+                cache = cache::Cache::new(
+                    &path,
+                    &project_path,
+                    image.debug_path.as_deref(),
+                    source_digest.as_deref(),
+                    &options,
+                    signatures,
+                    project.as_ref(),
+                );
+                saved = cache.as_mut().and_then(cache::Cache::read);
+                match &mut saved {
+                    Some(saved) => {
+                        saved.restore_image(image);
+                        true
+                    }
+                    None => false,
+                }
+            },
+        ) {
             Ok(image) => Program::new(image),
             Err(error) => return Err(error),
         };
@@ -405,12 +430,13 @@ impl Binary {
         if let Some(saved) = saved {
             saved.restore_analysis(&program);
         }
+        let mut unpacking = None;
         if let Some(unpack) = &options.unpack {
             let output = match crate::unpack::run_image(&program, unpack) {
                 Ok(output) => output,
                 Err(error) => return Err(error),
             };
-            program.image.unpacking = Some(output.report);
+            unpacking = Some(output.report);
             if let Some(recovered) = output.image {
                 program = match loader::load_unpacked(&program.image, recovered) {
                     Ok(image) => Program::new(image),
@@ -482,6 +508,7 @@ impl Binary {
             symbols: render::callee_names(&program),
             data_ranges: render::data_ranges(&program.image),
             program,
+            unpacking,
             options,
             signature_options: signatures.clone(),
             signature_database: Cow::Owned(Database::new(Vec::new())),
@@ -566,7 +593,7 @@ impl Binary {
         Ok(())
     }
 
-    pub(crate) fn input_options(&self) -> &loader::OpenOptions {
+    pub(crate) fn input_options(&self) -> &OpenOptions {
         &self.options
     }
 
@@ -598,6 +625,10 @@ impl Binary {
 
     pub fn program(&self) -> &Program {
         &self.program
+    }
+
+    pub fn unpacking(&self) -> Option<&crate::unpack::Report> {
+        self.unpacking.as_ref()
     }
 
     /// Enables or disables automatic string comments during decompilation.
@@ -1746,9 +1777,9 @@ mod tests {
                 .join("tests/fixtures")
                 .join(name),
             None,
-            &loader::OpenOptions {
+            &OpenOptions {
                 cache: Some(CacheLocation::Enabled(false)),
-                ..loader::OpenOptions::default()
+                ..OpenOptions::default()
             },
         )
         .expect("fixture loads")

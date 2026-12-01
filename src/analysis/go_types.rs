@@ -12,7 +12,7 @@ pub(crate) fn runtime(
 ) -> Option<&'static crate::prototypes::Prototype> {
     if !image.go
         || !matches!(
-            (image.isa, image.convention_of(address)),
+            (image.isa, crate::lift::convention_of(image, address)),
             (
                 crate::target::Isa::X86_64,
                 crate::types::Convention::GoAmd64

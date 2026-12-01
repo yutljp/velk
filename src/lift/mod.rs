@@ -1,5 +1,6 @@
 pub(crate) mod aarch64;
 mod arm32;
+mod convention;
 pub(crate) use arm32::disassembly as arm32_disassembly;
 pub(crate) use arm32::fold_literals;
 pub(crate) use arm32::literal as arm32_literal;
@@ -94,6 +95,9 @@ fn zero_carried(isa: Isa) -> u16 {
     }
 }
 
+pub(crate) use convention::callee_cleanup;
+pub use convention::convention_of;
+
 struct X86(u32);
 
 impl crate::loader::Scan for X86 {
@@ -180,23 +184,7 @@ pub fn load_with_arch(
     path: &std::path::Path,
     arch: Option<crate::loader::Architecture>,
 ) -> crate::error::Result<Image> {
-    load_input(
-        path,
-        &crate::loader::OpenOptions {
-            arch,
-            raw: None,
-            unpack: None,
-            cache: None,
-        },
-    )
-}
-
-/// `load` of a normal or explicitly described raw image.
-pub fn load_input(
-    path: &std::path::Path,
-    options: &crate::loader::OpenOptions,
-) -> crate::error::Result<Image> {
-    crate::loader::load(path, options, &scan, |_| false)
+    crate::loader::load(path, arch, None, &scan, |_| false)
 }
 
 /// What lifting needs to know of the functions a body calls.
@@ -1016,7 +1004,7 @@ pub(crate) fn call(
         };
     }
     let convention = match target {
-        Some(target) => image.convention_of(target),
+        Some(target) => crate::lift::convention_of(image, target),
         None => Convention::of(image.isa, image.format, image.go),
     };
     let variadic = target.is_some_and(|target| {
@@ -1030,7 +1018,7 @@ pub(crate) fn call(
     let summary = target.filter(|_| !variadic).map(summaries);
     let cleanup_slots = if convention == Convention::Stdcall {
         target
-            .and_then(|target| image.callee_cleanup(target))
+            .and_then(|target| crate::lift::callee_cleanup(image, target))
             .filter(|bytes| bytes.is_multiple_of(4))
             .map(|bytes| usize::from(bytes / 4))
     } else {

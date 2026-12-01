@@ -409,7 +409,11 @@ mod tests {
             ("runtime.memmove", Convention::GoArm64),
             ("runtime.send", Convention::GoArm64),
         ] {
-            assert_eq!(program.image.convention_of(at(name)), convention, "{name}");
+            assert_eq!(
+                crate::lift::convention_of(&program.image, at(name)),
+                convention,
+                "{name}"
+            );
         }
         assert_eq!(
             crate::analysis::summary::summary(&program, at("runtime.usleep")).stack,
@@ -419,7 +423,7 @@ mod tests {
         // code sets it.
         let changes_g = |name: &str| {
             let summary = crate::analysis::summary::summary(&program, at(name));
-            let convention = program.image.convention_of(at(name));
+            let convention = crate::lift::convention_of(&program.image, at(name));
             convention.clobbered_by(summary.clobbers).contains(&28)
         };
         assert!(changes_g("runtime.setg"));
@@ -533,7 +537,7 @@ mod tests {
                 Some(length as u64),
                 crate::loader::NameSource::Pclntab,
             );
-            assert_eq!(image.convention_of(0x1000), expected);
+            assert_eq!(crate::lift::convention_of(&image, 0x1000), expected);
         }
     }
 
@@ -560,7 +564,10 @@ mod tests {
             assert!(image.go, "unreadable section: {unreadable}");
             assert_eq!(image.functions.len(), 1);
             assert_eq!(image.functions[&0x1020].name.as_deref(), Some("main.work"));
-            assert_eq!(image.convention_of(0x1020), Convention::GoAmd64);
+            assert_eq!(
+                crate::lift::convention_of(&image, 0x1020),
+                Convention::GoAmd64
+            );
         }
     }
 

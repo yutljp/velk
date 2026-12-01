@@ -8,8 +8,10 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::emulation::{self, MemoryWrite, Options, Word};
-use velk::loader::{ByteOrder, OpenOptions, RawArchitecture, RawOptions};
+use velk::addr::Word;
+use velk::emulation::{self, MemoryWrite, Options};
+use velk::loader::{ByteOrder, RawArchitecture, RawOptions};
+use velk::service::OpenOptions;
 use velk::service::{Binary, Session};
 
 fn scratch(name: &str) -> PathBuf {

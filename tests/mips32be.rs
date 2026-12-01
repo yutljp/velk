@@ -551,7 +551,8 @@ fn mips32be_constant_search_reads_immediates() {
 /// Code without a header, read most significant byte first on request.
 #[test]
 fn mips32be_raw_code_is_read_in_the_order_asked_for() {
-    use velk::loader::{ByteOrder, OpenOptions, RawArchitecture, RawOptions};
+    use velk::loader::{ByteOrder, RawArchitecture, RawOptions};
+    use velk::service::OpenOptions;
     let fixture = common::fixtures_dir().join("mips32be/l0_arith.O2.nodebug.elf");
     let mut linked = Binary::open(&fixture).unwrap();
     let function = linked.find("add3").unwrap().clone();
