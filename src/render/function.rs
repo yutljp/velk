@@ -4,7 +4,7 @@ mod prototypes;
 use super::{
     CType, Ctx, Expr, FunctionIr, FunctionSymbols, HashMap, Locals, Node, Reference, Rendered,
     SegmentBase, SegmentBaseRead, Stmt, Symbols, abi, block_entry_frame_offsets, calls, expr,
-    globals, indent, int, naming, narrow_registers, params, render_expr, render_nodes, stack_bytes,
+    globals, indent, naming, narrow_registers, params, render_expr, render_nodes, stack_bytes,
     stack_pointer, type_of, variables,
 };
 use crate::types::sanitize;
@@ -205,11 +205,11 @@ fn render_prepared(
     if !folded.debug_locals.is_empty() && crate::passes::copies::fold_stack_locals(&mut folded) {
         crate::passes::read_once::fold_values_read_once(&mut folded);
     }
-    let mut types = variables::variable_types(
+    let mut types = crate::analysis::variables::variable_types(
         &folded,
         &narrow_registers(&folded),
         folded.ret_type.precision(),
-        variables::MixedAccess::Untyped,
+        crate::analysis::variables::MixedAccess::Untyped,
     );
     types.extend(
         symbols
@@ -218,7 +218,7 @@ fn render_prepared(
             .filter(|((addr, _), _)| *addr == folded.addr)
             .map(|((_, index), ty)| (*index, ty.clone())),
     );
-    variables::pointer_fields(&mut folded, &types);
+    crate::analysis::variables::pointer_fields(&mut folded, &types);
     let ir = &folded;
     let (mut nodes, structured_ir) = super::structure::best_structure(ir);
     super::locals::fold_returns(ir, &mut nodes);
@@ -228,11 +228,11 @@ fn render_prepared(
         .map(|block| block.start)
         .collect();
     let frames = block_entry_frame_offsets(ir, stack_pointer(ir.isa));
-    let variable_types = variables::variable_types(
+    let variable_types = crate::analysis::variables::variable_types(
         ir,
         &narrow_registers(ir),
         ir.ret_type.precision(),
-        variables::MixedAccess::Untyped,
+        crate::analysis::variables::MixedAccess::Untyped,
     );
     let roles = naming::roles::infer_with_nodes(ir, symbols, &nodes);
     let mut locals = super::locals::stack_locals_with_roles(
@@ -261,11 +261,11 @@ fn render_prepared(
         Variables::Merged => super::initializers::Placement::Assignments,
         Variables::Split => super::initializers::Placement::Scoped,
     };
-    let variable_types = variables::variable_types(
+    let variable_types = crate::analysis::variables::variable_types(
         &split,
         &narrow_registers(&split),
         split.ret_type.precision(),
-        variables::MixedAccess::Bytes,
+        crate::analysis::variables::MixedAccess::Bytes,
     );
     if let Some(locations) = split_locations {
         super::structure::lower::coalesce_render_variables(
@@ -395,16 +395,6 @@ fn render_prepared(
     )
 }
 
-/// Variable types for storage layout and value analysis.
-pub(crate) fn variable_types(ir: &FunctionIr) -> std::collections::BTreeMap<u16, CType> {
-    variables::variable_types(
-        ir,
-        &narrow_registers(ir),
-        ir.ret_type.precision(),
-        variables::MixedAccess::Untyped,
-    )
-}
-
 /// Whether C scales arithmetic on a pointer of this type: it points at
 /// something wider than a byte.
 fn scales(ty: &CType) -> bool {
@@ -514,11 +504,11 @@ fn render_with(
         .collect();
     let narrow_registers = narrow_registers(ir);
     let float_return = ir.ret_type.precision();
-    let mut variable_types = variables::variable_types(
+    let mut variable_types = crate::analysis::variables::variable_types(
         ir,
         &narrow_registers,
         float_return,
-        variables::MixedAccess::Bytes,
+        crate::analysis::variables::MixedAccess::Bytes,
     );
     variable_types.extend(
         symbols
@@ -675,7 +665,7 @@ fn render_with(
                 })
         })
         .collect();
-    let machine_widths = crate::render::widths::narrow_variables(
+    let machine_widths = crate::analysis::widths::narrow_variables(
         ir,
         &machine_integers,
         &narrow_registers,
@@ -944,7 +934,7 @@ fn render_with(
     for (index, expression, _) in &exception_providers {
         names.insert(*index, expression);
     }
-    let mut value_bits = int::value_bits(ir);
+    let mut value_bits = crate::analysis::value_width::value_bits(ir);
     for index in &float_entries {
         value_bits.remove(index);
     }
@@ -1062,7 +1052,7 @@ fn render_with(
         element_types,
         plain_chars,
         arrays,
-        scaled_offsets: naming::address_offsets(ir),
+        scaled_offsets: crate::analysis::scales::address_register_scales(ir),
         narrow_registers,
         floats,
         scaled,

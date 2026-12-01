@@ -8,7 +8,7 @@ pub(crate) fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
     if !crate::passes::memory::fixed_private_frame(ir, sp) {
         return false;
     }
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     let mut predecessors = vec![Vec::new(); ir.blocks.len()];
     for (index, block) in ir.blocks.iter().enumerate() {
         let edges =

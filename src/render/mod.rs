@@ -39,7 +39,6 @@ mod variadic;
 mod vector_helpers;
 mod vector_values;
 mod virtual_calls;
-mod widths;
 
 use crate::program::Program;
 use crate::types::sanitize;
@@ -50,7 +49,6 @@ use function::code_mentions;
 pub(crate) use function::declaration;
 pub(crate) use function::render_with_symbols;
 pub(crate) use function::structure_definition;
-pub(crate) use function::variable_types;
 pub use function::{render, render_with_dependencies};
 use function::{vacant_name, variable_name};
 pub(crate) use prelude::project_section;
@@ -97,6 +95,7 @@ use expr::condition;
 use std::collections::HashMap;
 
 use crate::analysis::refs::Reference;
+use crate::analysis::widths::narrow_registers;
 use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::passes::frame_slots::block_entry_frame_offsets;
 use crate::render::expr::Ctx;
@@ -108,7 +107,6 @@ use crate::render::locals::Locals;
 #[cfg(test)]
 use crate::render::locals::stack_locals;
 use crate::render::naming::member_access;
-use crate::render::naming::narrow_registers;
 use crate::render::structure::{Node, structure_best};
 use crate::types::CType;
 use crate::types::type_of;
@@ -397,7 +395,7 @@ mod tests;
 pub(crate) fn project_locals(
     ir: &crate::ir::FunctionIr,
 ) -> Vec<(i64, String, crate::types::CType, u64)> {
-    let types = variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     let frames = crate::passes::frame_slots::block_entry_frame_offsets(
         ir,
         crate::arch::stack_pointer(ir.isa),

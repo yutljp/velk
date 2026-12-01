@@ -46,7 +46,7 @@ fn integer_members(
         .filter(|definition| definition.name == ty)
         .count()
         != 1
-        || !super::super::layouts::usable(ir, definition, structure)
+        || !crate::analysis::layouts::usable(ir, definition, structure)
     {
         return Vec::new();
     }

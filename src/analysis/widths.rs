@@ -40,7 +40,7 @@ pub(crate) fn narrow_variables(
     narrow: &HashSet<u16>,
     pointers: &HashSet<u16>,
 ) -> HashMap<u16, Narrow> {
-    let held = crate::render::int::value_bits(ir);
+    let held = super::value_width::value_bits(ir);
     let saved = saved_casts(ir, &held);
     let decide = |readers: &Readers| -> HashMap<u16, Narrow> {
         ints.iter()
@@ -367,7 +367,7 @@ impl Reads<'_> {
                     self.read_expression(lhs, bits);
                 }
                 BinOp::Add | BinOp::Sub | BinOp::Mul => {
-                    if crate::render::int::value_width_in(expr, self.held) > 31 {
+                    if super::value_width::value_width_in(expr, self.held) > 31 {
                         self.widens(lhs, Some(rhs), bits);
                         self.widens(rhs, Some(lhs), bits);
                     }
@@ -379,7 +379,7 @@ impl Reads<'_> {
                     self.read_expression(rhs, bits);
                 }
                 BinOp::Shl => {
-                    if crate::render::int::value_width_in(expr, self.held) > 31 {
+                    if super::value_width::value_width_in(expr, self.held) > 31 {
                         self.widens(lhs, None, bits);
                     }
                     let kept = match rhs.as_ref() {
@@ -418,12 +418,111 @@ impl Reads<'_> {
     /// loaded from memory that may be one.
     fn contains_pointer_term(&self, expr: &Expr) -> bool {
         let mut terms = Vec::new();
-        crate::render::naming::sum_terms(expr, false, &mut terms);
+        crate::ir::visit::sum_terms(expr, false, &mut terms);
         terms.iter().any(|(term, _)| match term {
             Expr::Reg { index, .. } => self.pointers.contains(index),
             Expr::Load { width: 8, .. } => true,
             _ => false,
         })
+    }
+}
+
+/// Registers never read wider than 32 bits, so their zero extension can be
+/// left out.
+pub(crate) fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
+    let mut wide: std::collections::HashSet<u16> = std::collections::HashSet::new();
+    let mut seen: std::collections::HashSet<u16> = std::collections::HashSet::new();
+    for block in &ir.blocks {
+        for stmt in &block.stmts {
+            match stmt {
+                Stmt::Machine { inputs, .. } => {
+                    for input in inputs {
+                        collect_register_read_widths(input, &mut seen, &mut wide);
+                    }
+                }
+                Stmt::Assign { value, .. } => {
+                    collect_register_read_widths(value, &mut seen, &mut wide)
+                }
+                Stmt::Store { addr, value, .. } => {
+                    collect_register_read_widths(addr, &mut seen, &mut wide);
+                    collect_register_read_widths(value, &mut seen, &mut wide);
+                }
+                Stmt::Brif { lhs, rhs, .. } => {
+                    collect_register_read_widths(lhs, &mut seen, &mut wide);
+                    collect_register_read_widths(rhs, &mut seen, &mut wide);
+                }
+                Stmt::Ret { value, .. } => {
+                    collect_register_read_widths(value, &mut seen, &mut wide)
+                }
+                Stmt::BrIndirect { target, .. } => {
+                    collect_register_read_widths(target, &mut seen, &mut wide)
+                }
+                Stmt::Switch { index, .. } => {
+                    collect_register_read_widths(index, &mut seen, &mut wide)
+                }
+                Stmt::Call { .. } => {
+                    for value in stmt.operands() {
+                        collect_register_read_widths(value, &mut seen, &mut wide);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    // The x86 segment bases and xmm halves have no 32-bit names to take.
+    let named = |index: &u16| {
+        ir.isa != crate::target::Isa::X86_64 || !(16..crate::ir::TEMP_BASE).contains(index)
+    };
+    seen.into_iter()
+        .filter(|index| !wide.contains(index) && named(index))
+        .collect()
+}
+
+pub(crate) fn collect_register_read_widths(
+    expr: &Expr,
+    seen: &mut std::collections::HashSet<u16>,
+    wide: &mut std::collections::HashSet<u16>,
+) {
+    match expr {
+        Expr::Reg { index, width } => {
+            seen.insert(*index);
+            if u32::from(*width) > 32 {
+                wide.insert(*index);
+            }
+        }
+        Expr::Const(_) => {}
+        Expr::Bin { op, lhs, rhs } => {
+            // A read masked to 32 bits or fewer observes only the low 32 bits.
+            if matches!(op, BinOp::And)
+                && matches!(rhs.as_ref(), Expr::Const(mask) if *mask <= 0xffff_ffff)
+                && let Expr::Reg { index, .. } = lhs.as_ref()
+            {
+                seen.insert(*index);
+                collect_register_read_widths(rhs, seen, wide);
+                return;
+            }
+            collect_register_read_widths(lhs, seen, wide);
+            collect_register_read_widths(rhs, seen, wide);
+        }
+        Expr::Load { addr, .. } => collect_register_read_widths(addr, seen, wide),
+        Expr::SignExtend { value, .. } => collect_register_read_widths(value, seen, wide),
+        Expr::Select {
+            lhs,
+            rhs,
+            then,
+            els,
+            ..
+        } => {
+            collect_register_read_widths(lhs, seen, wide);
+            collect_register_read_widths(rhs, seen, wide);
+            collect_register_read_widths(then, seen, wide);
+            collect_register_read_widths(els, seen, wide);
+        }
+        Expr::Apply { args, .. } => {
+            for arg in args {
+                collect_register_read_widths(arg, seen, wide);
+            }
+        }
     }
 }
 

@@ -199,7 +199,7 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     if (0..ir.blocks.len()).any(|block| crate::ir::cfg::successors(ir, block).contains(&0)) {
         return None;
     }
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     for (position, stmt) in entry.stmts.iter().enumerate() {
         let Stmt::Assign {
             dest,

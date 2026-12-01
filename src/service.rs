@@ -751,7 +751,7 @@ impl Binary {
                 });
             }
         }
-        let detected = match crate::tables::detect(self, deadline) {
+        let detected = match crate::xrefs::tables::detect(self, deadline) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };

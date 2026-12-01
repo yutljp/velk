@@ -190,7 +190,7 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
             .and_then(|target| image.functions.get(&target))
             .and_then(|function| function.name.as_deref())
             .or_else(|| match through {
-                Some(through) => crate::lift::import_name(image, through),
+                Some(through) => crate::prototypes::import_name(image, through),
                 None => None,
             })
             .and_then(|name| crate::prototypes::for_image(name, image));

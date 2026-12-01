@@ -8,11 +8,13 @@ pub(crate) mod go_types;
 mod indirect;
 pub(crate) use indirect::constant_branch_targets;
 mod jump_table;
+pub(crate) mod layouts;
 pub(crate) mod navigation;
 mod optimization;
 mod pairs32;
 pub mod refs;
 pub(crate) mod results;
+pub(crate) mod scales;
 #[cfg(test)]
 mod semantics_tests;
 pub(crate) mod shared_structures;
@@ -20,7 +22,10 @@ pub(crate) mod signature;
 mod structures;
 pub(crate) mod summary;
 pub(crate) mod typing;
+pub(crate) mod value_width;
+pub(crate) mod variables;
 pub(crate) mod variadic;
+pub(crate) mod widths;
 
 use crate::program::Program;
 use crate::prototypes;

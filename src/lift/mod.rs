@@ -563,7 +563,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                 Stmt::Call {
                     through: Some(through),
                     ..
-                } => import_name(image, through),
+                } => crate::prototypes::import_name(image, through),
                 Stmt::Call {
                     target: Some(target),
                     through: None,
@@ -1107,7 +1107,7 @@ pub(crate) fn call(
 /// `call [slot]`, where the slot holds a known function's address and the
 /// program cannot write another there.
 pub(crate) fn pointer_target(image: &Image, through: &Expr) -> Option<u64> {
-    let Some(slot) = pointer_slot(image, through) else {
+    let Some(slot) = crate::prototypes::pointer_slot(image, through) else {
         return None;
     };
     let Some(section) = image.section_at(slot) else {
@@ -1134,38 +1134,11 @@ pub(crate) fn pointer_target(image: &Image, through: &Expr) -> Option<u64> {
     image.functions.contains_key(&target).then_some(target)
 }
 
-fn pointer_slot(image: &Image, through: &Expr) -> Option<u64> {
-    let Expr::Load { addr, width, .. } = through else {
-        return None;
-    };
-    if *width != crate::arch::pointer_bytes(image.isa) {
-        return None;
-    }
-    let Expr::Const(slot) = addr.as_ref() else {
-        return None;
-    };
-    Some(*slot)
-}
-
-/// The name of the import whose slot `through` loads.
-pub(crate) fn import_name<'a>(image: &'a Image, through: &Expr) -> Option<&'a str> {
-    let Some(slot) = pointer_slot(image, through) else {
-        return None;
-    };
-    if image
-        .import_addends
-        .get(&slot)
-        .is_some_and(|addend| *addend != 0)
-    {
-        return None;
-    }
-    image.imports.get(&slot).map(String::as_str)
-}
-
 /// The import a call through `through` reaches, when it loads a slot the
 /// dynamic linker fills, and what its name says of it.
 pub(crate) fn import_called(image: &Image, through: &Expr) -> Option<crate::loader::Summary> {
-    import_name(image, through).map(|name| crate::analysis::summary::import(image, name))
+    crate::prototypes::import_name(image, through)
+        .map(|name| crate::analysis::summary::import(image, name))
 }
 
 fn append_float_arguments(
@@ -1204,10 +1177,10 @@ pub(crate) fn call_through_as(
     through: Expr,
     default: Convention,
 ) -> Stmt {
-    let convention = import_name(image, &through)
+    let convention = crate::prototypes::import_name(image, &through)
         .and_then(|name| crate::prototypes::i386_import(image, name))
         .map_or(default, |properties| properties.0);
-    let variadic = crate::lift::import_name(image, &through)
+    let variadic = crate::prototypes::import_name(image, &through)
         .and_then(|name| crate::prototypes::for_image(name, image))
         .is_some_and(|prototype| {
             prototype.format.is_some() || (kind == CallKind::Tail && prototype.variadic)

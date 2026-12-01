@@ -13,7 +13,7 @@ pub(crate) fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16
     {
         return None;
     }
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     let mut copies = HashMap::new();
     let mut excluded = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {

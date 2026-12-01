@@ -238,7 +238,7 @@ fn copy_propagate_guarded_unchecked(ir: &mut FunctionIr) {
 
 /// Folds computed integer temporaries without removing pointer or register bindings.
 pub(crate) fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     if types
         .values()
         .chain(ir.value_types.values())

@@ -1095,7 +1095,7 @@ fn reads_slots(expr: &Expr, sp: u16, writes: &HashSet<(i64, u8)>) -> bool {
 }
 
 fn recover_apple(ir: &mut FunctionIr, list: &List, block: usize, register: u16) -> bool {
-    let types = super::function::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     for position in 0..ir.blocks[block].stmts.len().saturating_sub(2) {
         let stmts = &ir.blocks[block].stmts[position..position + 3];
         let [
