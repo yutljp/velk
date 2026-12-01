@@ -1615,16 +1615,21 @@ pub(super) fn count_split_formats(
 /// not copy to a frame pointer. Nothing else is stored over the slot
 /// through the stack pointer, and the store comes before the read on
 /// every path the code shows.
-pub(super) fn fold_table_slots(
+///
+/// `tables` gives, for the jumps through a register whose tables are
+/// read, the block each ends and where it goes. Returns whether a slot
+/// was read.
+pub(crate) fn fold_table_slots(
     image: &crate::loader::Image,
     blocks: &mut [crate::ir::Block],
     cases: &HashSet<u64>,
-) {
+    tables: &[(u64, Vec<u64>)],
+) -> bool {
     if !blocks
         .iter()
         .any(|block| matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })))
     {
-        return;
+        return false;
     }
     let slot = |addr: &Expr| match addr {
         Expr::Reg { index: SP, .. } => Some(0u64),
@@ -1649,19 +1654,19 @@ pub(super) fn fold_table_slots(
             match stmt {
                 Stmt::Assign { dest, value, .. } if dest.index == SP => {
                     let Expr::Bin { op, lhs, rhs } = value else {
-                        return;
+                        return false;
                     };
                     let (Expr::Reg { index: SP, .. }, Expr::Const(amount)) =
                         (lhs.as_ref(), rhs.as_ref())
                     else {
-                        return;
+                        return false;
                     };
                     // Down by a constant opens the frame, up closes it.
                     let down = (*amount as i64) < 0;
                     match op {
                         BinOp::Sub => moves.push((position, !down)),
                         BinOp::Add => moves.push((position, down)),
-                        _ => return,
+                        _ => return false,
                     }
                 }
                 // A frame pointer names the slots too. The address of a
@@ -1670,7 +1675,7 @@ pub(super) fn fold_table_slots(
                     dest,
                     value: Expr::Reg { index: SP, .. },
                     ..
-                } if dest.index == FP => return,
+                } if dest.index == FP => return false,
                 _ => {}
             }
         }
@@ -1689,11 +1694,11 @@ pub(super) fn fold_table_slots(
                 opened + 1..block.stmts.len()
             }
             [(closed, false)] if returns => 0..*closed,
-            _ => return,
+            _ => return false,
         });
     }
     let Some(opening) = opening else {
-        return;
+        return false;
     };
     let successors: Vec<Vec<usize>> = (0..blocks.len())
         .map(|index| crate::ir::cfg::block_successors(blocks, index))
@@ -1708,6 +1713,7 @@ pub(super) fn fold_table_slots(
     let landings: Vec<usize> = (1..blocks.len())
         .filter(|index| !entered[*index] || cases.contains(&blocks[*index].start))
         .collect();
+    let blocks_start: Vec<u64> = blocks.iter().map(|block| block.start).collect();
     let jumps: Vec<usize> = (0..blocks.len())
         .filter(|index| matches!(blocks[*index].stmts.last(), Some(Stmt::BrIndirect { .. })))
         .collect();
@@ -1717,7 +1723,20 @@ pub(super) fn fold_table_slots(
     let before_jump = |upper: usize, lower: usize| {
         let mut all = successors.clone();
         for jump in jumps.iter().filter(|jump| **jump != lower) {
-            all[*jump].extend(&landings);
+            match tables
+                .iter()
+                .find(|(start, _)| *start == blocks_start[*jump])
+            {
+                // A jump whose table is read goes where the table says.
+                Some((_, targets)) => all[*jump].extend(
+                    blocks_start
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, start)| targets.contains(start))
+                        .map(|(index, _)| index),
+                ),
+                None => all[*jump].extend(&landings),
+            }
         }
         let idom = crate::ssa::dom::dominators(&all).idom;
         let mut at = lower;
@@ -1826,7 +1845,7 @@ pub(super) fn fold_table_slots(
                 // A store where the frame is not known to be open may be
                 // to any slot.
                 if !body[index].contains(&position) || !framed(index) {
-                    return;
+                    return false;
                 }
                 written.push((offset, *width));
                 if *width == 4
@@ -1846,19 +1865,22 @@ pub(super) fn fold_table_slots(
             == 1
     });
     if constants.is_empty() {
-        return;
+        return false;
     }
-    fn fold(expr: &mut Expr, read: &dyn Fn(&Expr) -> Option<u64>) {
+    fn fold(expr: &mut Expr, read: &dyn Fn(&Expr) -> Option<u64>) -> bool {
         if let Expr::Load { addr, width: 4, .. } = expr
             && let Some(value) = read(addr)
         {
             *expr = Expr::Const(value);
-            return;
+            return true;
         }
+        let mut folded = false;
         for child in crate::ir::visit::children_mut(expr) {
-            fold(child, read);
+            folded |= fold(child, read);
         }
+        folded
     }
+    let mut folded = false;
     for (index, block) in blocks.iter_mut().enumerate() {
         if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })) {
             continue;
@@ -1884,10 +1906,11 @@ pub(super) fn fold_table_slots(
                     .map(|(_, _, _, value)| *value)
             };
             for operand in stmt.operands_mut() {
-                fold(operand, &read);
+                folded |= fold(operand, &read);
             }
         }
     }
+    folded
 }
 
 /// Reads through the registers the function sets once to an address, as a
@@ -3407,7 +3430,7 @@ mod tests {
                     ],
                 },
             ];
-            super::fold_table_slots(&image, &mut blocks, &HashSet::new());
+            super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
             blocks[2].stmts[0].clone()
         };
         let folded = |stmt: &Stmt| {
@@ -3532,7 +3555,7 @@ mod tests {
                     ],
                 },
             ];
-            super::fold_table_slots(&image, &mut blocks, &HashSet::new());
+            super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
             matches!(&blocks[2].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. }
                 if **lhs == Expr::Const(0x2010))
         };
@@ -3568,7 +3591,7 @@ mod tests {
         // stores: [sp + 0x20] = table; falls into the jump
         // jumps: jump through [[sp + 0x20] + a1]
         // loose: goto jumps, a block no path shown reaches
-        let folded = |first: Stmt| {
+        let folded = |first: Stmt, tables: &[(u64, Vec<u64>)]| {
             let mut blocks = vec![
                 Block {
                     start: 0x1000,
@@ -3609,18 +3632,24 @@ mod tests {
                     }],
                 },
             ];
-            super::fold_table_slots(&image, &mut blocks, &HashSet::new());
+            super::fold_table_slots(&image, &mut blocks, &HashSet::new(), tables);
             !matches!(&blocks[2].stmts[0], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
         };
         // The loose block is a case of the jump that reads the slot: the
         // store comes before that jump on every way to it.
-        assert!(folded(Stmt::Br {
-            target: Some(0x1010),
-            at: None,
-        }));
+        assert!(folded(
+            Stmt::Br {
+                target: Some(0x1010),
+                at: None,
+            },
+            &[]
+        ));
         // With another jump through a register in the function, the loose
         // block may be a case of that one, reached without the store.
-        assert!(!folded(through(Expr::reg(3, 32))));
+        assert!(!folded(through(Expr::reg(3, 32)), &[]));
+        // Once that jump's table is read and goes to the store alone, the
+        // loose block is no case of it.
+        assert!(folded(through(Expr::reg(3, 32)), &[(0x1000, vec![0x1010])]));
     }
 
     #[test]
@@ -3685,7 +3714,7 @@ mod tests {
                     stmts: last,
                 },
             ];
-            super::fold_table_slots(&image, &mut blocks, &HashSet::new());
+            super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
             !matches!(&blocks[0].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
         };
         assert!(folded(vec![ret.clone()]));
@@ -3765,7 +3794,7 @@ mod tests {
                 }],
             },
         ];
-        super::fold_table_slots(&image, &mut blocks, &HashSet::new());
+        super::fold_table_slots(&image, &mut blocks, &HashSet::new(), &[]);
         assert!(
             matches!(&blocks[2].stmts[0], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. } if **lhs == read)
         );
