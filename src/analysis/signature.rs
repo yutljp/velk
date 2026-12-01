@@ -1151,23 +1151,58 @@ fn register_inputs(
                     // and arguments of its own: every register is read.
                     if *kind == crate::ir::CallKind::Syscall && args.is_none() {
                         let registers = called.arguments();
-                        let number = registers.first().and_then(|first| {
-                            block.stmts[..position]
-                                .iter()
-                                .rev()
-                                .find_map(|earlier| match earlier {
-                                    Stmt::Assign { dest, value, .. } if dest.index == *first => {
-                                        Some(match value {
-                                            Expr::Const(number) => Some(*number),
-                                            _ => None,
-                                        })
+                        // What the block last set a register to, when it
+                        // set it, and to a constant.
+                        let set = |register: Option<&u16>| {
+                            register.and_then(|register| {
+                                block.stmts[..position].iter().rev().find_map(|earlier| {
+                                    match earlier {
+                                        Stmt::Assign { dest, value, .. }
+                                            if dest.index == *register =>
+                                        {
+                                            Some(match value {
+                                                Expr::Const(number) => Some(*number),
+                                                _ => None,
+                                            })
+                                        }
+                                        _ => None,
                                     }
-                                    _ => None,
                                 })
-                        });
+                            })
+                        };
+                        let number = set(registers.first());
+                        // The operation may be set in the blocks before:
+                        // then all of them set it alike.
+                        let operation = match set(registers.get(2)) {
+                            Some(operation) => operation,
+                            None => registers.get(2).and_then(|register| {
+                                let Some((first, rest)) = predecessors[index].split_first() else {
+                                    return None;
+                                };
+                                let last = |block: &Block| {
+                                    block.stmts.iter().rev().find_map(|earlier| match earlier {
+                                        Stmt::Assign { dest, value, .. }
+                                            if dest.index == *register =>
+                                        {
+                                            Some(match value {
+                                                Expr::Const(number) => Some(*number),
+                                                _ => None,
+                                            })
+                                        }
+                                        _ => None,
+                                    })
+                                };
+                                let Some(Some(value)) = last(&blocks[*first]) else {
+                                    return None;
+                                };
+                                rest.iter()
+                                    .all(|other| last(&blocks[*other]) == Some(Some(value)))
+                                    .then_some(value)
+                            }),
+                        };
                         match number {
                             Some(Some(number)) => used.extend(
-                                super::system_call_arguments(*called, number)
+                                super::system_call_arguments(*called, number, operation)
                                     .into_iter()
                                     .flatten(),
                             ),

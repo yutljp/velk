@@ -48,6 +48,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - MIPS: an argument or temporary register the code reads after a call, before writing it, is
   taken to be one the call leaves alone, as the compiler found of the callee. Such a read had
   been printed as an undefined value.
+- A futex system call takes the arguments its operation takes, three to wake and four to wait,
+  where the operation is a constant the code sets. A wake had passed on whatever the fourth
+  argument register held, and the function making it gained a parameter that every caller then
+  had to fill.
 - MIPS: system calls are named by their O32 numbers and take the arguments their kind takes; one
   whose count is not known takes all four registers. A function that only makes a system call
   had been printed without parameters, and its callers passed it nothing.
