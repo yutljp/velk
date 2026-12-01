@@ -19,13 +19,17 @@ From the repository root:
 ```bash
 export UV_CACHE_DIR=target/uv-cache
 cargo build --release
-cargo test --release -- --test-threads 3
+cargo test
 cargo fmt -- --check
 cargo clippy --release --all-targets -- -D warnings
 BIN=target/release/velk bash tests/scripts/smoke.sh
 BIN=target/release/velk bash tests/scripts/ladder.sh
 ```
 
+- `cargo test` builds with the `test` profile: it recompiles only what changed, and it checks integer overflow and
+  debug assertions, which a release build leaves out. `cargo test --test mips32` runs one test file and
+  `cargo test lift::mips32` the unit tests of one module. Where `cargo-nextest` is installed, `cargo nextest run`
+  runs the test files in parallel.
 - `tests/scripts/smoke.sh` runs the command line and the MCP server end to end.
 - `tests/scripts/ladder.sh` checks expected results on functions of increasing difficulty. Entries marked `known_*` are
   known gaps.

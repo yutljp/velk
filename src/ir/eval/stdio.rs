@@ -57,7 +57,7 @@ pub(super) fn buffering_flush_length(mode: u32, buffered: &[u8], buffer_size: us
 
 pub(super) fn line_buffer_size(size: u64) -> Option<u64> {
     let size = size as u32 as i32;
-    (size > 0).then_some((size - 1) as u64)
+    (size > 0).then(|| (size - 1) as u64)
 }
 
 pub(super) fn file_write_result(operation: Operation, written: bool, count: u64) -> u64 {

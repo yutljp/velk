@@ -19,13 +19,14 @@ velk の出力を変えるのは、以下のチェックがすべて通った場
 ```bash
 export UV_CACHE_DIR=target/uv-cache
 cargo build --release
-cargo test --release -- --test-threads 3
+cargo test
 cargo fmt -- --check
 cargo clippy --release --all-targets -- -D warnings
 BIN=target/release/velk bash tests/scripts/smoke.sh
 BIN=target/release/velk bash tests/scripts/ladder.sh
 ```
 
+- `cargo test` は `test` プロファイルでビルドします。変更した部分だけを再コンパイルし、リリースビルドでは省かれる整数オーバーフローとデバッグ用アサーションも検査します。`cargo test --test mips32` はテストファイル 1 つを、`cargo test lift::mips32` はモジュール 1 つの単体テストを実行します。`cargo-nextest` があれば、`cargo nextest run` でテストファイルを並列に実行できます。
 - `tests/scripts/smoke.sh` はコマンドラインと MCP サーバーを端から端まで動かして確認します。
 - `tests/scripts/ladder.sh` は難しさの異なる関数で期待する結果を確認します。`known_*` の行はまだ達成できていない目標です。
 - テストと上のスクリプトは解析キャッシュを無効にして実行します（`.cargo/config.toml` とスクリプトが `VELK_CACHE=off` を設定します）。前の実行がフィクスチャの隣に残したキャッシュを読まないためです。キャッシュのテストは保存先を自分で指定します。
