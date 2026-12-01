@@ -68,6 +68,7 @@ fn source(instruction: MachineInstruction, inputs: &[u64]) -> Result<Vec<u64>, &
         MachineInstruction::Atomic { .. } => panic!("atomic access does not use external state"),
         MachineInstruction::ArmSystem { .. }
         | MachineInstruction::RiscvCsr { .. }
+        | MachineInstruction::MipsFloatControl { .. }
         | MachineInstruction::RiscvRounded { .. }
         | MachineInstruction::ArmBarrier { .. }
         | MachineInstruction::ArmLoadAcquire { .. }

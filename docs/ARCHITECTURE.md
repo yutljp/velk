@@ -86,8 +86,9 @@ Float arguments follow o32: the first two in `f12` and `f14` while every argumen
 any other in general registers or on the stack, where a float is printed as its bits; the result is in
 `f0`. A conversion to a word gives the highest word for a NaN and for a value outside the range, as the
 processor does. The control register is taken to hold its default, rounding to nearest; a read or write
-of it is printed as `unsupported`, and so is a conversion that rounds as it says once the block has
-written it. Which NaN an operation gives is not modelled. The other coprocessors' instructions are
+of it is printed as inline assembly. A conversion that rounds as the register says, after the block has
+written it, rounds as the two low bits written say where they are known, as in the sequence compilers
+use to truncate (`ori` with 3, `xori` with 2), and is printed as `unsupported` where they are not. Which NaN an operation gives is not modelled. The other coprocessors' instructions are
 printed as `unsupported`, a conditional trap is left out, and an addition that traps on overflow is taken
 as one that wraps. Unoptimized code keeps the table's address in a slot of its frame, which is read as
 the constant the function stores there once. In an object file the table does not exist yet: the loader builds it after the

@@ -613,6 +613,9 @@ pub enum MachineInstruction {
     /// (3). There is no input when the instruction only reads, and no
     /// output when it discards the old value.
     RiscvCsr { register: u16, change: u8 },
+    /// A MIPS float control register read into the output (`cfc1`), or
+    /// written with the input (`ctc1`).
+    MipsFloatControl { register: u8, write: bool },
     /// A RISC-V float instruction that rounds as its mode field says (0 to
     /// the nearest even, 1 toward zero, 2 down, 3 up, 4 to the nearest
     /// away), not as the IR's arithmetic does. The inputs are the bits of
