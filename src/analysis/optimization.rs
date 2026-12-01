@@ -94,7 +94,7 @@ pub(super) fn optimize(
             .and_then(|target| image.functions.get(&target))
             .and_then(|function| function.name.as_deref())
             .or_else(|| match through {
-                Some(through) => crate::lift::import_name(image, through),
+                Some(through) => crate::prototypes::import_name(image, through),
                 None => None,
             });
         !name.is_some_and(|name| {

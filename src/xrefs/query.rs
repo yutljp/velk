@@ -95,7 +95,7 @@ pub fn run(binary: &mut Binary, query: Query, deadline: Option<Instant>) -> Resu
             };
             crate::memory::read(binary.image(), address, &type_name, count, deadline)
         }
-        Query::DetectConstants => crate::tables::detect(binary, deadline),
+        Query::DetectConstants => crate::xrefs::tables::detect(binary, deadline),
         Query::Constants { value } => {
             let Some(value) = crate::addr::parse(&value) else {
                 return Err(Error::BadAddress(value));

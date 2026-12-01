@@ -54,7 +54,7 @@ ed337801dcded318477c5a60211a0cbd068d7aa254a08dd78fcd0b30bcf21ea0  src/lift/pairs
 741ab007a1a79528afdc94ebd8a4b43e3c400c55500052ace4736266be2fca01  src/lift/pairs32.rs	pub(super) fn remainder_value(
 eac5524ed846a8717e267adc2d0720600e8433eeed4c2d1f19353bc24d110a11  src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  src/lift/x86_64.rs	fn return_address_register(
-70a3f8d77a41bae7019107ec3438fb13794537cf11daece11d1904cc8e4869a6  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
+2527e2055722613adc21216a44946f44327e21b45439de8350f55bd06a8bd4fc  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
 a38be22a2da48455b12f51caa3d1dc7b0a9f6a27a00c5d575abd2c9e06aeeba1  src/lift/x86_64/operands.rs	pub(super) fn write_operand(
 fb5e52c139fa6fc23e89b7979aa30b19370bcfc2cabb5ecc69387a0d7624ca8e  src/lift/x86_64/string.rs	fn save_flags(
 f924f54ba3f12b136fa987407717f0e76d0639f884fb966243593a2cb855542f  src/loader/packed/filter.rs	pub(super) fn decode(

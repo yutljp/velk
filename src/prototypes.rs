@@ -1082,6 +1082,34 @@ pub fn runtime(name: &str) -> Option<&'static Prototype> {
     runtime_table().get(name)
 }
 
+pub(crate) fn pointer_slot(image: &Image, through: &crate::ir::Expr) -> Option<u64> {
+    let crate::ir::Expr::Load { addr, width, .. } = through else {
+        return None;
+    };
+    if *width != crate::arch::pointer_bytes(image.isa) {
+        return None;
+    }
+    let crate::ir::Expr::Const(slot) = addr.as_ref() else {
+        return None;
+    };
+    Some(*slot)
+}
+
+/// The name of the import whose slot `through` loads.
+pub(crate) fn import_name<'a>(image: &'a Image, through: &crate::ir::Expr) -> Option<&'a str> {
+    let Some(slot) = pointer_slot(image, through) else {
+        return None;
+    };
+    if image
+        .import_addends
+        .get(&slot)
+        .is_some_and(|addend| *addend != 0)
+    {
+        return None;
+    }
+    image.imports.get(&slot).map(String::as_str)
+}
+
 /// The prototype of the function a call reaches: an import, through its
 /// linkage stub or its slot, or a runtime function the binary defines.
 pub fn called(image: &Image, stmt: &Stmt) -> Option<&'static Prototype> {
@@ -1092,7 +1120,7 @@ pub fn called(image: &Image, stmt: &Stmt) -> Option<&'static Prototype> {
         return None;
     };
     if let Some(through) = through {
-        return crate::lift::import_name(image, through).and_then(|name| for_image(name, image));
+        return import_name(image, through).and_then(|name| for_image(name, image));
     }
     let Some(target) = target else {
         return None;

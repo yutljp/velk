@@ -4,6 +4,7 @@
 pub mod constants;
 pub mod query;
 mod strings;
+pub(crate) mod tables;
 
 #[cfg(test)]
 use strings::extract;
