@@ -23,7 +23,7 @@ impl Runner<'_> {
         if values[format_index + 1] != 0 {
             return Err(error(format!("{name}: explicit locales are unsupported")));
         }
-        let convention = if self.image.isa == Isa::I386 {
+        let convention = if self.program.image.isa == Isa::I386 {
             Convention::Cdecl
         } else {
             Convention::Win64
@@ -37,7 +37,7 @@ impl Runner<'_> {
             Err(error) => return Err(error),
         };
         if scan {
-            let unlimited = if self.image.isa == Isa::I386 {
+            let unlimited = if self.program.image.isa == Isa::I386 {
                 u64::from(u32::MAX)
             } else {
                 u64::MAX

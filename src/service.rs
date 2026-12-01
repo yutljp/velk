@@ -17,6 +17,7 @@ use crate::deadline::passed;
 use crate::error::{Error, LiftError, Result};
 use crate::loader::library::Certainty;
 use crate::loader::{self, Architecture, Function, Image};
+use crate::program::Program;
 use crate::sigs::{self, Database, MatchScope};
 use crate::{disasm, render};
 
@@ -212,7 +213,7 @@ pub struct Binary {
     project: Option<crate::project::Project>,
     project_path: PathBuf,
     pub(crate) project_digest: Option<String>,
-    image: Image,
+    program: Program,
     options: loader::OpenOptions,
     signature_options: SignatureOptions,
     signature_database: Cow<'static, Database>,
@@ -373,10 +374,10 @@ impl Binary {
         let read_at = SystemTime::now();
         let mut source_digest = None;
         let mut cache = None;
-        let mut reused = false;
-        let mut image = match loader::load_input_with_saved(&path, &options, |image| {
+        let mut saved = None;
+        let mut program = match loader::load_input_with_saved(&path, &options, |image| {
             if options.unpack.is_some() {
-                return None;
+                return false;
             }
             source_digest = cache::image_source_digest(image, signatures);
             cache = cache::Cache::new(
@@ -388,19 +389,41 @@ impl Binary {
                 signatures,
                 project.as_ref(),
             );
-            let saved = cache.as_mut().and_then(cache::Cache::read);
-            reused = saved.is_some();
-            saved
+            saved = cache.as_mut().and_then(cache::Cache::read);
+            match &mut saved {
+                Some(saved) => {
+                    saved.restore_image(image);
+                    true
+                }
+                None => false,
+            }
         }) {
-            Ok(image) => image,
+            Ok(image) => Program::new(image),
             Err(error) => return Err(error),
         };
+        let reused = saved.is_some();
+        if let Some(saved) = saved {
+            saved.restore_analysis(&program);
+        }
+        if let Some(unpack) = &options.unpack {
+            let output = match crate::unpack::run_image(&program, unpack) {
+                Ok(output) => output,
+                Err(error) => return Err(error),
+            };
+            program.image.unpacking = Some(output.report);
+            if let Some(recovered) = output.image {
+                program = match loader::load_unpacked(&program.image, recovered) {
+                    Ok(image) => Program::new(image),
+                    Err(error) => return Err(error),
+                };
+            }
+        }
         if !reused {
-            crate::analysis::absorb_jump_table_cases(&mut image);
+            crate::analysis::absorb_jump_table_cases(&mut program);
         }
         if !reused
             && let Some(project) = &project
-            && let Err(error) = project.classify(&mut image)
+            && let Err(error) = project.classify(&mut program.image)
         {
             return Err(error);
         }
@@ -409,13 +432,13 @@ impl Binary {
                 || if reused {
                     cache.as_ref().is_some_and(|cache| cache.needs_defaults)
                 } else {
-                    sigs::has_unnamed_candidates(&image)
+                    sigs::has_unnamed_candidates(&program.image)
                 });
         if let Some(cache) = &mut cache {
             cache.needs_defaults = needs_defaults;
         }
         let mut database = if needs_defaults {
-            Cow::Borrowed(sigs::bundled_for_isa(image.isa))
+            Cow::Borrowed(sigs::bundled_for_isa(program.image.isa))
         } else {
             Cow::Owned(Database::new(Vec::new()))
         };
@@ -443,7 +466,7 @@ impl Binary {
             stamp: std::sync::Mutex::new(cache::Stamp::take(
                 read_at,
                 &path,
-                image.debug_path.as_deref(),
+                program.image.debug_path.as_deref(),
                 signatures,
             )),
             navigation: None,
@@ -456,9 +479,9 @@ impl Binary {
             string_decoding: true,
             instruction_addresses: false,
             decoded_strings: HashMap::new(),
-            symbols: render::callee_names(&image),
-            data_ranges: render::data_ranges(&image),
-            image,
+            symbols: render::callee_names(&program),
+            data_ranges: render::data_ranges(&program.image),
+            program,
             options,
             signature_options: signatures.clone(),
             signature_database: Cow::Owned(Database::new(Vec::new())),
@@ -484,7 +507,7 @@ impl Binary {
         if let Some(cache) = &mut cache
             && !reused
         {
-            cache.write(&binary.image, binary.navigation.as_ref());
+            cache.write(&binary.program, binary.navigation.as_ref());
         }
         binary.cache = cache;
         Ok(binary)
@@ -505,7 +528,7 @@ impl Binary {
         *stamp = cache::Stamp::take(
             read_at,
             &self.path,
-            self.image.debug_path.as_deref(),
+            self.program.image.debug_path.as_deref(),
             signatures,
         );
         true
@@ -553,7 +576,8 @@ impl Binary {
 
     /// Lists discovered functions with project names applied.
     pub fn functions(&self) -> Vec<Function> {
-        self.image
+        self.program
+            .image
             .functions
             .values()
             .map(|function| {
@@ -569,7 +593,11 @@ impl Binary {
     }
 
     pub fn image(&self) -> &Image {
-        &self.image
+        &self.program.image
+    }
+
+    pub fn program(&self) -> &Program {
+        &self.program
     }
 
     /// Enables or disables automatic string comments during decompilation.
@@ -588,10 +616,10 @@ impl Binary {
         function_address: u64,
         deadline: Option<Instant>,
     ) -> &[crate::string_decoding::DecodedString] {
-        let function_address = self.image.code_address(function_address);
+        let function_address = self.program.image.code_address(function_address);
         if let Entry::Vacant(entry) = self.decoded_strings.entry(function_address) {
             let Some(strings) =
-                crate::string_decoding::recover(&self.image, function_address, deadline)
+                crate::string_decoding::recover(&self.program, function_address, deadline)
             else {
                 return &[];
             };
@@ -608,7 +636,7 @@ impl Binary {
         &mut self,
         deadline: Option<Instant>,
     ) -> Vec<crate::string_decoding::DecodedString> {
-        let mut functions: Vec<_> = self.image.functions.keys().copied().collect();
+        let mut functions: Vec<_> = self.program.image.functions.keys().copied().collect();
         functions.sort_unstable();
         let pending: Vec<_> = functions
             .iter()
@@ -616,7 +644,7 @@ impl Binary {
             .filter(|function| !self.decoded_strings.contains_key(function))
             .collect();
         let recovered = crate::parallel::map(&pending, |&function| {
-            crate::string_decoding::recover(&self.image, function, deadline)
+            crate::string_decoding::recover(&self.program, function, deadline)
         });
         for (function, strings) in pending.into_iter().zip(recovered) {
             if let Some(strings) = strings {
@@ -669,7 +697,7 @@ impl Binary {
         for string in decoded {
             let target_name = string
                 .target
-                .and_then(|target| self.image.imports.get(&target))
+                .and_then(|target| self.program.image.imports.get(&target))
                 .map(String::as_str);
             let call_kind = target_name.and_then(ioc_api_kind);
             let mut classified = crate::iocs::classify(&string.text);
@@ -760,7 +788,8 @@ impl Binary {
         {
             return annotation.name.as_deref();
         }
-        self.image
+        self.program
+            .image
             .functions
             .get(&address)
             .and_then(|function| function.name.as_deref())
@@ -779,7 +808,7 @@ impl Binary {
             self.navigation = self.cache.as_mut().and_then(cache::Cache::read_navigation);
         }
         if self.navigation.is_none() {
-            match crate::xrefs::Index::build(&self.image, deadline) {
+            match crate::xrefs::Index::build(&self.program, deadline) {
                 Ok(mut index) => {
                     if let Some(project) = &self.project {
                         for annotation in &project.annotations {
@@ -807,10 +836,11 @@ impl Binary {
             return Ok(addr);
         }
         let matches: std::collections::BTreeSet<_> = self
+            .program
             .image
             .imports
             .iter()
-            .chain(self.image.data_symbols.iter())
+            .chain(self.program.image.data_symbols.iter())
             .filter(|(_, name)| name.as_str() == target)
             .map(|(addr, _)| *addr)
             .collect();
@@ -904,7 +934,7 @@ impl Binary {
         }
         for (position, target) in targets {
             if !calls[position]["signature"].is_null()
-                || !self.image.functions.contains_key(&target)
+                || !self.program.image.functions.contains_key(&target)
             {
                 continue;
             }
@@ -920,16 +950,18 @@ impl Binary {
             calls[position]["signature"] = recovered;
         }
         let api_hashes = match self.shared_analyses.get(&addr) {
-            Some(Ok(analysis)) => crate::api_hashes::recover(&self.image, &analysis.ir, deadline),
+            Some(Ok(analysis)) => crate::api_hashes::recover(&self.program, &analysis.ir, deadline),
             _ => Vec::new(),
         };
         let imports: std::collections::BTreeMap<_, _> = self
+            .program
             .image
             .imports
             .iter()
             .map(|(addr, name)| (*addr, name.clone()))
             .chain(
-                self.image
+                self.program
+                    .image
                     .functions
                     .values()
                     .filter(|function| function.sources.contains(&loader::NameSource::Plt))
@@ -974,7 +1006,7 @@ impl Binary {
                 }
             }
         }
-        let functions = self.image.functions.values();
+        let functions = self.program.image.functions.values();
         if let Some(found) = functions
             .clone()
             .filter(|f| names(f).any(|name| name == target))
@@ -982,7 +1014,7 @@ impl Binary {
         {
             return Ok(found);
         }
-        if self.image.format == crate::target::Format::MachO
+        if self.program.image.format == crate::target::Format::MachO
             && let Some(found) = functions
                 .clone()
                 .find(|f| names(f).any(|name| name.strip_prefix('_') == Some(target)))
@@ -1004,9 +1036,9 @@ impl Binary {
             })
             .collect();
         match partial.as_slice() {
-            [] if self.image.stripped => Err(Error::StrippedFunctionName {
+            [] if self.program.image.stripped => Err(Error::StrippedFunctionName {
                 name: target.to_owned(),
-                entry: self.image.entry,
+                entry: self.program.image.entry,
             }),
             [] => Err(Error::NoFunctionNamed(target.to_owned())),
             [only] => Ok(only),
@@ -1029,25 +1061,26 @@ impl Binary {
     }
 
     pub fn function(&self, addr: u64) -> Result<&Function> {
-        let addr = self.image.code_address(addr);
-        self.image
+        let addr = self.program.image.code_address(addr);
+        self.program
+            .image
             .functions
             .get(&addr)
             .ok_or(Error::NoFunctionAt(addr))
     }
 
     pub fn analysis(&mut self, addr: u64, deadline: Option<Instant>) -> Result<&Analysis> {
-        let addr = self.image.code_address(addr);
-        if !self.image.functions.contains_key(&addr) {
+        let addr = self.program.image.code_address(addr);
+        if !self.program.image.functions.contains_key(&addr) {
             return Err(Error::NoFunctionAt(addr));
         }
         if let Err(error) = self.prepare_structures(addr, deadline) {
             return Err(error);
         }
-        let Some(function) = self.image.functions.get(&addr) else {
+        let Some(function) = self.program.image.functions.get(&addr) else {
             return Err(Error::NoFunctionAt(addr));
         };
-        let analyzed = match cached(&mut self.shared_analyses, &self.image, function, deadline) {
+        let analyzed = match cached(&mut self.shared_analyses, &self.program, function, deadline) {
             Ok(analyzed) => analyzed,
             Err(error) => return Err(error),
         };
@@ -1089,13 +1122,18 @@ impl Binary {
                     .map(|matched| matched.matched)),
                 Err(error) => Err(error),
             },
-            None => Ok(self.image.functions.get(&addr).and_then(|function| {
-                let Some(evidence) = function.library.as_ref() else {
-                    return None;
-                };
-                (evidence.certainty == Certainty::Exact)
-                    .then(|| evidence.candidates[0].name.clone())
-            })),
+            None => Ok(self
+                .program
+                .image
+                .functions
+                .get(&addr)
+                .and_then(|function| {
+                    let Some(evidence) = function.library.as_ref() else {
+                        return None;
+                    };
+                    (evidence.certainty == Certainty::Exact)
+                        .then(|| evidence.candidates[0].name.clone())
+                })),
         }
     }
 
@@ -1106,8 +1144,8 @@ impl Binary {
         signatures: Option<&Database>,
         deadline: Option<Instant>,
     ) -> Result<Card> {
-        let addr = self.image.code_address(addr);
-        if !self.image.functions.contains_key(&addr) {
+        let addr = self.program.image.code_address(addr);
+        if !self.program.image.functions.contains_key(&addr) {
             return Err(Error::NoFunctionAt(addr));
         }
         let identified = match self.identify_selected(addr, signatures, deadline) {
@@ -1117,10 +1155,10 @@ impl Binary {
         if let Err(error) = self.prepare_structures(addr, deadline) {
             return Err(error);
         }
-        let Some(function) = self.image.functions.get(&addr) else {
+        let Some(function) = self.program.image.functions.get(&addr) else {
             return Err(Error::NoFunctionAt(addr));
         };
-        let analysis = match cached(&mut self.shared_analyses, &self.image, function, deadline) {
+        let analysis = match cached(&mut self.shared_analyses, &self.program, function, deadline) {
             Ok(analyzed) => analyzed.as_ref(),
             Err(error) => return Err(error),
         };
@@ -1128,7 +1166,7 @@ impl Binary {
             return Err(error);
         }
         Ok(card::build(
-            &self.image,
+            &self.program.image,
             function,
             analysis,
             identified,
@@ -1165,8 +1203,8 @@ impl Binary {
             Ok(overrides) => overrides,
             Err(error) => return Err(error),
         };
-        let addr = self.image.code_address(addr);
-        if !self.image.functions.contains_key(&addr) {
+        let addr = self.program.image.code_address(addr);
+        if !self.program.image.functions.contains_key(&addr) {
             return Err(Error::NoFunctionAt(addr));
         }
         let identified = match self.identify_selected(addr, signatures, deadline) {
@@ -1176,10 +1214,10 @@ impl Binary {
         if let Err(error) = self.prepare_structures(addr, deadline) {
             return Err(error);
         }
-        let Some(function) = self.image.functions.get(&addr) else {
+        let Some(function) = self.program.image.functions.get(&addr) else {
             return Err(Error::NoFunctionAt(addr));
         };
-        match cached(&mut self.shared_analyses, &self.image, function, deadline) {
+        match cached(&mut self.shared_analyses, &self.program, function, deadline) {
             Ok(Ok(_)) => {}
             Ok(Err(source)) => {
                 return Err(Error::Lift {
@@ -1244,7 +1282,7 @@ impl Binary {
                     .insert(target, signature.clone());
             }
         }
-        let api_hashes = crate::api_hashes::recover(&self.image, &ir, deadline);
+        let api_hashes = crate::api_hashes::recover(&self.program, &ir, deadline);
         if api_hashes.iter().any(|hash| !hash.candidates.is_empty()) {
             crate::api_hashes::add_comments(&api_hashes, &ir, symbols.to_mut());
         }
@@ -1265,22 +1303,23 @@ impl Binary {
         }
         rendered.code.insert_str(
             0,
-            &render::seh::comments(&self.image.exception_handlers, addr),
+            &render::seh::comments(&self.program.image.exception_handlers, addr),
         );
         rendered.code.insert_str(
             0,
-            &render::seh::cpp_comments(&self.image.exception_regions, addr),
+            &render::seh::cpp_comments(&self.program.image.exception_regions, addr),
         );
         rendered
             .code
-            .insert_str(0, &render::classes::comments(&ir, &self.image));
+            .insert_str(0, &render::classes::comments(&ir, &self.program.image));
         if let Some(name) = identified {
             rendered.code.insert_str(
                 0,
                 &format!(
                     "/* identified: {}{} */\n",
                     name.replace("*/", "* /"),
-                    self.image
+                    self.program
+                        .image
                         .functions
                         .get(&addr)
                         .and_then(|function| function.library.as_ref())
@@ -1362,10 +1401,10 @@ impl Binary {
         if self.shared_analyses.contains_key(&addr) {
             return Ok(());
         }
-        let Some(function) = self.image.functions.get(&addr) else {
+        let Some(function) = self.program.image.functions.get(&addr) else {
             return Err(Error::NoFunctionAt(addr));
         };
-        let root = match cached(&mut self.analyses, &self.image, function, deadline) {
+        let root = match cached(&mut self.analyses, &self.program, function, deadline) {
             Ok(result) => result,
             Err(error) => return Err(error),
         };
@@ -1374,13 +1413,14 @@ impl Binary {
             return Ok(());
         };
         let root_analysis = root_analysis.clone();
-        let image = &self.image;
+        let program = &self.program;
+        let image = &program.image;
         let analyses = &mut self.analyses;
-        let analysis = match batch::shared(image, &self.data_ranges, root_analysis, |address| {
+        let analysis = match batch::shared(program, &self.data_ranges, root_analysis, |address| {
             let Some(function) = image.functions.get(&address) else {
                 return Ok(None);
             };
-            cached(analyses, image, function, deadline)
+            cached(analyses, program, function, deadline)
                 .map(|analysis| analysis.as_ref().ok().cloned())
         }) {
             Ok(analysis) => analysis,
@@ -1398,7 +1438,7 @@ impl Binary {
         addr: u64,
         max_lines: usize,
     ) -> Result<Vec<crate::disasm::DisassemblyLine>> {
-        let addr = self.image.code_address(addr);
+        let addr = self.program.image.code_address(addr);
         let function = match self.function(addr) {
             Ok(function) => function,
             Err(error) => return Err(error),
@@ -1408,7 +1448,7 @@ impl Binary {
             .decoded_strings
             .get(&addr)
             .map_or(&[][..], Vec::as_slice);
-        disasm::listing(&self.image, addr, len, max_lines, decoded_strings)
+        disasm::listing(&self.program.image, addr, len, max_lines, decoded_strings)
             .map_err(|source| Error::Lift { addr, source })
     }
 
@@ -1448,7 +1488,7 @@ impl Binary {
         limit: usize,
         deadline: Option<Instant>,
     ) -> Result<crate::similar::Report> {
-        let addr = self.image.code_address(addr);
+        let addr = self.program.image.code_address(addr);
         if let Err(error) = self.analysis(addr, deadline) {
             return Err(error);
         }
@@ -1476,7 +1516,7 @@ impl Binary {
             return Err(error);
         }
         let database = if self.options.arch.is_some() || self.options.raw.is_some() {
-            let entries = match sigs::image_entries(&self.image, deadline) {
+            let entries = match sigs::image_entries(&self.program.image, deadline) {
                 Ok(entries) => entries,
                 Err(error) => return Err(error),
             };
@@ -1509,12 +1549,12 @@ impl Binary {
         }
         let database =
             if self.signature_options.defaults && self.signature_database.entries.is_empty() {
-                sigs::bundled_for_isa(self.image.isa)
+                sigs::bundled_for_isa(self.program.image.isa)
             } else {
                 self.signature_database.as_ref()
             };
         let matches: BTreeMap<u64, crate::loader::library::Evidence> =
-            match sigs::identify(&self.image, database, None, MatchScope::All) {
+            match sigs::identify(&self.program.image, database, None, MatchScope::All) {
                 Ok(matches) => matches.into_iter().collect(),
                 Err(error) => return Err(error),
             };
@@ -1535,7 +1575,7 @@ impl Binary {
         self.similarity = None;
         let mut combined =
             if self.signature_options.defaults && self.signature_database.entries.is_empty() {
-                sigs::bundled_for_isa(self.image.isa).clone()
+                sigs::bundled_for_isa(self.program.image.isa).clone()
             } else {
                 self.signature_database.as_ref().clone()
             };
@@ -1568,25 +1608,25 @@ impl Binary {
     ) -> Result<Identification> {
         let _ = self.symbolic_identifications.take();
         crate::timing::scope!("service::apply_signatures");
-        let arm_modes = self.image.arm_modes.clone();
-        let discovered = match sigs::discover_arm32(&mut self.image, database, deadline) {
+        let arm_modes = self.program.image.arm_modes.clone();
+        let discovered = match sigs::discover_arm32(&mut self.program.image, database, deadline) {
             Ok(discovered) => discovered,
             Err(error) => return Err(error),
         };
-        let identified = match sigs::identify(&self.image, database, deadline, scope) {
+        let identified = match sigs::identify(&self.program.image, database, deadline, scope) {
             Ok(identified) => identified,
             Err(error) => {
                 for address in discovered {
-                    self.image.functions.remove(&address);
+                    self.program.image.functions.remove(&address);
                 }
-                self.image.arm_modes = arm_modes;
+                self.program.image.arm_modes = arm_modes;
                 return Err(error);
             }
         };
         let mut matches = Vec::new();
         let mut changed = !discovered.is_empty();
         let mut candidates = Vec::new();
-        for function in self.image.functions.values_mut() {
+        for function in self.program.image.functions.values_mut() {
             if function.sources.contains(&loader::NameSource::Signature)
                 && function
                     .library
@@ -1599,7 +1639,7 @@ impl Binary {
             function.library = None;
         }
         for (addr, evidence) in identified {
-            let Some(function) = self.image.functions.get_mut(&addr) else {
+            let Some(function) = self.program.image.functions.get_mut(&addr) else {
                 continue;
             };
             function.library = Some(Box::new(evidence.clone()));
@@ -1625,12 +1665,12 @@ impl Binary {
             }
         }
         if changed {
-            self.image.summaries = Default::default();
-            self.image.returned_types = Default::default();
-            self.image.further_results = Default::default();
+            self.program.summaries = Default::default();
+            self.program.returned_types = Default::default();
+            self.program.further_results = Default::default();
             self.navigation = None;
             self.similarity = None;
-            self.symbols = render::callee_names(&self.image);
+            self.symbols = render::callee_names(&self.program);
             self.analyses.clear();
             self.shared_analyses.clear();
         }
@@ -1644,7 +1684,7 @@ impl Binary {
 
 fn cached<'a>(
     analyses: &'a mut HashMap<u64, Result<Analysis, LiftError>>,
-    image: &Image,
+    program: &Program,
     function: &Function,
     deadline: Option<Instant>,
 ) -> Result<&'a Result<Analysis, LiftError>> {
@@ -1652,7 +1692,7 @@ fn cached<'a>(
         return Err(error);
     }
     if let Entry::Vacant(entry) = analyses.entry(function.addr) {
-        let analyzed = match analysis::analyze(image, function, deadline) {
+        let analyzed = match analysis::analyze(program, function, deadline) {
             Ok(analysis) => Ok(analysis),
             Err(Error::Lift { source, .. }) => Err(source),
             Err(error) => return Err(error),
@@ -1688,7 +1728,7 @@ impl Drop for Binary {
             return;
         }
         if let Some(cache) = &mut self.cache {
-            cache.write(&self.image, self.navigation.as_ref());
+            cache.write(&self.program, self.navigation.as_ref());
         }
     }
 }
@@ -1791,16 +1831,20 @@ mod tests {
         let mut stub = definition.clone();
         stub.addr = definition.addr.saturating_sub(1);
         stub.sources = vec![loader::NameSource::Plt];
-        binary.image.functions.insert(stub.addr, stub.clone());
+        binary
+            .program
+            .image
+            .functions
+            .insert(stub.addr, stub.clone());
         assert_eq!(binary.find("pair_sum").unwrap().addr, definition.addr);
-        binary.image.functions.remove(&definition.addr);
+        binary.program.image.functions.remove(&definition.addr);
         assert_eq!(binary.find("pair_sum").unwrap().addr, stub.addr);
     }
 
     #[test]
     fn shared_layouts_do_not_depend_on_request_order() {
         let mut forward = fixture("cpp_virtual_x64.elf");
-        let addresses: Vec<_> = forward.image.functions.keys().copied().collect();
+        let addresses: Vec<_> = forward.program.image.functions.keys().copied().collect();
         let mut expected = HashMap::new();
         for addr in &addresses {
             expected.insert(*addr, forward.decompile(*addr, None, None).unwrap());
@@ -1883,7 +1927,7 @@ mod tests {
         let mut eager = fixture("pe64.exe");
         let result = eager
             .apply_signatures(
-                sigs::bundled_for_isa(eager.image.isa),
+                sigs::bundled_for_isa(eager.program.image.isa),
                 None,
                 MatchScope::Unnamed,
             )
@@ -1903,6 +1947,7 @@ mod tests {
         let mut binary = fixture("go_probe");
         assert!(
             binary
+                .program
                 .image
                 .functions
                 .values()
@@ -1912,6 +1957,7 @@ mod tests {
         assert!(binary.signature_database.entries.is_empty());
         assert!(
             binary
+                .program
                 .image
                 .functions
                 .values()

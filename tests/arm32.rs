@@ -34,7 +34,8 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
         for function in &functions {
             assert_eq!(function.addr & 1, 0);
             let size = function.size.unwrap();
-            let Ok(blocks) = velk::lift::lift(binary.image(), function.addr, size, &HashSet::new())
+            let Ok(blocks) =
+                velk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
             else {
                 continue;
             };
@@ -46,7 +47,7 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
                     .any(|stmt| matches!(stmt, Stmt::Unsupported { .. } | Stmt::BrifFlags { .. })),
             );
             let rendered = binary.decompile(function.addr, None, None).unwrap();
-            let symbols = velk::render::callee_names(binary.image());
+            let symbols = velk::render::callee_names(binary.program());
             let mut callees: BTreeSet<_> = symbols
                 .functions
                 .iter()
@@ -158,7 +159,7 @@ fn arm32_arithmetic_matches_independent_oracles_and_printed_c() {
                     );
                     let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
                     ir.blocks = velk::lift::lift(
-                        binary.image(),
+                        binary.program(),
                         function.addr,
                         function.size.unwrap(),
                         &HashSet::new(),
@@ -299,7 +300,7 @@ fn arm32_stack_arguments_match_the_interpreter_and_printed_c() {
             let function = binary.find("six_args").unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
             ir.blocks = velk::lift::lift(
-                binary.image(),
+                binary.program(),
                 function.addr,
                 function.size.unwrap(),
                 &HashSet::new(),
@@ -466,7 +467,7 @@ fn extend_divide_bitfield_and_vfp_match_printed_c() {
             let function = binary.find(&name).unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
             ir.blocks = velk::lift::lift(
-                binary.image(),
+                binary.program(),
                 function.addr,
                 function.size.unwrap(),
                 &HashSet::new(),

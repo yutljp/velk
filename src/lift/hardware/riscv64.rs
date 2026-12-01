@@ -336,7 +336,7 @@ fn instructions_match_riscv_linux() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(output.stdout.len(), size);
-    let image = loader::load(&executable).unwrap();
+    let program = crate::program::Program::new(loader::load(&executable).unwrap());
     let (results, remainder) = output.stdout.as_chunks::<8>();
     assert!(remainder.is_empty());
     let mut results = results.iter();
@@ -345,14 +345,15 @@ fn instructions_match_riscv_linux() {
     let mut differences = Vec::new();
     for (index, (code, kind)) in cases.iter().enumerate() {
         let name = format!("case_{index}");
-        let function = image
+        let function = program
+            .image
             .functions
             .values()
             .find(|function| function.name.as_deref() == Some(&name))
             .unwrap();
-        let mut ir = FunctionIr::single_block(image.isa, Vec::new());
+        let mut ir = FunctionIr::single_block(program.image.isa, Vec::new());
         ir.blocks = match super::lift(
-            &image,
+            &program,
             function.addr,
             function.size.unwrap(),
             &HashSet::new(),

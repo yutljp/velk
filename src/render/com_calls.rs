@@ -328,7 +328,7 @@ mod tests {
             let address = binary.find("com_release").unwrap().addr;
             let before = binary.analysis(address, None).unwrap().ir.clone();
             let mut after = before.clone();
-            prepare(&mut after, &super::super::callee_names(binary.image()));
+            prepare(&mut after, &super::super::callee_names(binary.program()));
             assert_eq!(
                 after.blocks[0].stmts.len() + 1,
                 before.blocks[0].stmts.len()

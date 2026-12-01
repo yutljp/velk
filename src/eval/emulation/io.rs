@@ -75,10 +75,10 @@ impl Runner<'_> {
             return Ok(());
         }
         if let Some(argv) = &self.options.argv {
-            if !self.options.arguments.is_empty() || self.image.go {
+            if !self.options.arguments.is_empty() || self.program.image.go {
                 return Err("argv requires a C main with no explicit arguments".into());
             }
-            let pointer = crate::arch::pointer_bytes(self.image.isa);
+            let pointer = crate::arch::pointer_bytes(self.program.image.isa);
             let size = argv
                 .len()
                 .checked_add(1)
@@ -120,7 +120,7 @@ impl Runner<'_> {
             };
             if let Err(cause) = super::initialize_arguments(
                 &mut self.machine,
-                self.image,
+                &self.program.image,
                 start,
                 &options,
                 stack,
@@ -133,9 +133,10 @@ impl Runner<'_> {
             return Err(format!("C++ stream setup: {stop:?}"));
         }
         // Stream objects are opaque tokens; only the standard streams are modeled.
-        let pointer = crate::arch::pointer_bytes(self.image.isa);
+        let pointer = crate::arch::pointer_bytes(self.program.image.isa);
         for (index, name) in ["stdin", "stdout", "stderr"].iter().enumerate() {
             let imports: Vec<u64> = self
+                .program
                 .image
                 .imports
                 .iter()
@@ -145,6 +146,7 @@ impl Runner<'_> {
                 .map(|(&slot, _)| slot)
                 .collect();
             let objects: Vec<u64> = self
+                .program
                 .image
                 .data_symbols
                 .iter()
@@ -296,8 +298,8 @@ impl Runner<'_> {
             args.index = 1;
         }
         if !uses_va_list
-            && self.image.isa == Isa::AArch64
-            && self.image.format == crate::target::Format::MachO
+            && self.program.image.isa == Isa::AArch64
+            && self.program.image.format == crate::target::Format::MachO
             && matches!(
                 operation,
                 Printf | Fprintf | Sprintf | Snprintf | Scanf | Fscanf | Sscanf
@@ -307,7 +309,7 @@ impl Runner<'_> {
                 "variadic I/O hooks require the ELF AArch64 calling convention",
             ));
         }
-        let pointer_bytes = crate::arch::pointer_bytes(self.image.isa);
+        let pointer_bytes = crate::arch::pointer_bytes(self.program.image.isa);
         if matches!(operation, Getchar) {
             if let Some(byte) = next_input(&self.input, &mut self.input_position) {
                 return Ok(u64::from(byte));

@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use crate::ir::{BinOp, Block, Expr, Stmt, Table, Via};
 use crate::loader::Image;
+use crate::program::Program;
 use crate::types::Convention;
 
 /// Where an unknown value comes from.
@@ -126,7 +127,7 @@ enum Decision {
 }
 
 struct Tracker<'a> {
-    image: &'a Image,
+    program: &'a Program,
     sp: u16,
     /// The address each named load reads.
     loads: std::cell::RefCell<HashMap<Base, Value>>,
@@ -137,7 +138,7 @@ struct Tracker<'a> {
 
 impl Tracker<'_> {
     fn pointer_value(&self, value: Value) -> Value {
-        if crate::arch::pointer_bytes(self.image.isa) != 4 {
+        if crate::arch::pointer_bytes(self.program.image.isa) != 4 {
             return value;
         }
         match value {
@@ -151,13 +152,13 @@ impl Tracker<'_> {
         let Some(returns) = self.returns.as_ref() else {
             return None;
         };
-        if self.image.convention_of(target) != convention {
+        if self.program.image.convention_of(target) != convention {
             return None;
         }
         if let Some(known) = returns.borrow().get(&target) {
             return *known;
         }
-        let found = returned_by(self.image, target);
+        let found = returned_by(self.program, target);
         returns.borrow_mut().insert(target, found);
         found
     }
@@ -167,8 +168,8 @@ impl Tracker<'_> {
     /// once the object holds it.
     fn durable(&self, value: &Value) -> bool {
         matches!(value, Value::Const(table, _)
-            if read_only_word(self.image, *table)
-                .is_some_and(|word| self.image.functions.contains_key(&word)))
+            if read_only_word(&self.program.image, *table)
+                .is_some_and(|word| self.program.image.functions.contains_key(&word)))
     }
 
     fn on_stack(&self, value: Value) -> bool {
@@ -179,7 +180,7 @@ impl Tracker<'_> {
     /// `stored_width` bytes at `stored`.
     fn may_alias(&self, stored: Value, stored_width: u8, addr: Value, width: u8) -> bool {
         let overlap = |a: u64, b: u64| {
-            let distance = if crate::arch::pointer_bytes(self.image.isa) == 4 {
+            let distance = if crate::arch::pointer_bytes(self.program.image.isa) == 4 {
                 i64::from((a as u32).wrapping_sub(b as u32) as i32)
             } else {
                 a.wrapping_sub(b) as i64
@@ -202,7 +203,9 @@ impl Tracker<'_> {
             (Value::Const(value, _), width) => {
                 Value::Const(value & crate::ir::semantics::mask(u32::from(width)), None)
             }
-            (value @ Value::Sym(..), 32) if crate::arch::pointer_bytes(self.image.isa) == 4 => {
+            (value @ Value::Sym(..), 32)
+                if crate::arch::pointer_bytes(self.program.image.isa) == 4 =>
+            {
                 self.pointer_value(value)
             }
             _ => Value::Unknown,
@@ -226,7 +229,7 @@ impl Tracker<'_> {
                     }
                     (BinOp::And, value, Value::Const(0xffff_ffff, _))
                     | (BinOp::And, Value::Const(0xffff_ffff, _), value)
-                        if crate::arch::pointer_bytes(self.image.isa) == 4 =>
+                        if crate::arch::pointer_bytes(self.program.image.isa) == 4 =>
                     {
                         self.pointer_value(value)
                     }
@@ -245,7 +248,7 @@ impl Tracker<'_> {
                 rhs,
                 then,
                 els,
-            } if self.image.isa == crate::target::Isa::Arm32 => {
+            } if self.program.image.isa == crate::target::Isa::Arm32 => {
                 match (
                     self.eval(state, lhs, site, loads),
                     self.eval(state, rhs, site, loads),
@@ -281,10 +284,11 @@ impl Tracker<'_> {
                 let name = Base::Def(site.0, site.1, *loads);
                 *loads += 1;
                 self.loads.borrow_mut().insert(name, addr);
-                if *width == crate::arch::pointer_bytes(self.image.isa) {
+                if *width == crate::arch::pointer_bytes(self.program.image.isa) {
                     if let Value::Const(slot, _) = addr
-                        && self.image.imports.contains_key(&slot)
+                        && self.program.image.imports.contains_key(&slot)
                         && self
+                            .program
                             .image
                             .import_addends
                             .get(&slot)
@@ -296,7 +300,7 @@ impl Tracker<'_> {
                         return *value;
                     }
                     if let (Value::Const(at, _), Value::Const(table, _)) = (addr, table)
-                        && let Some(word) = read_only_word(self.image, at)
+                        && let Some(word) = read_only_word(&self.program.image, at)
                     {
                         return Value::Const(word, Some((table, offset)));
                     }
@@ -425,7 +429,7 @@ impl Tracker<'_> {
                 if self.constructors
                     && let (Some(target), Some(object)) = (target, first)
                     && object != Value::Unknown
-                    && let Some(table) = installed_table(self.image, *target)
+                    && let Some(table) = installed_table(self.program, *target)
                 {
                     state
                         .memory
@@ -512,9 +516,10 @@ fn successors(blocks: &[Block], pads: &[(u64, Vec<(u64, u64)>)], index: usize) -
 
 /// Constant indirect destinations proved from statements in the same block.
 /// Unknown entry values prevent assumptions about unresolved incoming edges.
-pub(crate) fn constant_branch_targets(blocks: &[Block], image: &Image) -> HashMap<u64, u64> {
+pub(crate) fn constant_branch_targets(blocks: &[Block], program: &Program) -> HashMap<u64, u64> {
+    let image = &program.image;
     let tracker = Tracker {
-        image,
+        program,
         sp: crate::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: false,
@@ -567,7 +572,8 @@ fn is_code(image: &Image, word: Option<u64>) -> bool {
 /// The address points of the C++ virtual tables: where the symbols say
 /// they are, else where code takes the address of words of code after
 /// the offset to the object's top and the type information.
-fn vtables(image: &Image) -> &BTreeSet<u64> {
+fn vtables(program: &Program) -> &BTreeSet<u64> {
+    let image = &program.image;
     image.vtables.get_or_init(|| {
         let mut found: BTreeSet<u64> = image
             .data_symbols
@@ -582,7 +588,7 @@ fn vtables(image: &Image) -> &BTreeSet<u64> {
             }
         }
         if found.is_empty() && !image.go {
-            let addressed = image
+            let addressed = program
                 .addressed
                 .get_or_init(|| super::jump_table::referenced_addresses(image));
             found.extend(addressed.iter().copied().filter(|point| {
@@ -600,8 +606,9 @@ fn vtables(image: &Image) -> &BTreeSet<u64> {
 
 /// The functions slot `slot` holds in the C++ tables long enough to have
 /// it, but the handler a pure virtual slot holds, which does not return.
-fn candidates(image: &Image, slot: u64) -> Vec<u64> {
-    let mut found: Vec<u64> = vtables(image)
+fn candidates(program: &Program, slot: u64) -> Vec<u64> {
+    let image = &program.image;
+    let mut found: Vec<u64> = vtables(program)
         .iter()
         .filter(|point| {
             (0..slot).all(|earlier| {
@@ -611,7 +618,7 @@ fn candidates(image: &Image, slot: u64) -> Vec<u64> {
         })
         .filter_map(|point| read_only_word(image, point + 8 * slot))
         .filter(|word| image.functions.contains_key(word))
-        .filter(|word| !super::summary(image, *word).noreturn)
+        .filter(|word| !super::summary(program, *word).noreturn)
         .collect();
     found.sort_unstable();
     found.dedup();
@@ -622,7 +629,8 @@ fn candidates(image: &Image, slot: u64) -> Vec<u64> {
 const MAX_CANDIDATES: usize = 4;
 
 /// What kind of table the word at `table + offset` belongs to.
-fn via(image: &Image, from: Option<(u64, u64)>) -> Via {
+fn via(program: &Program, from: Option<(u64, u64)>) -> Via {
+    let image = &program.image;
     let make = |table, slot| Via {
         table,
         slot,
@@ -635,7 +643,7 @@ fn via(image: &Image, from: Option<(u64, u64)>) -> Via {
     let data = |word: Option<u64>| {
         word.is_some_and(|word| image.section_at(word).is_some_and(|s| !s.executable))
     };
-    if vtables(image).contains(&table) && offset % 8 == 0 {
+    if vtables(program).contains(&table) && offset % 8 == 0 {
         return make(Table::Vtable, offset / 8);
     }
     let method = offset >= 0x18 && offset % 8 == 0;
@@ -658,12 +666,12 @@ fn via(image: &Image, from: Option<(u64, u64)>) -> Via {
 
 /// The table the function at `addr` leaves at offset 0 of the object its
 /// first argument points to, on every path that returns.
-fn installed_table(image: &Image, addr: u64) -> Option<u64> {
-    if let Some(known) = image.installs.lock().expect("installs lock").get(&addr) {
+fn installed_table(program: &Program, addr: u64) -> Option<u64> {
+    if let Some(known) = program.installs.lock().expect("installs lock").get(&addr) {
         return *known;
     }
-    let found = find_installed_table(image, addr);
-    image
+    let found = find_installed_table(program, addr);
+    program
         .installs
         .lock()
         .expect("installs lock")
@@ -674,7 +682,8 @@ fn installed_table(image: &Image, addr: u64) -> Option<u64> {
 /// Constructors are short; longer functions are not looked into.
 const MAX_ANALYZED_FUNCTION_SIZE: u64 = 512;
 
-fn find_installed_table(image: &Image, addr: u64) -> Option<u64> {
+fn find_installed_table(program: &Program, addr: u64) -> Option<u64> {
+    let image = &program.image;
     let Some(function) = image.functions.get(&addr) else {
         return None;
     };
@@ -684,7 +693,7 @@ fn find_installed_table(image: &Image, addr: u64) -> Option<u64> {
     else {
         return None;
     };
-    let Some(blocks) = crate::lift::lift(image, addr, size, &HashSet::new()).ok() else {
+    let Some(blocks) = crate::lift::lift(program, addr, size, &HashSet::new()).ok() else {
         return None;
     };
     let Some(value) = image.convention_of(addr).arguments().first() else {
@@ -692,7 +701,7 @@ fn find_installed_table(image: &Image, addr: u64) -> Option<u64> {
     };
     let first = *value;
     let tracker = Tracker {
-        image,
+        program,
         sp: crate::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: false,
@@ -723,7 +732,8 @@ fn find_installed_table(image: &Image, addr: u64) -> Option<u64> {
     table
 }
 
-fn returned_by(image: &Image, addr: u64) -> Option<u64> {
+fn returned_by(program: &Program, addr: u64) -> Option<u64> {
+    let image = &program.image;
     let Some(function) = image.functions.get(&addr) else {
         return None;
     };
@@ -755,20 +765,21 @@ fn returned_by(image: &Image, addr: u64) -> Option<u64> {
         return None;
     };
     let primary = *value;
-    let Some(blocks) = crate::lift::lift_shared(image, addr, size, &|_| Default::default()).ok()
+    let Some(blocks) = crate::lift::lift_shared(program, addr, size, &|_| Default::default()).ok()
     else {
         return None;
     };
-    returned_from(image, addr, end, primary, &blocks)
+    returned_from(program, addr, end, primary, &blocks)
 }
 
 fn returned_from(
-    image: &Image,
+    program: &Program,
     addr: u64,
     end: u64,
     primary: u16,
     blocks: &[Block],
 ) -> Option<u64> {
+    let image = &program.image;
     let Some(first) = blocks.first() else {
         return None;
     };
@@ -791,7 +802,7 @@ fn returned_from(
         return None;
     }
     let tracker = Tracker {
-        image,
+        program,
         sp: crate::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: false,
@@ -884,7 +895,8 @@ fn closed_normal_flow(blocks: &[Block], edges: Edges) -> bool {
 
 /// Turns the indirect calls whose callee the code fixes into direct calls,
 /// and marks those through a slot of an object's table with the slot.
-pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], image: &Image) {
+pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], program: &Program) {
+    let image = &program.image;
     let indirect = |stmt: &Stmt| {
         matches!(stmt, Stmt::Call { target: None, through: Some(through), convention, .. }
             if !stmt.has_declared_call()
@@ -895,10 +907,10 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
         return;
     }
     let tracker = Tracker {
-        image,
+        program,
         sp: crate::arch::stack_pointer(image.isa),
         loads: Default::default(),
-        constructors: !vtables(image).is_empty(),
+        constructors: !vtables(program).is_empty(),
         returns: (pads.is_empty() && closed_normal_flow(blocks, Edges::Any)).then(Default::default),
     };
     let types = if image.classes().is_empty() {
@@ -928,7 +940,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
             tracker.step(&mut state, stmt, site);
         }
     }
-    let summaries = |target| super::summary(image, target);
+    let summaries = |target| super::summary(program, target);
     for (index, position, decision) in decisions.into_iter().rev() {
         let stmts = &mut blocks[index].stmts;
         let Stmt::Call {
@@ -979,7 +991,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
                 remove_call_target_assignments(stmts, position, &through);
             }
             Decision::Slot(found) => {
-                let arity = common_arity(image, &found.candidates);
+                let arity = common_arity(program, &found.candidates);
                 if let Stmt::Call {
                     via,
                     args,
@@ -998,10 +1010,10 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
 }
 
 /// The number of register arguments every candidate takes, when they agree.
-fn common_arity(image: &Image, candidates: &[u64]) -> Option<usize> {
+fn common_arity(program: &Program, candidates: &[u64]) -> Option<usize> {
     let mut arity = None;
     for candidate in candidates {
-        let summary = super::summary(image, *candidate);
+        let summary = super::summary(program, *candidate);
         if summary.stack != 0 || summary.floats.is_some_and(|floats| floats != 0) {
             return None;
         }
@@ -1070,18 +1082,19 @@ fn decide(
     site: (u32, u32),
     types: Option<&crate::loader::dwarf::FunctionTypes>,
 ) -> Option<Decision> {
-    let image = tracker.image;
+    let program = tracker.program;
+    let image = &program.image;
     let mut loads = 0;
     match tracker.eval(state, through, site, &mut loads) {
         Value::Const(target, from) if image.functions.contains_key(&image.code_address(target)) => {
             Some(Decision::Direct(
                 image.code_address(target),
-                via(image, from),
+                via(program, from),
             ))
         }
         Value::Import(slot) => Some(Decision::Import(slot)),
         // A slot of the table the object starts with.
-        Value::Sym(name @ Base::Def(..), 0) if !vtables(image).is_empty() => {
+        Value::Sym(name @ Base::Def(..), 0) if !vtables(program).is_empty() => {
             let loaded = tracker.loads.borrow();
             let Some(Value::Sym(table @ Base::Def(..), offset)) = loaded.get(&name).copied() else {
                 return None;
@@ -1090,7 +1103,7 @@ fn decide(
                 return None;
             }
             let slot = offset / 8;
-            let mut candidates = candidates(image, slot);
+            let mut candidates = candidates(program, slot);
             let mut typed = false;
             if let Some(Value::Sym(Base::Entry(register), 0)) = loaded.get(&table)
                 && let Some(types) = types

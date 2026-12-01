@@ -8,9 +8,9 @@ use crate::target::Isa;
 use crate::types::{CType, Param};
 
 fn lift(code: &[u8], result: Expr) -> FunctionIr {
-    let image = Image::from_code(Isa::X86_64, 0, code.to_vec());
+    let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code.to_vec()));
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![]);
-    ir.blocks = crate::lift::lift(&image, 0, code.len() as u64, &HashSet::new()).unwrap();
+    ir.blocks = crate::lift::lift(&program, 0, code.len() as u64, &HashSet::new()).unwrap();
     for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         assert!(!matches!(stmt, Stmt::Unsupported { .. }), "{stmt:?}");
         if let Stmt::Ret { value, .. } = stmt {

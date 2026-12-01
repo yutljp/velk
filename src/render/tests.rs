@@ -2364,15 +2364,15 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
 #[test]
 fn symbol_kinds_keep_names_at_the_same_address() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/alt.o");
-    let mut image = crate::loader::load(&path).unwrap();
-    image.functions.clear();
+    let mut program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+    program.image.functions.clear();
     for (address, name) in [
         (0x40, "owner::method"),
         (0x80, "owner__method"),
         (0xc0, "owner__method_40"),
         (0x100, "owner__method_40_2"),
     ] {
-        image.functions.insert(
+        program.image.functions.insert(
             address,
             crate::loader::Function {
                 addr: address,
@@ -2389,11 +2389,14 @@ fn symbol_kinds_keep_names_at_the_same_address() {
             },
         );
     }
-    image.imports.clear();
-    image.imports.insert(0x40, "imported_object".to_owned());
-    image.data_symbols.clear();
-    image.data_symbols.insert(0x40, "object".to_owned());
-    let symbols = callee_names(&image);
+    program.image.imports.clear();
+    program
+        .image
+        .imports
+        .insert(0x40, "imported_object".to_owned());
+    program.image.data_symbols.clear();
+    program.image.data_symbols.insert(0x40, "object".to_owned());
+    let symbols = callee_names(&program);
     assert_eq!(symbols.functions[&0x40], "owner__method_40_3");
     assert_eq!(symbols.functions[&0x80], "owner__method_80");
     assert_eq!(symbols.functions[&0xc0], "owner__method_40");

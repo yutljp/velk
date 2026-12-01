@@ -390,9 +390,10 @@ mod tests {
     fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi() {
         let path =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe_arm64");
-        let image = crate::loader::load(&path).unwrap();
+        let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
         let at = |name: &str| {
-            image
+            program
+                .image
                 .functions
                 .values()
                 .find(|function| function.name.as_deref() == Some(name))
@@ -408,17 +409,17 @@ mod tests {
             ("runtime.memmove", Convention::GoArm64),
             ("runtime.send", Convention::GoArm64),
         ] {
-            assert_eq!(image.convention_of(at(name)), convention, "{name}");
+            assert_eq!(program.image.convention_of(at(name)), convention, "{name}");
         }
         assert_eq!(
-            crate::analysis::summary::summary(&image, at("runtime.usleep")).stack,
+            crate::analysis::summary::summary(&program, at("runtime.usleep")).stack,
             1
         );
         // The goroutine in x28 survives an assembly call, except one whose
         // code sets it.
         let changes_g = |name: &str| {
-            let summary = crate::analysis::summary::summary(&image, at(name));
-            let convention = image.convention_of(at(name));
+            let summary = crate::analysis::summary::summary(&program, at(name));
+            let convention = program.image.convention_of(at(name));
             convention.clobbered_by(summary.clobbers).contains(&28)
         };
         assert!(changes_g("runtime.setg"));
@@ -426,16 +427,16 @@ mod tests {
         assert!(!changes_g("runtime.systemstack"));
         // The function table gives bootstrapRand no argument bytes: calls
         // pass it nothing, whatever registers its body reads.
-        let random = crate::analysis::summary::summary(&image, at("runtime.bootstrapRand"));
+        let random = crate::analysis::summary::summary(&program, at("runtime.bootstrapRand"));
         assert_eq!((random.arity, random.floats), (Some(0), Some(0)));
         let nanotime = at("runtime.nanotime1");
         assert_eq!(
-            crate::analysis::summary::summary(&image, nanotime).stack_results[0],
+            crate::analysis::summary::summary(&program, nanotime).stack_results[0],
             (0, 8)
         );
         // runtime.send stores what nanotime1 returns on the stack.
-        let send = image.functions.get(&at("runtime.send")).unwrap();
-        let analysis = crate::analysis::analyze(&image, send, None).unwrap();
+        let send = program.image.functions.get(&at("runtime.send")).unwrap();
+        let analysis = crate::analysis::analyze(&program, send, None).unwrap();
         let stored = analysis.ir.blocks.iter().any(|block| {
             let Some(call) = block.stmts.iter().position(|stmt| {
                 matches!(stmt, crate::ir::Stmt::Call { target: Some(target), .. } if *target == nanotime)
@@ -460,8 +461,12 @@ mod tests {
         // Go's register ABI returns findObject's third value in x2, which
         // wbBufFlush1 reads.
         let find = at("runtime.findObject");
-        let flush = image.functions.get(&at("runtime.wbBufFlush1")).unwrap();
-        let lifted = crate::analysis::analyze(&image, flush, None).unwrap().ir;
+        let flush = program
+            .image
+            .functions
+            .get(&at("runtime.wbBufFlush1"))
+            .unwrap();
+        let lifted = crate::analysis::analyze(&program, flush, None).unwrap().ir;
         let outputs: Vec<u16> = lifted
             .blocks
             .iter()
@@ -477,8 +482,14 @@ mod tests {
         assert!(outputs.contains(&2), "{outputs:?}");
         // walltime's assembly calls the vDSO through a register under the
         // procedure call standard, which keeps x20 and x21.
-        let walltime = image.functions.get(&at("runtime.walltime")).unwrap();
-        let lifted = crate::analysis::analyze(&image, walltime, None).unwrap().ir;
+        let walltime = program
+            .image
+            .functions
+            .get(&at("runtime.walltime"))
+            .unwrap();
+        let lifted = crate::analysis::analyze(&program, walltime, None)
+            .unwrap()
+            .ir;
         let conventions: Vec<Convention> = lifted
             .blocks
             .iter()

@@ -17,6 +17,7 @@ use crate::emulation::{HEAP_SIZE, Memory, Options, Report, invalid};
 use crate::error::Result;
 use crate::ir::{Block, CallOutput, Expr, RegRef, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 use crate::ssa::ranges::Fact;
 use crate::target::Isa;
 use crate::types::{CallKind, Convention};
@@ -34,7 +35,7 @@ struct Runner<'a> {
     stderr: Vec<u8>,
     machine: Machine<'a>,
     facts: HashMap<u16, Fact>,
-    image: &'a Image,
+    program: &'a Program,
     options: &'a Options,
     deadline: Option<Instant>,
     steps: usize,
@@ -107,7 +108,7 @@ pub(crate) fn physical_registers(isa: Isa) -> Vec<u16> {
 }
 
 pub(crate) fn run(
-    image: &Image,
+    program: &Program,
     start: u64,
     options: &Options,
     deadline: Option<Instant>,
@@ -117,20 +118,20 @@ pub(crate) fn run(
         return Err(invalid("timeLimitMs overflows the clock"));
     };
     let deadline = Some(deadline.map_or(limit, |end| end.min(limit)));
-    run_with_recovery(image, start, options, deadline, None, None).map(|(report, _)| report)
+    run_with_recovery(program, start, options, deadline, None, None).map(|(report, _)| report)
 }
 
 pub(crate) fn run_bounded(
-    image: &Image,
+    program: &Program,
     start: u64,
     options: &Options,
     deadline: Option<Instant>,
 ) -> Result<Report> {
-    run_with_recovery(image, start, options, deadline, None, None).map(|(report, _)| report)
+    run_with_recovery(program, start, options, deadline, None, None).map(|(report, _)| report)
 }
 
 pub(crate) fn run_for_unpack(
-    image: &Image,
+    program: &Program,
     start: u64,
     options: &Options,
     unpack: &crate::unpack::Options,
@@ -139,18 +140,19 @@ pub(crate) fn run_for_unpack(
     else {
         return Err(invalid("unpacking timeLimitMs overflows the clock"));
     };
-    run_with_recovery(image, start, options, Some(limit), None, Some(unpack))
+    run_with_recovery(program, start, options, Some(limit), None, Some(unpack))
         .map(|(report, _)| report)
 }
 
 fn run_with_recovery(
-    image: &Image,
+    program: &Program,
     start: u64,
     options: &Options,
     deadline: Option<Instant>,
     recovery: Option<strings::Recovery>,
     unpack: Option<&crate::unpack::Options>,
 ) -> Result<(Report, Option<strings::Recovery>)> {
+    let image = &program.image;
     if image.isa == Isa::Unsupported || image.byte_order() == Some(object::Endianness::Big) {
         return Err(invalid(
             "execution requires a supported little-endian architecture",
@@ -277,7 +279,7 @@ fn run_with_recovery(
         stderr: Vec::new(),
         machine,
         facts: HashMap::new(),
-        image,
+        program,
         options,
         deadline,
         steps: 0,
@@ -515,7 +517,7 @@ fn initialize_memory(machine: &mut Machine<'_>, options: &Options) -> Result<()>
 
 impl Runner<'_> {
     fn unpack_stop(&mut self, address: u64) -> Option<Stop> {
-        let address = self.image.code_address(address);
+        let address = self.program.image.code_address(address);
         self.address = address;
         if self.stop_address == Some(address) {
             return Some(Stop::UnpackAddress);
@@ -541,7 +543,7 @@ impl Runner<'_> {
     /// the image, the heap or a program it mapped.
     fn passing_code(&self, address: u64) -> bool {
         (self.stop_on_write || self.stop_address.is_some())
-            && !crate::unpack::mapped(self.image)
+            && !crate::unpack::mapped(&self.program.image)
                 .iter()
                 .any(|section| section.vaddr <= address && address - section.vaddr < section.size)
             && self
@@ -573,7 +575,7 @@ impl Runner<'_> {
         {
             return Ok(blocks.clone());
         }
-        let blocks = match crate::lift::lift_written_for_execution(self.image, address, &bytes) {
+        let blocks = match crate::lift::lift_written_for_execution(self.program, address, &bytes) {
             Ok(blocks) => blocks,
             Err(error) => return Err(Stop::Error(error.to_string())),
         };
@@ -627,7 +629,7 @@ impl Runner<'_> {
                 Some(format!("unhandled Windows thread exit {code}")),
             ),
         };
-        if self.image.isa == Isa::Arm32 {
+        if self.program.image.isa == Isa::Arm32 {
             let pc = if reason == "return" {
                 self.register_fact(14, 32)
                     .ok()
@@ -660,7 +662,7 @@ impl Runner<'_> {
                 .ok()
                 .and_then(Fact::singleton);
             registers.insert(
-                crate::ir::reg_name(self.image.isa, register, 64),
+                crate::ir::reg_name(self.program.image.isa, register, 64),
                 value.map_or_else(|| "unknown".to_owned(), crate::addr::format),
             );
         }
@@ -689,7 +691,7 @@ impl Runner<'_> {
             }
         };
         let mut files = self.files.committed.clone();
-        if self.image.format != crate::target::Format::Pe {
+        if self.program.image.format != crate::target::Format::Pe {
             for path in ["/proc/self/status", "/proc/self/maps"] {
                 if !self.options.files.contains_key(path) {
                     files.remove(path);
@@ -790,7 +792,7 @@ impl Runner<'_> {
         if self.written(address) && self.passing_code(address) {
             return self.lift_written(address);
         }
-        let Some(section) = self.image.section_at(address) else {
+        let Some(section) = self.program.image.section_at(address) else {
             return Err(Stop::Error(format!("unmapped code at 0x{address:x}")));
         };
         if !section.executable {
@@ -800,12 +802,14 @@ impl Runner<'_> {
         let mut available = section.size.saturating_sub(displacement);
         if section.name == "PT_LOAD" {
             available = available.min(
-                self.image
+                self.program
+                    .image
                     .section_file_size(section)
                     .saturating_sub(displacement),
             );
         }
         let function = self
+            .program
             .image
             .functions
             .range(..=address)
@@ -829,11 +833,11 @@ impl Runner<'_> {
         }
         let mut targets = self.ends.clone();
         targets.retain(|target| *target >= address && *target < address.saturating_add(size));
-        let mut blocks = match crate::lift::lift_for_execution(self.image, address, size, &targets)
-        {
-            Ok(blocks) => blocks,
-            Err(error) => return Err(Stop::Error(error.to_string())),
-        };
+        let mut blocks =
+            match crate::lift::lift_for_execution(self.program, address, size, &targets) {
+                Ok(blocks) => blocks,
+                Err(error) => return Err(Stop::Error(error.to_string())),
+            };
         if self.ends.contains(&address.saturating_add(size)) {
             blocks.push(Block {
                 start: address + size,
@@ -853,7 +857,7 @@ impl Runner<'_> {
     fn execute(&mut self, address: u64, depth: usize) -> Stop {
         let stack = self
             .machine
-            .register(crate::arch::stack_pointer(self.image.isa));
+            .register(crate::arch::stack_pointer(self.program.image.isa));
         let mut target = address;
         loop {
             let stopped = self.execute_code(target, depth);
@@ -868,7 +872,7 @@ impl Runner<'_> {
                 Stop::Resume(address)
                     if self
                         .machine
-                        .register(crate::arch::stack_pointer(self.image.isa))
+                        .register(crate::arch::stack_pointer(self.program.image.isa))
                         <= stack =>
                 {
                     target = address;
@@ -888,7 +892,10 @@ impl Runner<'_> {
         if let Some(stop) = self.unpack_stop(address) {
             return stop;
         }
-        if self.ends.contains(&self.image.code_address(address)) {
+        if self
+            .ends
+            .contains(&self.program.image.code_address(address))
+        {
             return Stop::End;
         }
         if self
@@ -903,7 +910,7 @@ impl Runner<'_> {
         if let Err(stop) = self.recovery_entry(depth) {
             return stop;
         }
-        let blocks = match self.lift(self.image.code_address(address)) {
+        let blocks = match self.lift(self.program.image.code_address(address)) {
             Ok(blocks) => blocks,
             Err(stop) => return stop,
         };
@@ -957,7 +964,7 @@ impl Runner<'_> {
                 }
                 match self.statement(statement, depth) {
                     Ok(Some(target)) => {
-                        let target = self.image.code_address(target);
+                        let target = self.program.image.code_address(target);
                         if self.ends.contains(&target) {
                             self.address = target;
                             return Stop::End;
@@ -970,22 +977,24 @@ impl Runner<'_> {
                             }
                             let value = Expr::reg(
                                 crate::arch::RETURN,
-                                crate::arch::pointer_bytes(self.image.isa) * 8,
+                                crate::arch::pointer_bytes(self.program.image.isa) * 8,
                             );
                             return match self.return_statement(&value, depth) {
                                 Err(stop) => stop,
                                 Ok(_) => unreachable!("a return statement stops execution"),
                             };
                         }
-                        if self.image.isa == Isa::Arm32 {
+                        if self.program.image.isa == Isa::Arm32 {
                             let imported = match self.imported_target(target) {
                                 Ok(target) => target,
                                 Err(stop) => return stop,
                             };
-                            if imported != target || self.image.imports.contains_key(&target) {
+                            if imported != target
+                                || self.program.image.imports.contains_key(&target)
+                            {
                                 return match self.call(
                                     imported,
-                                    self.image.convention_of(target),
+                                    self.program.image.convention_of(target),
                                     CallKind::Tail,
                                     depth,
                                 ) {
@@ -1015,7 +1024,11 @@ impl Runner<'_> {
     fn x86_instruction(&self) -> std::result::Result<iced_x86::Instruction, Stop> {
         if self.written(self.address) && self.passing_code(self.address) {
             let bytes = self.written_bytes(self.address, 15);
-            let bits = if self.image.isa == Isa::I386 { 32 } else { 64 };
+            let bits = if self.program.image.isa == Isa::I386 {
+                32
+            } else {
+                64
+            };
             let instruction = iced_x86::Decoder::with_ip(
                 bits,
                 &bytes,
@@ -1028,7 +1041,7 @@ impl Runner<'_> {
             }
             return Ok(instruction);
         }
-        x86_instruction_at(self.image, self.address).map_err(Stop::Error)
+        x86_instruction_at(&self.program.image, self.address).map_err(Stop::Error)
     }
 
     fn statement(
@@ -1171,13 +1184,13 @@ impl Runner<'_> {
                     }));
                 }
                 let handler = self.signal_handlers.get(&5).copied();
-                let breakpoint = self.image.format == crate::target::Format::Elf
-                    && self.image.isa == Isa::X86_64
+                let breakpoint = self.program.image.format == crate::target::Format::Elf
+                    && self.program.image.isa == Isa::X86_64
                     && self.x86_instruction().is_ok_and(|instruction| {
                         instruction.mnemonic() == iced_x86::Mnemonic::Int3
                     });
                 if let Some(handler) = handler.filter(|_| breakpoint) {
-                    let convention = self.image.convention_of(handler);
+                    let convention = self.program.image.convention_of(handler);
                     let Some(&argument) = convention.arguments().first() else {
                         return Err(Stop::Error(
                             "SIGTRAP handler has no argument register".to_owned(),
@@ -1324,7 +1337,7 @@ impl Runner<'_> {
                 inputs,
                 outputs,
                 ..
-            } if self.image.isa == Isa::AArch64 => {
+            } if self.program.image.isa == Isa::AArch64 => {
                 let register = crate::arch::aarch64::TPIDR_EL0;
                 if *write {
                     let value = match self.eval(&inputs[0]) {
@@ -1354,7 +1367,7 @@ impl Runner<'_> {
                     },
                 outputs,
                 ..
-            } if self.image.isa == Isa::AArch64 => {
+            } if self.program.image.isa == Isa::AArch64 => {
                 let value = self.clock_ticks();
                 self.assign_fact(outputs[0], Fact::constant(value));
                 self.anti_analysis.push("cntvct_el0".to_owned());
@@ -1368,7 +1381,7 @@ impl Runner<'_> {
                 instruction: crate::ir::MachineInstruction::Rdtscp,
                 outputs,
                 ..
-            } if self.image.isa == Isa::X86_64 || self.image.isa == Isa::I386 => {
+            } if self.program.image.isa == Isa::X86_64 || self.program.image.isa == Isa::I386 => {
                 let value = self.clock_ticks();
                 self.assign_fact(outputs[0], Fact::constant(value));
                 if outputs.len() > 1 {
@@ -1399,7 +1412,7 @@ impl Runner<'_> {
         depth: usize,
     ) -> std::result::Result<(), Stop> {
         if kind == CallKind::Syscall {
-            if self.image.format != crate::target::Format::Elf || self.recovery.is_some() {
+            if self.program.image.format != crate::target::Format::Elf || self.recovery.is_some() {
                 return Err(Stop::Error(
                     "Linux syscalls require explicit ELF emulation".into(),
                 ));
@@ -1483,7 +1496,7 @@ impl Runner<'_> {
                 };
                 if let Expr::Load { addr, .. } = through
                     && let Expr::Const(slot) = addr.as_ref()
-                    && self.image.imports.contains_key(slot)
+                    && self.program.image.imports.contains_key(slot)
                 {
                     *slot
                 } else {
@@ -1545,13 +1558,13 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(stop) => return Err(stop),
         };
-        if matches!(self.image.isa, Isa::X86_64 | Isa::I386) {
+        if matches!(self.program.image.isa, Isa::X86_64 | Isa::I386) {
             let instruction = match self.x86_instruction() {
                 Ok(instruction) => instruction,
                 Err(stop) => return Err(stop),
             };
-            let width = crate::arch::pointer_bytes(self.image.isa);
-            let sp = crate::arch::stack_pointer(self.image.isa);
+            let width = crate::arch::pointer_bytes(self.program.image.isa);
+            let sp = crate::arch::stack_pointer(self.program.image.isa);
             let address = match self.eval(&Expr::reg(sp, width * 8)) {
                 Ok(value) => value,
                 Err(stop) => return Err(stop),
@@ -1597,18 +1610,19 @@ impl Runner<'_> {
 
     fn imported_target(&self, target: u64) -> std::result::Result<u64, Stop> {
         let mut slot = self
+            .program
             .image
             .imports
             .contains_key(&target)
             .then_some(target)
-            .or_else(|| imports::arm32_slot(self.image, target));
+            .or_else(|| imports::arm32_slot(&self.program.image, target));
         if slot.is_none()
-            && let Some(function) = self.image.functions.get(&target)
+            && let Some(function) = self.program.image.functions.get(&target)
             && function.sources.contains(&crate::loader::NameSource::Plt)
             && let Some(name) = &function.name
         {
-            let name = super::cxx::imported_name(self.image, name).unwrap_or(name);
-            for (&address, imported) in &self.image.imports {
+            let name = super::cxx::imported_name(&self.program.image, name).unwrap_or(name);
+            for (&address, imported) in &self.program.image.imports {
                 if imported != name {
                     continue;
                 }
@@ -1623,7 +1637,7 @@ impl Runner<'_> {
         let Some(slot) = slot else {
             return Ok(target);
         };
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let value = if self.recovery.is_some() {
             match self.recovery_load(slot, width, false) {
                 Ok(fact) => match fact.singleton() {
@@ -1723,10 +1737,10 @@ impl Runner<'_> {
                 "callbacks are unavailable during string recovery".to_owned(),
             ));
         }
-        let convention = self.image.convention_of(target);
+        let convention = self.program.image.convention_of(target);
         let registers = convention.arguments();
         let stack_count = arguments.len().saturating_sub(registers.len());
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let stack_size = match (stack_count as u64)
             .checked_mul(u64::from(width))
             .and_then(|size| size.checked_add(256))
@@ -1735,7 +1749,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let stack_register = crate::arch::stack_pointer(self.image.isa);
+        let stack_register = crate::arch::stack_pointer(self.program.image.isa);
         let old_stack = match self.eval(&Expr::reg(stack_register, width * 8)) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -1821,12 +1835,13 @@ impl Runner<'_> {
     ) -> std::result::Result<(), Stop> {
         self.return_cleanup = 0;
         let name = self
+            .program
             .image
             .imports
             .get(&target)
             .map(String::as_str)
             .or_else(|| self.cxx_locale.and_then(|locale| locale.method(target)))
-            .or_else(|| super::cxx::local_name(self.image, target));
+            .or_else(|| super::cxx::local_name(&self.program.image, target));
         let key = crate::addr::format(target);
         if let Some(value) = name
             .and_then(|name| self.options.call_returns.get(name))
@@ -1869,7 +1884,7 @@ impl Runner<'_> {
                             hooks::Hook::LongLongIntegerEnd
                                 | hooks::Hook::UnsignedLongLongIntegerEnd
                         ) {
-                            match self.image.isa {
+                            match self.program.image.isa {
                                 Isa::I386 => self.assign_fact(
                                     RegRef {
                                         index: crate::arch::x86::RDX,
@@ -1902,6 +1917,7 @@ impl Runner<'_> {
         }
         if self.options.skip_calls
             && !self
+                .program
                 .image
                 .section_at(target)
                 .is_some_and(|section| section.executable)
@@ -1916,10 +1932,10 @@ impl Runner<'_> {
                 return Ok(());
             }
         }
-        let sp = crate::arch::stack_pointer(self.image.isa);
+        let sp = crate::arch::stack_pointer(self.program.image.isa);
         let old_sp = match self.eval(&Expr::reg(
             sp,
-            crate::arch::pointer_bytes(self.image.isa) * 8,
+            crate::arch::pointer_bytes(self.program.image.isa) * 8,
         )) {
             Ok(value) => value,
             Err(stop) => return Err(stop),

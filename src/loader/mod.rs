@@ -248,19 +248,8 @@ pub struct Image {
     /// Code split off a function, such as its cold part, by start and size:
     /// it belongs to the functions that branch into it.
     pub fragments: BTreeMap<u64, u64>,
-    /// What is known of each function as a callee, filled on demand.
-    pub summaries: std::sync::RwLock<HashMap<u64, Summary>>,
     /// The debug-information declarations of callees, read on demand.
     pub(crate) call_declarations: dwarf::calls::Declarations,
-    /// The direct calls and jumps the code makes, by target: the address of
-    /// each instruction. Built on first use.
-    pub branches_to: std::sync::OnceLock<HashMap<u64, Vec<u64>>>,
-    /// The addresses the code computes relative to the program counter, as
-    /// where a table begins. Built on first use.
-    pub addressed: std::sync::OnceLock<std::collections::HashSet<u64>>,
-    /// The functions some caller reads the float return register after,
-    /// before anything else writes it. Built on first use.
-    pub(crate) float_readers: std::sync::OnceLock<std::collections::HashSet<u64>>,
     /// The direct calls and jumps of a MIPS object file to symbols it does
     /// not define: the address of each, and the table entry that stands
     /// for its symbol.
@@ -273,19 +262,6 @@ pub struct Image {
     /// The call ranges of `landing_pads` in address order, each with the
     /// furthest end among the ranges up to it. Built on first use.
     landing_sites: std::sync::OnceLock<Vec<LandingSite>>,
-    /// Whether some caller reads what the function returns, filled on
-    /// demand.
-    pub result_reads: std::sync::Mutex<HashMap<u64, bool>>,
-    /// How many integer results past the first the callers of each Go
-    /// function read, for each number of callers in a row that may pass
-    /// the results on by returning them; filled on demand.
-    pub(crate) further_results: std::sync::Mutex<HashMap<(u64, u8), usize>>,
-    /// What each function returns as its own analysis decides, for the
-    /// callers that return its result; filled on demand.
-    pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::types::CType>>>,
-    /// The lifts made so far, shared by everything that lifts the same.
-    pub lifts: crate::program::Lifts,
-    pub(crate) word_pairs: crate::program::pairs32::Cache,
     /// Resolved targets from branch relocations and local linkage stubs,
     /// keyed by instruction address.
     pub relocations: BTreeMap<u64, u64>,
@@ -317,9 +293,6 @@ pub struct Image {
     /// The C++ virtual tables, by address point. Built on first use.
     pub vtables: std::sync::OnceLock<std::collections::BTreeSet<u64>>,
     pub(crate) classes: std::sync::OnceLock<Vec<classes::Class>>,
-    /// The table each function leaves at the start of the object its first
-    /// argument points to, as a constructor does, filled on demand.
-    pub installs: std::sync::Mutex<HashMap<u64, Option<u64>>>,
 }
 
 /// The instruction mode or data selected by ARM mapping symbols.
@@ -600,11 +573,7 @@ impl Image {
             data_symbols: BTreeMap::new(),
             objc_selectors: BTreeMap::new(),
             fragments: BTreeMap::new(),
-            summaries: Default::default(),
             call_declarations: Default::default(),
-            branches_to: Default::default(),
-            addressed: Default::default(),
-            float_readers: Default::default(),
             outside_calls: Default::default(),
             go_types: Default::default(),
             go_stack_spills: Default::default(),
@@ -619,18 +588,12 @@ impl Image {
             landing_pads: BTreeMap::new(),
             exception_regions: Vec::new(),
             exception_handlers: Vec::new(),
-            result_reads: Default::default(),
-            further_results: Default::default(),
-            returned_types: Default::default(),
-            lifts: Default::default(),
-            word_pairs: Default::default(),
             relocations: BTreeMap::new(),
             relocation_symbols: BTreeMap::new(),
             relocatable: false,
             go: false,
             vtables: Default::default(),
             classes: Default::default(),
-            installs: Default::default(),
         }
     }
 
@@ -1172,13 +1135,13 @@ pub fn load_with_arch(path: &Path, arch: Option<Architecture>) -> Result<Image> 
 
 /// Loads a normal or explicitly described raw image.
 pub fn load_input(path: &Path, options: &OpenOptions) -> Result<Image> {
-    load_input_with_saved(path, options, |_| None)
+    load_input_with_saved(path, options, |_| false)
 }
 
 pub(crate) fn load_input_with_saved(
     path: &Path,
     options: &OpenOptions,
-    saved: impl FnOnce(&Image) -> Option<crate::service::cache::Saved>,
+    restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
     if let Some(raw) = &options.raw {
         if options.unpack.is_some() {
@@ -1191,7 +1154,7 @@ pub(crate) fn load_input_with_saved(
                 "raw and Mach-O architecture options conflict".to_owned(),
             ));
         }
-        return input::load_raw(path, raw, saved);
+        return input::load_raw(path, raw, restore);
     }
     let input = match bytes::Bytes::read(path) {
         Ok(bytes) => bytes,
@@ -1668,11 +1631,7 @@ pub(crate) fn load_input_with_saved(
         data_symbols,
         objc_selectors: BTreeMap::new(),
         fragments: BTreeMap::new(),
-        summaries: Default::default(),
         call_declarations: Default::default(),
-        branches_to: Default::default(),
-        addressed: Default::default(),
-        float_readers: Default::default(),
         outside_calls: Default::default(),
         go_types: Default::default(),
         go_stack_spills: Default::default(),
@@ -1681,11 +1640,6 @@ pub(crate) fn load_input_with_saved(
         go_abi0: Default::default(),
         stack_rows: Default::default(),
         landing_sites: Default::default(),
-        result_reads: Default::default(),
-        further_results: Default::default(),
-        returned_types: Default::default(),
-        lifts: Default::default(),
-        word_pairs: Default::default(),
         relocations,
         relocation_symbols,
         relocatable: file.kind() == object::ObjectKind::Relocatable,
@@ -1698,7 +1652,6 @@ pub(crate) fn load_input_with_saved(
         go: false,
         vtables: Default::default(),
         classes: Default::default(),
-        installs: Default::default(),
     };
 
     if let Some(table) = mips_table {
@@ -1725,10 +1678,7 @@ pub(crate) fn load_input_with_saved(
         image.imports.insert(address, binding.name);
         image.import_addends.insert(address, binding.addend);
     }
-    if options.unpack.is_none()
-        && let Some(saved) = saved(&image)
-    {
-        saved.restore(&mut image);
+    if options.unpack.is_none() && restore(&mut image) {
         return Ok(image);
     }
     image.add_go_functions();
@@ -1803,26 +1753,21 @@ pub(crate) fn load_input_with_saved(
     }
     estimate_sizes(&image.sections, &mut image.functions);
     discover::refine_sizes(&mut image);
-    if let Some(unpack_options) = &options.unpack {
-        let output = match crate::unpack::run_image(&image, unpack_options) {
-            Ok(output) => output,
-            Err(error) => return Err(error),
-        };
-        image.unpacking = Some(output.report.clone());
-        if let Some(recovered) = output.image {
-            let mut unpacked = match load_dumped(&recovered) {
-                Ok(unpacked) => unpacked,
-                Err(error) => return Err(error),
-            };
-            unpacked.input_digest = image.input_digest;
-            unpacked.debug_path = image.debug_path.clone();
-            unpacked.packing = image.packing.clone();
-            unpacked.unpacking = Some(output.report);
-            unpacked.recovered = Some(recovered);
-            return Ok(unpacked);
-        }
-    }
     Ok(image)
+}
+
+/// The image that unpacking `packed` recovered, loaded from its bytes.
+pub(crate) fn load_unpacked(packed: &Image, recovered: Vec<u8>) -> Result<Image> {
+    let mut unpacked = match load_dumped(&recovered) {
+        Ok(unpacked) => unpacked,
+        Err(error) => return Err(error),
+    };
+    unpacked.input_digest = packed.input_digest;
+    unpacked.debug_path = packed.debug_path.clone();
+    unpacked.packing = packed.packing.clone();
+    unpacked.unpacking = packed.unpacking.clone();
+    unpacked.recovered = Some(recovered);
+    Ok(unpacked)
 }
 
 fn load_dumped(bytes: &[u8]) -> Result<Image> {

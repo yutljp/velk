@@ -31,8 +31,8 @@ impl Runner<'_> {
                 Ok(flags) => flags as u32,
                 Err(stop) => return Some(Err(stop)),
             };
-            if self.image.format != crate::target::Format::Elf
-                || !crate::eval::stdio::read_only_open_flags(self.image.isa, flags)
+            if self.program.image.format != crate::target::Format::Elf
+                || !crate::eval::stdio::read_only_open_flags(self.program.image.isa, flags)
             {
                 return Some(Err(error(format!(
                     "open: unsupported flags 0x{flags:x}; only Linux read-only files are modeled"
@@ -103,7 +103,7 @@ impl Runner<'_> {
         let Some(stream_index) = crate::eval::stdio::stream_index(operation) else {
             return Ok(None);
         };
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let mut args = Arguments::new(convention, kind);
         let mut values = Vec::new();
         for _ in 0..=stream_index {
@@ -166,7 +166,7 @@ impl Runner<'_> {
                 if buffer != 0 {
                     return Err(error("setbuf with a caller-owned buffer is unsupported"));
                 }
-                let mode = crate::eval::stdio::default_buffering_mode(self.image.format);
+                let mode = crate::eval::stdio::default_buffering_mode(self.program.image.format);
                 if standard && self.windows.is_some() {
                     let Some(true) = self.windows_set_crt_buffering(token, mode) else {
                         return Ok(Some(u64::from(u32::MAX)));
@@ -174,7 +174,7 @@ impl Runner<'_> {
                 }
                 if let Err(error) = self
                     .files
-                    .set_buffering(token, standard, mode, self.image.format)
+                    .set_buffering(token, standard, mode, self.program.image.format)
                     .map_err(error)
                 {
                     return Err(error);
@@ -201,7 +201,7 @@ impl Runner<'_> {
                     };
                 }
                 self.files
-                    .set_buffering(token, standard, mode, self.image.format)
+                    .set_buffering(token, standard, mode, self.program.image.format)
                     .map(Some)
                     .map_err(error)
             }

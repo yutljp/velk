@@ -5,14 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::analysis::Analysis;
 use crate::ir::{Expr, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 use crate::types::CType;
 
-pub(crate) fn recover(image: &Image, functions: &mut [Analysis]) {
+pub(crate) fn recover(program: &Program, functions: &mut [Analysis]) {
+    let image = &program.image;
     if image.go {
         return;
     }
     let available: BTreeSet<_> = functions.iter().map(|analysis| analysis.ir.addr).collect();
-    let imports = import_parameters(image, functions, &available);
+    let imports = import_parameters(program, functions, &available);
     let targets: BTreeSet<_> = functions
         .iter()
         .filter_map(|analysis| {
@@ -21,7 +23,7 @@ pub(crate) fn recover(image: &Image, functions: &mut [Analysis]) {
                 && ir.stack_params.is_empty()
                 && !ir.variadic
                 && ir.declared_signature.is_none()
-                && crate::analysis::results::callers(image, ir.addr)
+                && crate::analysis::results::callers(program, ir.addr)
                     .iter()
                     .all(|address| available.contains(address))
                 && !image.functions.get(&ir.addr).is_some_and(|function| {
@@ -101,10 +103,11 @@ pub(crate) fn unknown_import(image: &Image, target: u64) -> bool {
 }
 
 fn import_parameters(
-    image: &Image,
+    program: &Program,
     functions: &[Analysis],
     available: &BTreeSet<u64>,
 ) -> BTreeMap<u64, Vec<CType>> {
+    let image = &program.image;
     let mut found: BTreeMap<u64, Option<Vec<CType>>> = BTreeMap::new();
     let mut seen: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
     for analysis in functions {
@@ -119,7 +122,7 @@ fn import_parameters(
                 continue;
             };
             if !unknown_import(image, *target)
-                || !crate::analysis::results::callers(image, *target)
+                || !crate::analysis::results::callers(program, *target)
                     .iter()
                     .all(|caller| available.contains(caller))
             {
@@ -144,7 +147,7 @@ fn import_parameters(
     found
         .into_iter()
         .filter_map(|(target, types)| {
-            let callers = crate::analysis::results::callers(image, target);
+            let callers = crate::analysis::results::callers(program, target);
             if !callers.iter().all(|caller| {
                 seen.get(&target)
                     .is_some_and(|addresses| addresses.contains(caller))

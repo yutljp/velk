@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::loader::{Image, Section};
+use crate::program::Program;
 use crate::target::{Format, Isa};
 
 const MAX_STEP_LIMIT: usize = 10_000_000;
@@ -92,7 +93,8 @@ pub(crate) fn mapped(image: &Image) -> &[Section] {
     }
 }
 
-pub(crate) fn run_image(image: &Image, options: &Options) -> Result<Output> {
+pub(crate) fn run_image(program: &Program, options: &Options) -> Result<Output> {
+    let image = &program.image;
     let windows = image.format == Format::Pe && matches!(image.isa, Isa::X86_64 | Isa::I386);
     if image.format != Format::Elf && !windows {
         return Err(Error::Emulation(
@@ -175,7 +177,7 @@ pub(crate) fn run_image(image: &Image, options: &Options) -> Result<Output> {
         ..Default::default()
     };
     let run =
-        match crate::eval::emulation::run_for_unpack(image, entry, &emulation_options, options) {
+        match crate::eval::emulation::run_for_unpack(program, entry, &emulation_options, options) {
             Ok(run) => run,
             Err(error) => return Err(error),
         };

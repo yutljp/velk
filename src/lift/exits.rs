@@ -275,9 +275,9 @@ mod tests {
         image
     }
 
-    fn lifted(image: &Image) -> Vec<Block> {
-        let size = image.functions[&0].size.expect("sized");
-        lift(image, 0, size, &HashSet::new()).expect("lifts")
+    fn lifted(program: &crate::program::Program) -> Vec<Block> {
+        let size = program.image.functions[&0].size.expect("sized");
+        lift(program, 0, size, &HashSet::new()).expect("lifts")
     }
 
     fn calls(blocks: &[Block]) -> Vec<Option<u64>> {
@@ -321,12 +321,12 @@ mod tests {
     #[test]
     fn a_jump_to_a_function_with_the_stack_as_on_entry_is_a_tail_call() {
         // jmp 0x10
-        let image = image(
+        let program = crate::program::Program::new(image(
             Isa::X86_64,
             returning_seven(vec![0xeb, 0x0e]),
             &[(0, 2), (0x10, 6)],
-        );
-        let blocks = lifted(&image);
+        ));
+        let blocks = lifted(&program);
         assert_eq!(calls(&blocks), [Some(0x10)]);
         assert_eq!(blocks.len(), 1, "{blocks:?}");
     }
@@ -337,8 +337,12 @@ mod tests {
         let code = vec![
             0x55, 0x48, 0x89, 0xe5, 0x48, 0x83, 0xec, 0x10, 0x48, 0x89, 0xec, 0x5d, 0xeb, 0x02,
         ];
-        let image = image(Isa::X86_64, returning_seven(code), &[(0, 14), (0x10, 6)]);
-        assert_eq!(calls(&lifted(&image)), [Some(0x10)]);
+        let program = crate::program::Program::new(image(
+            Isa::X86_64,
+            returning_seven(code),
+            &[(0, 14), (0x10, 6)],
+        ));
+        assert_eq!(calls(&lifted(&program)), [Some(0x10)]);
     }
 
     #[test]
@@ -347,8 +351,8 @@ mod tests {
         let mut code = vec![0x53, 0xeb, 0x0d];
         code.resize(0x10, 0xcc);
         code.extend([0x5b, 0xb8, 7, 0, 0, 0, 0xc3]);
-        let image = image(Isa::X86_64, code, &[(0, 3), (0x10, 7)]);
-        let blocks = lifted(&image);
+        let program = crate::program::Program::new(image(Isa::X86_64, code, &[(0, 3), (0x10, 7)]));
+        let blocks = lifted(&program);
         assert_eq!(calls(&blocks), []);
         assert_eq!(returns(Isa::X86_64, blocks, &[]), 7);
     }
@@ -360,8 +364,8 @@ mod tests {
         let mut code = vec![0x53, 0x85, 0xff, 0x75, 0x0b, 0x5b, 0x31, 0xc0, 0xc3];
         code.resize(0x10, 0xcc);
         code.extend([0x5b, 0xb8, 7, 0, 0, 0, 0xc3]);
-        let image = image(Isa::X86_64, code, &[(0, 9), (0x10, 7)]);
-        let blocks = lifted(&image);
+        let program = crate::program::Program::new(image(Isa::X86_64, code, &[(0, 9), (0x10, 7)]));
+        let blocks = lifted(&program);
         assert_eq!(calls(&blocks), []);
         assert_eq!(returns(Isa::X86_64, blocks.clone(), &[(7, 1)]), 7);
         assert_eq!(returns(Isa::X86_64, blocks, &[(7, 0)]), 0);
@@ -373,8 +377,8 @@ mod tests {
         let mut code = vec![0xeb, 0x10];
         code.resize(0x10, 0xcc);
         code.extend([0x31, 0xc0, 0xb8, 7, 0, 0, 0, 0xc3]);
-        let image = image(Isa::X86_64, code, &[(0, 2), (0x10, 8)]);
-        let blocks = lifted(&image);
+        let program = crate::program::Program::new(image(Isa::X86_64, code, &[(0, 2), (0x10, 8)]));
+        let blocks = lifted(&program);
         assert_eq!(calls(&blocks), []);
         assert_eq!(returns(Isa::X86_64, blocks, &[]), 7);
     }
@@ -385,8 +389,8 @@ mod tests {
         let code = vec![
             0x85, 0xff, 0x75, 0x03, 0xeb, 0x00, 0x90, 0xb8, 2, 0, 0, 0, 0xc3,
         ];
-        let image = image(Isa::X86_64, code, &[(0, 13)]);
-        let blocks = lifted(&image);
+        let program = crate::program::Program::new(image(Isa::X86_64, code, &[(0, 13)]));
+        let blocks = lifted(&program);
         assert_eq!(calls(&blocks), []);
         assert_eq!(returns(Isa::X86_64, blocks, &[(7, 0)]), 2);
     }
@@ -409,13 +413,15 @@ mod tests {
             0x5280_00e0,
             0xd65f_03c0,
         ]);
-        let framed_image = image(Isa::AArch64, framed, &[(0, 8), (0x10, 12)]);
+        let framed_image =
+            crate::program::Program::new(image(Isa::AArch64, framed, &[(0, 8), (0x10, 12)]));
         let blocks = lifted(&framed_image);
         assert_eq!(calls(&blocks), []);
         assert_eq!(returns(Isa::AArch64, blocks, &[]), 7);
         // b 0x10; 0x10: mov w0, #7; ret
         let bare = words(&[0x1400_0004, NOP, NOP, NOP, 0x5280_00e0, 0xd65f_03c0]);
-        let bare_image = image(Isa::AArch64, bare, &[(0, 4), (0x10, 8)]);
+        let bare_image =
+            crate::program::Program::new(image(Isa::AArch64, bare, &[(0, 4), (0x10, 8)]));
         assert_eq!(calls(&lifted(&bare_image)), [Some(0x10)]);
     }
 }

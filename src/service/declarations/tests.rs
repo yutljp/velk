@@ -1,6 +1,7 @@
 use super::*;
 use crate::analysis::declarations::{import_argument_type, merge, recover};
 use crate::ir::FunctionIr;
+use crate::loader::Image;
 use crate::render::{self, Symbols};
 use crate::target::Isa;
 use crate::types::CType;
@@ -88,7 +89,7 @@ fn compile_source_and_run(source: &str, name: &str) {
 #[test]
 fn unused_parameters_merge_every_caller_and_compile() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let image = Image::from_code(isa, 0, Vec::new());
+        let program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
         let mut functions = vec![analysis(
             isa,
             0x1000,
@@ -133,7 +134,7 @@ fn unused_parameters_merge_every_caller_and_compile() {
                 ],
             ));
         }
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         for count in 1..=8 {
             assert_eq!(
                 functions[0].unused_parameters[&(0x3000 + count)]
@@ -148,7 +149,7 @@ fn unused_parameters_merge_every_caller_and_compile() {
         );
         let mut reversed = functions.clone();
         reversed.reverse();
-        recover(&image, &mut reversed);
+        recover(&program, &mut reversed);
         for function in &reversed {
             assert_eq!(function.unused_parameters, functions[0].unused_parameters);
         }
@@ -217,7 +218,10 @@ fn unused_scalar_types_merge_without_changing_body_types() {
             vec![call(isa, 0x1000, vec![Expr::Const(1), Expr::Const(2)])],
         ),
     ];
-    recover(&Image::from_code(isa, 0, Vec::new()), &mut functions);
+    recover(
+        &crate::program::Program::new(Image::from_code(isa, 0, Vec::new())),
+        &mut functions,
+    );
     assert!(functions[0].unused_parameters.is_empty());
     assert_eq!(functions[0].ir.params[0].ty, CType::U64);
 }
@@ -225,7 +229,7 @@ fn unused_scalar_types_merge_without_changing_body_types() {
 #[test]
 fn conflicting_unused_pointer_and_integer_arguments_compile_without_casts() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let image = Image::from_code(isa, 0, Vec::new());
+        let program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
         let mut functions = vec![analysis(
             isa,
             0x1000,
@@ -261,7 +265,7 @@ fn conflicting_unused_pointer_and_integer_arguments_compile_without_casts() {
             });
             functions.push(caller);
         }
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         let symbols = Symbols {
             functions: functions
                 .iter()
@@ -325,8 +329,8 @@ fn library_prelude_uses_the_prototype_despite_inferred_return_width() {
 #[test]
 fn unused_function_addresses_compile_without_integer_casts() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let mut image = Image::from_code(isa, 0, Vec::new());
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
+        program.image.functions.insert(
             0x5000,
             crate::loader::Function {
                 addr: 0x5000,
@@ -370,7 +374,7 @@ fn unused_function_addresses_compile_without_integer_casts() {
                 }],
             ),
         ];
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         let symbols = Symbols {
             functions: functions
                 .iter()
@@ -408,8 +412,8 @@ fn unused_function_addresses_compile_without_integer_casts() {
 #[test]
 fn address_operands_request_the_function_and_its_callers() {
     let isa = Isa::X86_64;
-    let mut image = Image::from_code(isa, 0x1000, vec![0xc3]);
-    image.functions.insert(
+    let mut program = crate::program::Program::new(Image::from_code(isa, 0x1000, vec![0xc3]));
+    program.image.functions.insert(
         0x1000,
         crate::loader::Function {
             addr: 0x1000,
@@ -431,7 +435,7 @@ fn address_operands_request_the_function_and_its_callers() {
         }],
     );
     assert!(root.references.is_empty());
-    assert!(dependencies(&image, &root).contains(&0x1000));
+    assert!(dependencies(&program, &root).contains(&0x1000));
 }
 
 /// A function at 0x1000 that only returns, followed by `count` functions
@@ -472,24 +476,24 @@ fn called_by(count: u64) -> (Image, Vec<u64>) {
 
 #[test]
 fn callers_are_requested_only_when_they_are_few() {
-    let root = |image: &Image| {
+    let root = |program: &crate::program::Program| {
         let root = analysis(
             Isa::X86_64,
             0x9000,
             "root",
             vec![call(Isa::X86_64, 0x1000, Vec::new())],
         );
-        dependencies(image, &root)
+        dependencies(program, &root)
     };
     let (image, callers) = called_by(16);
-    let requested = root(&image);
+    let requested = root(&crate::program::Program::new(image));
     assert!(requested.contains(&0x1000));
     assert!(callers.iter().all(|caller| requested.contains(caller)));
 
     // One more caller, and analysing them all for one request is not worth
     // it: the function itself is still requested.
     let (image, callers) = called_by(17);
-    let requested = root(&image);
+    let requested = root(&crate::program::Program::new(image));
     assert!(requested.contains(&0x1000));
     assert!(callers.iter().all(|caller| !requested.contains(caller)));
 }
@@ -497,8 +501,8 @@ fn callers_are_requested_only_when_they_are_few() {
 #[test]
 fn parameterized_function_addresses_do_not_request_body_analysis() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let mut image = Image::from_code(isa, 0x1000, Vec::new());
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0x1000, Vec::new()));
+        program.image.functions.insert(
             0x1000,
             crate::loader::Function {
                 addr: 0x1000,
@@ -510,7 +514,7 @@ fn parameterized_function_addresses_do_not_request_body_analysis() {
                 sources: Vec::new(),
             },
         );
-        image.summaries.write().unwrap().insert(
+        program.summaries.write().unwrap().insert(
             0x1000,
             crate::loader::Summary {
                 arity: Some(1),
@@ -526,11 +530,11 @@ fn parameterized_function_addresses_do_not_request_body_analysis() {
                 at: None,
             }],
         );
-        assert!(!dependencies(&image, &root).contains(&0x1000));
+        assert!(!dependencies(&program, &root).contains(&0x1000));
         root.ir.blocks[0]
             .stmts
             .insert(0, call(isa, 0x1000, vec![Expr::Const(7)]));
-        assert!(dependencies(&image, &root).contains(&0x1000));
+        assert!(dependencies(&program, &root).contains(&0x1000));
     }
 }
 
@@ -590,8 +594,8 @@ fn borrowed_call_parameters_print_like_owned_symbols() {
 #[test]
 fn unknown_import_prototypes_preserve_promoted_values() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let mut image = Image::from_code(isa, 0, Vec::new());
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
+        program.image.functions.insert(
             0x5000,
             crate::loader::Function {
                 addr: 0x5000,
@@ -615,7 +619,7 @@ fn unknown_import_prototypes_preserve_promoted_values() {
                 },
             ],
         )];
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         assert_eq!(
             functions[0].import_parameters.get(&0x5000),
             Some(&vec![CType::I32, CType::I64])
@@ -649,13 +653,13 @@ fn unknown_import_prototypes_preserve_promoted_values() {
         for function in &mut functions {
             function.import_parameters.clear();
         }
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         assert!(!functions[0].import_parameters.contains_key(&0x5000));
         functions.reverse();
         for function in &mut functions {
             function.import_parameters.clear();
         }
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         assert!(!functions[0].import_parameters.contains_key(&0x5000));
     }
 }
@@ -701,13 +705,13 @@ fn unknown_imports_require_every_discovered_caller() {
     code[..5].copy_from_slice(&[0xe8, 0xfb, 0, 0, 0]);
     code[0x10..0x15].copy_from_slice(&[0xe8, 0xeb, 0, 0, 0]);
     code[0x100] = 0xc3;
-    let mut image = Image::from_code(Isa::I386, 0x1000, code);
+    let mut program = crate::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
     for (addr, source) in [
         (0x1000, None),
         (0x1010, None),
         (0x1100, Some(crate::loader::NameSource::Plt)),
     ] {
-        image.functions.insert(
+        program.image.functions.insert(
             addr,
             crate::loader::Function {
                 addr,
@@ -726,9 +730,9 @@ fn unknown_imports_require_every_discovered_caller() {
         "first",
         vec![call(Isa::I386, 0x1100, vec![Expr::Const(7)])],
     );
-    assert!(dependencies(&image, &root).contains(&0x1010));
+    assert!(dependencies(&program, &root).contains(&0x1010));
     let mut functions = vec![root];
-    recover(&image, &mut functions);
+    recover(&program, &mut functions);
     assert!(!functions[0].import_parameters.contains_key(&0x1100));
     functions.push(analysis(
         Isa::I386,
@@ -736,7 +740,7 @@ fn unknown_imports_require_every_discovered_caller() {
         "second",
         vec![call(Isa::I386, 0x1100, vec![Expr::Const(8)])],
     ));
-    recover(&image, &mut functions);
+    recover(&program, &mut functions);
     assert_eq!(
         functions[0].import_parameters.get(&0x1100),
         Some(&vec![CType::I32])
@@ -745,8 +749,8 @@ fn unknown_imports_require_every_discovered_caller() {
 
 #[test]
 fn sysv_unknown_imports_keep_the_unprototyped_call() {
-    let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
-    image.functions.insert(
+    let mut program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+    program.image.functions.insert(
         0x5000,
         crate::loader::Function {
             addr: 0x5000,
@@ -764,7 +768,7 @@ fn sysv_unknown_imports_keep_the_unprototyped_call() {
         "caller",
         vec![call(Isa::X86_64, 0x5000, vec![Expr::Const(7)])],
     )];
-    recover(&image, &mut functions);
+    recover(&program, &mut functions);
     let symbols = Symbols {
         functions: [(0x5000, "external_value".into())].into(),
         import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
@@ -824,9 +828,9 @@ fn sysv_unknown_imports_supply_the_variadic_vector_count() {
 
 #[test]
 fn win64_unknown_imports_keep_the_promoted_argument() {
-    let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
-    image.format = crate::target::Format::Pe;
-    image.functions.insert(
+    let mut program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+    program.image.format = crate::target::Format::Pe;
+    program.image.functions.insert(
         0x5000,
         crate::loader::Function {
             addr: 0x5000,
@@ -862,7 +866,7 @@ fn win64_unknown_imports_keep_the_promoted_argument() {
     );
     caller.ir.convention = crate::types::Convention::Win64;
     let mut functions = vec![caller];
-    recover(&image, &mut functions);
+    recover(&program, &mut functions);
     let symbols = Symbols {
         target_format: Some(crate::target::Format::Pe),
         functions: [(0x5000, "external_value".into())].into(),
@@ -881,8 +885,8 @@ fn win64_unknown_imports_keep_the_promoted_argument() {
 
 #[test]
 fn import_reads_a_parameter_before_the_call_clobbers_it() {
-    let mut image = Image::from_code(Isa::AArch64, 0, Vec::new());
-    image.functions.insert(
+    let mut program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
+    program.image.functions.insert(
         0x5000,
         crate::loader::Function {
             addr: 0x5000,
@@ -906,7 +910,7 @@ fn import_reads_a_parameter_before_the_call_clobbers_it() {
         ty: CType::U64,
     });
     let mut functions = vec![caller];
-    recover(&image, &mut functions);
+    recover(&program, &mut functions);
     assert_eq!(
         functions[0].import_parameters.get(&0x5000),
         Some(&vec![CType::U64])
@@ -916,8 +920,8 @@ fn import_reads_a_parameter_before_the_call_clobbers_it() {
 #[test]
 fn unknown_import_string_literals_keep_their_pointer_value() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let mut image = Image::from_code(isa, 0, Vec::new());
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
+        program.image.functions.insert(
             0x5000,
             crate::loader::Function {
                 addr: 0x5000,
@@ -949,7 +953,7 @@ fn unknown_import_string_literals_keep_their_pointer_value() {
             guid: None,
         });
         let mut functions = vec![caller];
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         let symbols = Symbols {
             functions: [(0x5000, "external_text".into())].into(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
@@ -970,8 +974,8 @@ fn unknown_import_string_literals_keep_their_pointer_value() {
 #[test]
 fn unknown_import_with_only_zero_argument_calls_has_a_void_parameter_list() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let mut image = Image::from_code(isa, 0, Vec::new());
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
+        program.image.functions.insert(
             0x5000,
             crate::loader::Function {
                 addr: 0x5000,
@@ -995,7 +999,7 @@ fn unknown_import_with_only_zero_argument_calls_has_a_void_parameter_list() {
                 },
             ],
         )];
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         let symbols = Symbols {
             functions: [(0x5000, "external_zero".into())].into(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
@@ -1021,8 +1025,8 @@ fn unknown_import_bool_arguments_keep_their_promoted_values() {
             Isa::Arm32 => 4,
             _ => unreachable!("fixture architecture"),
         };
-        let mut image = Image::from_code(isa, 0, Vec::new());
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
+        program.image.functions.insert(
             0x5000,
             crate::loader::Function {
                 addr: 0x5000,
@@ -1052,7 +1056,7 @@ fn unknown_import_bool_arguments_keep_their_promoted_values() {
             ty: CType::Named("_Bool".into()),
         });
         let mut functions = vec![caller];
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         let symbols = Symbols {
             functions: [(0x5000, "external_bool".into())].into(),
             import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
@@ -1072,7 +1076,7 @@ fn unknown_import_bool_arguments_keep_their_promoted_values() {
 #[test]
 fn agreed_empty_arguments_keep_an_unspecified_declaration() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let image = Image::from_code(isa, 0, Vec::new());
+        let program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
         let mut functions = vec![
             analysis(
                 isa,
@@ -1096,7 +1100,7 @@ fn agreed_empty_arguments_keep_an_unspecified_declaration() {
                 ],
             ),
         ];
-        recover(&image, &mut functions);
+        recover(&program, &mut functions);
         let mut symbols = Symbols::default();
         symbols.functions.insert(0x1000, "empty".into());
         symbols
@@ -1117,7 +1121,7 @@ fn agreed_empty_arguments_keep_an_unspecified_declaration() {
 fn an_empty_parameter_list_does_not_hide_an_observed_machine_result() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
         for ret in [CType::Void, CType::I32] {
-            let image = Image::from_code(isa, 0, Vec::new());
+            let program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
             let mut functions = vec![
                 analysis(
                     isa,
@@ -1147,7 +1151,7 @@ fn an_empty_parameter_list_does_not_hide_an_observed_machine_result() {
                 "int32_t"
             };
             functions[0].ir.ret_type = ret;
-            recover(&image, &mut functions);
+            recover(&program, &mut functions);
             let mut symbols = Symbols::default();
             symbols.functions.insert(0x1000, "empty".into());
             symbols

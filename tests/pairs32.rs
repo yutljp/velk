@@ -216,7 +216,7 @@ fn check_word_pairs(debug: bool) {
                 }
             }
             code.push_str("if (signed_div64(INT64_MIN, -1) != INT64_MIN || signed_mod64(INT64_MIN, -1) != 0) return 6;\nreturn 0;\n}\n");
-            let names = velk::render::callee_names(binary.image());
+            let names = velk::render::callee_names(binary.program());
             for function in [
                 "signed_div64",
                 "signed_mod64",
@@ -685,7 +685,7 @@ fn word_runtime_calls_and_indexed_frames_compile_and_run() {
                 .unwrap();
             }
             code.push_str("if (divide_unsigned(42, 3) != 14 || divide_signed(-42, 3) != -14) return 2; if (remainder_unsigned(42, 5) != 2 || remainder_signed(-42, 5) != -2 || scalar_words(1, 2, 3, 4) != 4) return 3; return 0; }\n");
-            let names = velk::render::callee_names(binary.image());
+            let names = velk::render::callee_names(binary.program());
             for function in [
                 "indexed_frame",
                 "divide_signed",

@@ -289,7 +289,7 @@ fn summaries_round_trip_full_register_masks_and_lazy_navigation() {
     let mut binary = Binary::open_input(&binary_path, None, &options).unwrap();
     let navigation = serde_json::to_value(binary.navigation(None).unwrap()).unwrap();
     let address = binary.find("tail_one").unwrap().addr;
-    binary.image.summaries.write().unwrap().insert(
+    binary.program.summaries.write().unwrap().insert(
         address,
         Summary {
             inputs: Some(crate::types::Registers(u128::MAX)),

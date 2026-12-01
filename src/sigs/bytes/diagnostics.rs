@@ -39,15 +39,15 @@ fn classify_missed_names() {
             for level in ["O0", "O1", "O2", "O3", "Os"] {
                 let stem = format!("{library}.{architecture}.{level}");
                 let path = fixture(&format!("{stem}.stripped.elf"));
-                let mut image = crate::loader::load(&path).unwrap();
-                crate::analysis::absorb_jump_table_cases(&mut image);
-                discover::arm32(&mut image, &database, None).unwrap();
+                let mut program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+                crate::analysis::absorb_jump_table_cases(&mut program);
+                discover::arm32(&mut program.image, &database, None).unwrap();
                 let truth: BTreeMap<u64, Vec<String>> = serde_json::from_slice(
                     &fs::read(fixture(&format!("{stem}.truth.json"))).unwrap(),
                 )
                 .unwrap();
                 let found: BTreeMap<_, _> =
-                    matching::identify(&image, &database, None, matching::MatchScope::All)
+                    matching::identify(&program.image, &database, None, matching::MatchScope::All)
                         .unwrap()
                         .into_iter()
                         .collect();
@@ -66,7 +66,8 @@ fn classify_missed_names() {
                         .iter()
                         .map(|name| crate::loader::demangle_name(name))
                         .collect();
-                    let reason = classify(&image, *addr, &names, &database, found.get(addr));
+                    let reason =
+                        classify(&program.image, *addr, &names, &database, found.get(addr));
                     *counts
                         .entry(library.to_owned())
                         .or_default()

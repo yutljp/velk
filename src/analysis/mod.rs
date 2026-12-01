@@ -22,6 +22,7 @@ pub(crate) mod summary;
 pub(crate) mod typing;
 pub(crate) mod variadic;
 
+use crate::program::Program;
 use crate::prototypes;
 use std::collections::HashSet;
 use std::time::Instant;
@@ -68,12 +69,12 @@ impl Analysis {
 }
 
 pub fn analyze(
-    image: &Image,
+    program: &Program,
     function: &Function,
     deadline: Option<Instant>,
 ) -> Result<Analysis, Error> {
     passed(deadline)?;
-    let lifted = lift_function(image, function);
+    let lifted = lift_function(program, function);
     passed(deadline)?;
     let lifted = match lifted {
         Ok(lifted) => lifted,
@@ -84,7 +85,7 @@ pub fn analyze(
             });
         }
     };
-    optimize(image, lifted, deadline)
+    optimize(program, lifted, deadline)
 }
 
 fn float_return_slot(isa: crate::target::Isa) -> Option<u16> {
@@ -125,14 +126,15 @@ pub(super) fn float_result(
 /// the caller's own value in it.
 pub(super) fn float_result_of(
     blocks: &[crate::ir::Block],
-    image: &Image,
+    program: &Program,
     addr: u64,
     callee_float: &dyn Fn(u64) -> u8,
 ) -> Option<crate::types::Precision> {
+    let image = &program.image;
     let read = image.isa == crate::target::Isa::Mips32
-        && image
+        && program
             .float_readers
-            .get_or_init(|| float_readers(image))
+            .get_or_init(|| float_readers(program))
             .contains(&addr);
     float_result_read(blocks, image, callee_float, read)
 }
@@ -140,7 +142,8 @@ pub(super) fn float_result_of(
 /// The functions some caller reads the float return register after,
 /// before the caller writes it or calls again, and the functions those
 /// end by jumping to, which return for them.
-fn float_readers(image: &Image) -> HashSet<u64> {
+fn float_readers(program: &Program) -> HashSet<u64> {
+    let image = &program.image;
     use crate::ir::Stmt;
     let Some(slot) = float_return_slot(image.isa) else {
         return HashSet::new();
@@ -151,7 +154,7 @@ fn float_readers(image: &Image) -> HashSet<u64> {
         let Some(size) = function.size.filter(|size| *size > 0 && *size <= 0x20000) else {
             continue;
         };
-        let Ok(blocks) = lift::lift_with(image, function.addr, size, &HashSet::new(), &|_| {
+        let Ok(blocks) = lift::lift_with(program, function.addr, size, &HashSet::new(), &|_| {
             crate::loader::Summary::default()
         }) else {
             continue;
@@ -676,7 +679,8 @@ fn drop_stack_growth_check(blocks: &mut Vec<crate::ir::Block>, image: &Image) {
 /// returns as wide a value as they do, or nothing when they return nothing;
 /// a library function's result, or one a constant moves, is of the type
 /// its prototype gives it.
-fn apply_call_return(ir: &mut FunctionIr, image: &Image) {
+fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
+    let image = &program.image;
     use crate::ir::{BinOp, Expr};
     use crate::types::CType;
     if ir.ret_type == CType::Void || crate::ir::cfg::own_return(&ir.blocks).is_some() {
@@ -714,7 +718,7 @@ fn apply_call_return(ir: &mut FunctionIr, image: &Image) {
         };
         let returned_type = match (prototype, target) {
             (Some(prototype), _) => prototype.ret.clone(),
-            (None, Some(target)) => match returned_type(image, *target) {
+            (None, Some(target)) => match returned_type(program, *target) {
                 Some(returned_type) => returned_type,
                 None => return,
             },
@@ -755,14 +759,15 @@ fn apply_call_return(ir: &mut FunctionIr, image: &Image) {
 /// What the function at `addr` returns, as its own analysis decides: an
 /// integer, or nothing; `None` for anything else, or for a function already
 /// being analysed further up, as mutual tail calls are.
-fn returned_type(image: &Image, addr: u64) -> Option<crate::types::CType> {
+fn returned_type(program: &Program, addr: u64) -> Option<crate::types::CType> {
+    let image = &program.image;
     thread_local! {
         static UNDER_WAY: std::cell::RefCell<HashSet<u64>> = Default::default();
         /// How many times a function already under way was asked for.
         static CUT: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
     }
     let function = image.functions.get(&addr)?;
-    if let Some(known) = image
+    if let Some(known) = program
         .returned_types
         .lock()
         .expect("returned types lock")
@@ -775,7 +780,7 @@ fn returned_type(image: &Image, addr: u64) -> Option<crate::types::CType> {
         return None;
     }
     let cut = CUT.get();
-    let analysis = analyze(image, function, None);
+    let analysis = analyze(program, function, None);
     UNDER_WAY.with(|under_way| under_way.borrow_mut().remove(&addr));
     let returned = match analysis.map(|analysis| analysis.ir.ret_type) {
         Ok(crate::types::CType::Int { bytes, .. }) => Some(crate::types::CType::int(bytes, false)),
@@ -785,7 +790,7 @@ fn returned_type(image: &Image, addr: u64) -> Option<crate::types::CType> {
     // An answer made while a function under way was left out holds only
     // below that function, so it is not kept.
     if CUT.get() == cut {
-        image
+        program
             .returned_types
             .lock()
             .expect("returned types lock")
@@ -1261,7 +1266,7 @@ fn name_indirect_result(ir: &mut FunctionIr) {
 /// it unnamed only when its callee may return through memory, so a
 /// compiler's scratch there, as a jump table's computed target, is dead
 /// before calls of callees known to take no result address.
-fn drop_unread_indirect_result(ir: &mut FunctionIr, image: &Image) {
+fn drop_unread_indirect_result(ir: &mut FunctionIr, program: &Program) {
     const INDIRECT: u16 = 8;
     if ir.isa != crate::target::Isa::AArch64 {
         return;
@@ -1286,7 +1291,7 @@ fn drop_unread_indirect_result(ir: &mut FunctionIr, image: &Image) {
             args: Some(_),
             abi: None,
             ..
-        } if !summary::summary(image, *target).indirect_result => {
+        } if !summary::summary(program, *target).indirect_result => {
             after && !stmt.call_clobbers().contains(&INDIRECT)
         }
         _ => {
@@ -1346,9 +1351,10 @@ struct Lifted {
 /// prologue scan took a case, which follows a return like a new function
 /// would, for a function start. Each pass widens the functions it merges,
 /// which may expose further tables.
-pub fn absorb_jump_table_cases(image: &mut Image) {
+pub fn absorb_jump_table_cases(program: &mut Program) {
     for _ in 0..4 {
-        let functions: Vec<_> = image
+        let functions: Vec<_> = program
+            .image
             .functions
             .values()
             .filter(|function| {
@@ -1361,13 +1367,15 @@ pub fn absorb_jump_table_cases(image: &mut Image) {
             let mut cases = HashSet::new();
             let size = function.size.unwrap_or(UNKNOWN_SIZE);
             // Function extents are still settling, so no callee is summarized yet.
-            let Ok(blocks) = lift::lift_with(image, function.addr, size, &HashSet::new(), &|_| {
-                crate::loader::Summary::default()
-            }) else {
+            let Ok(blocks) =
+                lift::lift_with(program, function.addr, size, &HashSet::new(), &|_| {
+                    crate::loader::Summary::default()
+                })
+            else {
                 return cases;
             };
             let reach = function.addr..function.addr.saturating_add(0x1_0000);
-            for table in jump_table::recover(&blocks, image, reach) {
+            for table in jump_table::recover(&blocks, program, reach) {
                 cases.extend(
                     table
                         .targets()
@@ -1381,7 +1389,7 @@ pub fn absorb_jump_table_cases(image: &mut Image) {
         for found in found {
             cases.extend(found);
         }
-        if !image.drop_scanned_starts(&cases) {
+        if !program.image.drop_scanned_starts(&cases) {
             return;
         }
     }
@@ -1389,13 +1397,14 @@ pub fn absorb_jump_table_cases(image: &mut Image) {
 
 /// The results the function at `addr` returns past its stack arguments,
 /// under Go's assembly ABI, as it finds them when it returns.
-fn stack_results(image: &Image, addr: u64) -> Vec<crate::ir::Expr> {
+fn stack_results(program: &Program, addr: u64) -> Vec<crate::ir::Expr> {
+    let image = &program.image;
     let convention = image.convention_of(addr);
     let Some(start) = convention.stack_arguments() else {
         return Vec::new();
     };
     let sp = crate::arch::stack_pointer(image.isa);
-    summary::summary(image, addr)
+    summary::summary(program, addr)
         .stack_results
         .iter()
         .take_while(|(_, width)| *width != 0)
@@ -1549,11 +1558,12 @@ fn keep_registers_read_after_calls(blocks: &mut [crate::ir::Block]) {
 /// say where the other jumps through a register go: then the tables are
 /// looked for again.
 fn recover_tables(
-    image: &Image,
+    program: &Program,
     blocks: &mut [crate::ir::Block],
     extent: std::ops::Range<u64>,
 ) -> Vec<jump_table::Recovered> {
-    let mut tables = jump_table::recover(blocks, image, extent.clone());
+    let image = &program.image;
+    let mut tables = jump_table::recover(blocks, program, extent.clone());
     if image.isa == crate::target::Isa::Mips32 {
         for _ in 0..4 {
             let known: Vec<(u64, Vec<u64>)> = tables
@@ -1563,24 +1573,25 @@ fn recover_tables(
             if !lift::mips32::fold_table_slots(image, blocks, &HashSet::new(), &known) {
                 break;
             }
-            tables = jump_table::recover(blocks, image, extent.clone());
+            tables = jump_table::recover(blocks, program, extent.clone());
         }
     }
     tables
 }
 
-fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError> {
+fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftError> {
+    let image = &program.image;
     let size = function.size.unwrap_or(UNKNOWN_SIZE);
     let extent = function.addr..function.addr.saturating_add(size);
     let landing_pads = landing_pads(image, extent.clone());
     let pads: HashSet<u64> = landing_pads.iter().map(|(pad, _)| *pad).collect();
     let starts = exception_starts(&landing_pads, extent.clone());
-    let mut blocks = match lift::lift(image, function.addr, size, &starts) {
+    let mut blocks = match lift::lift(program, function.addr, size, &starts) {
         Ok(blocks) => blocks,
         Err(error) => return Err(error),
     };
     let recover =
-        |blocks: &mut Vec<crate::ir::Block>| recover_tables(image, blocks, extent.clone());
+        |blocks: &mut Vec<crate::ir::Block>| recover_tables(program, blocks, extent.clone());
     let mut tables = recover(&mut blocks);
     // Cases start blocks of their own, which may hold further tables.
     let mut targets: HashSet<u64> = starts;
@@ -1593,7 +1604,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
             break;
         }
         targets.extend(found);
-        blocks = match lift::lift(image, function.addr, size, &targets) {
+        blocks = match lift::lift(program, function.addr, size, &targets) {
             Ok(blocks) => blocks,
             Err(error) => return Err(error),
         };
@@ -1606,7 +1617,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     receive_exceptions(&mut blocks, &pads, image.isa);
     let switched: HashSet<u64> = tables.iter().map(|table| table.block_start).collect();
     tail_calls_through_pointers(&mut blocks, &switched, image);
-    indirect::resolve(&mut blocks, &landing_pads, image);
+    indirect::resolve(&mut blocks, &landing_pads, program);
     if image.isa == crate::target::Isa::Mips32 {
         keep_registers_read_after_calls(&mut blocks);
     }
@@ -1614,7 +1625,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     let declared_signature = types.as_ref().and_then(abi::declaration);
     // A function returning a float returns it in xmm0 or v0.
     let inferred = if types.is_none() {
-        crate::lift::pairs32::definition_types(image, function.addr)
+        crate::lift::pairs32::definition_types(program, function.addr)
     } else {
         None
     };
@@ -1645,12 +1656,12 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     }
     // A function of Go's assembly ABI returns what it writes past its
     // arguments.
-    let stack_results = stack_results(image, function.addr);
+    let stack_results = stack_results(program, function.addr);
     let float_return = match declared {
         Some(ret) => ret.precision(),
         None if !stack_results.is_empty() => None,
-        None => float_result_of(&blocks, image, function.addr, &|target| {
-            summary::summary(image, target).float_return
+        None => float_result_of(&blocks, program, function.addr, &|target| {
+            summary::summary(program, target).float_return
         }),
     };
     // Without debug info, a function whose callers all ignore what is left
@@ -1660,7 +1671,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     // A Go function returns as many values as its callers read.
     let further =
         if (image.go || declared.is_none()) && float_return.is_none() && stack_results.is_empty() {
-            results::further_results(image, function.addr)
+            results::further_results(program, function.addr)
         } else {
             0
         };
@@ -1678,7 +1689,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         && match listed {
             Some(results) => results == 0,
             None => {
-                results::ignored_by_callers(image, function.addr)
+                results::ignored_by_callers(program, function.addr)
                     || results::returns_unset(&blocks, image.convention_of(function.addr))
             }
         };
@@ -2230,10 +2241,16 @@ mod tests {
         };
         // The callee writes v0 after f0, which alone reads as an integer
         // result. The caller's mov.d of f0 says otherwise.
-        assert_eq!(super::summary(&image(0x4620_0086), 0x1020).float_return, 8);
+        assert_eq!(
+            super::summary(&crate::program::Program::new(image(0x4620_0086)), 0x1020).float_return,
+            8
+        );
         // A caller that reads v0 instead leaves it an integer:
         // move $v1, $v0
-        assert_eq!(super::summary(&image(0x0040_1825), 0x1020).float_return, 0);
+        assert_eq!(
+            super::summary(&crate::program::Program::new(image(0x0040_1825)), 0x1020).float_return,
+            0
+        );
     }
 
     #[test]
@@ -2241,8 +2258,9 @@ mod tests {
         use crate::ir::{CallOutput, Expr, FunctionIr, RegRef, VARIABLE_BASE};
         use crate::types::{AbiProfile, CType, Convention, Param};
         for ret in [Some(CType::U64), None] {
-            let mut image = Image::from_code(Isa::AArch64, 0, Vec::new());
-            image.imports.insert(0x1000, "memcpy".to_owned());
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
+            program.image.imports.insert(0x1000, "memcpy".to_owned());
             let mut ir = FunctionIr::single_block(
                 Isa::AArch64,
                 vec![
@@ -2327,7 +2345,7 @@ mod tests {
             };
             assert!(super::abi::declaration(&types).is_none());
             let analyzed = super::optimize(
-                &image,
+                &program,
                 super::Lifted {
                     ir,
                     has_jump_tables: false,
@@ -2355,9 +2373,9 @@ mod tests {
 
     fn ends_through_pointer(code: Vec<u8>) -> Option<Stmt> {
         let size = code.len() as u64;
-        let image = Image::from_code(Isa::X86_64, 0, code);
-        let mut blocks = crate::lift::lift(&image, 0, size, &HashSet::new()).expect("lifts");
-        super::tail_calls_through_pointers(&mut blocks, &HashSet::new(), &image);
+        let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+        let mut blocks = crate::lift::lift(&program, 0, size, &HashSet::new()).expect("lifts");
+        super::tail_calls_through_pointers(&mut blocks, &HashSet::new(), &program.image);
         blocks[0].stmts.iter().rev().nth(1).cloned()
     }
 
@@ -2389,8 +2407,9 @@ mod tests {
     fn scalar_void_return_preserves_output_register_definitions() {
         use crate::ir::{Expr, FunctionIr};
         use crate::types::{CType, Convention};
-        let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
-        image.imports.insert(0x1000, "free".to_owned());
+        let mut program =
+            crate::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+        program.image.imports.insert(0x1000, "free".to_owned());
         let mut outputs = crate::ir::fallback_call_outputs(Convention::SysV, None);
         outputs.swap(0, 1);
         let expected = outputs.clone();
@@ -2421,7 +2440,7 @@ mod tests {
             ],
         );
         ir.ret_type = CType::U64;
-        super::apply_call_return(&mut ir, &image);
+        super::apply_call_return(&mut ir, &program);
         assert_eq!(ir.ret_type, CType::Void);
         assert_eq!(ir.blocks[0].stmts[0].call_outputs(), expected.as_slice());
         assert!(matches!(
@@ -2564,8 +2583,9 @@ mod tests {
         use crate::ir::{Expr, FunctionIr, VARIABLE_BASE};
         use crate::types::{CType, Convention};
         for present in [false, true] {
-            let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
-            image.imports.insert(0x1000, "strtod".to_owned());
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+            program.image.imports.insert(0x1000, "strtod".to_owned());
             let mut outputs = crate::ir::fallback_call_outputs(Convention::SysV, None);
             outputs.retain(|output| present || output.register != crate::arch::x86::XMM0);
             outputs.reverse();
@@ -2600,7 +2620,7 @@ mod tests {
                 ],
             );
             ir.ret_type = CType::U64;
-            super::apply_call_return(&mut ir, &image);
+            super::apply_call_return(&mut ir, &program);
             assert_eq!(
                 ir.ret_type,
                 if present {

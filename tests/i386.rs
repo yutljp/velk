@@ -11,11 +11,13 @@ fn fixtures_load_and_lift_in_i386_mode() {
         name.contains(".i386.") || name.contains(".win32.")
     });
     for path in fixtures {
-        let image = velk::loader::load(&common::fixtures_dir().join(&path)).unwrap();
-        assert_eq!(image.isa, Isa::I386, "{}", path.display());
-        for function in image.functions.values() {
+        let program = velk::program::Program::new(
+            velk::loader::load(&common::fixtures_dir().join(&path)).unwrap(),
+        );
+        assert_eq!(program.image.isa, Isa::I386, "{}", path.display());
+        for function in program.image.functions.values() {
             let blocks = velk::lift::lift(
-                &image,
+                &program,
                 function.addr,
                 function.size.unwrap(),
                 &Default::default(),
@@ -92,7 +94,7 @@ fn lifted_fixture_arithmetic_matches_reference_semantics() {
             let function = binary.find(name).unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
             ir.blocks = velk::lift::lift(
-                binary.image(),
+                binary.program(),
                 function.addr,
                 function.size.unwrap(),
                 &Default::default(),

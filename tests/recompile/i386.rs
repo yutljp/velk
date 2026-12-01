@@ -49,7 +49,7 @@ fn i386_fixture_functions_match_reference_values() {
                 "{}: {code}",
                 fixture.display()
             );
-            let rendered = velk::render::callee_names(binary.image()).functions[&address].clone();
+            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
             let assertions = assertions.replace(&format!("{function}("), &format!("{rendered}("));
             syntax::run_printed(&code, "", &assertions);
         }
@@ -85,13 +85,13 @@ fn i386_calling_conventions_preserve_arguments_and_cleanup() {
                 let address = binary.find(function).unwrap().addr;
                 assert_eq!(binary.image().convention_of(address), expected);
                 let rendered =
-                    velk::render::callee_names(binary.image()).functions[&address].clone();
+                    velk::render::callee_names(binary.program()).functions[&address].clone();
                 let code = binary.decompile(address, None, None).unwrap();
                 assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
                 syntax::run_printed(&code, "", &format!("return {rendered}({arguments}) != 20;"));
             }
             let address = binary.find("call_conventions").unwrap().addr;
-            let rendered = velk::render::callee_names(binary.image()).functions[&address].clone();
+            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
             let mut definitions = Vec::new();
             for function in ["cdecl_add", "stdcall_add", "fastcall_add", "thiscall_add"] {
                 let callee = binary.find(function).unwrap().addr;
@@ -120,7 +120,7 @@ fn i386_import_arguments_follow_the_cdecl_stack_layout() {
             )))
             .unwrap();
             let address = binary.find("import_call").unwrap().addr;
-            let rendered = velk::render::callee_names(binary.image()).functions[&address].clone();
+            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
             let code = binary.decompile(address, None, None).unwrap();
             assert!(code.contains("abs("), "{code}");
             syntax::run_printed(
@@ -151,7 +151,7 @@ fn i386_pic_calls_to_defined_plt_symbols_keep_stack_arguments() {
                 .unwrap()
                 .addr;
             let address = binary.find("via_plt").unwrap().addr;
-            let rendered = velk::render::callee_names(binary.image()).functions[&address].clone();
+            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
             let code = velk::render::combine(&format!(
                 "{}\n{}",
                 binary.decompile(callee, None, None).unwrap(),
@@ -186,7 +186,7 @@ fn i386_pic_library_calls_keep_their_stack_arguments() {
                 })
                 .unwrap()
                 .addr;
-            let names = velk::render::callee_names(binary.image());
+            let names = velk::render::callee_names(binary.program());
             let function = names.functions[&imported].clone();
             let thunk = names.functions[&stub].clone();
             let code = format!(

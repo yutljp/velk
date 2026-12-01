@@ -380,11 +380,12 @@ fn printable_signatures_require_whole_scalars_in_argument_order() {
 
 #[test]
 fn a_shared_prototype_requires_every_call_to_fit() {
-    let image = Image::from_code(Isa::AArch64, 0, Vec::new());
+    let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
     let cell = Arc::new(OnceLock::new());
     cell.set(Ok(Some(declaration_for(AbiProfile::Aapcs64, 1))))
         .unwrap();
-    image
+    program
+        .image
         .call_declarations
         .addresses
         .lock()
@@ -396,7 +397,7 @@ fn a_shared_prototype_requires_every_call_to_fit() {
         *abi = None;
     }
     let ir = FunctionIr::single_block(Isa::AArch64, vec![good.clone()]);
-    assert_eq!(printable_signatures(&image, &ir).len(), 1);
+    assert_eq!(printable_signatures(&program, &ir).len(), 1);
     for args in [
         None,
         Some(Vec::new()),
@@ -408,14 +409,14 @@ fn a_shared_prototype_requires_every_call_to_fit() {
         }
         for stmts in [vec![good.clone(), bad.clone()], vec![bad, good.clone()]] {
             let ir = FunctionIr::single_block(Isa::AArch64, stmts);
-            assert!(printable_signatures(&image, &ir).is_empty());
+            assert!(printable_signatures(&program, &ir).is_empty());
         }
     }
 }
 
 #[test]
 fn a_declared_32_bit_result_requires_a_proven_32_bit_machine_result() {
-    let image = Image::from_code(Isa::AArch64, 0, Vec::new());
+    let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
     let mut declaration = declaration_for(AbiProfile::Aapcs64, 1);
     let signature = &mut Arc::get_mut(&mut declaration).unwrap().signature;
     signature.ret = CType::I32;
@@ -428,7 +429,8 @@ fn a_declared_32_bit_result_requires_a_proven_32_bit_machine_result() {
     }
     let cell = Arc::new(OnceLock::new());
     cell.set(Ok(Some(declaration))).unwrap();
-    image
+    program
+        .image
         .call_declarations
         .addresses
         .lock()
@@ -440,20 +442,20 @@ fn a_declared_32_bit_result_requires_a_proven_32_bit_machine_result() {
         *abi = None;
     }
     let ir = FunctionIr::single_block(Isa::AArch64, vec![stmt]);
-    image
+    program
         .summaries
         .write()
         .unwrap()
         .insert(0x1000, Default::default());
-    assert!(printable_signatures(&image, &ir).is_empty());
-    image
+    assert!(printable_signatures(&program, &ir).is_empty());
+    program
         .summaries
         .write()
         .unwrap()
         .get_mut(&0x1000)
         .unwrap()
         .narrow_return = true;
-    assert_eq!(printable_signatures(&image, &ir).len(), 1);
+    assert_eq!(printable_signatures(&program, &ir).len(), 1);
 }
 
 fn call(dependencies: Vec<u16>, memory: bool) -> Stmt {

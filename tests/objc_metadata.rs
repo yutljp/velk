@@ -46,7 +46,7 @@ fn objc_methods_and_selectors() {
                     let address = send_address.unwrap();
                     let code = binary.decompile(address, None, None).unwrap();
                     assert!(code.contains("@selector(add:with:)"), "{fixture}: {code}");
-                    let mut symbols = velk::render::callee_names(binary.image());
+                    let mut symbols = velk::render::callee_names(binary.program());
                     let ranges = velk::render::data_ranges(binary.image());
                     let analysis = binary.analysis(address, None).unwrap();
                     let annotated =

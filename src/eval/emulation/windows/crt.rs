@@ -18,7 +18,7 @@ impl Runner<'_> {
         let index = stream - 1;
         let mode = self.windows_state().crt_buffering[index].unwrap_or_else(|| {
             if stream == 1 {
-                crate::eval::stdio::default_buffering_mode(self.image.format)
+                crate::eval::stdio::default_buffering_mode(self.program.image.format)
             } else {
                 0
             }
@@ -87,7 +87,7 @@ impl Runner<'_> {
         if !matches!(index, 1 | 2) {
             return Some(false);
         }
-        if !crate::eval::stdio::valid_buffering_mode(mode, self.image.format) {
+        if !crate::eval::stdio::valid_buffering_mode(mode, self.program.image.format) {
             return Some(false);
         }
         self.windows_state_mut().crt_buffering[index - 1] = Some(mode);
@@ -109,6 +109,7 @@ impl Runner<'_> {
                 }));
             }
             if !self
+                .program
                 .image
                 .section_at(callback)
                 .is_some_and(|section| section.executable)

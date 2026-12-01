@@ -89,9 +89,9 @@ fn unqualified_windows_names_leave_type_library_unloaded() {
     }
     assert!(WINDOWS.get().is_none());
     for isa in [Isa::I386, Isa::X86_64] {
-        let mut image = Image::from_code(isa, 0x1000, vec![0xc3]);
-        image.format = Format::Pe;
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0x1000, vec![0xc3]));
+        program.image.format = Format::Pe;
+        program.image.functions.insert(
             0x1000,
             Function {
                 addr: 0x1000,
@@ -103,7 +103,7 @@ fn unqualified_windows_names_leave_type_library_unloaded() {
                 library: None,
             },
         );
-        let symbols = crate::render::callee_names(&image);
+        let symbols = crate::render::callee_names(&program);
         assert_eq!(symbols.functions[&0x1000], "reg_div");
         assert!(WINDOWS.get().is_none());
     }
@@ -273,10 +273,11 @@ fn i386_stdcall_import_cleanup_preserves_following_arguments() {
         0x00, 0x20, 0x00, 0x00, 0xc3,
     ];
     let size = code.len() as u64;
-    let mut image = Image::from_code(Isa::I386, 0x1000, code);
-    image.format = Format::Pe;
-    image.imports.insert(0x2000, "GetFileType".into());
-    image
+    let mut program = crate::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
+    program.image.format = Format::Pe;
+    program.image.imports.insert(0x2000, "GetFileType".into());
+    program
+        .image
         .qualified_imports
         .insert(0x2000, "kernel32.dll!GetFileType".into());
     let function = crate::loader::Function {
@@ -288,9 +289,17 @@ fn i386_stdcall_import_cleanup_preserves_following_arguments() {
         library: None,
         sources: Vec::new(),
     };
-    image.functions.insert(function.addr, function.clone());
-    let analysis = crate::analysis::analyze(&image, &function, None).unwrap();
-    let code = crate::render::render(&analysis.ir, &[], &crate::render::callee_names(&image), &[]);
+    program
+        .image
+        .functions
+        .insert(function.addr, function.clone());
+    let analysis = crate::analysis::analyze(&program, &function, None).unwrap();
+    let code = crate::render::render(
+        &analysis.ir,
+        &[],
+        &crate::render::callee_names(&program),
+        &[],
+    );
     assert!(code.contains("GetFileType((void *)0x7)"), "{code}");
     assert!(code.contains("GetFileType((void *)a0)"), "{code}");
     assert!(!code.contains("esp"), "{code}");

@@ -19,6 +19,7 @@ use crate::deadline::passed;
 use crate::error::Result;
 use crate::ir::{Expr, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 use crate::types::CallKind;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -118,15 +119,16 @@ impl Index {
     }
 
     fn function(
-        image: &Image,
+        program: &Program,
         function: &crate::loader::Function,
         deadline: Option<Instant>,
     ) -> Result<Self> {
+        let image = &program.image;
         if let Err(error) = passed(deadline) {
             return Err(error);
         }
         let mut index = Self::default();
-        let blocks = match crate::analysis::navigation::blocks(image, function) {
+        let blocks = match crate::analysis::navigation::blocks(program, function) {
             Ok(blocks) => blocks,
             Err(error) => {
                 index.failures.push(Failure {
@@ -250,10 +252,11 @@ impl Index {
         Ok(index)
     }
 
-    pub(crate) fn build(image: &Image, deadline: Option<Instant>) -> Result<Self> {
+    pub(crate) fn build(program: &Program, deadline: Option<Instant>) -> Result<Self> {
+        let image = &program.image;
         if crate::parallel::threads() > 1
             && let Err(error) = crate::analysis::summary::prepare(
-                image,
+                program,
                 deadline,
                 crate::analysis::summary::Bodies::Kept,
             )
@@ -263,7 +266,7 @@ impl Index {
         let mut index = Self::default();
         let functions: Vec<_> = image.functions.values().collect();
         let results = crate::parallel::map(&functions, |function| {
-            Self::function(image, function, deadline)
+            Self::function(program, function, deadline)
         });
         for result in results {
             match result {
@@ -276,7 +279,7 @@ impl Index {
         }
         // Every function was lifted for this; what is decompiled later
         // lifts again.
-        image.lifts.clear();
+        program.lifts.clear();
         if let Err(error) = passed(deadline) {
             return Err(error);
         }

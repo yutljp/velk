@@ -99,17 +99,18 @@ fn truncated_and_overflowing_type_names_are_unknown() {
 
 #[test]
 fn runtime_type_names_cannot_start_a_c_identifier_with_a_digit() {
-    let mut image = fixture("elf");
-    let root = image
+    let mut program = crate::program::Program::new(fixture("elf"));
+    let root = program
+        .image
         .classes()
         .iter()
         .find(|class| class.name == "Root")
         .unwrap();
-    let name = word(&image, root.type_info + 8, 8).unwrap();
+    let name = word(&program.image, root.type_info + 8, 8).unwrap();
     let table = root.vtables[0].address;
-    patch(&mut image, name, b"11\0");
-    image.classes = Default::default();
-    let symbols = crate::render::callee_names(&image);
+    patch(&mut program.image, name, b"11\0");
+    program.image.classes = Default::default();
+    let symbols = crate::render::callee_names(&program);
     assert!(
         symbols
             .data

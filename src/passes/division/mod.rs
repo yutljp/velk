@@ -822,8 +822,8 @@ mod tests {
             library: None,
             sources: Vec::new(),
         };
-        let image = Image::from_code(isa, 0, code);
-        analyze(&image, &function, None)
+        let program = crate::program::Program::new(Image::from_code(isa, 0, code));
+        analyze(&program, &function, None)
             .expect("the code lifts")
             .ir
             .render()
@@ -871,8 +871,8 @@ mod tests {
             library: None,
             sources: Vec::new(),
         };
-        let image = Image::from_code(Isa::AArch64, 0, code);
-        analyze(&image, &function, None)
+        let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+        analyze(&program, &function, None)
             .expect("the code lifts")
             .ir
             .render()

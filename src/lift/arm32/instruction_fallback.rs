@@ -919,11 +919,11 @@ mod tests {
                 .flat_map(|word: &u32| word.to_le_bytes())
                 .collect();
             let size = code.len() as u64;
-            let image = Image::from_code(Isa::Arm32, 0, code);
+            let program = crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
             let blocks = super::super::lift(
-                &image,
+                &program,
                 0,
-                image.read_vaddr(0, size).unwrap(),
+                program.image.read_vaddr(0, size).unwrap(),
                 &HashSet::new(),
                 &|_| Default::default(),
             )

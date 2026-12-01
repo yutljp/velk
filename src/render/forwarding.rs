@@ -106,15 +106,19 @@ mod tests {
                 library: None,
                 sources: Vec::new(),
             };
-            let mut image = Image::from_code(isa, function.addr, bytes);
-            image.imports.insert(0x2000, "printf".into());
-            image.functions.insert(function.addr, function.clone());
-            let analysis = crate::analysis::analyze(&image, &function, None)
+            let mut program =
+                crate::program::Program::new(Image::from_code(isa, function.addr, bytes));
+            program.image.imports.insert(0x2000, "printf".into());
+            program
+                .image
+                .functions
+                .insert(function.addr, function.clone());
+            let analysis = crate::analysis::analyze(&program, &function, None)
                 .expect("a variadic import tail jump must be available");
             let code = super::super::render(
                 &analysis.ir,
                 &analysis.references,
-                &super::super::callee_names(&image),
+                &super::super::callee_names(&program),
                 &[],
             );
             assert!(
@@ -122,13 +126,13 @@ mod tests {
                 "{isa}: {code}"
             );
             assert!(code.contains("vprintf(format, args)"), "{isa}: {code}");
-            image.imports.insert(0x2000, "open".into());
-            let analysis = crate::analysis::analyze(&image, &function, None)
+            program.image.imports.insert(0x2000, "open".into());
+            let analysis = crate::analysis::analyze(&program, &function, None)
                 .expect("an import thunk without a counterpart must be available");
             let code = super::super::render(
                 &analysis.ir,
                 &analysis.references,
-                &super::super::callee_names(&image),
+                &super::super::callee_names(&program),
                 &[],
             );
             assert!(

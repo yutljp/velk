@@ -13,18 +13,19 @@ use std::collections::{HashMap, HashSet};
 use crate::arch::RETURN;
 use crate::ir::{Block, Expr, Stmt};
 use crate::loader::{Image, NameSource};
+use crate::program::Program;
 use crate::target::Isa;
 
 /// Whether the function at `addr` has direct callers, none of them reads
 /// its result, and it has no explicit result.
-pub(crate) fn ignored_by_callers(image: &Image, addr: u64) -> bool {
-    let Some(blocks) = body(image, addr) else {
+pub(crate) fn ignored_by_callers(program: &Program, addr: u64) -> bool {
+    let Some(blocks) = body(program, addr) else {
         return false;
     };
-    if returns_value(&blocks) || callers(image, addr).is_empty() {
+    if returns_value(&blocks) || callers(program, addr).is_empty() {
         return false;
     }
-    !reads(image, addr, &mut HashSet::new()).0
+    !reads(program, addr, &mut HashSet::new()).0
 }
 
 /// How many integer results past the first the function returns, as its
@@ -32,8 +33,8 @@ pub(crate) fn ignored_by_callers(image: &Image, addr: u64) -> bool {
 /// reads before writing it counts with every one before it. Only for Go,
 /// whose functions return several values in registers and whose callers
 /// take them at once.
-pub(crate) fn further_results(image: &Image, addr: u64) -> usize {
-    further(image, addr, PASSED_ON)
+pub(crate) fn further_results(program: &Program, addr: u64) -> usize {
+    further(program, addr, PASSED_ON)
 }
 
 /// How many callers in a row are followed where each returns the results
@@ -56,11 +57,12 @@ pub(crate) fn method_results(image: &Image, addr: u64) -> Option<usize> {
 }
 
 /// `further_results`, following `passes` callers that return the results.
-fn further(image: &Image, addr: u64, passes: u8) -> usize {
+fn further(program: &Program, addr: u64, passes: u8) -> usize {
+    let image = &program.image;
     if let Some(results) = method_results(image, addr) {
         return results.saturating_sub(1);
     }
-    let known = image
+    let known = program
         .further_results
         .lock()
         .expect("result lock")
@@ -69,8 +71,8 @@ fn further(image: &Image, addr: u64, passes: u8) -> usize {
     if let Some(known) = known {
         return known;
     }
-    let (found, returned) = read_further_results(image, addr, passes);
-    let mut cache = image.further_results.lock().expect("result lock");
+    let (found, returned) = read_further_results(program, addr, passes);
+    let mut cache = program.further_results.lock().expect("result lock");
     cache.insert((addr, passes), found);
     // With no caller returning them, following more of them finds the same.
     if !returned {
@@ -86,9 +88,10 @@ fn further(image: &Image, addr: u64, passes: u8) -> usize {
 /// The functions `ir` calls directly that return a float, with its type.
 /// A function of the image with a known prototype is left to that.
 pub(crate) fn callee_float_returns(
-    image: &Image,
+    program: &Program,
     ir: &crate::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, crate::types::CType> {
+    let image = &program.image;
     let mut found = std::collections::BTreeMap::new();
     if image.go {
         return found;
@@ -105,7 +108,7 @@ pub(crate) fn callee_float_returns(
         if found.contains_key(target) || !image.functions.contains_key(target) {
             continue;
         }
-        let name = match super::summary::summary(image, *target).float_return {
+        let name = match super::summary::summary(program, *target).float_return {
             4 => "float",
             8 => "double",
             _ => continue,
@@ -116,9 +119,10 @@ pub(crate) fn callee_float_returns(
 }
 
 pub(crate) fn callee_results(
-    image: &Image,
+    program: &Program,
     ir: &crate::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, usize> {
+    let image = &program.image;
     let mut found = std::collections::BTreeMap::new();
     if !crate::types::Convention::of(image.isa, image.format, image.go).several_results() {
         return found;
@@ -131,7 +135,7 @@ pub(crate) fn callee_results(
         } = stmt
             && !found.contains_key(target)
         {
-            let further = further_results(image, *target);
+            let further = further_results(program, *target);
             if further > 0 {
                 found.insert(*target, further + 1);
             }
@@ -228,13 +232,14 @@ fn declared(image: &Image, addr: u64) -> bool {
 }
 
 /// The count, and whether some caller returns with results still unread.
-fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
+fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, bool) {
+    let image = &program.image;
     let convention = crate::types::Convention::of(image.isa, image.format, image.go);
     if !convention.several_results() {
         return (0, false);
     }
     let go = convention.go_registers();
-    let summary = super::summary::summary(image, addr);
+    let summary = super::summary::summary(program, addr);
     if summary.noreturn || assembly(image, addr) {
         return (0, false);
     }
@@ -261,7 +266,7 @@ fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
     // No more than it sets itself or takes as arguments, which it may
     // return as it got them: what else it returns with as it was on entry
     // is no result of its own.
-    let Some(own) = body(image, addr) else {
+    let Some(own) = body(program, addr) else {
         return (0, false);
     };
     // Elsewhere the second register is no argument register of the same
@@ -288,8 +293,8 @@ fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
     let all = (1u32 << results.len()) - 1;
     let mut furthest = 0;
     let mut returned = false;
-    for caller in callers(image, addr) {
-        let Some(blocks) = body(image, caller) else {
+    for caller in callers(program, addr) {
+        let Some(blocks) = body(program, caller) else {
             continue;
         };
         let edges = crate::ir::cfg::all_edges(&blocks, &[]);
@@ -330,7 +335,7 @@ fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
                         } = stmt
                             && convention.go_registers()
                             && crate::loader::go::argument_registers(image, *callee).is_some()
-                            && let Some(taken) = super::summary::summary(image, *callee).arity
+                            && let Some(taken) = super::summary::summary(program, *callee).arity
                         {
                             for (position, register) in results.iter().enumerate() {
                                 if pending & (1 << position) != 0
@@ -349,7 +354,7 @@ fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
                             Stmt::Ret { .. } => {
                                 returned = true;
                                 match passes.checked_sub(1) {
-                                    Some(passes) => Some(further(image, caller, passes) + 1),
+                                    Some(passes) => Some(further(program, caller, passes) + 1),
                                     None => Some(0),
                                 }
                             }
@@ -552,21 +557,22 @@ enum Fate {
     clippy::rc_buffer,
     reason = "Shared blocks retain Vec ownership so an unshared lift can be taken without cloning its blocks."
 )]
-fn body(image: &Image, addr: u64) -> Option<std::sync::Arc<Vec<Block>>> {
+fn body(program: &Program, addr: u64) -> Option<std::sync::Arc<Vec<Block>>> {
+    let image = &program.image;
     let Some(value) = image.functions.get(&addr) else {
         return None;
     };
     if value.sources.contains(&NameSource::Plt) {
         return None;
     }
-    super::summary::body(image, addr, &|_| crate::loader::Summary::default())
+    super::summary::body(program, addr, &|_| crate::loader::Summary::default())
 }
 
 /// Whether some caller of `addr` reads its result, and whether the answer
 /// leaned on a function still being decided, which `active` holds; such an
 /// answer is not kept.
-fn reads(image: &Image, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
-    if let Some(known) = image.result_reads.lock().expect("result lock").get(&addr) {
+fn reads(program: &Program, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
+    if let Some(known) = program.result_reads.lock().expect("result lock").get(&addr) {
         return (*known, false);
     }
     // A cycle of calls passing the result on reads it only if something
@@ -576,8 +582,8 @@ fn reads(image: &Image, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
     }
     let mut provisional = false;
     let mut read = false;
-    for caller in callers(image, addr) {
-        let Some(blocks) = body(image, caller) else {
+    for caller in callers(program, addr) {
+        let Some(blocks) = body(program, caller) else {
             read = true;
             break;
         };
@@ -607,10 +613,10 @@ fn reads(image: &Image, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
         if returned {
             let returns_value = if returns_value(&blocks) {
                 true
-            } else if callers(image, caller).is_empty() {
+            } else if callers(program, caller).is_empty() {
                 writes_result(&blocks)
             } else {
-                let (value, leaned) = reads(image, caller, active);
+                let (value, leaned) = reads(program, caller, active);
                 provisional |= leaned;
                 value
             };
@@ -622,7 +628,7 @@ fn reads(image: &Image, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
     }
     active.remove(&addr);
     if read || !provisional {
-        image
+        program
             .result_reads
             .lock()
             .expect("result lock")
@@ -632,8 +638,9 @@ fn reads(image: &Image, addr: u64, active: &mut HashSet<u64>) -> (bool, bool) {
 }
 
 /// The functions with a direct call or jump to `addr`.
-pub(crate) fn callers(image: &Image, addr: u64) -> Vec<u64> {
-    let index = image.branches_to.get_or_init(|| branches(image));
+pub(crate) fn callers(program: &Program, addr: u64) -> Vec<u64> {
+    let image = &program.image;
+    let index = program.branches_to.get_or_init(|| branches(image));
     let mut out: Vec<u64> = index
         .get(&addr)
         .into_iter()
@@ -903,15 +910,16 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(file);
-            let image = crate::loader::load(&path).unwrap();
+            let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
             let further = |name: &str| {
-                let address = image
+                let address = program
+                    .image
                     .functions
                     .values()
                     .find(|function| function.name.as_deref() == Some(name))
                     .expect("named function")
                     .addr;
-                super::further_results(&image, address)
+                super::further_results(&program, address)
             };
             assert_eq!(further("main.divmod"), 1, "{file}");
             assert_eq!(further("main.add"), 0, "{file}");

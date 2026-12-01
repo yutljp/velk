@@ -42,6 +42,7 @@ mod vector_values;
 mod virtual_calls;
 mod widths;
 
+use crate::program::Program;
 use crate::types::sanitize;
 pub use addresses::instruction_addresses;
 use body::{indent, render_node, render_nodes, via_comment};
@@ -128,7 +129,8 @@ pub fn data_ranges(image: &crate::loader::Image) -> Vec<(u64, u64)> {
 /// imports by the slots that hold them. A function goes by its name without
 /// the parameter list a demangled name ends in, when no other function has
 /// that name too.
-pub fn callee_names(image: &crate::loader::Image) -> Symbols {
+pub fn callee_names(program: &Program) -> Symbols {
+    let image = &program.image;
     let import_wrappers = image.isa == crate::target::Isa::I386
         && matches!(
             image.format,
@@ -234,7 +236,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .flat_map(|class| &class.vtables)
             .flat_map(|table| &table.methods)
             .filter_map(|method| {
-                crate::analysis::calls::virtual_signature(image, method.address)
+                crate::analysis::calls::virtual_signature(program, method.address)
                     .map(|signature| (method.address, signature))
             })
             .collect(),

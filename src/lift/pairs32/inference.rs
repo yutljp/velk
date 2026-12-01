@@ -4,22 +4,24 @@ use std::collections::{HashMap, HashSet};
 
 use crate::ir::{BinOp, Cond, Expr, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 use crate::program::pairs32::Declaration;
 use crate::target::Isa;
 use crate::types::CType;
 
-pub(super) fn types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    let Some(Declaration { params, ret }) = declaration(image, address, 2) else {
+pub(super) fn types(program: &Program, address: u64) -> Option<(Vec<CType>, CType)> {
+    let Some(Declaration { params, ret }) = declaration(program, address, 2) else {
         return None;
     };
     ret.map(|ret| (params, ret))
 }
 
-pub(crate) fn parameters(image: &Image, address: u64) -> Option<Vec<CType>> {
-    declaration(image, address, 2).map(|declaration| declaration.params)
+pub(crate) fn parameters(program: &Program, address: u64) -> Option<Vec<CType>> {
+    declaration(program, address, 2).map(|declaration| declaration.params)
 }
 
-pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Declaration> {
+pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<Declaration> {
+    let image = &program.image;
     if !matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) || image.go {
         return None;
     }
@@ -47,7 +49,7 @@ pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Decl
         return None;
     }
     let key = (address, size, depth);
-    if let Some(types) = image
+    if let Some(types) = program
         .word_pairs
         .types
         .lock()
@@ -56,8 +58,8 @@ pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Decl
     {
         return types.clone();
     }
-    let inferred = infer(image, address, size, depth);
-    image
+    let inferred = infer(program, address, size, depth);
+    program
         .word_pairs
         .types
         .lock()
@@ -319,11 +321,12 @@ impl Evidence {
 
     fn call(
         &mut self,
-        image: &Image,
+        program: &Program,
         stmt: &Stmt,
         state: &mut State,
         depth: u8,
     ) -> Option<CallEffects> {
+        let image = &program.image;
         let Stmt::Call {
             target,
             kind,
@@ -343,7 +346,7 @@ impl Evidence {
                 if depth == 0 {
                     None
                 } else {
-                    target.and_then(|target| declaration(image, target, depth - 1))
+                    target.and_then(|target| declaration(program, target, depth - 1))
                 }
             });
         let Some(Declaration { params, ret }) = declared else {
@@ -636,8 +639,9 @@ impl Evidence {
     }
 }
 
-fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaration> {
-    let Ok(blocks) = crate::lift::lift_unpaired(image, address, size, &HashSet::new(), &|_| {
+fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declaration> {
+    let image = &program.image;
+    let Ok(blocks) = crate::lift::lift_unpaired(program, address, size, &HashSet::new(), &|_| {
         crate::loader::Summary::default()
     }) else {
         return None;
@@ -816,7 +820,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
                 Stmt::Call { .. } => {
                     conditions.clear();
                     state.expressions.clear();
-                    let Some(effects) = evidence.call(image, stmt, &mut state, depth) else {
+                    let Some(effects) = evidence.call(program, stmt, &mut state, depth) else {
                         return None;
                     };
                     partial |= effects.partial;
@@ -876,7 +880,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
     if evidence.reads >> 16 != 0 || evidence.pairs & (evidence.pairs << 1) != 0 {
         return None;
     }
-    let mut caller_evidence = super::callers::evidence(image, address, depth);
+    let mut caller_evidence = super::callers::evidence(program, address, depth);
     let words_read = 64 - evidence.reads.leading_zeros();
     let candidates = if words_read == 0 {
         0

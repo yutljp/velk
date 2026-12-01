@@ -1,6 +1,7 @@
 use crate::ir::semantics::mask;
 use crate::ir::{BinOp, Block, Expr, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 
 #[derive(Debug, Clone)]
 pub struct Recovered {
@@ -25,16 +26,20 @@ impl Recovered {
 /// while they point into `extent` and before any address the code computes,
 /// where the next table would begin. A table's address held in a register
 /// since an earlier block counts, as found through the tables already read.
-pub fn recover(blocks: &[Block], image: &Image, extent: std::ops::Range<u64>) -> Vec<Recovered> {
+pub fn recover(
+    blocks: &[Block],
+    program: &Program,
+    extent: std::ops::Range<u64>,
+) -> Vec<Recovered> {
     if !blocks
         .iter()
         .any(|block| matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })))
     {
         return Vec::new();
     }
-    let mut recovered = recover_once(blocks, image, &extent, &[]);
+    let mut recovered = recover_once(blocks, program, &extent, &[]);
     for _ in 0..4 {
-        let again = recover_once(blocks, image, &extent, &recovered);
+        let again = recover_once(blocks, program, &extent, &recovered);
         if again.len() <= recovered.len() {
             break;
         }
@@ -45,11 +50,14 @@ pub fn recover(blocks: &[Block], image: &Image, extent: std::ops::Range<u64>) ->
 
 fn recover_once(
     blocks: &[Block],
-    image: &Image,
+    program: &Program,
     extent: &std::ops::Range<u64>,
     known: &[Recovered],
 ) -> Vec<Recovered> {
-    let starts = image.addressed.get_or_init(|| referenced_addresses(image));
+    let image = &program.image;
+    let starts = program
+        .addressed
+        .get_or_init(|| referenced_addresses(image));
     // On MIPS a table's address plus the index may be set some blocks
     // before the jump through it.
     let read_only = |address: u64| {
@@ -1489,7 +1497,8 @@ mod tests {
         let start = 0x8000_0000u64;
         let mut bytes = vec![0; 40];
         bytes[16..20].copy_from_slice(&((start + 32) as u32).to_le_bytes());
-        let image = Image::from_code(crate::target::Isa::I386, start, bytes);
+        let program =
+            crate::program::Program::new(Image::from_code(crate::target::Isa::I386, start, bytes));
         let block = |table| Block {
             start,
             stmts: vec![Stmt::BrIndirect {
@@ -1501,12 +1510,12 @@ mod tests {
                 at: None,
             }],
         };
-        let recovered = recover(&[block(start + 16)], &image, start..start + 40);
+        let recovered = recover(&[block(start + 16)], &program, start..start + 40);
         assert_eq!(recovered.len(), 1);
         assert_eq!(recovered[0].cases, [(0, start + 32)]);
         assert_eq!(recovered[0].table, (start + 16, 4));
         for table in [start + 20, start + 38, u64::MAX - 1] {
-            assert!(recover(&[block(table)], &image, start..start + 40).is_empty());
+            assert!(recover(&[block(table)], &program, start..start + 40).is_empty());
         }
         assert_eq!(entry_address(u64::MAX - 3, 1, 4), None);
         for stride in [1, 2, 4, 8] {
@@ -1547,7 +1556,8 @@ mod tests {
         }
         // What follows the table reads as an offset far outside the code.
         bytes[20..24].copy_from_slice(&0xe59f_0430u32.to_le_bytes());
-        let image = Image::from_code(crate::target::Isa::Arm32, start, bytes);
+        let program =
+            crate::program::Program::new(Image::from_code(crate::target::Isa::Arm32, start, bytes));
         let low = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
         let entry = Expr::Load {
             addr: Box::new(low(Expr::bin(
@@ -1565,7 +1575,7 @@ mod tests {
                 at: None,
             }],
         };
-        let recovered = recover(&[block], &image, start..start + 64);
+        let recovered = recover(&[block], &program, start..start + 64);
         assert_eq!(recovered.len(), 1);
         assert_eq!(
             recovered[0].cases,
@@ -1585,8 +1595,12 @@ mod tests {
             let offset = (case as u32).wrapping_sub(table as u32);
             bytes[64 + position * 4..68 + position * 4].copy_from_slice(&offset.to_le_bytes());
         }
-        let mut image = Image::from_code(crate::target::Isa::RiscV64, start, bytes);
-        image.sections[0].read_only = true;
+        let mut program = crate::program::Program::new(Image::from_code(
+            crate::target::Isa::RiscV64,
+            start,
+            bytes,
+        ));
+        program.image.sections[0].read_only = true;
         let scaled = Expr::Bin {
             op: BinOp::Shr,
             lhs: Box::new(Expr::Bin {
@@ -1618,7 +1632,7 @@ mod tests {
                 at: None,
             }],
         };
-        let recovered = recover(&[check, dispatch], &image, start..start + 64);
+        let recovered = recover(&[check, dispatch], &program, start..start + 64);
         assert_eq!(recovered.len(), 1);
         assert_eq!(
             recovered[0].cases,
@@ -1638,7 +1652,11 @@ mod tests {
         let byte_table = |entries: &[u8]| {
             let mut bytes = vec![0xff; 64];
             bytes[4..4 + entries.len()].copy_from_slice(entries);
-            let image = Image::from_code(crate::target::Isa::Arm32, start, bytes);
+            let program = crate::program::Program::new(Image::from_code(
+                crate::target::Isa::Arm32,
+                start,
+                bytes,
+            ));
             let low = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
             let entry = Expr::Load {
                 addr: Box::new(low(Expr::bin(
@@ -1660,7 +1678,7 @@ mod tests {
                     at: None,
                 }],
             };
-            recover(&[block], &image, start..start + 64)
+            recover(&[block], &program, start..start + 64)
                 .into_iter()
                 .map(|table| table.cases)
                 .collect::<Vec<_>>()
@@ -1739,7 +1757,7 @@ mod tests {
             crate::target::Isa::I386,
             crate::target::Isa::Arm32,
         ] {
-            let image = Image::from_code(isa, 0, Vec::new());
+            let program = crate::program::Program::new(Image::from_code(isa, 0, Vec::new()));
             let blocks = vec![
                 Block {
                     start: 0,
@@ -1766,8 +1784,8 @@ mod tests {
                     }],
                 },
             ];
-            assert!(recover(&blocks, &image, 0..12).is_empty());
-            assert!(image.addressed.get().is_none());
+            assert!(recover(&blocks, &program, 0..12).is_empty());
+            assert!(program.addressed.get().is_none());
         }
     }
 

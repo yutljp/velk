@@ -294,12 +294,12 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(fixture);
-            let image = crate::loader::load(&path).unwrap();
-            for function in image.functions.values() {
-                let Some(prototype) = runtime(&image, function.addr) else {
+            let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+            for function in program.image.functions.values() {
+                let Some(prototype) = runtime(&program.image, function.addr) else {
                     continue;
                 };
-                let summary = crate::analysis::summary::summary(&image, function.addr);
+                let summary = crate::analysis::summary::summary(&program, function.addr);
                 assert_eq!(summary.arity, Some(prototype.fixed()));
                 assert_eq!(summary.pointers, 0, "{fixture}: {:?}", function.name);
                 if prototype.ret.is_pointer() {

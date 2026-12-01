@@ -1324,9 +1324,9 @@ mod tests {
 
     fn lifted(bytes: Vec<u8>) -> FunctionIr {
         let size = bytes.len() as u64;
-        let image = Image::from_code(Isa::RiscV64, 0x1000, bytes);
+        let program = crate::program::Program::new(Image::from_code(Isa::RiscV64, 0x1000, bytes));
         let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
-        ir.blocks = crate::lift::lift(&image, 0x1000, size, &HashSet::new()).unwrap();
+        ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
         ir
     }
 
@@ -1509,7 +1509,13 @@ mod tests {
         let mut later = Image::from_code(Isa::RiscV64, 0x1000, code(&[0x0101_8513, RET]));
         later.global_pointer = Some(0x2800);
         let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
-        ir.blocks = crate::lift::lift(&later, 0x1000, 8, &HashSet::new()).unwrap();
+        ir.blocks = crate::lift::lift(
+            &crate::program::Program::new(later),
+            0x1000,
+            8,
+            &HashSet::new(),
+        )
+        .unwrap();
         assert!(ir.render().contains("#0x2810"), "{}", ir.render());
     }
 

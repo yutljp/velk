@@ -1034,9 +1034,9 @@ mod tests {
     fn lifted(words: &[u32]) -> FunctionIr {
         let code: Vec<_> = words.iter().flat_map(|word| word.to_le_bytes()).collect();
         let size = code.len() as u64;
-        let image = Image::from_code(Isa::AArch64, 0, code);
+        let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
         let mut ir = FunctionIr::single_block(Isa::AArch64, Vec::new());
-        ir.blocks = crate::lift::lift(&image, 0, size, &HashSet::new()).expect("decoded lift");
+        ir.blocks = crate::lift::lift(&program, 0, size, &HashSet::new()).expect("decoded lift");
         ir
     }
 
@@ -1049,8 +1049,8 @@ mod tests {
             .chain(words)
             .flat_map(|word| word.to_le_bytes())
             .collect();
-        let mut image = Image::from_code(Isa::AArch64, 0, code);
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+        program.image.functions.insert(
             12,
             crate::loader::Function {
                 addr: 12,
@@ -1063,7 +1063,7 @@ mod tests {
             },
         );
         let mut ir = FunctionIr::single_block(Isa::AArch64, Vec::new());
-        ir.blocks = crate::lift::lift(&image, 0, 12, &HashSet::new()).expect("decoded lift");
+        ir.blocks = crate::lift::lift(&program, 0, 12, &HashSet::new()).expect("decoded lift");
         ir
     }
 
@@ -1125,10 +1125,11 @@ mod tests {
             (0x98000040, 0xffffffff80000001),
         ] {
             let bytes = [word.to_le_bytes(), 0xd65f03c0u32.to_le_bytes()].concat();
-            let image = Image::from_code(Isa::AArch64, REGION, bytes);
+            let program =
+                crate::program::Program::new(Image::from_code(Isa::AArch64, REGION, bytes));
             let mut ir = FunctionIr::single_block(Isa::AArch64, vec![]);
             ir.name = Some("literal_load".into());
-            ir.blocks = crate::lift::lift(&image, REGION, 8, &Default::default()).unwrap();
+            ir.blocks = crate::lift::lift(&program, REGION, 8, &Default::default()).unwrap();
             let code = crate::render::render(&ir, &[], &Default::default(), &[]);
             assert!(!code.contains("unsupported"), "{code}");
             assert!(code.contains("0x300000000008"), "{code}");

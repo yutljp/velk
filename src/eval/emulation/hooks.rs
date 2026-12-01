@@ -277,7 +277,7 @@ impl Runner<'_> {
                 Ok(0)
             }
             Hook::NanoSleep => {
-                let width = crate::arch::pointer_bytes(self.image.isa);
+                let width = crate::arch::pointer_bytes(self.program.image.isa);
                 let Some(nanoseconds_address) = first.checked_add(u64::from(width)) else {
                     return Err(Stop::Error(
                         "nanosleep request address overflows".to_owned(),
@@ -480,7 +480,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let max_category = if self.image.format == crate::target::Format::MachO {
+        let max_category = if self.program.image.format == crate::target::Format::MachO {
             5
         } else {
             6
@@ -526,7 +526,7 @@ impl Runner<'_> {
             Err(error) => return Err(error),
         };
         let resource = resource as u32;
-        let valid = if self.image.format == crate::target::Format::MachO {
+        let valid = if self.program.image.format == crate::target::Format::MachO {
             matches!(resource, 0..=5 | 7..=8)
         } else {
             resource <= 15
@@ -534,7 +534,7 @@ impl Runner<'_> {
         if !valid {
             return self.error_result(22);
         }
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let Some(hard_address) = pointer.checked_add(u64::from(width)) else {
             return Err(Stop::Error("resource limit address overflows".to_owned()));
         };
@@ -662,7 +662,7 @@ impl Runner<'_> {
         if let Some(&register) = convention.arguments().get(index) {
             return self.eval(&crate::ir::Expr::reg(
                 register,
-                crate::arch::pointer_bytes(self.image.isa) * 8,
+                crate::arch::pointer_bytes(self.program.image.isa) * 8,
             ));
         }
         let Some(base) = convention.stack_arguments() else {
@@ -670,19 +670,19 @@ impl Runner<'_> {
                 "hook convention has no stack arguments".to_owned(),
             ));
         };
-        let Some(offset) = kind.stack_offset(self.image.isa, convention, base) else {
+        let Some(offset) = kind.stack_offset(self.program.image.isa, convention, base) else {
             return Err(Stop::Error(
                 "hook stack argument offset is invalid".to_owned(),
             ));
         };
         let sp = match self.eval(&crate::ir::Expr::reg(
-            crate::arch::stack_pointer(self.image.isa),
-            crate::arch::pointer_bytes(self.image.isa) * 8,
+            crate::arch::stack_pointer(self.program.image.isa),
+            crate::arch::pointer_bytes(self.program.image.isa) * 8,
         )) {
             Ok(value) => value,
             Err(stop) => return Err(stop),
         };
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let position = (index - convention.arguments().len()) as u64;
         let address = super::stack_argument_address(sp.checked_add_signed(offset), position, width);
         let Some(address) = address else {
@@ -847,7 +847,7 @@ impl Runner<'_> {
             return Ok(self.errno_location());
         }
         if matches!(hook, Hook::Exit) {
-            if has_exit_handlers(self.image) {
+            if has_exit_handlers(&self.program.image) {
                 return Err(Stop::Error("exit handlers are unsupported".to_owned()));
             }
             if let Err(error) = self.files.flush(0) {
@@ -886,7 +886,7 @@ impl Runner<'_> {
                 return self.extended_hook(hook, first, convention, kind, depth);
             }
             Hook::Signal => {
-                if self.image.format != crate::target::Format::Elf {
+                if self.program.image.format != crate::target::Format::Elf {
                     return Err(Stop::Error("signal model requires Linux ELF".to_owned()));
                 }
                 let signal = first as u32;
@@ -898,7 +898,7 @@ impl Runner<'_> {
                     Err(stop) => return Err(stop),
                 };
                 let mask = crate::ir::semantics::mask(
-                    u32::from(crate::arch::pointer_bytes(self.image.isa)) * 8,
+                    u32::from(crate::arch::pointer_bytes(self.program.image.isa)) * 8,
                 );
                 if handler & mask == mask {
                     return Err(Stop::Error("unsupported SIG_ERR handler".to_owned()));
@@ -922,7 +922,7 @@ impl Runner<'_> {
                     },
                     None => 0,
                 };
-                let width = crate::arch::pointer_bytes(self.image.isa);
+                let width = crate::arch::pointer_bytes(self.program.image.isa);
                 if first != 0 {
                     if let Err(stop) = self.check_memory_range(first, u64::from(width), true) {
                         return Err(stop);
@@ -957,7 +957,7 @@ impl Runner<'_> {
                 let elapsed = self.clock_ticks();
                 let nanos = elapsed % 1_000_000_000;
                 let seconds = seconds.saturating_add(elapsed / 1_000_000_000);
-                let width = crate::arch::pointer_bytes(self.image.isa);
+                let width = crate::arch::pointer_bytes(self.program.image.isa);
                 let subsecond = if matches!(hook, Hook::Gettimeofday) {
                     nanos / 1_000
                 } else {
@@ -1098,15 +1098,15 @@ impl Runner<'_> {
             }
             Hook::SystemCall => {
                 let number = first;
-                let (ptrace_number, parent_number, prctl_number, protect_number) = match self
-                    .image
-                    .isa
-                {
-                    crate::target::Isa::X86_64 => (101, 110, 157, 10),
-                    crate::target::Isa::I386 => (26, 64, 172, 125),
-                    crate::target::Isa::AArch64 => (117, 173, 167, 226),
-                    _ => return Err(Stop::Error("unsupported syscall architecture".to_owned())),
-                };
+                let (ptrace_number, parent_number, prctl_number, protect_number) =
+                    match self.program.image.isa {
+                        crate::target::Isa::X86_64 => (101, 110, 157, 10),
+                        crate::target::Isa::I386 => (26, 64, 172, 125),
+                        crate::target::Isa::AArch64 => (117, 173, 167, 226),
+                        _ => {
+                            return Err(Stop::Error("unsupported syscall architecture".to_owned()));
+                        }
+                    };
                 if number == protect_number {
                     if !self.stop_on_write && self.stop_address.is_none() {
                         return Err(Stop::Error(format!("unsupported Linux syscall {number}")));
@@ -1468,7 +1468,7 @@ impl Runner<'_> {
             hook,
             Hook::LongLongIntegerEnd | Hook::UnsignedLongLongIntegerEnd
         );
-        let value = if crate::arch::pointer_bytes(self.image.isa) == 4 && !returns_64_bits {
+        let value = if crate::arch::pointer_bytes(self.program.image.isa) == 4 && !returns_64_bits {
             value & 0xffff_ffff
         } else {
             value
@@ -1486,7 +1486,7 @@ impl Runner<'_> {
         convention: Convention,
         kind: CallKind,
     ) -> Result<u64, Stop> {
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let capacity_pointer = match self.argument(1, convention, kind) {
             Ok(value) => value,
             Err(stop) => return Err(stop),

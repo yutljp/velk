@@ -291,7 +291,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         self.setup_store(address, u64::from(length), 2);
         self.setup_store(address + 2, u64::from(length) + 2, 2);
         self.setup_store(address + u64::from(width), pointer, width);
@@ -305,7 +305,7 @@ impl Runner<'_> {
         if !self.options.skip_calls {
             return;
         }
-        for name in crate::prototypes::library_functions(self.image, dll) {
+        for name in crate::prototypes::library_functions(&self.program.image, dll) {
             functions.insert(name.to_owned());
         }
     }
@@ -420,18 +420,18 @@ impl Runner<'_> {
     }
 
     pub(in super::super) fn initialize_windows(&mut self) -> Result<(), String> {
-        if self.image.format != Format::Pe
-            || !matches!(self.image.isa, Isa::X86_64 | Isa::I386)
+        if self.program.image.format != Format::Pe
+            || !matches!(self.program.image.isa, Isa::X86_64 | Isa::I386)
             || self.recovery.is_some()
         {
             return Ok(());
         }
         // Setup errors invalidate the complete process; partial loader state is never executed.
-        let header = match headers(self.image) {
+        let header = match headers(&self.program.image) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         if let Err(error) = self
             .machine
             .strict_memory
@@ -442,6 +442,7 @@ impl Runner<'_> {
             return Err(error);
         }
         let bytes = self
+            .program
             .image
             .read(0, header.headers_size)
             .expect("validated PE headers");
@@ -464,7 +465,7 @@ impl Runner<'_> {
             names.insert(dll.to_owned(), BTreeSet::new());
         }
         let mut imports = BTreeMap::new();
-        for (&slot, qualified) in &self.image.qualified_imports {
+        for (&slot, qualified) in &self.program.image.qualified_imports {
             let Some((dll, name)) = qualified.split_once('!') else {
                 return Err(format!("invalid qualified import at 0x{slot:x}"));
             };
@@ -564,7 +565,7 @@ impl Runner<'_> {
             .as_ref()
             .expect("strict memory")
             .tls_base;
-        let stack_end = crate::eval::stack_top(self.image.isa) + 0x1000;
+        let stack_end = crate::eval::stack_top(self.program.image.isa) + 0x1000;
         for (address, value) in [
             (teb, if width == 4 { u64::from(u32::MAX) } else { 0 }),
             (teb + u64::from(width), stack_end),
@@ -737,7 +738,7 @@ impl Runner<'_> {
     }
 
     fn image_word(&self, address: u64, width: u8) -> Result<u64, String> {
-        let Some(bytes) = self.image.read_vaddr(address, u64::from(width)) else {
+        let Some(bytes) = self.program.image.read_vaddr(address, u64::from(width)) else {
             return Err(format!("missing PE data at 0x{address:x}"));
         };
         word(bytes, 0, width as usize)
@@ -859,7 +860,7 @@ impl Runner<'_> {
         if directory == 0 {
             return Ok(Vec::new());
         }
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         // Invalid TLS metadata invalidates process setup before any callback executes.
         if size < u64::from(width) * 4 + 8 {
             return Err("truncated PE TLS directory".to_owned());
@@ -916,7 +917,7 @@ impl Runner<'_> {
             return Err("PE TLS allocation failed".to_owned());
         }
         if length != 0 {
-            let Some(bytes) = self.image.read_vaddr(start, length) else {
+            let Some(bytes) = self.program.image.read_vaddr(start, length) else {
                 return Err("PE TLS template is not mapped".to_owned());
             };
             for (offset, &byte) in bytes.iter().enumerate() {
@@ -953,6 +954,7 @@ impl Runner<'_> {
                 return Ok(addresses);
             }
             if !self
+                .program
                 .image
                 .section_at(address)
                 .is_some_and(|section| section.executable)

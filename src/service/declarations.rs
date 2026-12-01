@@ -4,9 +4,10 @@ use std::collections::BTreeSet;
 
 use crate::analysis::Analysis;
 use crate::ir::{Expr, Stmt};
-use crate::loader::Image;
+use crate::program::Program;
 
-pub(crate) fn dependencies(image: &Image, root: &Analysis) -> BTreeSet<u64> {
+pub(crate) fn dependencies(program: &Program, root: &Analysis) -> BTreeSet<u64> {
+    let image = &program.image;
     if image.go {
         return BTreeSet::new();
     }
@@ -41,16 +42,16 @@ pub(crate) fn dependencies(image: &Image, root: &Analysis) -> BTreeSet<u64> {
     let mut addresses = BTreeSet::new();
     for target in targets {
         if crate::analysis::declarations::unknown_import(image, target) {
-            addresses.extend(few_callers(image, target));
+            addresses.extend(few_callers(program, target));
             continue;
         }
         if target != root.ir.addr
             && callees.contains(&target)
-            && crate::analysis::summary::needs_parameter_analysis(image, target)
+            && crate::analysis::summary::needs_parameter_analysis(program, target)
         {
             addresses.insert(target);
         }
-        let summary = crate::analysis::summary::summary(image, target);
+        let summary = crate::analysis::summary::summary(program, target);
         if summary.arity.is_some_and(|count| count != 0)
             || summary.floats.is_some_and(|count| count != 0)
             || summary.stack != 0
@@ -62,7 +63,7 @@ pub(crate) fn dependencies(image: &Image, root: &Analysis) -> BTreeSet<u64> {
             continue;
         }
         addresses.insert(target);
-        addresses.extend(few_callers(image, target));
+        addresses.extend(few_callers(program, target));
     }
     addresses
 }
@@ -73,9 +74,9 @@ pub(crate) fn dependencies(image: &Image, root: &Analysis) -> BTreeSet<u64> {
 /// A declaration is recovered only from all the callers of a function, so
 /// some of them would be no use; and a function that much of a large binary
 /// calls has thousands, each of which would be analysed whole.
-fn few_callers(image: &Image, target: u64) -> Vec<u64> {
+fn few_callers(program: &Program, target: u64) -> Vec<u64> {
     const MOST: usize = 16;
-    let callers = crate::analysis::results::callers(image, target);
+    let callers = crate::analysis::results::callers(program, target);
     if callers.len() > MOST {
         return Vec::new();
     }

@@ -12,7 +12,7 @@ impl Runner<'_> {
     fn invalid_file(&mut self, error: u32) -> Result<u64, Stop> {
         self.set_last_error(error);
         Ok(crate::ir::semantics::mask(
-            u32::from(crate::arch::pointer_bytes(self.image.isa)) * 8,
+            u32::from(crate::arch::pointer_bytes(self.program.image.isa)) * 8,
         ))
     }
 

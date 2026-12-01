@@ -159,8 +159,12 @@ mod tests {
         let swapped = alternative(Isa::X86_64, &make_body(bytes.clone())).unwrap();
         let lift = |bytes: Vec<u8>| {
             let size = bytes.len() as u64;
-            let image = crate::loader::Image::from_code(Isa::X86_64, 0, bytes);
-            let blocks = crate::lift::lift(&image, 0, size, &Default::default()).unwrap();
+            let program = crate::program::Program::new(crate::loader::Image::from_code(
+                Isa::X86_64,
+                0,
+                bytes,
+            ));
+            let blocks = crate::lift::lift(&program, 0, size, &Default::default()).unwrap();
             assert_eq!(blocks.len(), 1);
             let mut statements = blocks[0].stmts.clone();
             statements.retain(|statement| !matches!(statement, Stmt::Ret { .. }));

@@ -144,7 +144,7 @@ fn uncertain_integer_layouts_keep_the_original_accesses() {
         Binary::open(&common::fixtures_dir().join("metrics/calls.x86_64.O0.debug.elf")).unwrap();
     let address = binary.find("sum_varargs").unwrap().addr;
     let original = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.image());
+    let symbols = velk::render::callee_names(binary.program());
     for mutation in 0..9 {
         let mut ir = original.clone();
         let mut symbols = velk::render::Symbols {
@@ -366,7 +366,7 @@ int skipped(int count, int unused, ...) {
     let mut binary = Binary::open(&object).unwrap();
     let address = binary.find("_skipped").unwrap().addr;
     let ir = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.image());
+    let symbols = velk::render::callee_names(binary.program());
     assert_eq!(symbols.variadic_functions.get(&address), Some(&2));
     assert_eq!(ir.params.len(), 1);
     let code = binary.decompile(address, None, None).unwrap();
@@ -549,7 +549,7 @@ fn optimized_integer_loops_require_exact_offset_and_stack_updates() {
         Binary::open(&common::fixtures_dir().join("metrics/calls.aarch64.O2.debug.elf")).unwrap();
     let address = binary.find("sum_varargs").unwrap().addr;
     let original = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.image());
+    let symbols = velk::render::callee_names(binary.program());
     assert!(velk::render::render(&original, &[], &symbols, &[]).contains("va_arg("));
     for mutation in 0..9 {
         let mut ir = original.clone();

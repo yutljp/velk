@@ -1170,7 +1170,7 @@ fn large_fixture_syntax_with_compiler(compiler: &Path, name: &str) {
     ] {
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture))
             .expect("the compiled fixture must be readable");
-        let symbols = velk::render::callee_names(binary.image());
+        let symbols = velk::render::callee_names(binary.program());
         let returns = return_types(&symbols);
         let scratch = scratch_dir(&format!("syntax-{name}-{fixture}"));
         for address in addresses {
@@ -1187,7 +1187,7 @@ fn large_fixture_syntax_with_compiler(compiler: &Path, name: &str) {
 fn arm64_language_atomic_addresses_compile() {
     for fixture in ["go_probe_arm64", "go_stripped_arm64"] {
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
-        let symbols = velk::render::callee_names(binary.image());
+        let symbols = velk::render::callee_names(binary.program());
         let scratch = scratch_dir(&format!("syntax-atomic-{fixture}"));
         let code = binary.decompile(0x527d0, None, None).unwrap();
         let error = check(&code, &scratch.join("function.c"), &return_types(&symbols));
@@ -1198,7 +1198,7 @@ fn arm64_language_atomic_addresses_compile() {
 #[test]
 fn arm64_language_library_types_and_stack_addresses_compile() {
     let mut binary = Binary::open(&common::fixtures_dir().join("rust_probe_arm64")).unwrap();
-    let symbols = velk::render::callee_names(binary.image());
+    let symbols = velk::render::callee_names(binary.program());
     let scratch = scratch_dir("syntax-arm64-rust");
     for address in [
         0x100001b30,
@@ -1263,7 +1263,7 @@ pub(super) fn scan(fixtures: &[PathBuf], name: &str) {
             Binary::open(&common::fixtures_dir().join(fixture)).expect("fixture opens");
         let mut functions: Vec<_> = binary.image().functions.values().cloned().collect();
         functions.sort_by_key(|function| function.addr);
-        let symbols = velk::render::callee_names(binary.image());
+        let symbols = velk::render::callee_names(binary.program());
         let returns = return_types(&symbols);
         let mut compiled = 0;
         let mut unavailable = 0;

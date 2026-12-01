@@ -2,6 +2,7 @@
 
 use crate::ir::{Expr, FunctionIr, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 
 const MAX_STRING: u64 = 96;
 
@@ -93,7 +94,8 @@ pub fn name_hints(strings: &[String]) -> Vec<String> {
     hints
 }
 
-pub fn collect(ir: &FunctionIr, image: &Image) -> Vec<Reference> {
+pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
+    let image = &program.image;
     let mut candidates = Vec::new();
     for block in &ir.blocks {
         for stmt in &block.stmts {
@@ -210,7 +212,7 @@ pub fn collect(ir: &FunctionIr, image: &Image) -> Vec<Reference> {
         let pointers = named
             | strings
             | target.map_or(0, |target| {
-                u64::from(crate::analysis::summary::summary(image, target).pointers)
+                u64::from(crate::analysis::summary::summary(program, target).pointers)
             });
         let first_arguments = args.iter().enumerate().take(64);
         for (position, arg) in first_arguments {

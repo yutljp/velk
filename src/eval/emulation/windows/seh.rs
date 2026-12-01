@@ -83,7 +83,7 @@ impl Runner<'_> {
     }
 
     fn exception_context(&mut self) -> Result<Context, Stop> {
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let mut bytes = vec![0; if width == 8 { 1232 } else { 716 }];
         let mut supported = vec![false; bytes.len()];
         let flags_offset = if width == 8 { 48 } else { 0 };
@@ -173,7 +173,7 @@ impl Runner<'_> {
                 ));
             }
         }
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         for index in 0..if width == 8 { 16 } else { 8 } {
             let value = context_word(
                 &self.machine.memory,
@@ -201,6 +201,7 @@ impl Runner<'_> {
             return Err(stop);
         }
         if !self
+            .program
             .image
             .section_at(target)
             .is_some_and(|section| section.executable)
@@ -222,7 +223,7 @@ impl Runner<'_> {
         if self.x86_instruction().is_ok_and(|instruction| {
             instruction.has_rep_prefix()
                 || instruction.has_repne_prefix()
-                || (self.image.isa == Isa::X86_64
+                || (self.program.image.isa == Isa::X86_64
                     && matches!(
                         instruction.mnemonic(),
                         iced_x86::Mnemonic::Ret | iced_x86::Mnemonic::Pop
@@ -247,7 +248,7 @@ impl Runner<'_> {
             Ok(context) => context,
             Err(stop) => return Err(stop),
         };
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let mut record_bytes = vec![0; if width == 8 { 152 } else { 80 }];
         put(&mut record_bytes, 0, u64::from(exception.code), 4);
         put(
@@ -278,7 +279,7 @@ impl Runner<'_> {
         if let Err(stop) = self.store_bytes(record, &record_bytes) {
             return Err(stop);
         }
-        let handled = if self.image.isa == Isa::I386 {
+        let handled = if self.program.image.isa == Isa::I386 {
             self.windows_exception_chain(record, context.address)
         } else {
             self.windows_exception_table(record, context.address)

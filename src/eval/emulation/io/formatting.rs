@@ -57,9 +57,9 @@ impl Runner<'_> {
         format: &[u8],
         args: &mut Arguments,
     ) -> Result<Vec<u8>, Stop> {
-        let pointer_bytes = crate::arch::pointer_bytes(self.image.isa);
+        let pointer_bytes = crate::arch::pointer_bytes(self.program.image.isa);
         let windows = matches!(
-            self.image.format,
+            self.program.image.format,
             crate::target::Format::Pe | crate::target::Format::Coff
         );
         let mut output = Vec::new();

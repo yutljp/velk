@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::{lift_function, optimize};
 use crate::eval::trials::{TRIALS, initial_memory, registers, return_bits, setup};
 use crate::eval::{self, Outcome};
-use crate::loader::{self, Function, Image};
+use crate::loader::{self, Function};
 use crate::types::CType;
 
 #[test]
@@ -20,7 +20,7 @@ fn passes_preserve_behavior() {
     let mut fixtures = Vec::new();
     collect(&root.join("tests/fixtures"), Path::new(""), &mut fixtures);
     fixtures.sort();
-    let images: Vec<Image> = fixtures
+    let images: Vec<crate::program::Program> = fixtures
         .iter()
         .map(|fixture| open(&root.join("tests/fixtures").join(fixture)))
         .collect();
@@ -29,6 +29,7 @@ fn passes_preserve_behavior() {
         .enumerate()
         .flat_map(|(index, image)| {
             image
+                .image
                 .functions
                 .values()
                 .map(move |function| (index, function))
@@ -156,7 +157,7 @@ struct Check {
 /// into the indirect jump it was, as a switch on the address itself over
 /// every block, or `None` without tables.
 fn indirect_jumps(
-    image: &Image,
+    program: &crate::program::Program,
     function: &Function,
     lifted: &crate::ir::FunctionIr,
 ) -> Option<(crate::ir::FunctionIr, Vec<(u64, u64)>)> {
@@ -171,11 +172,11 @@ fn indirect_jumps(
     let size = function.size.unwrap_or(super::UNKNOWN_SIZE);
     let targets: std::collections::HashSet<u64> =
         lifted.blocks.iter().map(|block| block.start).collect();
-    let Ok(raw) = crate::lift::lift(image, function.addr, size, &targets) else {
+    let Ok(raw) = crate::lift::lift(program, function.addr, size, &targets) else {
         return None;
     };
     let extent = function.addr..function.addr.saturating_add(size);
-    let tables = super::jump_table::recover(&raw, image, extent)
+    let tables = super::jump_table::recover(&raw, program, extent)
         .into_iter()
         .map(|table| table.table)
         .collect();
@@ -205,19 +206,19 @@ fn indirect_jumps(
     Some((indirect, tables))
 }
 
-fn check(fixture: &Path, image: &Image, function: &Function) -> Check {
+fn check(fixture: &Path, program: &crate::program::Program, function: &Function) -> Check {
     let mut result = Check {
         lifted: false,
         runs: 0,
         unknown: Vec::new(),
         mismatch: None,
     };
-    let Ok(lifted) = lift_function(image, function) else {
+    let Ok(lifted) = lift_function(program, function) else {
         return result;
     };
     result.lifted = true;
     let before = lifted.ir.clone();
-    let after = optimize(image, lifted, None).unwrap().ir;
+    let after = optimize(program, lifted, None).unwrap().ir;
     // Both versions go into SSA form and back unchanged.
     for ir in [&before, &after] {
         let Some(ssa) = crate::ssa::build(ir) else {
@@ -232,22 +233,22 @@ fn check(fixture: &Path, image: &Image, function: &Function) -> Check {
             return result;
         }
     }
-    let memory = initial_memory(image);
+    let memory = initial_memory(&program.image);
     // A switch a jump table became goes where the indirect jump went, with
-    // the tables' bytes as the image holds them.
-    let indirect = indirect_jumps(image, function, &before);
+    // the tables' bytes as the program holds them.
+    let indirect = indirect_jumps(program, function, &before);
     if let Some((indirect, tables)) = &indirect {
         let mut seeded = memory.clone();
         for (start, length) in tables {
             for word in (0..length.div_ceil(8)).map(|word| start + word * 8) {
-                if let Some(bytes) = image.read_vaddr(word, 8) {
+                if let Some(bytes) = program.image.read_vaddr(word, 8) {
                     seeded.push((word, u64::from_le_bytes(bytes.try_into().expect("8 bytes"))));
                 }
             }
         }
         for trial in 0..TRIALS {
-            let registers = registers(image, trial);
-            let setup = setup(image, trial, &registers, &seeded);
+            let registers = registers(&program.image, trial);
+            let setup = setup(&program.image, trial, &registers, &seeded);
             let jumped = eval::run(indirect, &setup);
             let switched = eval::run(&before, &setup);
             if !matches!(jumped, Outcome::Unknown(_))
@@ -271,8 +272,8 @@ fn check(fixture: &Path, image: &Image, function: &Function) -> Check {
         &crate::render::structure::structure_best(&after),
     );
     for trial in 0..TRIALS {
-        let registers = registers(image, trial);
-        let setup = setup(image, trial, &registers, &memory);
+        let registers = registers(&program.image, trial);
+        let setup = setup(&program.image, trial, &registers, &memory);
         let old = eval::run(&before, &setup);
         let new = eval::run(&after, &setup);
         let shaped = eval::run(&structured, &setup);
@@ -329,10 +330,11 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// An image as the service opens it, with jump table cases folded back.
-fn open(path: &std::path::Path) -> Image {
-    let mut image = loader::load(path).unwrap_or_else(|error| panic!("{error}"));
-    super::absorb_jump_table_cases(&mut image);
-    image
+fn open(path: &std::path::Path) -> crate::program::Program {
+    let mut program =
+        crate::program::Program::new(loader::load(path).unwrap_or_else(|error| panic!("{error}")));
+    super::absorb_jump_table_cases(&mut program);
+    program
 }
 
 /// Prints both versions of one function and their runs:
@@ -344,14 +346,15 @@ fn explain_function() {
     let fixture = std::env::var("VELK_FIXTURE").expect("set VELK_FIXTURE");
     let addr = std::env::var("VELK_FUNCTION").expect("set VELK_FUNCTION");
     let addr = crate::addr::parse(&addr).expect("VELK_FUNCTION is an address");
-    let image = open(&root.join("tests/fixtures").join(fixture));
-    let function = image
+    let program = open(&root.join("tests/fixtures").join(fixture));
+    let function = program
+        .image
         .functions
         .get(&addr)
         .expect("a function at that address");
-    let lifted = lift_function(&image, function).unwrap_or_else(|error| panic!("{error}"));
+    let lifted = lift_function(&program, function).unwrap_or_else(|error| panic!("{error}"));
     let before = lifted.ir.clone();
-    let after = optimize(&image, lifted, None).unwrap().ir;
+    let after = optimize(&program, lifted, None).unwrap().ir;
     let structured = crate::render::structure::lower::lower(
         &after,
         &crate::render::structure::structure_best(&after),
@@ -362,10 +365,10 @@ fn explain_function() {
         after.render(),
         structured.render()
     );
-    let memory = initial_memory(&image);
+    let memory = initial_memory(&program.image);
     for trial in 0..TRIALS {
-        let registers = registers(&image, trial);
-        let setup = setup(&image, trial, &registers, &memory);
+        let registers = registers(&program.image, trial);
+        let setup = setup(&program.image, trial, &registers, &memory);
         let old = eval::run(&before, &setup);
         let new = eval::run(&after, &setup);
         println!("  structured {:x?}", eval::run(&structured, &setup));

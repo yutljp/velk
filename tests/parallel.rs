@@ -126,8 +126,8 @@ fn single_function_batch_reuses_only_the_single_request_summaries() {
         assert_eq!(results.len(), 1, "{fixture}");
         assert_eq!(results.remove(0).unwrap(), expected, "{fixture}");
         assert_eq!(
-            *batch.image().summaries.read().unwrap(),
-            *single.image().summaries.read().unwrap(),
+            *batch.program().summaries.read().unwrap(),
+            *single.program().summaries.read().unwrap(),
             "{fixture}"
         );
     }

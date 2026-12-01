@@ -43,7 +43,8 @@ fn every_mips32_fixture_function_has_valid_c_syntax() {
         let mut compiled = 0;
         for function in &functions {
             let size = function.size.unwrap();
-            let Ok(blocks) = velk::lift::lift(binary.image(), function.addr, size, &HashSet::new())
+            let Ok(blocks) =
+                velk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
             else {
                 continue;
             };
@@ -62,7 +63,7 @@ fn every_mips32_fixture_function_has_valid_c_syntax() {
                 "{}\n{rendered}",
                 fixture.display()
             );
-            let symbols = velk::render::callee_names(binary.image());
+            let symbols = velk::render::callee_names(binary.program());
             // The headers declare the imported library functions.
             let imported =
                 |address: &u64| {
@@ -203,7 +204,7 @@ fn mips32_arithmetic_matches_independent_oracles_and_printed_c() {
                 let function = binary.find(name).unwrap().clone();
                 let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
                 ir.blocks = velk::lift::lift(
-                    binary.image(),
+                    binary.program(),
                     function.addr,
                     function.size.unwrap(),
                     &HashSet::new(),
@@ -298,7 +299,7 @@ fn mips32_stack_arguments_match_the_interpreter_and_printed_c() {
         let function = binary.find("six_args").unwrap().clone();
         let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
         ir.blocks = velk::lift::lift(
-            binary.image(),
+            binary.program(),
             function.addr,
             function.size.unwrap(),
             &HashSet::new(),

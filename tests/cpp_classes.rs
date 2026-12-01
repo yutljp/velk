@@ -220,7 +220,7 @@ fn named_class_views_preserve_virtual_dispatch_and_base_offsets() {
     for name in ["Single", "Multiple"] {
         let mut ir = original.clone();
         ir.definitions.clear();
-        let symbols = velk::render::callee_names(binary.image());
+        let symbols = velk::render::callee_names(binary.program());
         let class = symbols
             .cpp_classes
             .iter()
@@ -495,7 +495,7 @@ fn recovered_virtual_prototypes_preserve_full_register_results() {
             Binary::open(&common::fixtures_dir().join(format!("cpp/rtti.debug.{format}"))).unwrap();
         let address = binary.find("dispatch").unwrap().addr;
         let mut ir = binary.analysis(address, None).unwrap().ir.clone();
-        let mut symbols = velk::render::callee_names(binary.image());
+        let mut symbols = velk::render::callee_names(binary.program());
         let class = symbols
             .cpp_classes
             .iter()

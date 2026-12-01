@@ -25,8 +25,8 @@ fn printed_fixture_simd_and_flag_joins_preserve_results() {
     for (name, mut code) in instructions {
         code.push(0xc3);
         let size = code.len() as u64;
-        let image = code_image(&code);
-        let blocks = velk::lift::lift(&image, 0, size, &Default::default()).unwrap();
+        let program = velk::program::Program::new(code_image(&code));
+        let blocks = velk::lift::lift(&program, 0, size, &Default::default()).unwrap();
         assert!(
             blocks
                 .iter()
@@ -80,7 +80,7 @@ fn printed_reverse_string_copies_preserve_memory() {
     ] {
         let code = [vec![0xfd, 0xeb, 0, 0xf3], opcode, vec![0xfc, 0xc3]].concat();
         let size = code.len() as u64;
-        let image = code_image(&code);
+        let program = velk::program::Program::new(code_image(&code));
         let params = [1, 6, 7]
             .into_iter()
             .map(|index| Param {
@@ -97,7 +97,7 @@ fn printed_reverse_string_copies_preserve_memory() {
             })
             .collect();
         let mut ir = synthetic_ir(name, params, CType::U64, vec![]);
-        ir.blocks = velk::lift::lift(&image, 0, size, &Default::default()).unwrap();
+        ir.blocks = velk::lift::lift(&program, 0, size, &Default::default()).unwrap();
         for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if let Stmt::Ret { value, .. } = stmt {
                 *value = Expr::constant(0);
@@ -156,9 +156,9 @@ fn printed_flag_joins_do_not_reuse_flags_across_calls() {
     let code = [
         0x85, 0xff, 0x74, 5, 0xe8, 0xf7, 0, 0, 0, 0xeb, 0, 0x0f, 0x94, 0xc0, 0xc3,
     ];
-    let image = code_image(&code);
+    let program = velk::program::Program::new(code_image(&code));
     let mut ir = synthetic_ir("flags_after_call", Vec::new(), CType::U64, Vec::new());
-    ir.blocks = velk::lift::lift(&image, 0, code.len() as u64, &Default::default()).unwrap();
+    ir.blocks = velk::lift::lift(&program, 0, code.len() as u64, &Default::default()).unwrap();
     let code = velk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(
         code.contains("/* unsupported: setcc without compare"),
@@ -183,8 +183,8 @@ fn printed_arm64_table_shift_and_aes_preserve_results() {
             .into_iter()
             .flat_map(u32::to_le_bytes)
             .collect::<Vec<_>>();
-        let image = instruction_image(&code, "aarch64");
-        let blocks = velk::lift::lift(&image, 0, 8, &Default::default()).unwrap();
+        let program = velk::program::Program::new(instruction_image(&code, "aarch64"));
+        let blocks = velk::lift::lift(&program, 0, 8, &Default::default()).unwrap();
         assert!(
             blocks
                 .iter()
@@ -354,7 +354,7 @@ fn printed_arm64_exclusive_and_system_operations_preserve_memory() {
             .flat_map(u32::to_le_bytes)
             .collect::<Vec<_>>();
         let size = code.len() as u64;
-        let image = instruction_image(&code, "aarch64");
+        let program = velk::program::Program::new(instruction_image(&code, "aarch64"));
         let mut ir = synthetic_ir(
             name,
             vec![Param {
@@ -366,7 +366,7 @@ fn printed_arm64_exclusive_and_system_operations_preserve_memory() {
             vec![],
         );
         ir.isa = velk::target::Isa::AArch64;
-        ir.blocks = velk::lift::lift(&image, 0, size, &Default::default()).unwrap();
+        ir.blocks = velk::lift::lift(&program, 0, size, &Default::default()).unwrap();
         for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if let Stmt::Ret { value, .. } = stmt {
                 *value = Expr::reg(result, 64);
@@ -444,8 +444,8 @@ fn printed_arm64_structure_accesses_preserve_lanes_and_writeback() {
             .into_iter()
             .flat_map(u32::to_le_bytes)
             .collect();
-        let image = instruction_image(&bytes, "aarch64");
-        let blocks = velk::lift::lift(&image, 0, 8, &Default::default()).unwrap();
+        let program = velk::program::Program::new(instruction_image(&bytes, "aarch64"));
+        let blocks = velk::lift::lift(&program, 0, 8, &Default::default()).unwrap();
         for output in 0..5 {
             let name = format!("structure_{case}_{output}");
             let params = [0, 10, 11, base, base + 1, base + 2, base + 3]
@@ -493,7 +493,7 @@ fn printed_arm64_structure_accesses_preserve_lanes_and_writeback() {
 #[test]
 fn printed_arm64_atomic_stack_addresses_have_pointer_operands() {
     let mut binary = Binary::open(&common::fixtures_dir().join("go_probe_arm64")).unwrap();
-    let returns = syntax::return_types(&velk::render::callee_names(binary.image()));
+    let returns = syntax::return_types(&velk::render::callee_names(binary.program()));
     let code = binary.decompile(0x527d0, None, None).unwrap();
     assert!(code.contains("__atomic_compare_exchange_n"), "{code}");
     let scratch = scratch_dir("arm64-atomic-stack");

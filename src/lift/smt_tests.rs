@@ -13,9 +13,9 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
             let mut code = vec![0xe8, 0x1b, 0, 0, 0, 0xc3];
             code.resize(32, 0x90);
             code.extend([0x8b, 0x04 | ((register as u8) << 3), 0x24, 0xc3]);
-            let image = Image::from_code(Isa::I386, 0x1000, code);
+            let program = crate::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
             let blocks =
-                lift(&image, 0x1000, 6, &HashSet::new()).expect("return-address call lifts");
+                lift(&program, 0x1000, 6, &HashSet::new()).expect("return-address call lifts");
             let mut after = blocks[0].stmts.clone();
             if register == 4 {
                 assert!(after.iter().any(|stmt| matches!(stmt, Stmt::Call { .. })));
@@ -79,9 +79,9 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
         ];
         code.resize(32, 0x90);
         code.extend([0x8b, 0x04 | (register << 3), 0x24, 0xc3]);
-        let image = Image::from_code(Isa::I386, 0x1000, code);
+        let program = crate::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
         let after =
-            lift(&image, 0x1000, 15, &HashSet::new()).expect("comparison survives the call");
+            lift(&program, 0x1000, 15, &HashSet::new()).expect("comparison survives the call");
         let address = Expr::bin(
             BinOp::And,
             Expr::bin(BinOp::Sub, Expr::reg(4, 64), Expr::Const(4)),
@@ -291,9 +291,9 @@ fn recovered_operands_and_partial_register_writes_are_equivalent() {
         (vec![0x88, 0xfc, 0xc3], 8, 8),        // mov ah, bh
     ] {
         let size = code.len() as u64;
-        let image = Image::from_code(Isa::X86_64, 0, code.clone());
+        let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code.clone()));
         let mut actual = FunctionIr::single_block(Isa::X86_64, Vec::new());
-        actual.blocks = lift(&image, 0, size, &HashSet::new()).expect("register move lifts");
+        actual.blocks = lift(&program, 0, size, &HashSet::new()).expect("register move lifts");
         // BH is the second byte of RBX; the REX and wider encodings read RDI.
         let source = if code[0] == 0x88 {
             Expr::bin(BinOp::Shr, Expr::reg(3, 64), Expr::Const(8))

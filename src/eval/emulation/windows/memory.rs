@@ -201,7 +201,7 @@ impl Runner<'_> {
         // sections: the change succeeds and reports what the section had.
         if name == "VirtualProtect"
             && self.options.skip_calls
-            && let Some(section) = self.image.section_at(address)
+            && let Some(section) = self.program.image.section_at(address)
         {
             let old: u32 = if section.executable {
                 0x20
@@ -225,7 +225,7 @@ impl Runner<'_> {
             return Ok(1);
         }
         if name == "VirtualProtect"
-            && (self.image.section_at(address).is_some()
+            && (self.program.image.section_at(address).is_some()
                 || (self.heap_base..self.heap_base + HEAP_SIZE).contains(&address))
         {
             return Err(Stop::Error(

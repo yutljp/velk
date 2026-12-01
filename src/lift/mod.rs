@@ -29,6 +29,7 @@ use crate::error::LiftError;
 use crate::ir::visit::{expr_reads, reads_memory};
 use crate::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
 use crate::loader::{Image, Summary};
+use crate::program::Program;
 use crate::target::Isa;
 use crate::types::{CallKind, Convention};
 
@@ -100,27 +101,27 @@ pub type Summaries<'a> = &'a dyn Fn(u64) -> Summary;
 /// block starts the branches alone do not show, such as jump-table cases.
 /// What each callee takes and whether it returns comes from its summary.
 pub fn lift(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     extra_targets: &HashSet<u64>,
 ) -> Result<Vec<Block>, LiftError> {
-    let summaries = |target| crate::analysis::summary(image, target);
+    let summaries = |target| crate::analysis::summary(program, target);
     if extra_targets.is_empty() {
-        return lift_shared(image, addr, size, &summaries).map(Arc::unwrap_or_clone);
+        return lift_shared(program, addr, size, &summaries).map(Arc::unwrap_or_clone);
     }
-    lift_with(image, addr, size, extra_targets, &summaries)
+    lift_with(program, addr, size, extra_targets, &summaries)
 }
 
 /// `lift_with` and no extra block starts, sharing the lift with every other
 /// caller that gets the same summaries.
 pub fn lift_shared(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     summaries: Summaries<'_>,
 ) -> Result<Arc<Vec<Block>>, LiftError> {
-    lift_shared_with_targets(image, addr, size, &HashSet::new(), summaries)
+    lift_shared_with_targets(program, addr, size, &HashSet::new(), summaries)
 }
 
 #[expect(
@@ -128,13 +129,13 @@ pub fn lift_shared(
     reason = "Shared blocks retain Vec ownership so an unshared lift can be taken without cloning its blocks."
 )]
 pub(crate) fn lift_shared_with_targets(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     extra_targets: &HashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Arc<Vec<Block>>, LiftError> {
-    if let Some(found) = image
+    if let Some(found) = program
         .lifts
         .find(addr, size, extra_targets, |target, summary| {
             call_summary(summaries(target)) == summary
@@ -143,7 +144,7 @@ pub(crate) fn lift_shared_with_targets(
         return found;
     }
     let answers = std::cell::RefCell::new(Vec::new());
-    let blocks = lift_with(image, addr, size, extra_targets, &|target| {
+    let blocks = lift_with(program, addr, size, extra_targets, &|target| {
         let summary = summaries(target);
         answers.borrow_mut().push((target, call_summary(summary)));
         summary
@@ -160,7 +161,7 @@ pub(crate) fn lift_shared_with_targets(
     answers.dedup_by_key(|(target, _)| *target);
     let unknown = call_summary(Summary::default());
     let without_summaries = answers.iter().all(|(_, answer)| *answer == unknown);
-    image.lifts.record(
+    program.lifts.record(
         addr,
         size,
         extra_targets,
@@ -185,13 +186,14 @@ pub(crate) fn call_summary(summary: Summary) -> Summary {
 
 /// `lift`, knowing of callees only what `summaries` says.
 pub fn lift_with(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     extra_targets: &HashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Vec<Block>, LiftError> {
-    let lifted = lift_unpaired(image, addr, size, extra_targets, summaries);
+    let image = &program.image;
+    let lifted = lift_unpaired(program, addr, size, extra_targets, summaries);
     lifted.map(|mut blocks| {
         if matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) {
             for block in &mut blocks {
@@ -201,7 +203,7 @@ pub fn lift_with(
                         Stmt::Call { target, .. } => *target,
                         _ => None,
                     };
-                    let pair = pairs32::call(image, target, &mut stmt);
+                    let pair = pairs32::call(program, target, &mut stmt);
                     let word_remainder = pairs32::word_remainder(image, target, &mut stmt);
                     let remainder = if (pair || word_remainder) && image.isa == Isa::Arm32 {
                         pairs32::remainder_arguments(image, target, &mut stmt)
@@ -235,13 +237,13 @@ pub fn lift_with(
 }
 
 pub(crate) fn lift_for_execution(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     targets: &HashSet<u64>,
 ) -> Result<Vec<Block>, LiftError> {
     lift_in_mode(
-        image,
+        program,
         addr,
         size,
         targets,
@@ -251,14 +253,14 @@ pub(crate) fn lift_for_execution(
 }
 
 pub(super) fn lift_unpaired(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     extra_targets: &HashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Vec<Block>, LiftError> {
     lift_in_mode(
-        image,
+        program,
         addr,
         size,
         extra_targets,
@@ -268,29 +270,30 @@ pub(super) fn lift_unpaired(
 }
 
 fn lift_in_mode(
-    image: &Image,
+    program: &Program,
     addr: u64,
     size: u64,
     extra_targets: &HashSet<u64>,
     summaries: Summaries<'_>,
     mode: execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
+    let image = &program.image;
     let addr = image.code_address(addr);
     let Some(bytes) = image.read_vaddr(addr, size) else {
         return Err(LiftError::Unreadable);
     };
-    lift_bytes(image, addr, bytes, extra_targets, summaries, mode)
+    lift_bytes(program, addr, bytes, extra_targets, summaries, mode)
 }
 
 /// The blocks of code a running program holds at `addr` in memory it
 /// wrote, which the file does not have.
 pub(crate) fn lift_written_for_execution(
-    image: &Image,
+    program: &Program,
     addr: u64,
     bytes: &[u8],
 ) -> Result<Vec<Block>, LiftError> {
     lift_bytes(
-        image,
+        program,
         addr,
         bytes,
         &HashSet::new(),
@@ -300,24 +303,27 @@ pub(crate) fn lift_written_for_execution(
 }
 
 fn lift_bytes(
-    image: &Image,
+    program: &Program,
     addr: u64,
     bytes: &[u8],
     extra_targets: &HashSet<u64>,
     summaries: Summaries<'_>,
     mode: execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
+    let image = &program.image;
     let summaries: Summaries<'_> = &|target| call_summary(summaries(target));
     match image.isa {
         Isa::Arm32 => match mode {
-            execution::Mode::Analysis => arm32::lift(image, addr, bytes, extra_targets, summaries),
+            execution::Mode::Analysis => {
+                arm32::lift(program, addr, bytes, extra_targets, summaries)
+            }
             execution::Mode::Execution => {
-                arm32::lift_in_mode(image, addr, bytes, extra_targets, summaries, mode)
+                arm32::lift_in_mode(program, addr, bytes, extra_targets, summaries, mode)
             }
         },
         Isa::AArch64 => {
             let mut blocks = match lift_continuing(
-                image,
+                program,
                 summaries,
                 || execution::Located::new(aarch64::Lifter::new(image, summaries, addr), mode),
                 addr,
@@ -338,7 +344,7 @@ fn lift_bytes(
         }
         Isa::I386 | Isa::X86_64 => {
             let mut blocks = match lift_continuing(
-                image,
+                program,
                 summaries,
                 || execution::Located::new(x86_64::Lifter::new(image, summaries), mode),
                 addr,
@@ -391,7 +397,7 @@ fn lift_bytes(
             Ok(blocks)
         }
         Isa::RiscV64 => lift_continuing(
-            image,
+            program,
             summaries,
             || execution::Located::new(riscv64::Lifter::new(image, summaries), mode),
             addr,
@@ -401,7 +407,7 @@ fn lift_bytes(
         ),
         Isa::Mips32 => {
             let mut blocks = match lift_continuing(
-                image,
+                program,
                 summaries,
                 || execution::Located::new(mips32::Lifter::new(image, summaries, addr), mode),
                 addr,
@@ -675,7 +681,7 @@ type Decoder<'a, I> = &'a dyn Fn(&[u8], u64) -> (Vec<Decoded<I>>, Option<String>
 /// The function's blocks, lifted again with the code its branches out
 /// continue in, which is no tail call, until no more such code turns up.
 fn lift_continuing<M: Machine>(
-    image: &Image,
+    program: &Program,
     summaries: Summaries<'_>,
     machine: impl Fn() -> M,
     addr: u64,
@@ -683,6 +689,7 @@ fn lift_continuing<M: Machine>(
     decode: Decoder<'_, M::Instruction>,
     extra_targets: &HashSet<u64>,
 ) -> Result<Vec<Block>, LiftError> {
+    let image = &program.image;
     let mut pulled = exits::ContinuedCode::new();
     let mut rounds = 0;
     loop {
@@ -690,7 +697,7 @@ fn lift_continuing<M: Machine>(
         let (decoded, stop) =
             decode_with_fragments(image, &machine(), addr, bytes, decode, &pulled);
         let (blocks, more) = match build_carrying(
-            image,
+            program,
             summaries,
             &machine,
             addr,
@@ -1161,7 +1168,7 @@ fn tail_call(image: &Image, summaries: Summaries<'_>, target: Option<u64>) -> [S
 /// before such a block ends with flags of one shape, which then carry over.
 /// Also returns the code the branches out of it continue in.
 fn build_carrying<M: Machine>(
-    image: &Image,
+    program: &Program,
     summaries: Summaries<'_>,
     machine: impl Fn() -> M,
     start: u64,
@@ -1169,9 +1176,10 @@ fn build_carrying<M: Machine>(
     stop: Option<String>,
     extra_targets: &HashSet<u64>,
 ) -> Result<(Vec<Block>, exits::ContinuedCode), LiftError> {
+    let image = &program.image;
     let none = CarriedFlags::default();
     let (blocks, exits, pulled) = match build(
-        image,
+        program,
         summaries,
         machine(),
         start,
@@ -1205,7 +1213,7 @@ fn build_carrying<M: Machine>(
         return Ok((blocks, pulled));
     }
     let (blocks, _, pulled) = match build(
-        image,
+        program,
         summaries,
         machine(),
         start,
@@ -1643,7 +1651,7 @@ type BuiltBlocks = (Vec<Block>, HashMap<u64, Exit>, exits::ContinuedCode);
     reason = "Block construction needs the decoded instructions, branch targets, and incoming machine state together."
 )]
 fn build<M: Machine>(
-    image: &Image,
+    program: &Program,
     summaries: Summaries<'_>,
     mut machine: M,
     start: u64,
@@ -1652,6 +1660,7 @@ fn build<M: Machine>(
     extra_targets: &HashSet<u64>,
     carried: &CarriedFlags,
 ) -> Result<BuiltBlocks, LiftError> {
+    let image = &program.image;
     let mut exits = HashMap::new();
     // The address of the instruction ending each block that a branch ends.
     let mut ends = HashMap::new();
@@ -1786,7 +1795,7 @@ fn build<M: Machine>(
     }
     if image.isa == Isa::Arm32 {
         let starts = blocks.iter().map(|block| block.start).collect();
-        arm32::resolve_internal_pc_loads(image, &mut blocks, &starts);
+        arm32::resolve_internal_pc_loads(program, &mut blocks, &starts);
     }
     let pulled = exits::resolve_exits(image, summaries, start, &mut blocks, &ends);
     drop_unread_compare_operands(&mut blocks);
@@ -1964,9 +1973,9 @@ mod tests {
         memory: &[(u64, u64)],
     ) -> u64 {
         let len = code.len() as u64;
-        let image = Image::from_code(isa, 0, code);
+        let program = crate::program::Program::new(Image::from_code(isa, 0, code));
         let mut ir = FunctionIr::single_block(isa, Vec::new());
-        ir.blocks = lift(&image, 0, len, &HashSet::new()).expect("lifts");
+        ir.blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
         let setup = eval::Setup {
             seed: 0,
             convention: eval::Convention {
@@ -2215,9 +2224,9 @@ mod tests {
         memory: &[(u64, u64)],
     ) -> std::collections::BTreeMap<u64, u8> {
         let len = code.len() as u64;
-        let image = Image::from_code(Isa::X86_64, 0, code);
+        let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
         let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
-        ir.blocks = lift(&image, 0, len, &HashSet::new()).expect("lifts");
+        ir.blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
         let setup = eval::Setup {
             seed: 0,
             convention: eval::Convention {
@@ -2294,9 +2303,13 @@ mod tests {
                             code.push(opcode + u8::from(size != 1));
                             // Return the remaining count.
                             code.extend([0x48, 0x89, 0xc8, 0xc3]);
-                            let image = Image::from_code(Isa::X86_64, 0, code.clone());
+                            let program = crate::program::Program::new(Image::from_code(
+                                Isa::X86_64,
+                                0,
+                                code.clone(),
+                            ));
                             let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
-                            ir.blocks = lift(&image, 0, code.len() as u64, &HashSet::new())
+                            ir.blocks = lift(&program, 0, code.len() as u64, &HashSet::new())
                                 .expect("string lifts");
                             let registers = [(0, u64::MAX), (1, count), (6, first), (7, target)];
                             let setup = eval::Setup {
@@ -2373,9 +2386,13 @@ mod tests {
                             0xfc, 0x39, 0xc0, repeat, opcode, 0x0f, 0x94, 0xc0, 0x0f, 0xb6, 0xc0,
                             0xc3,
                         ];
-                        let image = Image::from_code(Isa::X86_64, 0, code.clone());
+                        let program = crate::program::Program::new(Image::from_code(
+                            Isa::X86_64,
+                            0,
+                            code.clone(),
+                        ));
                         let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
-                        ir.blocks = lift(&image, 0, code.len() as u64, &HashSet::new())
+                        ir.blocks = lift(&program, 0, code.len() as u64, &HashSet::new())
                             .expect("comparison lifts");
                         let registers = [(0, 1), (1, count), (6, 0x1000), (7, 0x2000)];
                         let memory = [
@@ -2412,8 +2429,8 @@ mod tests {
         // test edi, edi; je +2; cmp edi, esi; setl al; ret
         let code = vec![0x85, 0xff, 0x74, 0x02, 0x39, 0xf7, 0x0f, 0x9c, 0xc0, 0xc3];
         let len = code.len() as u64;
-        let image = Image::from_code(Isa::X86_64, 0, code);
-        let blocks = lift(&image, 0, len, &HashSet::new()).expect("lifts");
+        let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+        let blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
         assert!(
             blocks
                 .iter()
@@ -2461,8 +2478,9 @@ mod tests {
     #[test]
     fn a_call_through_a_register_keeps_its_target() {
         // call rax; ret
-        let image = Image::from_code(Isa::X86_64, 0, vec![0xff, 0xd0, 0xc3]);
-        let blocks = lift(&image, 0, 3, &HashSet::new()).expect("lifts");
+        let program =
+            crate::program::Program::new(Image::from_code(Isa::X86_64, 0, vec![0xff, 0xd0, 0xc3]));
+        let blocks = lift(&program, 0, 3, &HashSet::new()).expect("lifts");
         assert!(
             matches!(
                 blocks[0].stmts.first(),
@@ -2777,8 +2795,12 @@ mod tests {
     #[test]
     fn a_branch_target_after_padding_starts_a_block() {
         // jmp 3; nop; ret
-        let image = Image::from_code(Isa::X86_64, 0, vec![0xeb, 0x01, 0x90, 0xc3]);
-        let blocks = lift(&image, 0, 4, &HashSet::new()).expect("lifts");
+        let program = crate::program::Program::new(Image::from_code(
+            Isa::X86_64,
+            0,
+            vec![0xeb, 0x01, 0x90, 0xc3],
+        ));
+        let blocks = lift(&program, 0, 4, &HashSet::new()).expect("lifts");
         assert!(blocks.iter().any(|block| block.start == 3), "{:?}", blocks);
     }
 
@@ -2786,8 +2808,8 @@ mod tests {
     fn a_store_of_the_zero_register_is_kept() {
         // str wzr, [sp, #8]; ret
         let code = words(&[0xb9000bff, 0xd65f03c0]);
-        let image = Image::from_code(Isa::AArch64, 0, code);
-        let blocks = lift(&image, 0, 8, &HashSet::new()).expect("lifts");
+        let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+        let blocks = lift(&program, 0, 8, &HashSet::new()).expect("lifts");
         assert!(
             matches!(
                 blocks[0].stmts.first(),
@@ -2806,8 +2828,8 @@ mod tests {
     fn a_cbnz_target_starts_a_block() {
         // mov x8, xzr; loop: ldrb w9, [x0, x8]; add x8, x8, #1; cbnz w9, loop; ret
         let code = words(&[0xaa1f03e8, 0x38686809, 0x91000508, 0x35ffffc9, 0xd65f03c0]);
-        let image = Image::from_code(Isa::AArch64, 0, code);
-        let blocks = lift(&image, 0, 20, &HashSet::new()).expect("lifts");
+        let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+        let blocks = lift(&program, 0, 20, &HashSet::new()).expect("lifts");
         assert!(blocks.iter().any(|block| block.start == 4), "{blocks:?}");
     }
 
@@ -2815,8 +2837,8 @@ mod tests {
     fn cbz_on_a_w_register_tests_the_low_half() {
         // cbz w0, #8; ret; ret
         let code = words(&[0x34000040, 0xd65f03c0, 0xd65f03c0]);
-        let image = Image::from_code(Isa::AArch64, 0, code);
-        let blocks = lift(&image, 0, 12, &HashSet::new()).expect("lifts");
+        let program = crate::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+        let blocks = lift(&program, 0, 12, &HashSet::new()).expect("lifts");
         let Some(Stmt::Brif { lhs, .. }) = blocks[0].stmts.last() else {
             panic!("a conditional branch: {:?}", blocks[0]);
         };
@@ -2847,8 +2869,8 @@ mod tests {
                     library: None,
                     sources: Vec::new(),
                 };
-                let image = Image::from_code(isa, 0, code);
-                if let Ok(analysis) = analyze(&image, &function, None) {
+                let program = crate::program::Program::new(Image::from_code(isa, 0, code));
+                if let Ok(analysis) = analyze(&program, &function, None) {
                     let _ = crate::render::render(
                         &analysis.ir,
                         &analysis.references,
@@ -2861,49 +2883,58 @@ mod tests {
     }
     #[test]
     fn shared_lifts_use_the_normalized_extra_target_set() {
-        let image = Image::from_code(Isa::X86_64, 0, vec![0x89, 0xf8, 0x01, 0xf0, 0xc3]);
+        let program = crate::program::Program::new(Image::from_code(
+            Isa::X86_64,
+            0,
+            vec![0x89, 0xf8, 0x01, 0xf0, 0xc3],
+        ));
         let summaries = |_| crate::loader::Summary::default();
-        let plain = super::lift_shared(&image, 0, 5, &summaries).expect("plain lift");
-        let empty = super::lift_shared_with_targets(&image, 0, 5, &HashSet::new(), &summaries)
+        let plain = super::lift_shared(&program, 0, 5, &summaries).expect("plain lift");
+        let empty = super::lift_shared_with_targets(&program, 0, 5, &HashSet::new(), &summaries)
             .expect("empty targets");
         assert!(std::sync::Arc::ptr_eq(&plain, &empty));
         let first =
-            super::lift_shared_with_targets(&image, 0, 5, &HashSet::from([2, 4]), &summaries)
+            super::lift_shared_with_targets(&program, 0, 5, &HashSet::from([2, 4]), &summaries)
                 .expect("first targets");
         let reordered =
-            super::lift_shared_with_targets(&image, 0, 5, &HashSet::from([4, 2]), &summaries)
+            super::lift_shared_with_targets(&program, 0, 5, &HashSet::from([4, 2]), &summaries)
                 .expect("reordered targets");
         let different =
-            super::lift_shared_with_targets(&image, 0, 5, &HashSet::from([4]), &summaries)
+            super::lift_shared_with_targets(&program, 0, 5, &HashSet::from([4]), &summaries)
                 .expect("different targets");
         assert!(std::sync::Arc::ptr_eq(&first, &reordered));
         assert!(!std::sync::Arc::ptr_eq(&plain, &first));
         assert!(!std::sync::Arc::ptr_eq(&first, &different));
         assert!(first.iter().any(|block| block.start == 2));
         assert!(!different.iter().any(|block| block.start == 2));
-        let again = super::lift_shared(&image, 0, 5, &summaries).expect("plain cached lift");
+        let again = super::lift_shared(&program, 0, 5, &summaries).expect("plain cached lift");
         assert!(std::sync::Arc::ptr_eq(&plain, &again));
     }
 
     #[test]
     fn shared_target_lifts_recheck_callees_outside_the_cache_lock() {
-        let image = Image::from_code(Isa::X86_64, 0, vec![0xe8, 0x1b, 0, 0, 0, 0xc3]);
+        let program = crate::program::Program::new(Image::from_code(
+            Isa::X86_64,
+            0,
+            vec![0xe8, 0x1b, 0, 0, 0, 0xc3],
+        ));
         let summaries = |_| {
             assert!(
-                !image.lifts.locked(),
+                !program.lifts.locked(),
                 "summary requested outside cache lock"
             );
             crate::loader::Summary::default()
         };
         let targets = HashSet::from([5]);
-        let first = super::lift_shared_with_targets(&image, 0, 6, &targets, &summaries)
+        let first = super::lift_shared_with_targets(&program, 0, 6, &targets, &summaries)
             .expect("returning callee");
-        let changed =
-            super::lift_shared_with_targets(&image, 0, 6, &targets, &|_| crate::loader::Summary {
+        let changed = super::lift_shared_with_targets(&program, 0, 6, &targets, &|_| {
+            crate::loader::Summary {
                 noreturn: true,
                 ..Default::default()
-            })
-            .expect("changed callee");
+            }
+        })
+        .expect("changed callee");
         assert!(!std::sync::Arc::ptr_eq(&first, &changed));
         assert!(
             changed
@@ -2911,7 +2942,7 @@ mod tests {
                 .flat_map(|block| &block.stmts)
                 .any(|stmt| matches!(stmt, Stmt::Trap { .. }))
         );
-        let again = super::lift_shared_with_targets(&image, 0, 6, &targets, &summaries)
+        let again = super::lift_shared_with_targets(&program, 0, 6, &targets, &summaries)
             .expect("retained previous version");
         assert!(std::sync::Arc::ptr_eq(&first, &again));
     }
@@ -2920,22 +2951,22 @@ mod tests {
     fn forgetting_summarized_lifts_keeps_the_one_without_summaries() {
         let code = vec![0xe8, 0x1b, 0, 0, 0, 0xc3];
         let size = code.len() as u64;
-        let image = Image::from_code(Isa::X86_64, 0, code);
+        let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
         let unknown = |_| crate::loader::Summary::default();
         let summaries = |_| crate::loader::Summary {
             arity: Some(2),
             ..Default::default()
         };
-        let plain = super::lift_shared(&image, 0, size, &unknown).unwrap();
-        let summarized = super::lift_shared(&image, 0, size, &summaries).unwrap();
-        image.lifts.forget_summarized(0, size, &HashSet::new());
-        let plain_again = super::lift_shared(&image, 0, size, &unknown).unwrap();
+        let plain = super::lift_shared(&program, 0, size, &unknown).unwrap();
+        let summarized = super::lift_shared(&program, 0, size, &summaries).unwrap();
+        program.lifts.forget_summarized(0, size, &HashSet::new());
+        let plain_again = super::lift_shared(&program, 0, size, &unknown).unwrap();
         assert!(std::sync::Arc::ptr_eq(&plain, &plain_again));
-        let summarized_again = super::lift_shared(&image, 0, size, &summaries).unwrap();
+        let summarized_again = super::lift_shared(&program, 0, size, &summaries).unwrap();
         assert!(!std::sync::Arc::ptr_eq(&summarized, &summarized_again));
         assert_eq!(format!("{summarized:?}"), format!("{summarized_again:?}"));
-        image.lifts.clear();
-        let plain_anew = super::lift_shared(&image, 0, size, &unknown).unwrap();
+        program.lifts.clear();
+        let plain_anew = super::lift_shared(&program, 0, size, &unknown).unwrap();
         assert!(!std::sync::Arc::ptr_eq(&plain, &plain_anew));
         assert_eq!(format!("{plain:?}"), format!("{plain_anew:?}"));
     }
@@ -2944,14 +2975,14 @@ mod tests {
     fn forgetting_a_function_drops_the_lift_without_summaries_too() {
         let code = vec![0xe8, 0x1b, 0, 0, 0, 0xc3];
         let size = code.len() as u64;
-        let image = Image::from_code(Isa::X86_64, 0, code);
+        let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
         let unknown = |_| crate::loader::Summary::default();
-        let plain = super::lift_shared(&image, 0, size, &unknown).unwrap();
-        image.lifts.forget(0, size + 1, &HashSet::new());
-        let kept = super::lift_shared(&image, 0, size, &unknown).unwrap();
+        let plain = super::lift_shared(&program, 0, size, &unknown).unwrap();
+        program.lifts.forget(0, size + 1, &HashSet::new());
+        let kept = super::lift_shared(&program, 0, size, &unknown).unwrap();
         assert!(std::sync::Arc::ptr_eq(&plain, &kept));
-        image.lifts.forget(0, size, &HashSet::new());
-        let anew = super::lift_shared(&image, 0, size, &unknown).unwrap();
+        program.lifts.forget(0, size, &HashSet::new());
+        let anew = super::lift_shared(&program, 0, size, &unknown).unwrap();
         assert!(!std::sync::Arc::ptr_eq(&plain, &anew));
         assert_eq!(format!("{plain:?}"), format!("{anew:?}"));
     }
@@ -2971,23 +3002,23 @@ mod tests {
             ),
         ] {
             let size = code.len() as u64;
-            let image = Image::from_code(isa, 0, code);
+            let program = crate::program::Program::new(Image::from_code(isa, 0, code));
             let unknown = |_| crate::loader::Summary::default();
-            let first = super::lift_shared(&image, 0, size, &unknown).unwrap();
+            let first = super::lift_shared(&program, 0, size, &unknown).unwrap();
             for arity in 0..5 {
                 let summaries = |_| crate::loader::Summary {
                     arity: Some(arity),
                     ..Default::default()
                 };
-                let cached = super::lift_shared(&image, 0, size, &summaries).unwrap();
+                let cached = super::lift_shared(&program, 0, size, &summaries).unwrap();
                 assert!(!std::sync::Arc::ptr_eq(&first, &cached), "{isa}");
                 let uncached =
-                    super::lift_with(&image, 0, size, &HashSet::new(), &summaries).unwrap();
+                    super::lift_with(&program, 0, size, &HashSet::new(), &summaries).unwrap();
                 assert_eq!(format!("{cached:?}"), format!("{uncached:?}"));
             }
-            let again = super::lift_shared(&image, 0, size, &unknown).unwrap();
+            let again = super::lift_shared(&program, 0, size, &unknown).unwrap();
             assert!(std::sync::Arc::ptr_eq(&first, &again), "{isa}");
-            assert!(image.lifts.most_kept() <= crate::program::KEPT_LIFTS);
+            assert!(program.lifts.most_kept() <= crate::program::KEPT_LIFTS);
         }
     }
 
@@ -2998,9 +3029,9 @@ mod tests {
         summary: crate::loader::Summary,
     ) -> (crate::types::CallKind, Option<Vec<Expr>>) {
         let len = bytes.len() as u64;
-        let mut image = Image::from_code(Isa::X86_64, 0, bytes);
-        image.format = format;
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, bytes));
+        program.image.format = format;
+        program.image.functions.insert(
             32,
             Function {
                 addr: 32,
@@ -3012,7 +3043,7 @@ mod tests {
                 sources: Vec::new(),
             },
         );
-        let blocks = super::lift_shared(&image, 0, len, &|_| summary).unwrap();
+        let blocks = super::lift_shared(&program, 0, len, &|_| summary).unwrap();
         let Some(Stmt::Call { kind, args, .. }) = blocks
             .iter()
             .flat_map(|block| &block.stmts)
