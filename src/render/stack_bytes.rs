@@ -262,11 +262,11 @@ pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
     let mut reserved: std::collections::HashSet<_> = ir
         .params
         .iter()
-        .map(|param| super::sanitize(&param.name))
+        .map(|param| crate::types::sanitize(&param.name))
         .chain(
             ir.stack_params
                 .iter()
-                .map(|param| super::sanitize(&param.name)),
+                .map(|param| crate::types::sanitize(&param.name)),
         )
         .collect();
     for name in ir
@@ -275,7 +275,7 @@ pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
         .map(|param| &mut param.name)
         .chain(ir.stack_params.iter_mut().map(|param| &mut param.name))
     {
-        if super::globals::reserved_identifier(name) {
+        if crate::types::reserved_identifier(name) {
             *name = super::vacant_name(name, &mut reserved);
         }
     }

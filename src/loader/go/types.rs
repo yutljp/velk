@@ -420,7 +420,7 @@ impl Reader<'_> {
             };
             name = short.to_owned();
         }
-        let name = format!("go_{}_{addr:x}", crate::render::sanitize(&name));
+        let name = format!("go_{}_{addr:x}", crate::types::sanitize(&name));
         let fields = u64::from_le_bytes(header[56..64].try_into().expect("eight bytes"));
         let count = u64::from_le_bytes(header[64..72].try_into().expect("eight bytes"));
         let capacity = u64::from_le_bytes(header[72..80].try_into().expect("eight bytes"));
@@ -444,11 +444,11 @@ impl Reader<'_> {
             let Some(field_name) = self.name(word(0)) else {
                 return None;
             };
-            let field_name = crate::render::sanitize(&field_name);
+            let field_name = crate::types::sanitize(&field_name);
             if field_name.is_empty()
                 || field_name.starts_with(|c: char| c.is_ascii_digit())
                 || field_name.starts_with("go_padding_")
-                || crate::render::reserved_identifier(&field_name)
+                || crate::types::reserved_identifier(&field_name)
                 || !names.insert(field_name.clone())
             {
                 return None;

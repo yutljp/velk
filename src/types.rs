@@ -543,6 +543,125 @@ impl Precision {
     }
 }
 
+/// A source variable whose storage has a fixed entry-stack offset.
+#[derive(Debug, Clone)]
+pub struct DebugLocal {
+    pub name: String,
+    pub ty: CType,
+    pub slot: i64,
+    pub size: u64,
+}
+
+/// Whether a value of the type is widened when passed without a prototype:
+/// an integer narrower than `int`, or a `float`.
+pub(crate) fn promoted_parameter(ty: &CType) -> bool {
+    if ty.is_pointer() {
+        return false;
+    }
+    ty.integer().is_some_and(|(bits, _)| bits < 32)
+        || matches!(ty, CType::Named(name) if ty.is_sse_float() && name.split_whitespace().any(|word| word == "float"))
+}
+
+/// The name with every character a C identifier cannot hold replaced by `_`.
+pub(crate) fn sanitize(name: &str) -> String {
+    let mut sanitized = String::with_capacity(name.len());
+    for c in name.chars() {
+        sanitized.push(if c.is_ascii_alphanumeric() || c == '_' {
+            c
+        } else {
+            '_'
+        });
+    }
+    sanitized
+}
+
+/// Whether the name is a C keyword.
+pub(crate) fn reserved_identifier(name: &str) -> bool {
+    matches!(
+        name,
+        "alignas"
+            | "alignof"
+            | "auto"
+            | "bool"
+            | "break"
+            | "case"
+            | "char"
+            | "const"
+            | "constexpr"
+            | "continue"
+            | "default"
+            | "do"
+            | "double"
+            | "else"
+            | "enum"
+            | "extern"
+            | "false"
+            | "float"
+            | "for"
+            | "goto"
+            | "if"
+            | "inline"
+            | "int"
+            | "long"
+            | "nullptr"
+            | "register"
+            | "restrict"
+            | "return"
+            | "short"
+            | "signed"
+            | "sizeof"
+            | "static"
+            | "static_assert"
+            | "struct"
+            | "switch"
+            | "thread_local"
+            | "true"
+            | "typedef"
+            | "typeof"
+            | "typeof_unqual"
+            | "union"
+            | "unsigned"
+            | "void"
+            | "volatile"
+            | "while"
+            | "_Alignas"
+            | "_Alignof"
+            | "_Atomic"
+            | "_BitInt"
+            | "_Bool"
+            | "_Complex"
+            | "_Decimal32"
+            | "_Decimal64"
+            | "_Decimal128"
+            | "_Generic"
+            | "_Imaginary"
+            | "_Noreturn"
+            | "_Static_assert"
+            | "_Thread_local"
+            | "int8_t"
+            | "int16_t"
+            | "int32_t"
+            | "int64_t"
+            | "uint8_t"
+            | "uint16_t"
+            | "uint32_t"
+            | "uint64_t"
+            | "intptr_t"
+            | "uintptr_t"
+            | "size_t"
+            | "ptrdiff_t"
+            | "__builtin_memcpy"
+            | "__builtin_memmove"
+            | "__builtin_memset"
+            | "__builtin_strlen"
+            | "__builtin_strcmp"
+            | "__builtin_strncmp"
+            | "__builtin_memcmp"
+            | "__builtin_strchr"
+            | "__builtin_strcpy"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::CType;

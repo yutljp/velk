@@ -42,6 +42,7 @@ mod vector_values;
 mod virtual_calls;
 mod widths;
 
+use crate::types::sanitize;
 pub use addresses::instruction_addresses;
 use body::{indent, render_node, render_nodes, via_comment};
 pub(crate) use calls::{system_call_arity, system_call_name};
@@ -53,9 +54,8 @@ pub(crate) use function::structure_definition;
 pub(crate) use function::variable_types;
 pub use function::{render, render_with_dependencies};
 use function::{vacant_name, variable_name};
-pub(crate) use globals::reserved_identifier;
+pub(crate) use prelude::project_section;
 pub use prelude::{Prelude, combine, combine_owned};
-pub(crate) use prelude::{project_section, promoted_parameter};
 pub(crate) use stmt::render_stmt;
 use stmt::{argument, conformed, narrow_write, returned};
 pub(crate) use symbols::FunctionSymbols;
@@ -249,7 +249,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
                     && let Some((method, _)) = decorated.split_once('@')
                     && !method.is_empty()
                     && sanitize(method) == method
-                    && !globals::reserved_identifier(method)
+                    && !crate::types::reserved_identifier(method)
                 {
                     return Some((*addr, format!("{method}()")));
                 }
@@ -483,18 +483,6 @@ fn without_parameters(name: &str) -> &str {
         }
     }
     name
-}
-
-pub(crate) fn sanitize(name: &str) -> String {
-    let mut sanitized = String::with_capacity(name.len());
-    for c in name.chars() {
-        sanitized.push(if c.is_ascii_alphanumeric() || c == '_' {
-            c
-        } else {
-            '_'
-        });
-    }
-    sanitized
 }
 
 #[cfg(test)]

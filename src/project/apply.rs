@@ -4,10 +4,11 @@ mod signatures;
 use std::collections::HashSet;
 
 use crate::error::Result;
-use crate::ir::{DebugLocal, FunctionIr};
+use crate::ir::FunctionIr;
 use crate::loader::{Function, Image};
 use crate::render::Symbols;
 use crate::types::CType;
+use crate::types::DebugLocal;
 
 use super::types::Types;
 use super::{Project, Storage, Target, error};
@@ -66,7 +67,7 @@ impl Project {
                 .values()
                 .chain(symbols.data.values())
                 .chain(symbols.import_slots.values())
-                .any(|symbol| crate::render::sanitize(symbol) == *name)
+                .any(|symbol| crate::types::sanitize(symbol) == *name)
             {
                 return Err(error(
                     "name_collision",
@@ -126,14 +127,14 @@ impl Project {
                                 && symbols
                                     .import_slots
                                     .values()
-                                    .any(|symbol| crate::render::sanitize(symbol) == *name))
+                                    .any(|symbol| crate::types::sanitize(symbol) == *name))
                             || symbols.functions.iter().any(|(other, existing)| {
-                                other != address && crate::render::sanitize(existing) == *name
+                                other != address && crate::types::sanitize(existing) == *name
                             })
                             || symbols
                                 .data
                                 .values()
-                                .any(|existing| crate::render::sanitize(existing) == *name)
+                                .any(|existing| crate::types::sanitize(existing) == *name)
                         {
                             return Err(error(
                                 "name_collision",
@@ -162,14 +163,14 @@ impl Project {
                             || symbols
                                 .import_slots
                                 .values()
-                                .any(|symbol| crate::render::sanitize(symbol) == *name)
+                                .any(|symbol| crate::types::sanitize(symbol) == *name)
                             || symbols.data.iter().any(|(other, existing)| {
-                                other != address && crate::render::sanitize(existing) == *name
+                                other != address && crate::types::sanitize(existing) == *name
                             })
                             || symbols
                                 .functions
                                 .values()
-                                .any(|existing| crate::render::sanitize(existing) == *name)
+                                .any(|existing| crate::types::sanitize(existing) == *name)
                         {
                             return Err(error(
                                 "name_collision",

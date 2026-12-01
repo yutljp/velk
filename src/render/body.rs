@@ -2,8 +2,9 @@ mod loops;
 
 use super::{
     BinOp, Ctx, Expr, Node, Stmt, calls, condition, conformed, expr, int, narrow_write,
-    render_stmt, sanitize, type_of,
+    render_stmt, type_of,
 };
+use crate::types::sanitize;
 
 /// The `case` labels for `values`: a run of three or more consecutive values
 /// reads as one range, `case 2 ... 9`.

@@ -3,7 +3,8 @@ use std::collections::HashSet;
 use crate::ir::{FunctionIr, Stmt};
 use crate::types::{AbiLocation, AbiPiece, CType, Param, Passing, RegisterClass, ValueAbi};
 
-use super::{Symbols, abi_objects, declaration, sanitize, vacant_name};
+use super::{Symbols, abi_objects, declaration, vacant_name};
+use crate::types::sanitize;
 
 mod fields;
 
@@ -479,7 +480,7 @@ impl Plan {
                 rename.push(position);
                 continue;
             }
-            if !reserved.insert(name.clone()) || super::globals::reserved_identifier(name) {
+            if !reserved.insert(name.clone()) || crate::types::reserved_identifier(name) {
                 rename.push(position);
             }
         }

@@ -3407,5 +3407,5 @@ fn indexed_mentions_preserve_word_boundaries_and_code_context() {
             );
         }
     }
-    assert_eq!(super::sanitize("name::π雪.1"), "name_____1");
+    assert_eq!(crate::types::sanitize("name::π雪.1"), "name_____1");
 }

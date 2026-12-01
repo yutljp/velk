@@ -309,7 +309,7 @@ pub(in crate::render) fn infer_with_nodes(
                 callee.and_then(|name| {
                     symbols
                         .library_prototypes
-                        .get(&crate::render::sanitize(name))
+                        .get(&crate::types::sanitize(name))
                         .or_else(|| {
                             crate::analysis::prototypes::of(
                                 name,
@@ -434,7 +434,7 @@ pub(in crate::render) fn reserved<'symbols>(
             .chain(ir.stack_params.iter().map(|param| param.name.clone())),
     );
     if let Some(name) = &ir.name {
-        names.insert(crate::render::sanitize(name));
+        names.insert(crate::types::sanitize(name));
     }
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (writes, reads) = crate::ir::visit::statement_registers(stmt);

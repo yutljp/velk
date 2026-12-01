@@ -313,7 +313,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
         let mut prefix = Vec::new();
         if kind < 3 {
             ir.params.clear();
-            ir.debug_locals.push(crate::ir::DebugLocal {
+            ir.debug_locals.push(crate::types::DebugLocal {
                 name: "bytes".to_owned(),
                 ty: CType::Array(Box::new(CType::Int {
                     bytes: 1,

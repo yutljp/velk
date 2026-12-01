@@ -1,6 +1,7 @@
 use super::{Local, scalar_storage_size};
-use crate::ir::{DebugLocal, Expr, FunctionIr};
+use crate::ir::{Expr, FunctionIr};
 use crate::types::CType;
+use crate::types::DebugLocal;
 use std::collections::{HashMap, HashSet};
 
 fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
@@ -126,7 +127,7 @@ pub(super) fn apply(
         }
     }
     if let Some(name) = &ir.name {
-        reserved.insert(crate::render::sanitize(name));
+        reserved.insert(crate::types::sanitize(name));
     }
     for var in candidates(ir) {
         let Some(local) = slots.get_mut(&var.slot) else {
@@ -150,7 +151,7 @@ pub(super) fn apply(
         }
         let mut name = var.name.clone();
         let mut suffix = 2u64;
-        while reserved.contains(&name) || crate::render::globals::reserved_identifier(&name) {
+        while reserved.contains(&name) || crate::types::reserved_identifier(&name) {
             name = format!("{}_{suffix}", var.name);
             suffix = suffix.saturating_add(1);
         }

@@ -52,7 +52,7 @@ fn name_used(name: &str, target: &Target, destination: &project::Project, binary
             && function
                 .name
                 .as_ref()
-                .is_some_and(|symbol| crate::render::sanitize(symbol) == name)
+                .is_some_and(|symbol| crate::types::sanitize(symbol) == name)
         {
             return true;
         }
@@ -61,7 +61,7 @@ fn name_used(name: &str, target: &Target, destination: &project::Project, binary
         .image()
         .data_symbols
         .iter()
-        .any(|(other, symbol)| other != address && crate::render::sanitize(symbol) == name)
+        .any(|(other, symbol)| other != address && crate::types::sanitize(symbol) == name)
 }
 
 // Every use in an eligible matched function must agree, in both directions.

@@ -146,7 +146,10 @@ impl Symbols {
     pub(crate) fn shared(&self) -> &Shared {
         self.shared.sanitized.get_or_init(|| {
             let names = |table: &HashMap<u64, String>| {
-                table.values().map(|name| super::sanitize(name)).collect()
+                table
+                    .values()
+                    .map(|name| crate::types::sanitize(name))
+                    .collect()
             };
             Shared {
                 functions: names(&self.functions),
@@ -204,7 +207,7 @@ impl Symbols {
             .values()
             .chain(self.import_slots.values())
             .chain(self.data.values())
-            .map(|name| super::sanitize(name))
+            .map(|name| crate::types::sanitize(name))
             .collect();
         let mut renamed = Vec::new();
         for name in self
@@ -220,13 +223,13 @@ impl Symbols {
             // or would take another symbol's C identifier.
             if candidate.is_empty()
                 || candidate.starts_with(|c: char| c.is_ascii_digit())
-                || super::sanitize(candidate) != candidate
-                || super::globals::reserved_identifier(candidate)
+                || crate::types::sanitize(candidate) != candidate
+                || crate::types::reserved_identifier(candidate)
                 || occupied.contains(candidate)
             {
                 continue;
             }
-            renamed.push((super::sanitize(name), candidate.to_owned()));
+            renamed.push((crate::types::sanitize(name), candidate.to_owned()));
             *name = candidate.to_owned();
         }
         for (original, name) in renamed {
@@ -254,8 +257,8 @@ impl Symbols {
     pub(crate) fn reserve_shortened(&mut self, name: &str, short: String) {
         self.reserved_names.extend([
             name.to_owned(),
-            super::sanitize(name),
-            super::sanitize(&short),
+            crate::types::sanitize(name),
+            crate::types::sanitize(&short),
             short,
         ]);
     }

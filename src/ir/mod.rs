@@ -14,8 +14,8 @@ pub(crate) mod semantics;
 pub mod visit;
 
 use crate::types::{
-    Access, CType, CallAbi, CallKind, Convention, DeclaredSignature, Definition, EntryAlignment,
-    Member, Param, Precision, Registers, StackParam, Structure,
+    Access, CType, CallAbi, CallKind, Convention, DebugLocal, DeclaredSignature, Definition,
+    EntryAlignment, Member, Param, Precision, Registers, StackParam, Structure,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1000,15 +1000,6 @@ impl Stmt {
 pub struct Block {
     pub start: u64,
     pub stmts: Vec<Stmt>,
-}
-
-/// A source variable whose storage has a fixed entry-stack offset.
-#[derive(Debug, Clone)]
-pub struct DebugLocal {
-    pub name: String,
-    pub ty: CType,
-    pub slot: i64,
-    pub size: u64,
 }
 
 #[derive(Debug, Clone)]

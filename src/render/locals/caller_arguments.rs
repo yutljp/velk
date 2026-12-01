@@ -55,7 +55,7 @@ impl Locals {
             }
         }
         let name = super::super::function::vacant_name(&format!("arg_{first:x}"), &mut reserved);
-        let function = super::super::sanitize(ir.name.as_deref().unwrap_or("function"));
+        let function = crate::types::sanitize(ir.name.as_deref().unwrap_or("function"));
         let provider = super::super::function::vacant_name(
             &format!("{function}_{:x}_{name}", ir.addr),
             &mut reserved,

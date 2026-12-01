@@ -357,7 +357,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
                     || ir
                         .name
                         .as_ref()
-                        .is_some_and(|function| super::sanitize(function) == *name)
+                        .is_some_and(|function| crate::types::sanitize(function) == *name)
             })
     {
         return None;

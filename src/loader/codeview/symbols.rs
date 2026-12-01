@@ -5,9 +5,9 @@ use super::{
     records::{Reader, records, u32_at},
     types::{Types, valid_identifier},
 };
-use crate::ir::DebugLocal;
 use crate::loader::Image;
 use crate::loader::dwarf::FunctionTypes;
+use crate::types::DebugLocal;
 use crate::types::calls::{FunctionSource, TypeSource};
 use crate::types::{AbiIssue, CType};
 

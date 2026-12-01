@@ -3,7 +3,8 @@
 use crate::ir::{Expr, FunctionIr, Stmt};
 use crate::types::{CType, CallKind};
 
-use super::{Symbols, declaration, sanitize};
+use super::{Symbols, declaration};
+use crate::types::sanitize;
 
 pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
     let [block] = ir.blocks.as_slice() else {

@@ -636,7 +636,7 @@ fn printed_frame_buffer_transfers_use_one_object_extent() {
         at: None,
     });
     let mut ir = synthetic_ir("frame_buffer_record", vec![], CType::U64, statements);
-    ir.debug_locals.push(velk::ir::DebugLocal {
+    ir.debug_locals.push(velk::types::DebugLocal {
         name: "buffer".into(),
         ty: CType::Array(Box::new(CType::U64)),
         slot: -64,

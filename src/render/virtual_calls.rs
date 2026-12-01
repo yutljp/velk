@@ -96,7 +96,9 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
     let Some((name, _)) = signature.split_once('(') else {
         return None;
     };
-    if name.is_empty() || super::sanitize(name) != name || super::globals::reserved_identifier(name)
+    if name.is_empty()
+        || crate::types::sanitize(name) != name
+        || crate::types::reserved_identifier(name)
     {
         return None;
     }
@@ -198,12 +200,12 @@ impl Tables {
         reserved.extend(
             ir.structures
                 .iter()
-                .map(|structure| super::sanitize(&structure.name)),
+                .map(|structure| crate::types::sanitize(&structure.name)),
         );
         reserved.extend(
             ir.definitions
                 .iter()
-                .map(|definition| super::sanitize(&definition.name)),
+                .map(|definition| crate::types::sanitize(&definition.name)),
         );
         reserved.extend(symbols.user_definitions.iter().cloned());
         let mut tables = Self::default();
@@ -238,7 +240,7 @@ impl Tables {
                     if offset < 0 || offset % 8 != 0 || offset > 0x100_0000 {
                         continue;
                     }
-                    let name = super::sanitize(&base.name);
+                    let name = crate::types::sanitize(&base.name);
                     let field = super::vacant_name(&format!("base_{name}"), &mut fields);
                     let tag = super::vacant_name(&format!("{name}_base"), reserved);
                     bases.push((field, tag, offset));

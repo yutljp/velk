@@ -247,7 +247,7 @@ pub(crate) fn needs_parameter_analysis(image: &Image, addr: u64) -> bool {
     }
     crate::loader::dwarf::has_promoted_parameters(image, addr)
         || matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
-            if declaration.signature.params.iter().any(|(_, ty)| crate::render::promoted_parameter(ty)))
+            if declaration.signature.params.iter().any(|(_, ty)| crate::types::promoted_parameter(ty)))
 }
 
 /// What `prepare` does with the bodies it lifted without callee summaries.
@@ -1092,12 +1092,12 @@ fn compute(
         .min(crate::loader::go::argument_registers(image, addr).unwrap_or(usize::MAX));
     let summary = Summary {
         promoted_parameters: (!image.go).then(|| {
-            signature.params.iter().any(|param| crate::render::promoted_parameter(&param.ty))
+            signature.params.iter().any(|param| crate::types::promoted_parameter(&param.ty))
                 || signature.stack_widths.iter().any(|width| *width < 4)
                 // Optimization can expose a parameter passed unchanged to a prototype.
                 || blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
                     super::prototypes::called(image, stmt).is_some_and(|prototype| {
-                        prototype.params.iter().any(crate::render::promoted_parameter)
+                        prototype.params.iter().any(crate::types::promoted_parameter)
                     })
                 })
         }),

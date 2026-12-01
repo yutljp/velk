@@ -5,9 +5,10 @@ use super::unions::MemberIndex;
 use super::{
     CType, Ctx, Expr, FunctionIr, FunctionSymbols, HashMap, Locals, Node, Reference, Rendered,
     SegmentBase, SegmentBaseRead, Stmt, Symbols, abi, block_entry_frame_offsets, calls, expr,
-    globals, indent, int, naming, narrow_registers, params, render_expr, render_nodes, sanitize,
-    stack_bytes, stack_pointer, type_of, variables,
+    globals, indent, int, naming, narrow_registers, params, render_expr, render_nodes, stack_bytes,
+    stack_pointer, type_of, variables,
 };
+use crate::types::sanitize;
 
 #[must_use]
 pub fn render(
@@ -616,7 +617,7 @@ fn render_with(
         if candidates.next().is_some() {
             continue;
         }
-        let base = if globals::reserved_identifier(source_name) {
+        let base = if crate::types::reserved_identifier(source_name) {
             format!("{source_name}_2")
         } else {
             source_name.clone()

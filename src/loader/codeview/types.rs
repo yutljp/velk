@@ -15,7 +15,7 @@ pub(super) fn valid_identifier(text: &str) -> bool {
             .next()
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !crate::render::reserved_identifier(text)
+        && !crate::types::reserved_identifier(text)
 }
 
 fn modifier(mut data: Reader<'_>) -> Option<u32> {

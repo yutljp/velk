@@ -27,7 +27,7 @@ pub struct DwarfFunction {
 #[derive(Debug, Clone)]
 pub struct FunctionTypes {
     pub globals: Vec<(u64, CType, u64)>,
-    pub locals: Vec<crate::ir::DebugLocal>,
+    pub locals: Vec<crate::types::DebugLocal>,
     pub registers: Vec<(u16, String)>,
     /// Parameter names and types; either may be absent from the debug info.
     pub params: Vec<(Option<String>, Option<CType>)>,
@@ -229,7 +229,7 @@ pub(crate) fn has_promoted_parameters(image: &Image, addr: u64) -> bool {
         types
             .params
             .iter()
-            .any(|(_, ty)| ty.as_ref().is_some_and(crate::render::promoted_parameter))
+            .any(|(_, ty)| ty.as_ref().is_some_and(crate::types::promoted_parameter))
     })
 }
 

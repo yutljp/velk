@@ -554,7 +554,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
                     && let Expr::Const(slot) = addr.as_ref()
                     && let Some(name) = ctx.symbols.import_name(slot) =>
             {
-                super::sanitize(name)
+                crate::types::sanitize(name)
             }
             (Some(through), _) => {
                 let text = super::render_value(through, ctx);
@@ -566,11 +566,10 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
                     format!("(({returned} (*)()){text})")
                 }
             }
-            (None, Some(target)) => ctx
-                .symbols
-                .functions
-                .get(target)
-                .map_or_else(|| format!("sub_{target:x}"), |name| super::sanitize(name)),
+            (None, Some(target)) => ctx.symbols.functions.get(target).map_or_else(
+                || format!("sub_{target:x}"),
+                |name| crate::types::sanitize(name),
+            ),
             (None, None) => format!(
                 "(({} (*)())(uintptr_t){}())",
                 results(call, ctx).map_or_else(|| word_type.to_owned(), super::results::type_name),
@@ -593,7 +592,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     let semantic_name = if through.is_none() {
         target
             .and_then(|target| ctx.symbols.original_functions.get(&target))
-            .map(|name| super::sanitize(name))
+            .map(|name| crate::types::sanitize(name))
     } else {
         None
     };
@@ -606,13 +605,13 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         while args.len() < types.params.len() {
             args.push("0".into());
         }
-        if !types.params.iter().any(super::prelude::promoted_parameter) {
+        if !types.params.iter().any(crate::types::promoted_parameter) {
             return format!("{callee}({})", args.join(", "));
         }
     }
     let recovered_parameters = target
         .and_then(|address| ctx.symbols.unused_parameters.get(&address))
-        .filter(|types| types.params.iter().any(super::prelude::promoted_parameter));
+        .filter(|types| types.params.iter().any(crate::types::promoted_parameter));
     let promoted_parameters =
         target.and_then(|address| ctx.symbols.function_parameters.get(&address));
     let virtual_signature = ctx.virtual_tables.signature(call, ctx);

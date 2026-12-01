@@ -75,8 +75,8 @@ fn integer_members(
                 .ty
                 .integer()
                 .is_some_and(|(bits, _)| u64::from(bits) == member.width * 8)
-            || super::sanitize(&member.name) != member.name
-            || super::super::globals::reserved_identifier(&member.name)
+            || crate::types::sanitize(&member.name) != member.name
+            || crate::types::reserved_identifier(&member.name)
         {
             return false;
         }
@@ -140,8 +140,8 @@ fn projection(
                 || member.width != 4
                 || member.ty.integer().map(|(bits, _)| bits) != Some(32)
                 || member.name != definition.fields[index]
-                || super::sanitize(&member.name) != member.name
-                || super::super::globals::reserved_identifier(&member.name)
+                || crate::types::sanitize(&member.name) != member.name
+                || crate::types::reserved_identifier(&member.name)
         })
     {
         return None;
@@ -289,7 +289,7 @@ fn projection(
             last_register_index = index;
             pair.push(index);
             let base = format!("{}_{}", capture.object, member.name);
-            if super::super::globals::reserved_identifier(&base) {
+            if crate::types::reserved_identifier(&base) {
                 reserved.insert(base.clone());
             }
             captures.push(Capture {

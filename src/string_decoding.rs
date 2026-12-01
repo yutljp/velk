@@ -255,7 +255,7 @@ pub(crate) fn annotate(
             let buffer = symbols
                 .data
                 .get(&string.addr)
-                .map(|name| crate::render::sanitize(name));
+                .map(|name| crate::types::sanitize(name));
             if count == 1 || buffer.is_some() {
                 let name = symbols
                     .functions
@@ -263,7 +263,7 @@ pub(crate) fn annotate(
                     .or_else(|| symbols.import_slots.get(&target))
                     .map_or_else(
                         || format!("sub_{target:x}"),
-                        |name| crate::render::sanitize(name),
+                        |name| crate::types::sanitize(name),
                     );
                 position = call_end(
                     code,

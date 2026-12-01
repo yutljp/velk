@@ -12,7 +12,7 @@ pub(super) fn name_tables(image: &Image, symbols: &mut Symbols) {
     let mut reserved: HashSet<_> = symbols
         .data
         .values()
-        .map(|name| super::sanitize(name))
+        .map(|name| crate::types::sanitize(name))
         .collect();
     reserved.extend(symbols.functions.values().cloned());
     for class in image.classes() {

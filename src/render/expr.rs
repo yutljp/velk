@@ -27,8 +27,8 @@ use crate::ir::{BinOp, Cond, Expr, Operation, reg_name};
 use crate::render::int::{
     ALL, Int, Printed, Range, ValueKind, converted, fit, value_width, wrapped,
 };
-use crate::render::sanitize;
 use crate::target::Isa;
+use crate::types::sanitize;
 use crate::types::{CType, Member, Precision};
 
 /// How a parameter or variable is declared.

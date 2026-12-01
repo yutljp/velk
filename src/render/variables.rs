@@ -48,7 +48,7 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
                         symbols
                             .original_or_printed_function_name(*target)
                             .and_then(|name| {
-                                let name = super::sanitize(name);
+                                let name = crate::types::sanitize(name);
                                 symbols
                                     .library_prototypes
                                     .get(&name)

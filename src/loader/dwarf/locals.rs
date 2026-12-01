@@ -1,9 +1,9 @@
 //! Fixed stack locations of source variables.
 
 use super::{attribute, attribute_string, plausible_type, resolve_low, type_name, type_size};
-use crate::ir::DebugLocal;
 use crate::loader::Image;
 use crate::target::Isa;
+use crate::types::DebugLocal;
 use gimli::{AttributeValue, Dwarf, EndianSlice, Operation, Register, RunTimeEndian, Unit};
 
 type Reader<'a> = EndianSlice<'a, RunTimeEndian>;

@@ -237,7 +237,7 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
         if !placed
             || !declared
                 .iter()
-                .any(|(_, ty)| crate::render::promoted_parameter(ty) || ty.is_sse_float())
+                .any(|(_, ty)| crate::types::promoted_parameter(ty) || ty.is_sse_float())
         {
             continue;
         }
