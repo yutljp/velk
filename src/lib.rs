@@ -22,6 +22,7 @@ pub mod memory;
 pub mod mcp;
 mod parallel;
 pub mod passes;
+pub mod program;
 pub mod project;
 pub mod prototypes;
 pub mod render;

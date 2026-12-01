@@ -283,7 +283,7 @@ pub struct Image {
     /// callers that return its result; filled on demand.
     pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::types::CType>>>,
     /// The lifts made so far, shared by everything that lifts the same.
-    pub lifts: crate::lift::Lifts,
+    pub lifts: crate::program::Lifts,
     pub(crate) word_pairs: crate::lift::pairs32::inference::Cache,
     /// Resolved targets from branch relocations and local linkage stubs,
     /// keyed by instruction address.

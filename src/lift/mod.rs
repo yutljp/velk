@@ -23,7 +23,7 @@ pub(crate) use stack_results::stack_results;
 use stack_results::take_stack_results;
 
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use crate::error::LiftError;
 use crate::ir::visit::{expr_reads, reads_memory};
@@ -112,60 +112,6 @@ pub fn lift(
     lift_with(image, addr, size, extra_targets, &summaries)
 }
 
-/// The lifts made so far, by function start, size and extra block starts,
-/// each with what it asked of its callees. Lifting reads nothing else that
-/// changes, so a lift whose callees all still answer the same is the lift
-/// made again.
-#[derive(Debug, Default)]
-pub struct Lifts(Mutex<HashMap<LiftKey, CachedLifts>>);
-
-type LiftKey = (u64, u64, Vec<u64>);
-
-/// The lifts kept of one function, oldest first.
-type CachedLifts = Vec<Arc<CachedLift>>;
-
-#[derive(Debug)]
-#[expect(
-    clippy::rc_buffer,
-    reason = "Shared blocks retain Vec ownership so an unshared lift can be taken without cloning its blocks."
-)]
-struct CachedLift {
-    answers: Vec<(u64, Summary)>,
-    without_summaries: bool,
-    blocks: Result<Arc<Vec<Block>>, LiftError>,
-}
-
-impl Lifts {
-    /// Drops the lifts of one function made with callee summaries. What
-    /// asks for one again lifts again.
-    pub(crate) fn forget_summarized(&self, addr: u64, size: u64, targets: &HashSet<u64>) {
-        let mut targets: Vec<_> = targets.iter().copied().collect();
-        targets.sort_unstable();
-        let mut lifts = self.0.lock().expect("lifts lock");
-        if let Some(kept) = lifts.get_mut(&(addr, size, targets)) {
-            kept.retain(|lift| lift.without_summaries);
-        }
-    }
-
-    /// Drops every lift of one function.
-    pub(crate) fn forget(&self, addr: u64, size: u64, targets: &HashSet<u64>) {
-        let mut targets: Vec<_> = targets.iter().copied().collect();
-        targets.sort_unstable();
-        self.0
-            .lock()
-            .expect("lifts lock")
-            .remove(&(addr, size, targets));
-    }
-
-    /// Drops every lift.
-    pub(crate) fn clear(&self) {
-        self.0.lock().expect("lifts lock").clear();
-    }
-}
-
-/// Retain a lift without callee summaries alongside recent summarized lifts.
-const KEPT_LIFTS: usize = 3;
-
 /// `lift_with` and no extra block starts, sharing the lift with every other
 /// caller that gets the same summaries.
 pub fn lift_shared(
@@ -188,25 +134,13 @@ pub(crate) fn lift_shared_with_targets(
     extra_targets: &HashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Arc<Vec<Block>>, LiftError> {
-    let mut targets: Vec<_> = extra_targets.iter().copied().collect();
-    targets.sort_unstable();
-    let key = (addr, size, targets);
-    let kept = image
+    if let Some(found) = image
         .lifts
-        .0
-        .lock()
-        .expect("lifts lock")
-        .get(&key)
-        .cloned()
-        .unwrap_or_default();
-    // Asked outside the lock: a summary may lift other functions.
-    if let Some(found) = kept.iter().find(|recorded| {
-        recorded
-            .answers
-            .iter()
-            .all(|(target, summary)| call_summary(summaries(*target)) == *summary)
-    }) {
-        return found.blocks.clone();
+        .find(addr, size, extra_targets, |target, summary| {
+            call_summary(summaries(target)) == summary
+        })
+    {
+        return found;
     }
     let answers = std::cell::RefCell::new(Vec::new());
     let blocks = lift_with(image, addr, size, extra_targets, &|target| {
@@ -226,24 +160,14 @@ pub(crate) fn lift_shared_with_targets(
     answers.dedup_by_key(|(target, _)| *target);
     let unknown = call_summary(Summary::default());
     let without_summaries = answers.iter().all(|(_, answer)| *answer == unknown);
-    let mut lifts = image.lifts.0.lock().expect("lifts lock");
-    let kept = lifts.entry(key).or_default();
-    if let Some(recorded) = kept.iter().find(|recorded| recorded.answers == answers) {
-        return recorded.blocks.clone();
-    }
-    if kept.len() == KEPT_LIFTS {
-        let oldest = kept
-            .iter()
-            .position(|recorded| recorded.without_summaries == without_summaries)
-            .unwrap_or(0);
-        kept.remove(oldest);
-    }
-    kept.push(Arc::new(CachedLift {
+    image.lifts.record(
+        addr,
+        size,
+        extra_targets,
         answers,
         without_summaries,
-        blocks: blocks.clone(),
-    }));
-    blocks
+        blocks,
+    )
 }
 
 /// What a call needs of its callee's summary. Lifting reads nothing else,
@@ -2965,11 +2889,10 @@ mod tests {
     fn shared_target_lifts_recheck_callees_outside_the_cache_lock() {
         let image = Image::from_code(Isa::X86_64, 0, vec![0xe8, 0x1b, 0, 0, 0, 0xc3]);
         let summaries = |_| {
-            let _lock = image
-                .lifts
-                .0
-                .try_lock()
-                .expect("summary requested outside cache lock");
+            assert!(
+                !image.lifts.locked(),
+                "summary requested outside cache lock"
+            );
             crate::loader::Summary::default()
         };
         let targets = HashSet::from([5]);
@@ -3064,8 +2987,7 @@ mod tests {
             }
             let again = super::lift_shared(&image, 0, size, &unknown).unwrap();
             assert!(std::sync::Arc::ptr_eq(&first, &again), "{isa}");
-            let lifts = image.lifts.0.lock().unwrap();
-            assert!(lifts.values().all(|kept| kept.len() <= super::KEPT_LIFTS));
+            assert!(image.lifts.most_kept() <= crate::program::KEPT_LIFTS);
         }
     }
 
