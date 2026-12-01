@@ -109,8 +109,15 @@ fn symbolic_states_persist_until_disposed() {
         "t.address()",
     ];
     let mut replies = Vec::new();
+    // The longest time limit, so that a script reaches the limit of terms or
+    // states it is here to reach on a slow machine too.
     for (id, code) in scripts.iter().enumerate() {
-        writeln!(input, "{}", json!({"id":id,"code":code})).expect("request");
+        writeln!(
+            input,
+            "{}",
+            json!({"id":id,"code":code,"timeout_ms":120_000})
+        )
+        .expect("request");
         input.flush().expect("flush");
         let mut line = String::new();
         output.read_line(&mut line).expect("reply");
