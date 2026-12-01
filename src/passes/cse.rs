@@ -255,5 +255,5 @@ fn count_nodes(expr: &Expr, counts: &mut std::collections::HashMap<Expr, usize>)
 
 /// Loads may be volatile, so a subtree that contains one is never shared.
 fn load_free(expr: &Expr) -> bool {
-    !super::copies::reads_memory(expr)
+    !crate::ir::visit::reads_memory(expr)
 }

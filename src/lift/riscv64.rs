@@ -1286,8 +1286,10 @@ mod tests {
     use std::collections::HashSet;
 
     use super::{decode, function_starts, text};
-    use crate::ir::{FunctionIr, Stmt, eval};
-    use crate::loader::{Image, Isa};
+    use crate::eval;
+    use crate::ir::{FunctionIr, Stmt};
+    use crate::loader::Image;
+    use crate::target::Isa;
 
     const RET: u32 = 0x0000_8067;
     const NOP: u32 = 0x0000_0013;

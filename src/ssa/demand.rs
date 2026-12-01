@@ -245,7 +245,7 @@ fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>
                 let Some((start, end)) = range(addr, *width, frame, sp) else {
                     return None;
                 };
-                if start >= -(crate::ir::eval::STACK_SPAN as i64) && end <= 0 {
+                if start >= -(crate::eval::STACK_SPAN as i64) && end <= 0 {
                     stores.push(((block, at), start, end));
                 }
             }

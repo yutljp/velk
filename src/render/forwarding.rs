@@ -80,7 +80,8 @@ pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::loader::{Function, Image, Isa};
+    use crate::loader::{Function, Image};
+    use crate::target::Isa;
 
     #[test]
     fn machine_import_tail_jumps_use_the_variadic_prototype_on_each_architecture() {

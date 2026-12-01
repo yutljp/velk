@@ -375,7 +375,7 @@ pub(crate) fn own_return(blocks: &[Block]) -> Option<&Expr> {
 mod tests {
     use super::{block_successors_with_exceptions, successors};
     use crate::ir::{Block, Convention, Expr, FunctionIr, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn cyclic_edges_match_start_map_dispatch() {

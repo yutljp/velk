@@ -24,11 +24,11 @@ use operation::unmasked_float;
 use std::collections::HashMap;
 
 use crate::ir::{BinOp, CType, Cond, Expr, Member, Operation, Precision, reg_name};
-use crate::loader::Isa;
 use crate::render::int::{
     ALL, Int, Printed, Range, ValueKind, converted, fit, value_width, wrapped,
 };
 use crate::render::sanitize;
+use crate::target::Isa;
 
 /// How a parameter or variable is declared.
 #[derive(Clone, Copy, Debug)]
@@ -158,7 +158,7 @@ impl Ctx<'_> {
     fn bit_values(&self) -> bool {
         matches!(
             self.isa,
-            crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+            crate::target::Isa::Arm32 | crate::target::Isa::Mips32
         ) || self.abi.is_some()
             || self.declared.keys().any(|index| self.raw_vector(*index))
             || self
@@ -1452,7 +1452,7 @@ mod tests {
     use std::collections::HashMap;
 
     use crate::ir::{BinOp, CType, Cond, Expr, FunctionIr, Operation, Param, Precision, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn function(stmts: Vec<Stmt>, params: &[CType]) -> FunctionIr {
         let mut ir = FunctionIr::single_block(Isa::X86_64, stmts);

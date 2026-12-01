@@ -1,6 +1,6 @@
 use super::*;
 use crate::ir::{Block, CType, FunctionIr, Param, RegRef};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -35,7 +35,7 @@ fn repeated_value_expansion_stops_before_exhausting_memory() {
 
 #[test]
 fn affine_states_and_unsigned_byte_classes_have_symbolic_proofs() {
-    use crate::ir::smt::{Proofs, raw_bin};
+    use crate::smt::{Proofs, raw_bin};
 
     assert!(Proofs::available(), "string effect proofs require z3");
     let mut proofs = Proofs::default();
@@ -99,7 +99,7 @@ fn affine_states_and_unsigned_byte_classes_have_symbolic_proofs() {
             Cond::Ge,
         ] {
             let expected = crate::ir::semantics::holds(cond, pair[0], pair[1], 32);
-            let predicate = crate::ir::smt::condition(cond, a, b, 32);
+            let predicate = crate::smt::condition(cond, a, b, 32);
             proofs.predicate(
                 format!("byte class/{pair:?}/{cond:?}"),
                 "true",
@@ -117,7 +117,7 @@ fn affine_states_and_unsigned_byte_classes_have_symbolic_proofs() {
 
 #[test]
 fn finite_compiler_comparisons_have_symbolic_memory_proofs() {
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     assert!(Proofs::available(), "finite string comparisons require z3");
     let mut proofs = Proofs::default();

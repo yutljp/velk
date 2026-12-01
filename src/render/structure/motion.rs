@@ -218,7 +218,7 @@ pub(super) fn share_assignments(ir: &FunctionIr) -> Option<FunctionIr> {
 mod tests {
     use super::*;
     use crate::ir::{Block, Cond, RegRef};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {

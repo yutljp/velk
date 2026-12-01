@@ -201,7 +201,7 @@ fn printed_arm64_table_shift_and_aes_preserve_results() {
                 })
                 .collect();
             let mut ir = synthetic_ir(&format!("{name}_{output}"), params, CType::U64, vec![]);
-            ir.isa = velk::loader::Isa::AArch64;
+            ir.isa = velk::target::Isa::AArch64;
             ir.blocks = blocks.clone();
             for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
                 if let Stmt::Ret { value, .. } = stmt {
@@ -365,7 +365,7 @@ fn printed_arm64_exclusive_and_system_operations_preserve_memory() {
             CType::U64,
             vec![],
         );
-        ir.isa = velk::loader::Isa::AArch64;
+        ir.isa = velk::target::Isa::AArch64;
         ir.blocks = velk::lift::lift(&image, 0, size, &Default::default()).unwrap();
         for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if let Stmt::Ret { value, .. } = stmt {
@@ -457,7 +457,7 @@ fn printed_arm64_structure_accesses_preserve_lanes_and_writeback() {
                 })
                 .collect();
             let mut ir = synthetic_ir(&name, params, CType::U64, vec![]);
-            ir.isa = velk::loader::Isa::AArch64;
+            ir.isa = velk::target::Isa::AArch64;
             ir.blocks = blocks.clone();
             let value = if output == 4 {
                 Expr::bin(BinOp::Sub, Expr::reg(10, 64), Expr::reg(0, 64))

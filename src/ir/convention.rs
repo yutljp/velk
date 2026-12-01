@@ -84,8 +84,8 @@ impl Convention {
     }
 
     #[must_use]
-    pub fn of(isa: crate::loader::Isa, format: crate::loader::Format, go: bool) -> Self {
-        use crate::loader::{Format, Isa};
+    pub fn of(isa: crate::target::Isa, format: crate::target::Format, go: bool) -> Self {
+        use crate::target::{Format, Isa};
         match isa {
             Isa::AArch64 if go => Self::GoArm64,
             Isa::AArch64 => Self::Aapcs64,
@@ -452,8 +452,8 @@ impl CallKind {
     /// Bytes the transfer pushes before the callee runs; None when the kind
     /// does not go with the ISA and convention.
     #[must_use]
-    pub fn push_bytes(self, isa: crate::loader::Isa, convention: Convention) -> Option<i64> {
-        use crate::loader::Isa;
+    pub fn push_bytes(self, isa: crate::target::Isa, convention: Convention) -> Option<i64> {
+        use crate::target::Isa;
         let syscall = match (isa, convention) {
             (Isa::AArch64, Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64)
             | (Isa::Arm32, Convention::Aapcs32)
@@ -494,7 +494,7 @@ impl CallKind {
     #[must_use]
     pub fn stack_offset(
         self,
-        isa: crate::loader::Isa,
+        isa: crate::target::Isa,
         convention: Convention,
         callee_offset: i64,
     ) -> Option<i64> {
@@ -511,7 +511,7 @@ impl CallKind {
 #[cfg(test)]
 mod tests {
     use super::{CallKind, Convention};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn call_stack_coordinates_distinguish_invoke_tail_and_syscall() {

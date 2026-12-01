@@ -3,7 +3,6 @@ mod print;
 #[cfg(kani)]
 mod proofs;
 mod registers;
-pub(crate) mod smt;
 
 pub use calls::CallAbi;
 pub use convention::{CallKind, Convention, EntryAlignment};
@@ -16,9 +15,7 @@ pub use registers::{
 pub(crate) mod abi;
 pub(crate) mod calls;
 pub mod cfg;
-pub mod eval;
 pub(crate) mod semantics;
-pub mod trials;
 mod types;
 pub mod visit;
 
@@ -482,8 +479,8 @@ impl Expr {
         // As `sbb rdx, rdx` starts, whatever rdx holds.
         if matches!(op, BinOp::Sub | BinOp::Xor)
             && lhs == rhs
-            && !crate::passes::copies::reads_memory(&lhs)
-            && !crate::passes::read_once::faults(&lhs)
+            && !crate::ir::visit::reads_memory(&lhs)
+            && !crate::ir::visit::faults(&lhs)
         {
             return Expr::Const(0);
         }
@@ -514,7 +511,7 @@ impl Expr {
     }
 }
 
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// Where an indirect call takes its callee's address from.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -1108,7 +1105,7 @@ impl FunctionIr {
     pub(crate) fn single_block(isa: Isa, stmts: Vec<Stmt>) -> Self {
         Self {
             isa,
-            convention: Convention::of(isa, crate::loader::Format::Elf, false),
+            convention: Convention::of(isa, crate::target::Format::Elf, false),
             params: Vec::new(),
             declared_signature: None,
             stack_params: Vec::new(),
@@ -1220,7 +1217,7 @@ mod tests {
 
     #[test]
     fn registers_without_32_bit_names_read_as_casts() {
-        use crate::loader::Isa;
+        use crate::target::Isa;
         assert_eq!(super::reg_name(Isa::X86_64, 9, 32), "r9d");
         assert_eq!(super::reg_name(Isa::X86_64, 20, 32), "(uint32_t)xmm1");
     }

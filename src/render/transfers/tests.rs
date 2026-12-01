@@ -1,7 +1,7 @@
 use super::filled_range;
 use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
-use crate::loader::Isa;
 use crate::render::{InlineFunction, Symbols, render_with_dependencies};
+use crate::target::Isa;
 
 fn address(offset: u64) -> Expr {
     Expr::bin(BinOp::Add, Expr::reg(0, 64), Expr::Const(offset))
@@ -9,7 +9,7 @@ fn address(offset: u64) -> Expr {
 
 #[test]
 fn overlapping_fill_ranges_preserve_symbolic_memory() {
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     assert!(Proofs::available(), "fill equivalence requires z3");
     let mut proofs = Proofs::default();
@@ -126,7 +126,7 @@ fn fill_ir(isa: Isa, name: &str, first: u8, second: u8, offset: u64) -> Function
 
 #[test]
 fn literal_store_widths_have_symbolic_memory_proofs() {
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     assert!(Proofs::available(), "literal store equivalence requires z3");
     let mut proofs = Proofs::default();

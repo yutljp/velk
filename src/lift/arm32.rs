@@ -10,7 +10,8 @@ use super::flags::{Flags, Test};
 use super::{Decoded, Machine, Summaries, Write};
 use crate::error::LiftError;
 use crate::ir::{BinOp, Block, CallKind, Cond, Expr, RegRef, Stmt};
-use crate::loader::{ArmMode, Image, Isa};
+use crate::loader::{ArmMode, Image};
+use crate::target::Isa;
 
 pub(crate) fn position_independent_instruction(bytes: &[u8]) -> bool {
     matches!(
@@ -250,7 +251,7 @@ pub(super) fn lift_in_mode(
 ) -> Result<Vec<Block>, LiftError> {
     if !matches!(
         image.format,
-        crate::loader::Format::Elf | crate::loader::Format::Raw
+        crate::target::Format::Elf | crate::target::Format::Raw
     ) || image.byte_order() != Some(object::Endianness::Little)
         || addr > u64::from(u32::MAX)
         || addr
@@ -2032,7 +2033,8 @@ mod smt_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{FunctionIr, eval};
+    use crate::eval;
+    use crate::ir::FunctionIr;
 
     fn run(code: Vec<u8>, thumb: bool, registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u64 {
         let size = code.len() as u64;

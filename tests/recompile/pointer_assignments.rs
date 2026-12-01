@@ -4,7 +4,7 @@ use velk::ir::{RegRef, VALUE_BASE, VARIABLE_BASE};
 #[test]
 fn word_pointer_assignments_to_byte_pointers_preserve_offsets() {
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let argument = convention.arguments()[0];
         let mut ir = synthetic_ir(
             "byte_view",
@@ -55,7 +55,7 @@ fn word_pointer_assignments_to_byte_pointers_preserve_offsets() {
 fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
     let scratch = scratch_dir("pointer-arguments");
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let argument = convention.arguments()[0];
         for known in 0..2 {
             let symbols = velk::render::Symbols {
@@ -161,7 +161,7 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
 #[test]
 fn compatible_pointer_arguments_keep_their_types() {
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let argument = convention.arguments()[0];
         for name in [None, Some("record"), Some("S1")] {
             let target = if let Some(name) = name {
@@ -239,7 +239,7 @@ fn compatible_pointer_arguments_keep_their_types() {
 #[test]
 fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let argument = convention.arguments().first().copied().unwrap_or(7);
         let symbols = velk::render::Symbols {
             functions: [(0x1000, "read_value".into())].into(),
@@ -292,7 +292,7 @@ fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
 #[test]
 fn pointer_arguments_to_recovered_integer_parameters_keep_their_values() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let argument = convention.arguments().first().copied().unwrap_or(7);
         let symbols = velk::render::Symbols {
             functions: [(0x1000, "read_address_value".into())].into(),

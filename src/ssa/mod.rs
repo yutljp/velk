@@ -442,7 +442,7 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
 /// Gives each call to a variadic library function the arguments its format
 /// string's conversions take, where a constant format reaches the call.
 pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &crate::loader::Image) {
-    if ir.isa == crate::loader::Isa::I386 {
+    if ir.isa == crate::target::Isa::I386 {
         variadic::recover_i386_arguments(ir, image);
         return;
     }
@@ -511,8 +511,8 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &crate::loader::Imag
             let Some(format) = c_string(image, *address) else {
                 continue;
             };
-            if image.isa == crate::loader::Isa::AArch64
-                && image.format == crate::loader::Format::MachO
+            if image.isa == crate::target::Isa::AArch64
+                && image.format == crate::target::Format::MachO
             {
                 // Apple places unnamed arguments in eight-byte stack slots, even
                 // when unused integer argument registers remain.

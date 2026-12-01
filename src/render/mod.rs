@@ -128,10 +128,10 @@ pub fn data_ranges(image: &crate::loader::Image) -> Vec<(u64, u64)> {
 /// the parameter list a demangled name ends in, when no other function has
 /// that name too.
 pub fn callee_names(image: &crate::loader::Image) -> Symbols {
-    let import_wrappers = image.isa == crate::loader::Isa::I386
+    let import_wrappers = image.isa == crate::target::Isa::I386
         && matches!(
             image.format,
-            crate::loader::Format::Pe | crate::loader::Format::Coff
+            crate::target::Format::Pe | crate::target::Format::Coff
         );
     let base_name = |function: &crate::loader::Function, name: &str, short: &str| {
         let base = sanitize(short);
@@ -373,7 +373,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
     {
         symbols.reserve_name(name);
     }
-    if image.format == crate::loader::Format::MachO {
+    if image.format == crate::target::Format::MachO {
         symbols.use_macho_c_names();
     }
     for name in symbols

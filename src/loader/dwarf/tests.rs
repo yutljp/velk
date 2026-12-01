@@ -33,7 +33,7 @@ pub(super) fn image(information: &[u8], abbreviations: &[u8]) -> Image {
         });
         bytes.extend(data);
     }
-    let mut image = Image::from_code(crate::loader::Isa::AArch64, 0, bytes);
+    let mut image = Image::from_code(crate::target::Isa::AArch64, 0, bytes);
     image.sections = sections;
     image
 }

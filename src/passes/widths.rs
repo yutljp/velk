@@ -549,7 +549,7 @@ fn map_stmt(stmt: &mut Stmt, map: &mut dyn FnMut(&Expr) -> Expr) {
 mod tests {
     use super::{register_writes, returns_32, specialize_widths};
     use crate::ir::{Block, Convention, Expr, FunctionIr, Operation, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn two_outputs() -> Stmt {
         let mut outputs = crate::ir::fallback_call_outputs(

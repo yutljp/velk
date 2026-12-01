@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use flate2::read::GzDecoder;
 
 use super::{Database, Entry};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// Returns all built-in library sets, including each entry's source set name.
 ///

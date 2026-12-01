@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::Proofs;
+use crate::smt::Proofs;
 
 #[test]
 fn accepted_reciprocals_are_exact_for_every_dividend() {

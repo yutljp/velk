@@ -436,8 +436,8 @@ fn drop_unread(nodes: &mut Vec<Node>, read: &std::collections::HashSet<u16>) {
 mod tests {
     use super::*;
     use crate::ir::{BinOp, Cond, Expr, FunctionIr};
-    use crate::loader::Isa;
     use crate::render::structure::lower;
+    use crate::target::Isa;
 
     fn guard(then: Vec<Node>, els: Vec<Node>) -> Node {
         Node::If {
@@ -469,7 +469,7 @@ mod tests {
 
     #[test]
     fn return_continuations_preserve_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         let available = Proofs::available();
         let mut proofs = Proofs::default();
@@ -586,7 +586,7 @@ mod tests {
 
     #[test]
     fn cleanup_chains_preserve_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         let available = Proofs::available();
         let mut proofs = Proofs::default();
@@ -706,7 +706,7 @@ mod tests {
 
     #[test]
     fn partial_forward_exits_preserve_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         let available = Proofs::available();
         let mut proofs = Proofs::default();

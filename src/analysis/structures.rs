@@ -1069,7 +1069,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<crate
     let same = |index: &Expr, (block, position): (usize, usize), (at, used): (usize, usize)| {
         let mut reads = HashSet::new();
         crate::ir::visit::collect_reads(index, &mut reads);
-        let memory = crate::passes::copies::reads_memory(index);
+        let memory = crate::ir::visit::reads_memory(index);
         if at == block && used > position {
             return blocks[at].stmts[position + 1..used].iter().all(|stmt| {
                 crate::ir::visit::statement_registers(stmt)
@@ -1318,7 +1318,7 @@ mod tests {
 
     use super::recover;
     use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn store(offset: u64, width: u8) -> Stmt {
         Stmt::Store {

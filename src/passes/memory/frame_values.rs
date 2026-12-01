@@ -616,7 +616,7 @@ fn transfer(stmt: &Stmt, frame: i64, sp: u16, slots: &HashSet<(i64, u8)>, values
     let mut reads = HashSet::new();
     crate::ir::visit::collect_reads(value, &mut reads);
     if slots.contains(&(offset, *width))
-        && !crate::passes::copies::reads_memory(value)
+        && !crate::ir::visit::reads_memory(value)
         && !reads.contains(&sp)
     {
         values.push((offset, *width, value.clone()));

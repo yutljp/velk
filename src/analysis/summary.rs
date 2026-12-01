@@ -128,7 +128,7 @@ pub fn summary(image: &Image, addr: u64) -> Summary {
 /// Summarizes `roots`, which have no summary yet, and every function they
 /// reach that has none.
 fn summarize(image: &Image, roots: &[u64], cache: &mut HashMap<u64, Summary>, bodies: Bodies) {
-    let known_runtime = image.go && image.isa == crate::loader::Isa::X86_64;
+    let known_runtime = image.go && image.isa == crate::target::Isa::X86_64;
     let mut runtime = HashMap::new();
     let (edges, recursive) = call_graph(image, roots, cache, &mut runtime, known_runtime, bodies);
     let parts = strongly_connected_components(roots, &edges);
@@ -139,7 +139,7 @@ fn summarize(image: &Image, roots: &[u64], cache: &mut HashMap<u64, Summary>, bo
 
 /// Known Go runtime functions need no body analysis when their effects are known.
 fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
-    if !image.go || image.isa != crate::loader::Isa::X86_64 {
+    if !image.go || image.isa != crate::target::Isa::X86_64 {
         return None;
     }
     let Some(function) = image.functions.get(&addr) else {
@@ -702,7 +702,7 @@ fn settle(
                     .or_else(|| outside(target))
                     .unwrap_or_default();
                 if !image.go
-                    && image.isa != crate::loader::Isa::AArch64
+                    && image.isa != crate::target::Isa::AArch64
                     && let Some(known) = clobbers.get(&target)
                 {
                     summary.clobbers = *known;
@@ -920,7 +920,7 @@ pub(crate) fn import(image: &Image, name: &str) -> Summary {
 fn named(image: &Image, name: &str, imported: bool) -> Summary {
     let unprefixed = name
         .strip_prefix('_')
-        .filter(|_| image.format == crate::loader::Format::MachO)
+        .filter(|_| image.format == crate::target::Format::MachO)
         .unwrap_or(name);
     let noreturn = NORETURN_IMPORTS.contains(&unprefixed) || runtime_noreturn(unprefixed);
     let prototype = imported
@@ -1027,7 +1027,7 @@ fn compute(
                 &|stmt| super::prototypes::called(image, stmt),
             );
             if function.sources.contains(&NameSource::Call)
-                || (image.isa == crate::loader::Isa::I386
+                || (image.isa == crate::target::Isa::I386
                     && recovered.params.is_empty()
                     && recovered.stack.is_empty())
             {
@@ -1074,7 +1074,7 @@ fn compute(
                 && !declaration.signature.variadic);
     let wide_return = matches!(
         image.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) && crate::lift::pairs32::types(image, addr)
         .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
     let runtime = super::go_types::runtime(image, addr);
@@ -1240,7 +1240,8 @@ fn can_return(blocks: &[Block]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::loader::{Function, Image, Isa, Summary};
+    use crate::loader::{Function, Image, Summary};
+    use crate::target::Isa;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 

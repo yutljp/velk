@@ -4,7 +4,7 @@ use super::{
 use crate::ir::{
     BinOp, CType, Expr, FunctionIr, Operation, Param, Precision, RegRef, Stmt, VARIABLE_BASE,
 };
-use crate::loader::Isa;
+use crate::target::Isa;
 use std::collections::HashMap;
 
 fn rendered(ir: &FunctionIr) -> String {
@@ -760,7 +760,7 @@ fn signed_wrapping_locals_keep_signed_declarations() {
 
 #[test]
 fn unsigned_wrapping_arithmetic_matches_machine_bits_smt() {
-    use crate::ir::smt::{self, Proofs};
+    use crate::smt::{self, Proofs};
 
     if !Proofs::available() {
         return;
@@ -2639,11 +2639,11 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
                 (32, false) => u64::from(raw as u32),
                 _ => raw,
             };
-            let outcome = crate::ir::eval::run(
+            let outcome = crate::eval::run(
                 &ir,
-                &crate::ir::eval::Setup {
+                &crate::eval::Setup {
                     seed: 1,
-                    convention: crate::ir::eval::Convention {
+                    convention: crate::eval::Convention {
                         arguments: &[],
                         clobbered: &[],
                     },
@@ -2654,9 +2654,9 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
             );
             assert_eq!(
                 outcome,
-                crate::ir::eval::Outcome::Return {
+                crate::eval::Outcome::Return {
                     value: 0,
-                    calls: vec![crate::ir::eval::Call {
+                    calls: vec![crate::eval::Call {
                         target: Some(0x1000),
                         arguments: vec![input & mask]
                     }],
@@ -3318,7 +3318,7 @@ fn imported_pointer_addends_do_not_become_calls_to_the_unadjusted_symbol() {
 
 #[test]
 fn walked_frame_object_offsets_preserve_symbolic_addresses() {
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     let mut proofs = Proofs::default();
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {

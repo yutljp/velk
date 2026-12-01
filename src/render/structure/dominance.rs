@@ -1255,8 +1255,8 @@ impl Graph<'_> {
 mod tests {
     use super::structure;
     use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
     use crate::render::structure::Node;
+    use crate::target::Isa;
 
     fn cleanup_joins() -> FunctionIr {
         let branch = |target| Stmt::Br {
@@ -1302,8 +1302,8 @@ mod tests {
 
     #[test]
     fn cleanup_layout_preserves_each_entry_and_memory_smt() {
-        use crate::ir::smt::Proofs;
         use crate::render::structure::lower;
+        use crate::smt::Proofs;
 
         if !Proofs::available() {
             return;

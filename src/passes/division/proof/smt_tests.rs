@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::{self, Proofs};
+use crate::smt::{self, Proofs};
 
 fn term(value: &Value) -> String {
     match value {

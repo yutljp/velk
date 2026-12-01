@@ -13,7 +13,8 @@ use gimli::{
     BaseAddresses, CfaRule, CieOrFde, EhFrame, LittleEndian, Register, UnwindContext, UnwindSection,
 };
 
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 /// One frame description: the code it covers and whether that code starts
 /// a function, or continues one inside its frame.
@@ -76,7 +77,7 @@ fn eh_frame_and_bases(
 }
 
 pub(crate) fn frames(image: &Image) -> Vec<Frame> {
-    if image.format == crate::loader::Format::Pe {
+    if image.format == crate::target::Format::Pe {
         return pe::frames(image);
     }
     let Some((eh_frame, bases)) = eh_frame_and_bases(image) else {
@@ -244,7 +245,7 @@ mod probe {
 mod tests {
     #[test]
     fn the_table_has_the_stack_as_on_entry_only_outside_the_frame() {
-        use crate::loader::Isa;
+        use crate::target::Isa;
         use gimli::Register;
 
         for (isa, expected) in [

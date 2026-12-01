@@ -2,7 +2,7 @@ use super::{
     AesRound, BinOp, CallOutput, Expr, FunctionIr, LaneOp, Operation, Precision, Rounding, Stmt,
     reg_name,
 };
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// The name of a lane operation.
 pub(crate) fn lane_op_name(op: LaneOp) -> &'static str {
@@ -284,7 +284,7 @@ fn render_call_outputs(isa: Isa, outputs: &[CallOutput]) -> String {
 
 impl Expr {
     #[must_use]
-    pub fn render(&self, isa: crate::loader::Isa) -> String {
+    pub fn render(&self, isa: crate::target::Isa) -> String {
         match self {
             Expr::Reg { index, width } => reg_name(isa, *index, *width),
             Expr::Const(value) => format!("#0x{value:x}"),

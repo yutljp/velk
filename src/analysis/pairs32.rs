@@ -7,7 +7,7 @@ use crate::loader::dwarf::FunctionTypes;
 pub(super) fn type_temporaries(ir: &mut FunctionIr) {
     if !matches!(
         ir.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) {
         return;
     }
@@ -170,9 +170,9 @@ fn narrow_parameter_loads(ir: &mut FunctionIr) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::smt::Proofs;
     use crate::ir::{CType, Stmt};
-    use crate::loader::Isa;
+    use crate::smt::Proofs;
+    use crate::target::Isa;
 
     #[test]
     fn masked_parameter_loads_preserve_values_and_signed_contexts() {

@@ -1,6 +1,6 @@
 use super::recover;
 use crate::ir::{BinOp, Block, Convention, Expr, RegRef, Stmt};
-use crate::loader::{Format, Isa};
+use crate::target::{Format, Isa};
 
 #[test]
 fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {
@@ -110,12 +110,12 @@ fn boolean_guard_smt_checks_only_inputs_read_on_feasible_paths() {
         ];
         let signature = recover(&blocks, Isa::X86_64, Convention::SysV, false);
         assert_eq!(signature.params.len(), if guarded { 1 } else { 4 });
-        if guarded && crate::ir::smt::Proofs::available() {
+        if guarded && crate::smt::Proofs::available() {
             let mut before = crate::ir::FunctionIr::single_block(Isa::X86_64, Vec::new());
             before.blocks = blocks.to_vec();
             let mut after = before.clone();
             after.blocks[0].stmts.insert(0, assign(1, 0));
-            let mut proofs = crate::ir::smt::Proofs::default();
+            let mut proofs = crate::smt::Proofs::default();
             proofs.function("boolean-guard-entry-value", &before, &after);
             proofs.check();
         }

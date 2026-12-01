@@ -422,6 +422,25 @@ pub(crate) fn assignment(stmt: &Stmt) -> Option<(crate::ir::RegRef, &Expr)> {
     }
 }
 
+/// Whether evaluating the expression reads memory.
+pub(crate) fn reads_memory(expr: &Expr) -> bool {
+    matches!(expr, Expr::Load { .. }) || children(expr).into_iter().any(reads_memory)
+}
+
+/// Whether evaluating the expression may fault, as a division does.
+pub(crate) fn faults(expr: &Expr) -> bool {
+    matches!(
+        expr,
+        Expr::Bin {
+            op: BinOp::DivS | BinOp::DivU | BinOp::ModS | BinOp::ModU,
+            ..
+        } | Expr::Apply {
+            op: crate::ir::Operation::WideDivide { .. },
+            ..
+        }
+    ) || children(expr).into_iter().any(faults)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

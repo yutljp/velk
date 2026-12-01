@@ -4,7 +4,8 @@ use std::collections::HashSet;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, Mnemonic};
 
-use crate::loader::{Image, Isa, NameSource};
+use crate::loader::{Image, NameSource};
+use crate::target::Isa;
 
 pub(in crate::loader) fn refine(image: &mut Image) {
     if !matches!(image.isa, Isa::X86_64 | Isa::I386) {
@@ -115,7 +116,8 @@ fn reachable_end(image: &Image, start: u64, limit: u64) -> u64 {
 mod tests {
     #[test]
     fn terminators_keep_adjacent_call_entries_separate() {
-        use crate::loader::{Image, Isa, NameSource};
+        use crate::loader::{Image, NameSource};
+        use crate::target::Isa;
 
         for terminal in [0xc3, 0xf4, 0xcc] {
             let mut image = Image::from_code(

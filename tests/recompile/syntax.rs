@@ -267,7 +267,7 @@ fn recompile_binds_the_target_entry_stack_pointer() {
             }],
         );
         ir.isa = isa;
-        ir.convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        ir.convention = Convention::of(isa, velk::target::Format::Elf, false);
         let candidate = printed_candidate(ir, vec![vec![]]);
         assert!(candidate.code.contains("= velk_entry_stack_pointer();"));
         check_candidates("entry-stack-pointer", vec![candidate], Mode::Registers, &[]);
@@ -1506,7 +1506,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
                 width,
                 signed: false,
             };
-            let argument = Convention::of(isa, velk::loader::Format::Elf, false).arguments()[0];
+            let argument = Convention::of(isa, velk::target::Format::Elf, false).arguments()[0];
             let fields = if case.starts_with("union_") {
                 vec![(-16, 4), (-12, 4), (-8, 8)]
             } else {
@@ -1579,7 +1579,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
                 "union_last" => Some((-8, 4)),
                 _ => None,
             };
-            let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+            let convention = Convention::of(isa, velk::target::Format::Elf, false);
             stmts.push(Stmt::Call {
                 kind: velk::ir::CallKind::Invoke,
                 target: Some(0x1000),
@@ -1611,7 +1611,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
                 stmts,
             );
             ir.isa = isa;
-            ir.convention = Convention::of(isa, velk::loader::Format::Elf, false);
+            ir.convention = Convention::of(isa, velk::target::Format::Elf, false);
             let mut symbols = velk::render::Symbols::default();
             symbols.functions.insert(0x1000, "inspect_bytes".into());
             symbols.function_returns.insert(0x1000, CType::I64);

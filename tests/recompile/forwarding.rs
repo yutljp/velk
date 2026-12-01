@@ -1,7 +1,7 @@
 use super::*;
 
 fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
-    let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+    let convention = Convention::of(isa, velk::target::Format::Elf, false);
     let mut ir = synthetic_ir(
         "forward_import",
         vec![],

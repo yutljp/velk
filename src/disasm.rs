@@ -6,7 +6,8 @@ use yaxpeax_arch::{Decoder as _, ReaderBuilder};
 use yaxpeax_arm::armv8::a64;
 
 use crate::error::LiftError;
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Extent {
@@ -84,7 +85,7 @@ fn literal_strings(image: &Image, instructions: &[RawInstruction]) -> HashMap<u6
             continue;
         };
         let string_candidate = match reference.kind {
-            ReferenceKind::Branch => image.format == crate::loader::Format::Raw,
+            ReferenceKind::Branch => image.format == crate::target::Format::Raw,
             ReferenceKind::Memory | ReferenceKind::LiteralPool | ReferenceKind::Address => true,
             ReferenceKind::IndirectControlFlow => false,
         };
@@ -150,7 +151,7 @@ fn decode(
         Isa::Arm32
             if matches!(
                 image.format,
-                crate::loader::Format::Elf | crate::loader::Format::Raw
+                crate::target::Format::Elf | crate::target::Format::Raw
             ) && image.byte_order() == Some(object::Endianness::Little) =>
         {
             Ok(crate::lift::arm32_disassembly(
@@ -762,7 +763,8 @@ fn quoted(text: &str) -> String {
 mod tests {
     use std::collections::HashMap;
 
-    use crate::loader::{Image, Isa};
+    use crate::loader::Image;
+    use crate::target::Isa;
 
     use super::{
         DisassemblyLine, RawInstruction, Reference, ReferenceKind, comment, format_lines, listing,

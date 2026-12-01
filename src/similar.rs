@@ -343,7 +343,7 @@ pub fn search(
 mod tests {
     use super::*;
     use crate::ir::Block;
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn overlap_is_bounded_symmetric_and_counts_multiplicity() {

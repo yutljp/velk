@@ -6,7 +6,8 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
-use velk::ir::{CType, Param, Stmt, eval};
+use velk::eval;
+use velk::ir::{CType, Param, Stmt};
 use velk::service::Binary;
 
 fn fixtures() -> &'static std::path::Path {

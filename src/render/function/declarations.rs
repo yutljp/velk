@@ -53,7 +53,7 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
     let mut addresses = std::collections::HashSet::new();
     if matches!(
         ir.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) {
         addresses.extend(ctx.frame_origins.keys().copied());
         fn base(expr: &crate::ir::Expr) -> Option<u16> {

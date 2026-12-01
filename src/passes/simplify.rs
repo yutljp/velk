@@ -8,7 +8,7 @@ pub fn simplify(ir: &mut FunctionIr) {
 }
 
 fn simplify_unchecked(ir: &mut FunctionIr) {
-    let starts: std::collections::HashSet<_> = if ir.isa == crate::loader::Isa::Arm32 {
+    let starts: std::collections::HashSet<_> = if ir.isa == crate::target::Isa::Arm32 {
         ir.blocks.iter().map(|block| block.start).collect()
     } else {
         std::collections::HashSet::new()
@@ -354,8 +354,8 @@ fn simplify_expr(expr: Expr, constants: &HashMap<u16, u64>) -> Expr {
             // `pcmpeqd x, x` does to set every bit, reads nothing of them.
             if let (crate::ir::Operation::Lanes(lane, _), [a, b]) = (op, args.as_slice())
                 && a == b
-                && !super::copies::reads_memory(a)
-                && !super::read_once::faults(a)
+                && !crate::ir::visit::reads_memory(a)
+                && !crate::ir::visit::faults(a)
             {
                 use crate::ir::LaneOp;
                 match lane {
@@ -955,7 +955,7 @@ fn widen_compared_constant(value: &Expr, constant: &mut Expr, bits: u32) -> bool
 mod tests {
     use super::simplify;
     use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn stores_discard_preserved_register_bits_outside_the_access() {
@@ -1007,9 +1007,9 @@ mod tests {
                         simplified.render()
                     );
                     for seed in 0..16 {
-                        let setup = crate::ir::eval::Setup {
+                        let setup = crate::eval::Setup {
                             seed,
-                            convention: crate::ir::eval::Convention {
+                            convention: crate::eval::Convention {
                                 arguments: &[],
                                 clobbered: &[],
                             },
@@ -1018,8 +1018,8 @@ mod tests {
                             step_limit: 16,
                         };
                         assert_eq!(
-                            crate::ir::eval::run(&original, &setup),
-                            crate::ir::eval::run(&simplified, &setup),
+                            crate::eval::run(&original, &setup),
+                            crate::eval::run(&simplified, &setup),
                             "{width} {overlap} {reversed} {seed}"
                         );
                     }
@@ -1237,7 +1237,7 @@ mod magic_tests {
     /// at every shift it allows.
     #[test]
     fn smt_accepted_magic_numbers_divide_every_32_bit_value() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
         if !Proofs::available() {
             return;
         }

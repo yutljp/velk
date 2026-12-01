@@ -522,7 +522,7 @@ fn implied(
 mod tests {
     use super::COPY_ADDRESS_BASE;
     use crate::ir::{Block, Cond, Expr, FunctionIr, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn tail_copies_keep_source_order_and_refresh_edges_after_removal() {

@@ -189,7 +189,7 @@ pub(crate) fn recover(image: &Image, ir: &FunctionIr, deadline: Option<Instant>)
     if image.go
         || !matches!(
             image.isa,
-            crate::loader::Isa::X86_64 | crate::loader::Isa::I386 | crate::loader::Isa::AArch64
+            crate::target::Isa::X86_64 | crate::target::Isa::I386 | crate::target::Isa::AArch64
         )
     {
         return Vec::new();
@@ -203,7 +203,7 @@ pub(crate) fn recover(image: &Image, ir: &FunctionIr, deadline: Option<Instant>)
                 ..
             }
         )
-    }) && !(ir.isa == crate::loader::Isa::I386 && ir.blocks.iter().flat_map(|block| &block.stmts)
+    }) && !(ir.isa == crate::target::Isa::I386 && ir.blocks.iter().flat_map(|block| &block.stmts)
         .any(|stmt| matches!(stmt, Stmt::Call { target: Some(_), args: Some(args), .. } if args.iter().any(|arg| matches!(arg, Expr::Const(_)))))) {
         return Vec::new();
     }
@@ -268,7 +268,7 @@ pub(crate) fn recover(image: &Image, ir: &FunctionIr, deadline: Option<Instant>)
                     target: Some(target),
                     args: Some(args),
                     ..
-                } if ir.isa == crate::loader::Isa::I386 => {
+                } if ir.isa == crate::target::Isa::I386 => {
                     let returned =
                         ssa.ir
                             .blocks
@@ -739,7 +739,7 @@ fn evaluate_resolver(
         time_limit_ms: 100,
         ..Options::default()
     };
-    let Ok(report) = crate::ir::eval::emulation::run_bounded(image, resolver, &options, deadline)
+    let Ok(report) = crate::eval::emulation::run_bounded(image, resolver, &options, deadline)
     else {
         return None;
     };
@@ -903,7 +903,7 @@ fn evaluate(
             ..Options::default()
         };
         *budget -= 1;
-        match crate::ir::eval::emulation::run_bounded(image, routine, &options, deadline) {
+        match crate::eval::emulation::run_bounded(image, routine, &options, deadline) {
             Ok(report) if report.reason == "return" => {
                 *budget = budget.saturating_sub(report.steps);
                 let Some(value) = crate::addr::parse(&report.return_value) else {
@@ -1039,7 +1039,7 @@ mod tests {
 
     #[test]
     fn stack_arguments_accept_narrow_constant_stores() {
-        let mut callee = FunctionIr::single_block(crate::loader::Isa::X86_64, Vec::new());
+        let mut callee = FunctionIr::single_block(crate::target::Isa::X86_64, Vec::new());
         callee.stack_params.push(crate::ir::StackParam {
             offset: 8,
             size: 4,

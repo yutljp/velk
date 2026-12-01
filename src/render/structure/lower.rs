@@ -276,13 +276,13 @@ pub(crate) fn split_variables_before_copy_coalescing(
         .map(|output| output.register)
         .collect();
     let general = match ir.isa {
-        crate::loader::Isa::AArch64 => 0..31,
-        crate::loader::Isa::X86_64 => 0..16,
-        crate::loader::Isa::I386 => 0..8,
-        crate::loader::Isa::Arm32 => 0..13,
-        crate::loader::Isa::RiscV64 => 0..27,
-        crate::loader::Isa::Mips32 => 0..33,
-        crate::loader::Isa::Unsupported => 0..0,
+        crate::target::Isa::AArch64 => 0..31,
+        crate::target::Isa::X86_64 => 0..16,
+        crate::target::Isa::I386 => 0..8,
+        crate::target::Isa::Arm32 => 0..13,
+        crate::target::Isa::RiscV64 => 0..27,
+        crate::target::Isa::Mips32 => 0..33,
+        crate::target::Isa::Unsupported => 0..0,
     };
     let general: Vec<u16> = general
         .filter(|register| {

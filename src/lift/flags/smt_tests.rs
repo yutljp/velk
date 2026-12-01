@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::{self, CONDITIONS, Proofs};
+use crate::smt::{self, CONDITIONS, Proofs};
 
 fn decided(test: Test) -> Option<String> {
     match test {

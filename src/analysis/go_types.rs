@@ -12,8 +12,8 @@ pub(crate) fn runtime(
     if !image.go
         || !matches!(
             (image.isa, image.convention_of(address)),
-            (crate::loader::Isa::X86_64, crate::ir::Convention::GoAmd64)
-                | (crate::loader::Isa::AArch64, crate::ir::Convention::GoArm64)
+            (crate::target::Isa::X86_64, crate::ir::Convention::GoAmd64)
+                | (crate::target::Isa::AArch64, crate::ir::Convention::GoArm64)
         )
     {
         return None;
@@ -279,7 +279,7 @@ fn shape_access(stmt: &Stmt, register: u16, size: u64) -> bool {
 mod tests {
     use super::*;
     use crate::ir::{CallKind, CallOutput, Convention, RegRef, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn runtime_pointer_summaries_preserve_all_return_bits() {

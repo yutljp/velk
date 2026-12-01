@@ -5,7 +5,8 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::loader::{Format, Image, Isa, Section};
+use crate::loader::{Image, Section};
+use crate::target::{Format, Isa};
 
 const MAX_STEP_LIMIT: usize = 10_000_000;
 const MAX_MEMORY_LIMIT: usize = 256 << 20;
@@ -174,8 +175,7 @@ pub(crate) fn run_image(image: &Image, options: &Options) -> Result<Output> {
         ..Default::default()
     };
     let run =
-        match crate::ir::eval::emulation::run_for_unpack(image, entry, &emulation_options, options)
-        {
+        match crate::eval::emulation::run_for_unpack(image, entry, &emulation_options, options) {
             Ok(run) => run,
             Err(error) => return Err(error),
         };

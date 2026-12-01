@@ -21,9 +21,10 @@ mod x86_64;
 use std::collections::{BTreeMap, HashSet};
 
 use super::lift;
-use crate::ir::eval::{self, hash};
+use crate::eval::{self, hash};
 use crate::ir::{FunctionIr, Stmt};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 /// Register values that reach the edges of the arithmetic often.
 fn value(seed: u64, key: u64) -> u64 {

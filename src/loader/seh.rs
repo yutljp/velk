@@ -2,7 +2,8 @@
 
 use object::Object;
 
-use super::{Image, Isa, NameSource, unwind, upsert};
+use super::{Image, NameSource, unwind, upsert};
+use crate::target::Isa;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub(crate) struct Handler {

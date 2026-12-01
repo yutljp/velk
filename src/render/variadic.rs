@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::ir::{BinOp, Convention, Expr, FunctionIr, Stmt};
-use crate::loader::{Format, Isa};
+use crate::target::{Format, Isa};
 
 use super::Symbols;
 

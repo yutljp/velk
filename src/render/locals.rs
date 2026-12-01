@@ -365,7 +365,7 @@ pub(super) fn stack_locals_with_roles(
     // Where the function's own storage ends: on MIPS it takes in the
     // bytes the caller keeps for the arguments in registers.
     let top = match crate::passes::memory::spill_range(ir) {
-        Some((0, end)) if ir.isa == crate::loader::Isa::Mips32 => end,
+        Some((0, end)) if ir.isa == crate::target::Isa::Mips32 => end,
         _ => 0,
     };
     for (slot, _, width, signed) in &accesses {
@@ -409,7 +409,7 @@ pub(super) fn stack_locals_with_roles(
             .max();
         let end = if matches!(
             ir.isa,
-            crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+            crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
         ) && proven.is_none()
             && signed.is_none()
         {
@@ -2400,7 +2400,7 @@ mod tests {
     use crate::ir::{
         BinOp, CType, Convention, Expr, FunctionIr, Param, RegRef, StackParam, Stmt, VARIABLE_BASE,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn spilled_pointer_evidence_requires_the_native_width() {
@@ -2412,7 +2412,7 @@ mod tests {
                     kind: crate::ir::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
-                    convention: Convention::of(isa, crate::loader::Format::Elf, false),
+                    convention: Convention::of(isa, crate::target::Format::Elf, false),
                     args: Some(vec![Expr::Load {
                         addr: Box::new(Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8))),
                         width: 8,

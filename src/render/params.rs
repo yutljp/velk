@@ -37,7 +37,7 @@ pub(super) fn standard_main(ir: &mut FunctionIr, symbols: &super::Symbols) {
         .max()
         .unwrap_or(0);
     let count = register_count.max(stack_count);
-    let max_count = if symbols.target_format == Some(crate::loader::Format::MachO) {
+    let max_count = if symbols.target_format == Some(crate::target::Format::MachO) {
         4
     } else {
         3
@@ -689,8 +689,9 @@ fn stack_only_as_slots(ir: &FunctionIr, sp: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CType, Convention, Param, RegRef, StackParam, eval};
-    use crate::loader::Isa;
+    use crate::eval;
+    use crate::ir::{CType, Convention, Param, RegRef, StackParam};
+    use crate::target::Isa;
 
     const OLD: u64 = 0x0706_0504_0302_0100;
     const NEW: u64 = 0x96a5_3cc3_f00f_5a69;
@@ -698,7 +699,7 @@ mod tests {
 
     #[test]
     fn caller_frame_parameter_spills_preserve_memory() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         if !Proofs::available() {
             return;

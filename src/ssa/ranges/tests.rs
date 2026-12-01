@@ -1,7 +1,7 @@
 use super::{Changes, Fact, decide, expression, refine, simplify};
 use crate::ir::semantics::{evaluate, holds, mask};
 use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// A small deterministic generator, so a failure reproduces.
 struct Random(u64);

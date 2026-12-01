@@ -981,7 +981,7 @@ impl Binary {
         {
             return Ok(found);
         }
-        if self.image.format == loader::Format::MachO
+        if self.image.format == crate::target::Format::MachO
             && let Some(found) = functions
                 .clone()
                 .find(|f| names(f).any(|name| name.strip_prefix('_') == Some(target)))
@@ -1694,7 +1694,7 @@ impl Drop for Binary {
 mod tests {
     use super::*;
     use crate::ir::{CType, Expr, FunctionIr, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn fixture(name: &str) -> Binary {
         Binary::open_input(

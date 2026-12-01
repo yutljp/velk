@@ -5,8 +5,9 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use velk::loader::{Architecture, Isa};
+use velk::loader::Architecture;
 use velk::service::Binary;
+use velk::target::Isa;
 
 #[test]
 fn universal_slices_match_thin_images_and_original_file_offsets() {

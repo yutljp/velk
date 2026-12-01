@@ -1,6 +1,6 @@
 mod common;
 
-use velk::loader::Isa;
+use velk::target::Isa;
 
 #[test]
 fn fixtures_load_and_lift_in_i386_mode() {
@@ -79,7 +79,7 @@ fn elf32_rel_and_pe32_import_slots_have_four_byte_width() {
 
 #[test]
 fn lifted_fixture_arithmetic_matches_reference_semantics() {
-    use velk::ir::eval;
+    use velk::eval;
     use velk::service::Binary;
     let fixtures = common::fixtures();
     let fixtures = fixtures.into_iter().filter(|path| {

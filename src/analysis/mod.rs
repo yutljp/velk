@@ -86,13 +86,13 @@ pub fn analyze(
     optimize(image, lifted, deadline)
 }
 
-fn float_return_slot(isa: crate::loader::Isa) -> Option<u16> {
+fn float_return_slot(isa: crate::target::Isa) -> Option<u16> {
     match isa {
-        crate::loader::Isa::X86_64 => Some(crate::arch::x86::XMM0),
-        crate::loader::Isa::AArch64 => Some(crate::arch::aarch64::V0),
-        crate::loader::Isa::RiscV64 => Some(crate::arch::riscv64::FA0),
-        crate::loader::Isa::Mips32 => Some(crate::arch::mips32::F0),
-        crate::loader::Isa::Arm32 | crate::loader::Isa::I386 | crate::loader::Isa::Unsupported => {
+        crate::target::Isa::X86_64 => Some(crate::arch::x86::XMM0),
+        crate::target::Isa::AArch64 => Some(crate::arch::aarch64::V0),
+        crate::target::Isa::RiscV64 => Some(crate::arch::riscv64::FA0),
+        crate::target::Isa::Mips32 => Some(crate::arch::mips32::F0),
+        crate::target::Isa::Arm32 | crate::target::Isa::I386 | crate::target::Isa::Unsupported => {
             None
         }
     }
@@ -128,7 +128,7 @@ pub(super) fn float_result_of(
     addr: u64,
     callee_float: &dyn Fn(u64) -> u8,
 ) -> Option<crate::ir::Precision> {
-    let read = image.isa == crate::loader::Isa::Mips32
+    let read = image.isa == crate::target::Isa::Mips32
         && image
             .float_readers
             .get_or_init(|| float_readers(image))
@@ -413,7 +413,7 @@ fn tail_calls_through_pointers(
         let mut copied = target;
         let mut earlier = block.stmts.iter().rev().skip(1);
         loop {
-            if image.isa == crate::loader::Isa::Arm32
+            if image.isa == crate::target::Isa::Arm32
                 && let Expr::Bin {
                     op: crate::ir::BinOp::And,
                     lhs,
@@ -472,13 +472,13 @@ fn tail_calls_through_pointers(
 fn receive_exceptions(
     blocks: &mut [crate::ir::Block],
     pads: &HashSet<u64>,
-    isa: crate::loader::Isa,
+    isa: crate::target::Isa,
 ) {
     let (exception, selector) = match isa {
-        crate::loader::Isa::I386 | crate::loader::Isa::X86_64 => (0, 2),
-        crate::loader::Isa::AArch64 | crate::loader::Isa::RiscV64 => (0, 1),
-        crate::loader::Isa::Mips32 => (2, 3),
-        crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => return,
+        crate::target::Isa::I386 | crate::target::Isa::X86_64 => (0, 2),
+        crate::target::Isa::AArch64 | crate::target::Isa::RiscV64 => (0, 1),
+        crate::target::Isa::Mips32 => (2, 3),
+        crate::target::Isa::Arm32 | crate::target::Isa::Unsupported => return,
     };
     for block in blocks
         .iter_mut()
@@ -556,8 +556,8 @@ fn drop_folded_away(ir: &mut FunctionIr, reached: &HashSet<u64>) {
 /// Go code on x86-64 keeps xmm15 zero: it holds zero as a function starts
 /// and after every call. It keeps the goroutine in r14 too, and reloading it
 /// from thread-local storage after a call changes nothing.
-fn initialize_go_registers(blocks: &mut [crate::ir::Block], isa: crate::loader::Isa) {
-    if isa != crate::loader::Isa::X86_64 {
+fn initialize_go_registers(blocks: &mut [crate::ir::Block], isa: crate::target::Isa) {
+    if isa != crate::target::Isa::X86_64 {
         return;
     }
     for block in blocks.iter_mut() {
@@ -1257,7 +1257,7 @@ fn name_indirect_result(ir: &mut FunctionIr) {
 /// before calls of callees known to take no result address.
 fn drop_unread_indirect_result(ir: &mut FunctionIr, image: &Image) {
     const INDIRECT: u16 = 8;
-    if ir.isa != crate::loader::Isa::AArch64 {
+    if ir.isa != crate::target::Isa::AArch64 {
         return;
     }
     let reads = |expr: &crate::ir::Expr| {
@@ -1547,7 +1547,7 @@ fn recover_tables(
     extent: std::ops::Range<u64>,
 ) -> Vec<jump_table::Recovered> {
     let mut tables = jump_table::recover(blocks, image, extent.clone());
-    if image.isa == crate::loader::Isa::Mips32 {
+    if image.isa == crate::target::Isa::Mips32 {
         for _ in 0..4 {
             let known: Vec<(u64, Vec<u64>)> = tables
                 .iter()
@@ -1600,7 +1600,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     let switched: HashSet<u64> = tables.iter().map(|table| table.block_start).collect();
     tail_calls_through_pointers(&mut blocks, &switched, image);
     indirect::resolve(&mut blocks, &landing_pads, image);
-    if image.isa == crate::loader::Isa::Mips32 {
+    if image.isa == crate::target::Isa::Mips32 {
         keep_registers_read_after_calls(&mut blocks);
     }
     let types = crate::loader::dwarf::function_types(image, function.addr);
@@ -1619,11 +1619,11 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         .or_else(|| runtime.map(|prototype| &prototype.ret));
     if matches!(
         image.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) && declared.is_some_and(crate::lift::pairs32::wide)
     {
         let (low, high) = match (image.isa, crate::lift::pairs32::high_first(image)) {
-            (crate::loader::Isa::I386, _) => (0, 2),
+            (crate::target::Isa::I386, _) => (0, 2),
             (_, true) => (1, 0),
             (_, false) => (0, 1),
         };
@@ -1761,7 +1761,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         &|stmt| prototypes::called(image, stmt),
     );
     if function.sources.contains(&crate::loader::NameSource::Call)
-        || (image.isa == crate::loader::Isa::I386
+        || (image.isa == crate::target::Isa::I386
             && signature.params.is_empty()
             && signature.stack.is_empty())
     {
@@ -1953,7 +1953,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
 /// image's entry point is entered however its loader chose. Every other
 /// function is called as its convention says.
 fn entry_alignment(image: &crate::loader::Image, addr: u64) -> Option<crate::ir::EntryAlignment> {
-    use crate::loader::{Format, Isa};
+    use crate::target::{Format, Isa};
     if image.entry == Some(addr) {
         match image.format {
             Format::Raw => return None,
@@ -1974,7 +1974,8 @@ mod tests {
     use std::collections::HashSet;
 
     use crate::ir::Stmt;
-    use crate::loader::{Image, Isa};
+    use crate::loader::Image;
+    use crate::target::Isa;
 
     #[test]
     fn a_register_read_after_a_call_is_one_the_call_keeps() {

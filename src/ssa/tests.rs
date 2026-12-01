@@ -1,6 +1,6 @@
 use super::{build, entry_demands, lower, verify};
 use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, Precision, RegRef, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -37,7 +37,7 @@ fn output_call(output_registers: &[u16], changed: &[u16]) -> Stmt {
 
 #[test]
 fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
-    use crate::ir::eval::{self, Setup};
+    use crate::eval::{self, Setup};
     for output_registers in [&[32, 34, 36, 38][..], &[0, 32], &[0, 1]] {
         let sum =
             output_registers
@@ -147,7 +147,7 @@ fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
 
 #[test]
 fn canonical_call_aliases_preserve_both_readers_and_unnamed_inputs() {
-    use crate::ir::eval::{self, Setup};
+    use crate::eval::{self, Setup};
     let named = crate::ir::VARIABLE_BASE + 100;
     let observe = 0x4000_0080_0000;
     for changed in [false, true] {
@@ -361,7 +361,7 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
 
 #[test]
 fn preserved_call_output_keeps_its_producer_and_snapshots_crossed_destinations() {
-    use crate::ir::eval::{self, Setup};
+    use crate::eval::{self, Setup};
     let mut call = output_call(&[0, 1], &[]);
     call.call_outputs_mut()[0].dest.index = 1;
     call.call_outputs_mut()[1].dest.index = 0;
@@ -423,7 +423,7 @@ fn forwarding_one_output_cannot_overwrite_an_intervening_old_value_read() {
 
 #[test]
 fn forwarding_a_call_output_cannot_widen_its_definition() {
-    use crate::ir::eval::{self, Setup};
+    use crate::eval::{self, Setup};
     let first = crate::ir::VARIABLE_BASE;
     let second = first + 1;
     let mut call = output_call(&[0], &[0]);
@@ -567,11 +567,11 @@ fn entry_demands_follow_values_across_a_narrow_overwrite() {
     );
     assert_eq!(entry_demands(&ir, &[u64::MAX]).unwrap()[&0], 0xff);
     let run = |value| {
-        crate::ir::eval::run(
+        crate::eval::run(
             &ir,
-            &crate::ir::eval::Setup {
+            &crate::eval::Setup {
                 seed: 0,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -582,7 +582,7 @@ fn entry_demands_follow_values_across_a_narrow_overwrite() {
         )
     };
     let original = run(0x12);
-    let crate::ir::eval::Outcome::Return {
+    let crate::eval::Outcome::Return {
         value,
         calls,
         memory,
@@ -889,7 +889,7 @@ fn entry_demands_keep_load_addresses_observable_in_unread_private_stores() {
 
 #[test]
 fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
-    let span = crate::ir::eval::STACK_SPAN as i64;
+    let span = crate::eval::STACK_SPAN as i64;
     for (offset, width, expected) in [
         (-span, 4, 0xff),
         (-span - 4, 4, 0xffff_ffff),
@@ -930,11 +930,11 @@ fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
     );
     assert_eq!(entry_demands(&ir, &[0xff]).unwrap()[&7], u64::MAX);
     let run = |value| {
-        crate::ir::eval::run(
+        crate::eval::run(
             &ir,
-            &crate::ir::eval::Setup {
+            &crate::eval::Setup {
                 seed: 0,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -947,12 +947,12 @@ fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
     let first = run(0x12);
     let second = run(0xffff_ffff_ffff_ff12);
     let (
-        crate::ir::eval::Outcome::Return {
+        crate::eval::Outcome::Return {
             value: left,
             memory: before,
             ..
         },
-        crate::ir::eval::Outcome::Return {
+        crate::eval::Outcome::Return {
             value: right,
             memory: after,
             ..
@@ -1471,9 +1471,9 @@ fn declared_vector_and_extra_inputs_keep_their_physical_storage() {
             },
         ],
     );
-    let setup = crate::ir::eval::Setup {
+    let setup = crate::eval::Setup {
         seed: 1,
-        convention: crate::ir::eval::Convention {
+        convention: crate::eval::Convention {
             arguments: &[],
             clobbered: &[],
         },
@@ -1484,7 +1484,7 @@ fn declared_vector_and_extra_inputs_keep_their_physical_storage() {
         ],
         step_limit: 100,
     };
-    let before = crate::ir::eval::run(&ir, &setup);
+    let before = crate::eval::run(&ir, &setup);
     super::split_variables(&mut ir, &[8, 36, 37]);
     for register in [8, 36] {
         assert!(
@@ -1500,7 +1500,7 @@ fn declared_vector_and_extra_inputs_keep_their_physical_storage() {
         .find(|stmt| stmt.has_declared_call())
         .unwrap();
     assert_eq!(call.declared_call_reads(), &[8, 36]);
-    assert_eq!(crate::ir::eval::run(&ir, &setup), before);
+    assert_eq!(crate::eval::run(&ir, &setup), before);
 }
 
 #[test]
@@ -1565,9 +1565,9 @@ fn declared_inputs_keep_all_phi_predecessors_in_the_required_register() {
         );
     }
     for selected in [0, 1] {
-        let setup = crate::ir::eval::Setup {
+        let setup = crate::eval::Setup {
             seed: 2,
-            convention: crate::ir::eval::Convention {
+            convention: crate::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -1576,8 +1576,8 @@ fn declared_inputs_keep_all_phi_predecessors_in_the_required_register() {
             step_limit: 100,
         };
         assert_eq!(
-            crate::ir::eval::run(&ir, &setup),
-            crate::ir::eval::run(&before, &setup)
+            crate::eval::run(&ir, &setup),
+            crate::eval::run(&before, &setup)
         );
     }
 }
@@ -1619,9 +1619,9 @@ fn declared_input_load_producers_survive_dce_without_fallback_evaluation() {
             },
         ],
     );
-    let setup = crate::ir::eval::Setup {
+    let setup = crate::eval::Setup {
         seed: 3,
-        convention: crate::ir::eval::Convention {
+        convention: crate::eval::Convention {
             arguments: &[],
             clobbered: &[],
         },
@@ -1629,9 +1629,9 @@ fn declared_input_load_producers_survive_dce_without_fallback_evaluation() {
         memory: &[(0x4000, 0x8123_4567_89ab_cdef)],
         step_limit: 100,
     };
-    let expected = crate::ir::eval::Outcome::Return {
+    let expected = crate::eval::Outcome::Return {
         value: 7,
-        calls: vec![crate::ir::eval::Call {
+        calls: vec![crate::eval::Call {
             target: Some(0x1000),
             arguments: Vec::new(),
         }],
@@ -1639,14 +1639,14 @@ fn declared_input_load_producers_survive_dce_without_fallback_evaluation() {
             .zip(0x8123_4567_89ab_cdefu64.to_le_bytes())
             .collect(),
     };
-    assert_eq!(crate::ir::eval::run(&fallback, &setup), expected);
-    assert_eq!(crate::ir::eval::run(&ir, &setup), expected);
+    assert_eq!(crate::eval::run(&fallback, &setup), expected);
+    assert_eq!(crate::eval::run(&ir, &setup), expected);
     crate::passes::dce::dce_flow(&mut ir);
     assert!(
         matches!(&ir.blocks[0].stmts[0], Stmt::Assign { dest, value: Expr::Load { width: 8, .. }, .. } if dest.index == 38)
     );
     assert!(ir.blocks[0].stmts[1].operands().is_empty());
-    assert_eq!(crate::ir::eval::run(&ir, &setup), expected);
+    assert_eq!(crate::eval::run(&ir, &setup), expected);
 }
 
 #[test]
@@ -1745,7 +1745,7 @@ fn scratch_call_reads_name_vector_data_in_a_float_argument_register() {
 fn byte_in_a_second_result(taken: bool, convention: crate::ir::Convention) -> FunctionIr {
     const RDX: u16 = 2;
     let mut ir = FunctionIr::single_block(
-        crate::loader::Isa::X86_64,
+        crate::target::Isa::X86_64,
         vec![
             assign(
                 RDX,

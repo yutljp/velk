@@ -81,7 +81,8 @@ pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
 
 #[cfg(test)]
 mod tests {
-    use crate::loader::{Function, Image, Isa};
+    use crate::loader::{Function, Image};
+    use crate::target::Isa;
 
     #[test]
     fn unsupported_stack_format_types_do_not_drop_arguments() {

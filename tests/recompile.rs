@@ -147,15 +147,17 @@ use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
-use velk::ir::eval::{self, Outcome};
+use velk::eval::trials;
+use velk::eval::{self, Outcome};
 use velk::ir::{
     AbiLocation, AbiPiece, AbiProfile, Access, BinOp, Block, CType, Cond, Convention,
     DeclaredSignature, Definition, Expr, FunctionIr, Member, Operation, Param, Passing, Precision,
-    RegisterClass, SignatureAbi, Stmt, ValueAbi, trials,
+    RegisterClass, SignatureAbi, Stmt, ValueAbi,
 };
-use velk::loader::{Image, Isa};
+use velk::loader::Image;
 use velk::render::{SegmentBase, SegmentBaseRead};
 use velk::service::Binary;
+use velk::target::Isa;
 
 thread_local! {
     static COMPILATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -8009,7 +8011,7 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
         std::fs::write(&wrapper, object.write().expect("a tiny ELF object")).unwrap();
         let image = velk::loader::load(&wrapper).expect("the original wrapper object");
         assert_eq!(image.isa, Isa::AArch64);
-        assert_eq!(image.format, velk::loader::Format::Elf);
+        assert_eq!(image.format, velk::target::Format::Elf);
         let function = image
             .functions
             .values()

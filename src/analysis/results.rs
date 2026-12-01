@@ -12,7 +12,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::arch::RETURN;
 use crate::ir::{Block, Expr, Stmt};
-use crate::loader::{Image, Isa, NameSource};
+use crate::loader::{Image, NameSource};
+use crate::target::Isa;
 
 /// Whether the function at `addr` has direct callers, none of them reads
 /// its result, and it has no explicit result.

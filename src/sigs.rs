@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
 use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 mod bundled;
 mod bytes;

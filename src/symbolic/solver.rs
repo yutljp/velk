@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn scopes_and_values() {
-        if !crate::ir::smt::z3_available("solver protocol test") {
+        if !crate::smt::z3_available("solver protocol test") {
             return;
         }
         let mut solver = Solver::command("z3 -in").unwrap();
@@ -373,7 +373,7 @@ mod tests {
 
     #[test]
     fn unknown_includes_the_solver_reason() {
-        if !crate::ir::smt::z3_available("solver protocol test") {
+        if !crate::smt::z3_available("solver protocol test") {
             return;
         }
         let mut solver = Solver::command("z3 -in").unwrap();
@@ -393,7 +393,7 @@ mod tests {
         assert!(Solver::command("velk-missing-smt-solver").is_err());
         assert!(Solver::command("'unclosed").is_err());
         assert!(Solver::command("").is_err());
-        if !crate::ir::smt::z3_available("solver protocol test") {
+        if !crate::smt::z3_available("solver protocol test") {
             return;
         }
         let mut solver = Solver::command("z3 -in").unwrap();

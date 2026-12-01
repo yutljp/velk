@@ -1,7 +1,7 @@
 use super::*;
-use crate::ir::smt::{self, Proofs, raw_bin};
 use crate::ir::{Block, Cond, RegRef, VARIABLE_BASE};
-use crate::loader::Isa;
+use crate::smt::{self, Proofs, raw_bin};
+use crate::target::Isa;
 
 #[test]
 fn identities_are_proved_at_every_integer_width() {

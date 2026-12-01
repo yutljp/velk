@@ -638,7 +638,7 @@ mod tests {
     use crate::ir::{
         AbiProfile, DeclaredSignature, Definition, Expr, Operation, RegisterClass, SignatureAbi,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn value(size: u64, register: u16, aggregate: bool) -> ValueAbi {
         ValueAbi {
@@ -835,11 +835,11 @@ mod tests {
                     at: None,
                 };
             }
-            let observed = crate::ir::eval::run(
+            let observed = crate::eval::run(
                 &ir,
-                &crate::ir::eval::Setup {
+                &crate::eval::Setup {
                     seed: 1,
-                    convention: crate::ir::eval::Convention {
+                    convention: crate::eval::Convention {
                         arguments: &[],
                         clobbered: &[],
                     },
@@ -849,7 +849,7 @@ mod tests {
                 },
             );
             assert!(
-                matches!(observed, crate::ir::eval::Outcome::Return { value, .. } if value == low),
+                matches!(observed, crate::eval::Outcome::Return { value, .. } if value == low),
                 "{observed:?}"
             );
             let output = super::super::render(&ir, &[], &Symbols::default(), &[]);

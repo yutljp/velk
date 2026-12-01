@@ -26,9 +26,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use crate::error::LiftError;
-use crate::ir::visit::{children, expr_reads};
+use crate::ir::visit::{expr_reads, reads_memory};
 use crate::ir::{Block, CallKind, Convention, Expr, FLAG_OPERANDS, RegRef, Stmt};
-use crate::loader::{Image, Isa, Summary};
+use crate::loader::{Image, Summary};
+use crate::target::Isa;
 
 struct Decoded<I> {
     pc: u64,
@@ -509,7 +510,7 @@ fn lift_bytes(
 fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
     if !matches!(
         image.format,
-        crate::loader::Format::MachO | crate::loader::Format::Pe
+        crate::target::Format::MachO | crate::target::Format::Pe
     ) {
         return;
     }
@@ -551,12 +552,12 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                 _ => None,
             };
             let probe = match image.format {
-                crate::loader::Format::MachO => match image.isa {
+                crate::target::Format::MachO => match image.isa {
                     Isa::X86_64 => name == Some("____chkstk_darwin"),
                     Isa::AArch64 => name == Some("___chkstk_darwin"),
                     Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => false,
                 },
-                crate::loader::Format::Pe if image.isa == crate::loader::Isa::X86_64 => {
+                crate::target::Format::Pe if image.isa == crate::target::Isa::X86_64 => {
                     name == Some("__chkstk")
                 }
                 _ => false,
@@ -607,7 +608,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
         dropped.sort_unstable();
         dropped.dedup();
         for position in dropped.into_iter().rev() {
-            if image.format == crate::loader::Format::Pe {
+            if image.format == crate::target::Format::Pe {
                 // The Windows helper may clobber these scratch registers.
                 block.stmts.splice(
                     position..=position,
@@ -899,16 +900,12 @@ fn recover_operand(operand: &Expr, value: &Expr, index: u16, width: u8) -> Optio
         .then(|| Expr::bin(inverse, Expr::reg(index, width), rhs.as_ref().clone()))
 }
 
-fn reads_memory(expr: &Expr) -> bool {
-    matches!(expr, Expr::Load { .. }) || children(expr).into_iter().any(reads_memory)
-}
-
 /// The arguments of a call reading `count` registers and `stack` slots
 /// past them, as they stand at the call.
 pub(crate) fn arguments(
     kind: CallKind,
     convention: Convention,
-    isa: crate::loader::Isa,
+    isa: crate::target::Isa,
     count: Option<usize>,
     stack: usize,
 ) -> Option<Vec<Expr>> {
@@ -1043,7 +1040,7 @@ pub(crate) fn call(
             }
         }
     }
-    if (image.isa == crate::loader::Isa::I386
+    if (image.isa == crate::target::Isa::I386
         || target
             .and_then(|target| image.functions.get(&target))
             .is_some_and(|function| function.sources.contains(&crate::loader::NameSource::Call)))
@@ -1056,7 +1053,7 @@ pub(crate) fn call(
             {
                 args.push(Expr::reg(
                     register,
-                    if image.isa == crate::loader::Isa::I386 {
+                    if image.isa == crate::target::Isa::I386 {
                         32
                     } else {
                         64
@@ -1946,10 +1943,11 @@ mod tests {
 
     use super::lift;
     use crate::analysis::analyze;
-    use crate::ir::eval::{self, hash};
+    use crate::eval::{self, hash};
     use crate::ir::visit::expr_width;
     use crate::ir::{Expr, FunctionIr, Stmt};
-    use crate::loader::{Function, Image, Isa};
+    use crate::loader::{Function, Image};
+    use crate::target::Isa;
 
     #[test]
     fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
@@ -3073,7 +3071,7 @@ mod tests {
     /// The kind and arguments of the first call lifted from `bytes`.
     fn first_call(
         bytes: Vec<u8>,
-        format: crate::loader::Format,
+        format: crate::target::Format,
         summary: crate::loader::Summary,
     ) -> (crate::ir::CallKind, Option<Vec<Expr>>) {
         let len = bytes.len() as u64;
@@ -3110,7 +3108,7 @@ mod tests {
             (vec![0xe9, 0x1b, 0, 0, 0], CallKind::Tail),
             (vec![0x0f, 0x05, 0xc3], CallKind::Syscall),
         ] {
-            let (kind, _) = first_call(bytes, crate::loader::Format::Elf, Default::default());
+            let (kind, _) = first_call(bytes, crate::target::Format::Elf, Default::default());
             assert_eq!(kind, expected);
         }
     }
@@ -3125,7 +3123,7 @@ mod tests {
         };
         let (_, args) = first_call(
             vec![0xe8, 0x1b, 0, 0, 0, 0xc3],
-            crate::loader::Format::Elf,
+            crate::target::Format::Elf,
             summary,
         );
         assert_eq!(
@@ -3143,8 +3141,8 @@ mod tests {
         // A jump pushes nothing: the callee's first stack argument lies
         // where it lay on this function's entry.
         for (format, count, invoke_offset, tail_offset) in [
-            (crate::loader::Format::Elf, 6, 0, 8),
-            (crate::loader::Format::Pe, 4, 32, 40),
+            (crate::target::Format::Elf, 6, 0, 8),
+            (crate::target::Format::Pe, 4, 32, 40),
         ] {
             for (opcode, expected) in [(0xe8, invoke_offset), (0xe9, tail_offset)] {
                 let summary = crate::loader::Summary {

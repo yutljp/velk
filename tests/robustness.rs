@@ -3,7 +3,7 @@
 
 mod common;
 
-use velk::ir::eval;
+use velk::eval;
 use velk::service::Binary;
 
 /// Variants of `bytes`: cut at several lengths, and with a few bytes overwritten.

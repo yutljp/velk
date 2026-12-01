@@ -1,5 +1,5 @@
 use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, Param, RegRef, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {

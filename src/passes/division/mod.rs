@@ -809,7 +809,8 @@ fn dropped_dest_safe(statements: &[Stmt], start: usize, end: usize, position: us
 #[cfg(test)]
 mod tests {
     use crate::analysis::analyze;
-    use crate::loader::{Function, Image, Isa};
+    use crate::loader::{Function, Image};
+    use crate::target::Isa;
 
     fn analyzed(isa: Isa, code: Vec<u8>) -> String {
         let function = Function {

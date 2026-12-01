@@ -17,7 +17,8 @@ use serde_json::value::RawValue;
 
 use super::Prototype;
 use crate::ir::{AbiProfile, CType, Definition, FunctionIr, Member};
-use crate::loader::{Format, Image, Isa};
+use crate::loader::Image;
+use crate::target::{Format, Isa};
 
 #[derive(Deserialize)]
 struct Source<'a> {

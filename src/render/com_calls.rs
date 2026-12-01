@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
-use crate::loader::Format;
+use crate::target::Format;
 
 use super::expr::Ctx;
 
@@ -312,7 +312,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     #[test]
     fn com_vtable_target_substitution_smt() {

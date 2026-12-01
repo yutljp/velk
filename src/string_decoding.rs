@@ -91,7 +91,7 @@ pub(crate) fn recover(
     function: u64,
     deadline: Option<Instant>,
 ) -> Option<Vec<DecodedString>> {
-    crate::ir::eval::emulation::recover_strings(image, function, deadline)
+    crate::eval::emulation::recover_strings(image, function, deadline)
 }
 
 pub(crate) fn decode_text(bytes: &[u8]) -> Option<(&'static str, String)> {

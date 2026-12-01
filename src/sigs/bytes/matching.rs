@@ -6,8 +6,9 @@ use std::time::Instant;
 use super::{DirectCall, MAX_BYTES, MIN_BYTES, constants, normalize, registers};
 use crate::deadline::passed;
 use crate::error::Result;
-use crate::loader::{ArmMode, Image, Isa};
+use crate::loader::{ArmMode, Image};
 use crate::sigs::{Candidate, Certainty, Database, Entry, Evidence};
+use crate::target::Isa;
 
 pub(crate) enum MatchScope {
     Unnamed,

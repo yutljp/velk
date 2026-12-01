@@ -6,7 +6,7 @@ use iced_x86::{
 };
 
 use super::Body;
-use crate::loader::Isa;
+use crate::target::Isa;
 
 pub(super) fn alternative(isa: Isa, body: &Body) -> Option<Vec<u8>> {
     if isa != Isa::X86_64 || !body.calls.is_empty() {
@@ -110,7 +110,7 @@ fn swapped(register: Register) -> Register {
 mod tests {
     use super::*;
     use crate::ir::Stmt;
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     fn make_body(bytes: Vec<u8>) -> Body {
         Body {

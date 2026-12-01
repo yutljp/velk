@@ -2,7 +2,7 @@ use super::*;
 use crate::ir::abi::{LayoutField, LayoutKind, TypeLayout};
 use crate::ir::calls::{CallAbi, CallFallback, CallInput, CallInputPiece, CallTransport};
 use crate::ir::{CallKind, Convention, Expr, FunctionIr, Precision, RegRef, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn physical_outputs(outputs: &[crate::ir::CallOutput]) -> bool {
     !outputs.iter().enumerate().any(|(at, output)| {
@@ -142,7 +142,7 @@ fn input_binding(
     declaration: Arc<CallDeclaration>,
     target: u64,
     kind: crate::ir::CallKind,
-    isa: crate::loader::Isa,
+    isa: crate::target::Isa,
     convention: crate::ir::Convention,
     sp: u16,
     fallback: CallFallback,
@@ -671,8 +671,8 @@ mod declarations {
     use super::*;
     use crate::ir::CType;
     use crate::ir::calls::{CallType, TypeGraph};
-    use crate::loader::Isa;
     use crate::loader::dwarf::FunctionTypes;
+    use crate::target::Isa;
 
     fn source(unit: u64, die: usize) -> TypeSource {
         TypeSource { unit, die }
@@ -1687,7 +1687,7 @@ mod input_tests {
         AbiLocation, AbiPiece, Block, Convention, Expr, FunctionIr, Passing, SignatureAbi, Stmt,
         ValueAbi,
     };
-    use crate::loader::{Format, Isa};
+    use crate::target::{Format, Isa};
 
     fn record(binding: SignatureAbi) -> Arc<CallDeclaration> {
         Arc::new(CallDeclaration {
@@ -1787,9 +1787,9 @@ mod input_tests {
             0x1000,
             crate::ir::CallKind::Invoke,
             if profile == AbiProfile::Aapcs64 {
-                crate::loader::Isa::AArch64
+                crate::target::Isa::AArch64
             } else {
-                crate::loader::Isa::X86_64
+                crate::target::Isa::X86_64
             },
             convention,
             sp,
@@ -2080,7 +2080,7 @@ mod input_tests {
             record(signature),
             0x1000,
             crate::ir::CallKind::Invoke,
-            crate::loader::Isa::X86_64,
+            crate::target::Isa::X86_64,
             Convention::SysV,
             4,
             CallFallback::Implicit {
@@ -2177,9 +2177,9 @@ mod input_tests {
             }];
             let mut attached = ir.clone();
             attached.blocks[0].stmts[0] = after;
-            let setup = crate::ir::eval::Setup {
+            let setup = crate::eval::Setup {
                 seed: 1,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -2188,8 +2188,8 @@ mod input_tests {
                 step_limit: 100,
             };
             assert_eq!(
-                crate::ir::eval::run(&ir, &setup),
-                crate::ir::eval::run(&attached, &setup)
+                crate::eval::run(&ir, &setup),
+                crate::eval::run(&attached, &setup)
             );
             let mut blocks = attached.blocks.clone();
             let first = match &blocks[0].stmts[0] {
@@ -2516,7 +2516,7 @@ mod output_tests {
         AbiLocation, AbiPiece, BinOp, Block, CallOutput, Convention, Expr, FunctionIr, Passing,
         RegRef, RegisterClass, Registers, SignatureAbi, Stmt, ValueAbi,
     };
-    use crate::loader::{Format, Isa};
+    use crate::target::{Format, Isa};
 
     fn binding(profile: AbiProfile, result: Option<&TypeLayout>) -> SignatureAbi {
         crate::analysis::abi::allocate(profile, &[], result).unwrap()
@@ -2895,7 +2895,7 @@ mod output_tests {
     #[test]
     fn supplemented_hfa_result_registers_survive_destructive_analysis_against_a_complete_reference()
     {
-        use crate::ir::eval::{self, Setup};
+        use crate::eval::{self, Setup};
         let registers = [32, 34, 36, 38];
         let image = image(
             AbiProfile::Aapcs64,
@@ -2958,7 +2958,7 @@ mod output_tests {
 
     #[test]
     fn supplemented_preserved_result_keeps_the_pre_call_value_through_ssa() {
-        use crate::ir::eval::{self, Setup};
+        use crate::eval::{self, Setup};
         let image = image(
             AbiProfile::Aapcs64,
             Ok(Some(binding(AbiProfile::Aapcs64, Some(&hfa())))),

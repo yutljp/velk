@@ -62,7 +62,7 @@ pub(super) fn definitions(code: &str) -> String {
 pub(super) fn prototype(
     name: &str,
     prototype: &crate::analysis::prototypes::Prototype,
-    format: Option<crate::loader::Format>,
+    format: Option<crate::target::Format>,
 ) -> String {
     if let Some(header) = declaration_header(name, format) {
         return format!("#include <{header}>\n");
@@ -93,14 +93,14 @@ pub(super) fn prototype(
 
 pub(super) fn declaration_header(
     name: &str,
-    format: Option<crate::loader::Format>,
+    format: Option<crate::target::Format>,
 ) -> Option<&'static str> {
-    if name == "malloc_type_malloc" && format == Some(crate::loader::Format::MachO) {
+    if name == "malloc_type_malloc" && format == Some(crate::target::Format::MachO) {
         return Some("malloc/malloc.h");
     }
     if matches!(
         format,
-        Some(crate::loader::Format::Pe | crate::loader::Format::Coff)
+        Some(crate::target::Format::Pe | crate::target::Format::Coff)
     ) {
         return None;
     }

@@ -1,6 +1,7 @@
+use crate::eval;
 use crate::ir::FunctionIr;
-use crate::ir::eval;
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 fn execute_return_value(code: &[u8], registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u32 {
     let image = Image::from_code(Isa::I386, 0, code.to_vec());

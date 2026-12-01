@@ -8,7 +8,7 @@
 
 use crate::ir::semantics::{mask, operand_width};
 use crate::ir::{BinOp, Cond, Expr, Operation, Precision, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 #[cfg(test)]
 mod smt_tests;
@@ -751,10 +751,10 @@ fn is_truth(expr: &Expr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Flags, Test, fixed_holds};
-    use crate::ir::eval::hash;
+    use crate::eval::hash;
     use crate::ir::semantics::{evaluate, holds, mask, operand_width, sign_extend};
     use crate::ir::{Cond, Expr};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     const CONDITIONS: [Cond; 14] = [
         Cond::Eq,

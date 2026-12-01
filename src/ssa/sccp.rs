@@ -393,8 +393,8 @@ pub fn propagate(ssa: &mut Ssa) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
-    use crate::loader::Isa;
     use crate::ssa::propagate_constants;
+    use crate::target::Isa;
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {
@@ -461,11 +461,11 @@ mod tests {
             },
         ]]);
         let run = |ir: &FunctionIr| {
-            crate::ir::eval::run(
+            crate::eval::run(
                 ir,
-                &crate::ir::eval::Setup {
+                &crate::eval::Setup {
                     seed: 0,
-                    convention: crate::ir::eval::Convention {
+                    convention: crate::eval::Convention {
                         arguments: &[],
                         clobbered: &[],
                     },
@@ -477,7 +477,7 @@ mod tests {
         };
         assert!(matches!(
             run(&ir),
-            crate::ir::eval::Outcome::Unknown("division by zero")
+            crate::eval::Outcome::Unknown("division by zero")
         ));
         propagate_constants(&mut ir);
         crate::passes::simplify::simplify(&mut ir);
@@ -491,7 +491,7 @@ mod tests {
         );
         assert!(matches!(
             run(&ir),
-            crate::ir::eval::Outcome::Unknown("division by zero")
+            crate::eval::Outcome::Unknown("division by zero")
         ));
     }
 
@@ -602,7 +602,7 @@ mod tests {
 
     #[test]
     fn assignment_width_is_kept_by_wide_consumers_and_constant_branches() {
-        use crate::ir::eval::{self, Convention, Outcome, Setup};
+        use crate::eval::{self, Convention, Outcome, Setup};
         for width in [8, 16, 32, 64] {
             for raw in [0, 1, 0x100, 0x1_0000, 0x1_0000_0000, 1 << 63, u64::MAX] {
                 let ir = function(vec![

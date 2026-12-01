@@ -6,21 +6,21 @@ c99b592843571a9975aeaddbb3b4de9e4c14eb1cddfe75cc0b40428ebc63beb3  src/analysis/i
 614640da82c7164dcd1e11a96fa4404941f208170a0b0796344169283f77abf3  src/analysis/structures.rs	pub(super) fn layout_with_size(
 19954210ca7952d10273993b9a1f77057a22914ce61858178488a189ea81e06c  src/analysis/structures/pointers.rs	pub(super) fn normalize(
 c2ad1e69020a818c202168d6574bd3aa662bf7b10da60e7705cd33c8c35362d9  src/analysis/typing.rs	pub(crate) fn apply_width_types(
-7e6a214c97a5cda4a23524bb41e5ac94a66d0d40aee000aa3d41c931e2668b58  src/ir/eval/emulation/io/formatting.rs	fn signed_magnitude(
-a4fd7ba79ef304d376d2f0c03e0ede88aca67de61d75c485930a8b6b521e85cf  src/ir/eval/emulation/io/ucrt.rs	let count = (bytes.len() as u64).min(capacity - 1)
-bfaf324bc4cb783da31fbb7e9734f1d0505228fe26463bd656e8b02a8fbe8b42  src/ir/eval/emulation/strings.rs	fn stored_byte(
-af135f3ca4f9a3bb3831804430165589ad4ce7949388945f9f05ad51d1dee7f6  src/ir/eval/emulation/windows/memory.rs	fn page_range(
-5837f8cec59d7dbaf1ea4dca77f137470a684ab24a13b4bab66b146ba3030406  src/ir/eval/stdio.rs	pub(super) fn complete_elements(
-578a542e6ba9d1dead163884fc6f975edeee5517fc87482d5e8022c3b3d77f74  src/ir/eval/symbolic.rs	fn defined_binary(
-d2aa4998c07daf11277ae25e51a2bbfe897e7b9897be0d6a29c46cc7a28264ab  src/ir/eval/symbolic.rs	let mut high = if maximum {
-87b906e8a9d1a765810ffbe6383119374710ab9e798c97fc327e6a27b3e13d0c  src/ir/eval/symbolic/libc.rs	fn boolean_value(
-c20fb33f9b497d99de05fcaa000e9512b312bc1c6406ca14e8de9f590224ad53  src/ir/eval/symbolic/libc.rs	fn case_conversion(
-311ae0beca191e4e7825ce934413b2e5f06ea9aa1e81d82304008ba7020df924  src/ir/eval/symbolic/libc.rs	fn digit_value(
-99353ae935172a141590beaa65f6b68ff63a961421aa3b677aba704f09db82f1  src/ir/eval/symbolic/libc.rs	fn integer_bound(
-13832bb78c79f124ccf50839e050b00c6789f23063a5702ed3d9a63f4d91b0b3  src/ir/eval/symbolic/libc.rs	fn integer_overflow(
-e9159f253635c2a240d81f23f05ab61aa9d0862e46c32879f4c1b667d36c661f  src/ir/eval/symbolic/memory.rs	fn table_value(
-4ba3d38f4a759549bcf90b0ce933e6b27457e63240c5cc4dfb8b054798d314a8  src/ir/eval/symbolic/runtime.rs	fn next_word(
-8491fafd370971c78168e15e5a18f21d6cf80f987f44ace07d7dabd8e428d57c  src/ir/mod.rs	pub fn bin(
+7e6a214c97a5cda4a23524bb41e5ac94a66d0d40aee000aa3d41c931e2668b58  src/eval/emulation/io/formatting.rs	fn signed_magnitude(
+8fdc0cc69741dd6ccb1266a3a57779b1bd07fc48f139d29d59778c1d7bdfba14  src/eval/emulation/io/ucrt.rs	let count = (bytes.len() as u64).min(capacity - 1)
+bfaf324bc4cb783da31fbb7e9734f1d0505228fe26463bd656e8b02a8fbe8b42  src/eval/emulation/strings.rs	fn stored_byte(
+af135f3ca4f9a3bb3831804430165589ad4ce7949388945f9f05ad51d1dee7f6  src/eval/emulation/windows/memory.rs	fn page_range(
+5837f8cec59d7dbaf1ea4dca77f137470a684ab24a13b4bab66b146ba3030406  src/eval/stdio.rs	pub(super) fn complete_elements(
+578a542e6ba9d1dead163884fc6f975edeee5517fc87482d5e8022c3b3d77f74  src/eval/symbolic.rs	fn defined_binary(
+d2aa4998c07daf11277ae25e51a2bbfe897e7b9897be0d6a29c46cc7a28264ab  src/eval/symbolic.rs	let mut high = if maximum {
+87b906e8a9d1a765810ffbe6383119374710ab9e798c97fc327e6a27b3e13d0c  src/eval/symbolic/libc.rs	fn boolean_value(
+c20fb33f9b497d99de05fcaa000e9512b312bc1c6406ca14e8de9f590224ad53  src/eval/symbolic/libc.rs	fn case_conversion(
+311ae0beca191e4e7825ce934413b2e5f06ea9aa1e81d82304008ba7020df924  src/eval/symbolic/libc.rs	fn digit_value(
+99353ae935172a141590beaa65f6b68ff63a961421aa3b677aba704f09db82f1  src/eval/symbolic/libc.rs	fn integer_bound(
+13832bb78c79f124ccf50839e050b00c6789f23063a5702ed3d9a63f4d91b0b3  src/eval/symbolic/libc.rs	fn integer_overflow(
+e9159f253635c2a240d81f23f05ab61aa9d0862e46c32879f4c1b667d36c661f  src/eval/symbolic/memory.rs	fn table_value(
+4ba3d38f4a759549bcf90b0ce933e6b27457e63240c5cc4dfb8b054798d314a8  src/eval/symbolic/runtime.rs	fn next_word(
+dbbb366270a2b708d8aa8f4a620b22f73c2a281d94380c5dd587b7b997780611  src/ir/mod.rs	pub fn bin(
 7ba4d833db4dddb29563e89101973ea76ef0baf15b41170b964b025ca482cbea  src/ir/semantics.rs	pub(crate) fn fold(
 29dfa59a046d778499a990e755cdfb9178863fd620857a755e5f89084bcddb2b  src/ir/visit.rs	pub fn substitute_values(
 6d7cb4d71393d62009d85bd952e56f17c67d511b883beaee6a7e32e08410890f  src/ir/visit.rs	pub(crate) fn sum_terms
@@ -54,9 +54,9 @@ f6d2a7a60c536775c13422d3652e9907389e664d3586347f42349214d3efcaeb  src/lift/pairs
 741ab007a1a79528afdc94ebd8a4b43e3c400c55500052ace4736266be2fca01  src/lift/pairs32.rs	pub(super) fn remainder_value(
 eac5524ed846a8717e267adc2d0720600e8433eeed4c2d1f19353bc24d110a11  src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  src/lift/x86_64.rs	fn return_address_register(
-ccfcf8f84e3d0b3ba2b541d25fcea6643333c106a2556233d61653a0d1138ae8  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
+4fdc720c6c585407edb8168473573c258831e0d71e359b30f52c51c5ce0f9828  src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
 a38be22a2da48455b12f51caa3d1dc7b0a9f6a27a00c5d575abd2c9e06aeeba1  src/lift/x86_64/operands.rs	pub(super) fn write_operand(
-c1a6fc91bbb8b2b3397193259d0d4f6ec0209a01faf51994c59ef9bf022cceb8  src/lift/x86_64/string.rs	fn save_flags(
+fb5e52c139fa6fc23e89b7979aa30b19370bcfc2cabb5ecc69387a0d7624ca8e  src/lift/x86_64/string.rs	fn save_flags(
 f924f54ba3f12b136fa987407717f0e76d0639f884fb966243593a2cb855542f  src/loader/packed/filter.rs	pub(super) fn decode(
 90b5593bea9579d4ad66234b1a800e5b8706eac8b52007409217fea31cfcb9bd  src/passes/copies.rs	fn copy_propagate_block(
 bf96c7b1cebd52cf355e2ae6fd2f5419f3c4c7d05dc58244f9ad1356a22756a2  src/passes/copies.rs	fn inline_local_copies_unchecked(
@@ -86,7 +86,7 @@ ec90cb733e966d300da6d3b2ba91f7efa16a1b5d8960749aaf7384d0939676fe  src/passes/div
 52ff54a35102c27db2c7eefc6582be1c00f08c55034d3243563d8558bf7f7c94  src/passes/division/widened.rs	pub(crate) fn widened_signed_site(
 2a273a8d8934bb773b0faa8dc9d0d5c76f436e65a4621adc0afe1a01f21c732e  src/passes/frame.rs	fn drop_dead_frame_stores_unchecked(
 3e52b15819b80cbd7560f6c23f178eb5dad489200d2e432e44da628306dafa82  src/passes/frame_slots.rs	fn rewrite_expr_frame(
-3fbb1db07e900072f47fdb8f8039ae83e619188c69eeee96a8aecd3ad7b23d8e  src/passes/frame_slots.rs	fn substitute_frame_pointer(
+83f21b1dda491456e46aad7e1379ad0c633282ce3b34f2c98904459c862e407c  src/passes/frame_slots.rs	fn substitute_frame_pointer(
 b8e5280b11d95fb960372bb9b7c3398c52d527e17239324156eb38b9a94ccec1  src/passes/frame_slots.rs	pub(crate) fn frame_slot(
 f049f470b3bd8f0edb95261c07a80415344cad387bf0a223da41de9c3cb952ca  src/passes/frame_slots/i386.rs	fn settle_unchecked(
 352ad9b3fda729b3ddb7079562bb7a7b39abba5f3fa3b92fb76dfda8a366c867  src/passes/mba.rs	fn expression(
@@ -108,7 +108,7 @@ a077480f355671477d9aa3e5e5bdde0fc3e00394695b2cdf4b16c6ffd461d249  src/passes/sim
 f8951d1abb8e02f9dd782cdf26160ebc9deee531f98cf327628fdb09d598b892  src/passes/simplify.rs	fn move_offset_across(
 184c1d1ba7f65bfe13a2b81d8722866f3853eef276480d75df0bc388ec3c21f9  src/passes/simplify.rs	fn reassembled(
 fa42ab7a72b796809389efb5368cc58dad8ffedf02a1df2c4d6596e81f81c60a  src/passes/simplify.rs	fn scaled_register(
-c542ea3ae09be21429b1ebec4e5855275cda0d16c7f5ac78b8c5a1da1f716c80  src/passes/simplify.rs	fn simplify_expr(
+30615aa9170f154385aa662a18c6f53170cbc357185f9de63825bfe08d94695b  src/passes/simplify.rs	fn simplify_expr(
 817b023789617a2a9e3e73009091bb9e45ece3805d17552443f5dab3d7c5a5be  src/passes/simplify.rs	fn simplify_stmt(
 10f3be5a63e7697ce61b730470a933404d67ffec9391709aa6a5c2f173d397d4  src/passes/simplify.rs	fn widen_compared_constant(
 0cd047fc33a7fbaefa4319c8486f8396b0545e88cf1fc20f10bc9c49dcf8fd93  src/passes/widths.rs	pub fn narrow_extended_words(
@@ -140,7 +140,7 @@ d1f44b5f551f47752db50cff2a0942fc53721352bc5a78e27f5679e6933472b1  src/render/exp
 194a209a48bef39faef97ae460e8181453c76302b4ebb07da31c57b748b80190  src/render/int.rs	pub(crate) fn cast(
 90722a245ac596a508f88cfe3c156f6fd9c4948cfa404fbb029b832af2037cec  src/render/int.rs	pub(crate) fn fit(
 8d1e498c8b2aeb31240fbeb1272b7b38621495fa6d2c4864a22e14913636c55e  src/render/locals.rs	fn slot_types(
-acbe367bf88017be96a8829124eb3460b7bb6e51dd896097e859fe0b16788126  src/render/locals.rs	pub(super) fn stack_locals_with_roles(
+b36d458d9f478fc43bd7d171db1422ea344eb390825f2624dd9b72b27a36cb80  src/render/locals.rs	pub(super) fn stack_locals_with_roles(
 757327de648c2f687f7533ed35432c1f479452d63c222fd03091e0af9b411fea  src/render/locals/copies.rs	pub(super) fn fold(
 efd49598d2f2a58dbde8597563ca3459d92dc41221597e7c853928187e640d99  src/render/locals/indexed.rs	pub(super) fn offsets_frame_pointer(
 384408574e799baa7becbf1adbc451411a8a91216564a79138825b6770c32c0c  src/render/locals/returns.rs	fn replace_returns(
@@ -156,7 +156,7 @@ f6d2b0045015ba544bb52366dfc3e54acfc9c37a44a54824e871799ca1145187  src/render/sta
 6d66b8eacb9df33770d419a62c31c056c11e3de39f10e4c817fc99d2e56a593c  src/render/stmt.rs	pub(super) fn narrow_write(
 869f0bacb069c78391d845f0c6dda4bda302af52853fe629e8b6735e8441b8db  src/render/string_functions.rs	fn comparison(
 b3c7a9e8c5bb8282352b8e49439760d9d45326154bfbdea59a45c31b471d364d  src/render/string_functions.rs	fn evaluate(
-dc8a340ad6bef2ece37c84aac2128d8f913948181f0dd36e954c45ff04de7ec9  src/render/string_functions.rs	fn length(
+64c674663b9e3a740114448e2371927a56d83f2b57ade5f9f89afefaf1b0904f  src/render/string_functions.rs	fn length(
 590b28fa9e9a6bae913931cabeda1c9b197a2dc37d0218f47e32ff19c960c14b  src/render/string_functions.rs	fn sum(
 0352a8e16a2750215cad722222476154d39bf4b8f9564182407ee4b6fef30949  src/render/string_functions.rs	pub(super) fn is_current_function(
 048374c62678331c129ed6034b39dd23bfa60ae85b5516028b22df5c900a84ca  src/render/string_functions.rs	pub(super) fn render(nodes:
@@ -171,7 +171,7 @@ add4d6a4fa3528d2f5db4b56c666f840daed6f3ddf406cd75d7584acf90deb6c  src/render/str
 d6ed2930da3050a1e796935096262bd31b5c04a40d9547f751d04af0fe1c2c7f  src/render/transfers.rs	fn filled_range<'a>(
 18fb23fdc36c18a5e7de1929192883e0e84e3b678ce442192836940088f57286  src/render/transfers.rs	fn string_copy(
 c19ef36667f9edf174ec74d965005929aa4c2ad68d62321ca01989d73363d91c  src/render/variables.rs	pub(crate) fn variable_types(
-969cc4fd6f293c346f831d01c75860d994e8330f756abd741996a2da7f1db918  src/render/variables.rs	pub(super) fn call_pointer_types(
+aa0187782ad78b2e64c4c3bd96270e16f1aad17c49411a3ec9d903f3a78679e5  src/render/variables.rs	pub(super) fn call_pointer_types(
 a52bf042c32122e73378bb0d973435905b93db070f4f76949e9c225612b435e4  src/render/virtual_calls.rs	pub(super) fn prepare(
 bfdcdef48102d3e0d46218a589765c63baaff91dc48d6173ab2f781ceec3508d  src/render/widths.rs	pub(crate) fn narrow_variables(
 26f830b012a0705cb34935621e00778faed704abfe59a539505868ae5cd93da0  src/sigs/bytes/registers.rs	pub(super) fn alternative(

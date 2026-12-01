@@ -385,5 +385,5 @@ pub fn run(
             Err(error) => return Err(error),
         },
     };
-    crate::ir::eval::emulation::run(binary.image(), address, options, deadline)
+    crate::eval::emulation::run(binary.image(), address, options, deadline)
 }

@@ -649,7 +649,7 @@ fn object_access(
 mod tests {
     use super::{Object, Source, prepare};
     use crate::ir::{BinOp, Block, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn object(source: Source) -> Object {
         Object {

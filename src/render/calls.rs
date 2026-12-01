@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::ir::visit::reads_memory;
 use crate::ir::{BinOp, CallOutput, Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
-use crate::passes::copies::reads_memory;
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
 
@@ -493,7 +493,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     else {
         unreachable!("a call expression requires a call");
     };
-    let unknown_arguments = args.is_none() && ctx.isa == crate::loader::Isa::I386;
+    let unknown_arguments = args.is_none() && ctx.isa == crate::target::Isa::I386;
     let number = match args.as_ref().and_then(|values| values.first()) {
         Some(Expr::Const(number)) => super::system_call_name(*convention, *number),
         _ => None,
@@ -724,12 +724,12 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     } else if let Some(prototype) = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
         crate::analysis::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(crate::loader::Format::MachO),
+            ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
     }) {
         let fallback = crate::analysis::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(crate::loader::Format::MachO),
+            ctx.symbols.target_format == Some(crate::target::Format::MachO),
         );
         for (index, ((text, value), ty)) in args
             .iter_mut()
@@ -791,7 +791,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     let prototype = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
         crate::analysis::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(crate::loader::Format::MachO),
+            ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
         .filter(|prototype| {
             return_type(call, ctx) == Some(&prototype.ret)
@@ -1332,7 +1332,7 @@ mod tests {
     use std::collections::HashMap;
 
     use crate::ir::{CType, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
@@ -1519,9 +1519,9 @@ mod tests {
         assert!(!text.contains("return sub_1000()"), "{text}");
         let body = crate::render::Prelude::default().extract(&text);
         assert_eq!(body.matches("sub_1000()").count(), 1, "{text}");
-        let setup = crate::ir::eval::Setup {
+        let setup = crate::eval::Setup {
             seed: 1,
-            convention: crate::ir::eval::Convention {
+            convention: crate::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -1529,11 +1529,11 @@ mod tests {
             memory: &[],
             step_limit: 100,
         };
-        let state = crate::ir::eval::registers_after(&ir, &setup).expect("call must return");
+        let state = crate::eval::registers_after(&ir, &setup).expect("call must return");
         let mut wide = ir;
         wide.blocks[0].stmts[0].call_outputs_mut()[0].dest.width = 64;
         let wide_state =
-            crate::ir::eval::registers_after(&wide, &setup).expect("wide call must return");
+            crate::eval::registers_after(&wide, &setup).expect("wide call must return");
         assert!(wide_state[&second] > u64::from(u32::MAX));
         assert_eq!(state[&second], wide_state[&second] & u64::from(u32::MAX));
         assert_eq!(state[&first], wide_state[&first]);
@@ -1567,11 +1567,11 @@ mod tests {
                 ty: CType::U64,
             })
             .collect();
-        let outcome = crate::ir::eval::run(
+        let outcome = crate::eval::run(
             &ir,
-            &crate::ir::eval::Setup {
+            &crate::eval::Setup {
                 seed: 1,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -1582,9 +1582,9 @@ mod tests {
         );
         assert_eq!(
             outcome,
-            crate::ir::eval::Outcome::Return {
+            crate::eval::Outcome::Return {
                 value: 0x17u64.wrapping_sub(0x31),
-                calls: vec![crate::ir::eval::Call {
+                calls: vec![crate::eval::Call {
                     target: Some(0x1000),
                     arguments: vec![0x31, 0x17]
                 }],
@@ -1772,9 +1772,9 @@ mod tests {
         let (narrow, wide) = (make(32), make(64));
         let mut observed_high = false;
         for seed in 0..4 {
-            let setup = crate::ir::eval::Setup {
+            let setup = crate::eval::Setup {
                 seed,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -1782,16 +1782,16 @@ mod tests {
                 memory: &[],
                 step_limit: 100,
             };
-            let crate::ir::eval::Outcome::Return {
+            let crate::eval::Outcome::Return {
                 value: narrow_value,
                 ..
-            } = crate::ir::eval::run(&narrow, &setup)
+            } = crate::eval::run(&narrow, &setup)
             else {
                 panic!("narrow call must return");
             };
-            let crate::ir::eval::Outcome::Return {
+            let crate::eval::Outcome::Return {
                 value: wide_value, ..
-            } = crate::ir::eval::run(&wide, &setup)
+            } = crate::eval::run(&wide, &setup)
             else {
                 panic!("wide call must return");
             };
@@ -1846,11 +1846,11 @@ mod tests {
             ty: CType::U64,
         }];
         ir.ret_type = CType::U64;
-        let result = crate::ir::eval::run(
+        let result = crate::eval::run(
             &ir,
-            &crate::ir::eval::Setup {
+            &crate::eval::Setup {
                 seed: 1,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -1861,7 +1861,7 @@ mod tests {
         );
         assert_eq!(
             result,
-            crate::ir::eval::Outcome::Return {
+            crate::eval::Outcome::Return {
                 value: 5,
                 calls: vec![],
                 memory: Default::default()
@@ -2043,9 +2043,9 @@ mod tests {
             };
             let mut signs = [false; 2];
             for seed in 0..64 {
-                let setup = crate::ir::eval::Setup {
+                let setup = crate::eval::Setup {
                     seed,
-                    convention: crate::ir::eval::Convention {
+                    convention: crate::eval::Convention {
                         arguments: &[],
                         clobbered: &[],
                     },
@@ -2053,13 +2053,12 @@ mod tests {
                     memory: &[],
                     step_limit: 100,
                 };
-                let crate::ir::eval::Outcome::Return { value, .. } =
-                    crate::ir::eval::run(&ir, &setup)
+                let crate::eval::Outcome::Return { value, .. } = crate::eval::run(&ir, &setup)
                 else {
                     panic!("projected call must return");
                 };
-                let crate::ir::eval::Outcome::Return { value: raw, .. } =
-                    crate::ir::eval::run(&wide, &setup)
+                let crate::eval::Outcome::Return { value: raw, .. } =
+                    crate::eval::run(&wide, &setup)
                 else {
                     panic!("wide call must return");
                 };

@@ -293,7 +293,7 @@ mod tests {
     fn constant_loads_keep_signed_operation_and_selection_widths() {
         use crate::ir::Cond;
 
-        let sp = crate::arch::stack_pointer(crate::loader::Isa::X86_64);
+        let sp = crate::arch::stack_pointer(crate::target::Isa::X86_64);
         for width in [1, 2, 4] {
             let load = Expr::Load {
                 addr: Box::new(Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8))),

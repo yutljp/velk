@@ -2,7 +2,8 @@ use std::collections::{HashMap, HashSet};
 
 use gimli::{Dwarf, EndianSlice, RunTimeEndian, SectionId};
 
-use crate::loader::{Format, Image, Isa};
+use crate::loader::Image;
+use crate::target::{Format, Isa};
 
 /// Mach-O uses native section names for the declaration that distinguishes a
 /// variadic stack cursor from a named stack argument's address.

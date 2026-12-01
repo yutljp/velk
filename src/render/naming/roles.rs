@@ -312,7 +312,7 @@ pub(in crate::render) fn infer_with_nodes(
                         .or_else(|| {
                             crate::analysis::prototypes::of(
                                 name,
-                                symbols.target_format == Some(crate::loader::Format::MachO),
+                                symbols.target_format == Some(crate::target::Format::MachO),
                             )
                         })
                 })
@@ -522,7 +522,7 @@ mod tests {
         AbiIssue, BinOp, CType, CallKind, CallOutput, DeclaredSignature, Param, RegRef,
         VARIABLE_BASE,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {

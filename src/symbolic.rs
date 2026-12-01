@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-pub use crate::ir::eval::symbolic::{State, Step, Term};
+pub use crate::eval::symbolic::{State, Step, Term};
 pub(crate) use solver::{Solver, invalid};
 
 /// A memory range whose bytes become independent symbolic inputs.

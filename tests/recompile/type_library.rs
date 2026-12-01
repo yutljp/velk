@@ -258,7 +258,7 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
         let symbols = velk::render::Symbols {
             functions: [(0x1000, name.into())].into(),
             library_prototypes: [(name.into(), prototype.clone())].into(),
-            target_format: Some(velk::loader::Format::Pe),
+            target_format: Some(velk::target::Format::Pe),
             ..Default::default()
         };
         let code = velk::render::render(&ir, &references, &symbols, &[]);

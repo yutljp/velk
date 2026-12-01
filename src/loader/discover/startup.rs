@@ -5,7 +5,8 @@ use iced_x86::{
     Register,
 };
 
-use crate::loader::{Format, Image, Isa, NameSource};
+use crate::loader::{Image, NameSource};
+use crate::target::{Format, Isa};
 
 pub(super) fn discover(image: &mut Image) {
     if image.format != Format::Elf {

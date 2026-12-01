@@ -95,7 +95,7 @@ pub fn settle(ir: &mut FunctionIr) {
 fn settle_unchecked(ir: &mut FunctionIr) {
     if matches!(
         ir.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) {
         settle_i386(ir);
     }
@@ -182,7 +182,7 @@ fn address_escapes(ir: &FunctionIr, frames: &[Option<i64>]) -> bool {
 fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool {
     let stack = Stack::of(ir);
     let sp = stack.sp;
-    let fp = if ir.isa == crate::loader::Isa::Arm32
+    let fp = if ir.isa == crate::target::Isa::Arm32
         && ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
             matches!(stmt, Stmt::Assign { dest, value, .. } if dest.index == 7 && frame_slot(value, 0, sp).is_some())
         }) {
@@ -319,7 +319,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
                     ..
                 }
             ) || matches!(stmt, Stmt::Assign { value: Expr::Bin { op: BinOp::And, lhs, rhs }, .. }
-                if matches!(ir.isa, crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32)
+                if matches!(ir.isa, crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32)
                     && matches!(lhs.as_ref(), Expr::Load { width: 4, signed: false, .. })
                     && matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
             );
@@ -799,7 +799,7 @@ pub(crate) fn block_entry_frame_offsets(ir: &FunctionIr, sp: u16) -> Vec<Option<
 mod tests {
     use super::settle;
     use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn rounding_the_stack_pointer_moves_it_by_what_the_entry_alignment_fixes() {

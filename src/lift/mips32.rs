@@ -2936,7 +2936,8 @@ mod tests {
 
     use super::{HELD, decode, function_starts, text};
     use crate::ir::{FunctionIr, Stmt};
-    use crate::loader::{Image, Isa};
+    use crate::loader::Image;
+    use crate::target::Isa;
 
     const NOP: u32 = 0;
     /// jr $ra

@@ -88,7 +88,7 @@ pub struct Symbols {
     /// Named parameter counts for functions declared variadic in debug information.
     pub variadic_functions: HashMap<u64, usize>,
     /// The object format of a known little-endian target.
-    pub target_format: Option<crate::loader::Format>,
+    pub target_format: Option<crate::target::Format>,
     /// Target-specific declarations of imported functions, keyed by printed name.
     pub library_prototypes: HashMap<String, crate::analysis::prototypes::Prototype>,
     pub functions: HashMap<u64, String>,
@@ -316,7 +316,7 @@ mod tests {
         ] {
             assert_eq!(symbols.functions[&address], expected);
             let mut ir = crate::ir::FunctionIr::single_block(
-                crate::loader::Isa::AArch64,
+                crate::target::Isa::AArch64,
                 vec![crate::ir::Stmt::Ret {
                     value: crate::ir::Expr::Const(1),
                     at: None,
@@ -335,7 +335,7 @@ mod tests {
         assert!(!symbols.library_prototypes.contains_key("_memcpy"));
         assert_eq!(symbols.data[&8], "object");
         let mut ir = crate::ir::FunctionIr::single_block(
-            crate::loader::Isa::AArch64,
+            crate::target::Isa::AArch64,
             vec![crate::ir::Stmt::Ret {
                 value: crate::ir::Expr::Load {
                     addr: Box::new(crate::ir::Expr::Const(8)),

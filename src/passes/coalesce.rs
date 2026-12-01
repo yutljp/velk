@@ -415,14 +415,14 @@ pub(crate) fn rename(stmt: &mut Stmt, renamed: &HashMap<u16, u16>) {
 }
 
 fn load_free(expr: &Expr) -> bool {
-    !super::copies::reads_memory(expr)
+    !crate::ir::visit::reads_memory(expr)
 }
 
 #[cfg(test)]
 mod tests {
     use super::{coalesce_copies, coalesce_render_copies};
     use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
     use std::collections::BTreeMap;
 
     fn assign(index: u16, value: Expr) -> Stmt {
@@ -543,7 +543,7 @@ mod tests {
 
     #[test]
     fn renderer_copy_coalescing_preserves_the_returned_value_smt() {
-        if !crate::ir::smt::Proofs::available() {
+        if !crate::smt::Proofs::available() {
             return;
         }
         let (source, copy, next, last, result) = (
@@ -588,7 +588,7 @@ mod tests {
             .zip(&removable[0])
             .filter_map(|(stmt, remove)| (!remove).then_some(stmt.clone()))
             .collect::<Vec<_>>();
-        let mut proofs = crate::ir::smt::Proofs::default();
+        let mut proofs = crate::smt::Proofs::default();
         proofs.program("renderer copy coalescing".to_owned(), &before, &after);
         for bits in [8, 16, 32, 64] {
             let mask = if bits == 64 {
@@ -831,9 +831,9 @@ mod tests {
             ]
         );
         for seed in [0, 1, 0x1234_5678] {
-            let setup = crate::ir::eval::Setup {
+            let setup = crate::eval::Setup {
                 seed,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -841,11 +841,11 @@ mod tests {
                 memory: &[],
                 step_limit: 64,
             };
-            let expected = crate::ir::eval::run(&before, &setup);
+            let expected = crate::eval::run(&before, &setup);
             assert!(
-                matches!(&expected, crate::ir::eval::Outcome::Return { memory, .. } if memory.len() == 32)
+                matches!(&expected, crate::eval::Outcome::Return { memory, .. } if memory.len() == 32)
             );
-            assert_eq!(crate::ir::eval::run(&ir, &setup), expected);
+            assert_eq!(crate::eval::run(&ir, &setup), expected);
         }
     }
 }

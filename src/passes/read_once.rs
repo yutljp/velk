@@ -3,14 +3,15 @@ use std::collections::HashSet;
 use crate::ir::cfg::{live_in, live_outs, opaque, successors};
 
 use crate::ir::visit::{
-    children, children_mut, collect_reads, count_register, expr_width, statement_registers,
+    children, children_mut, collect_reads, count_register, expr_width, faults, reads_memory,
+    statement_registers,
 };
 use crate::ir::{
     BinOp, CType, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, TEMP_BASE, VALUE_BASE,
     VARIABLE_BASE,
 };
 use crate::passes::copies::{
-    comparison_preserved, left_by_call, reads_memory, substitute_register_in_expression, truncated,
+    comparison_preserved, left_by_call, substitute_register_in_expression, truncated,
 };
 
 /// The most expression nodes a value may have to move into its reader.
@@ -527,20 +528,6 @@ fn depth(expr: &Expr, sp: u16) -> usize {
     }
 }
 
-/// Whether evaluating the value may fault, as a division does.
-pub(crate) fn faults(expr: &Expr) -> bool {
-    matches!(
-        expr,
-        Expr::Bin {
-            op: BinOp::DivS | BinOp::DivU | BinOp::ModS | BinOp::ModU,
-            ..
-        } | Expr::Apply {
-            op: Operation::WideDivide { .. },
-            ..
-        }
-    ) || children(expr).into_iter().any(faults)
-}
-
 /// Whether the value computes or reads a float.
 pub(crate) fn floats(expr: &Expr) -> bool {
     matches!(expr, Expr::Apply { op, .. } if op.result_precision().is_some() || op.argument_precision().is_some())
@@ -569,11 +556,11 @@ fn slot(expr: &Expr, sp: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::fold_values_read_once;
-    use crate::ir::eval::{self, Outcome, Setup};
+    use crate::eval::{self, Outcome, Setup};
     use crate::ir::{
         BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     const V1: u16 = VARIABLE_BASE;
     const V2: u16 = VARIABLE_BASE + 1;

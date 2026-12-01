@@ -558,9 +558,9 @@ fn callee_saved(ir: &FunctionIr, reg: u16, sp: u16) -> bool {
     // A function returns through the link register it was entered with
     // under any convention, Go's included, which keeps no other register.
     let link = match ir.isa {
-        crate::loader::Isa::AArch64 => reg == crate::arch::aarch64::LR,
-        crate::loader::Isa::RiscV64 => reg == crate::arch::riscv64::RA,
-        crate::loader::Isa::Mips32 => reg == crate::arch::mips32::RA,
+        crate::target::Isa::AArch64 => reg == crate::arch::aarch64::LR,
+        crate::target::Isa::RiscV64 => reg == crate::arch::riscv64::RA,
+        crate::target::Isa::Mips32 => reg == crate::arch::mips32::RA,
         _ => false,
     };
     reg != sp && reg < 32 && (link || !ir.convention.clobbered().contains(&reg))
@@ -878,7 +878,7 @@ fn reads_through_stack_pointer_copy(ir: &FunctionIr, sp: u16) -> bool {
 mod tests {
     use super::{drop_dead_frame_stores, elide_callee_saves};
     use crate::ir::{BinOp, Block, Cond, Convention, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     const RSP: u16 = 4;
     const RBP: u16 = 5;

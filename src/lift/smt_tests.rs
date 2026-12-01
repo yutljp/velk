@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::{self, Proofs};
+use crate::smt::{self, Proofs};
 
 #[test]
 fn return_address_calls_preserve_registers_memory_and_flags() {
