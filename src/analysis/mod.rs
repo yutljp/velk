@@ -799,13 +799,21 @@ fn returned_type(image: &Image, addr: u64) -> Option<crate::ir::CType> {
 /// the number is the constant `number` gives for the convention's first
 /// register, and the call is one whose argument count is known. The
 /// registers pass no more arguments than there are of them.
+/// The argument registers the system call `number` reads. `operation` is
+/// what the block set its second argument to, when that is a constant:
+/// some calls take fewer arguments for some operations.
 pub(crate) fn system_call_arguments(
     convention: crate::ir::Convention,
     number: u64,
+    operation: Option<u64>,
 ) -> Option<&'static [u16]> {
     let registers = convention.arguments();
     let name = crate::render::system_call_name(convention, number);
     let arity = match name.and_then(crate::render::system_call_arity) {
+        // futex(address, operation, value): waking takes no more, and
+        // waiting takes a timeout. The operation's low bits say which.
+        Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(1) => 3,
+        Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(0) => 4,
         // The MIPS kernel takes no address for pipe: it returns the two
         // descriptors in v0 and v1.
         _ if convention == crate::ir::Convention::SyscallMips && name == Some("pipe") => 0,
@@ -862,6 +870,55 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
             }
         }
     }
+    // The constants each block leaves in registers after its last call,
+    // and the registers it writes at all: a block that does not write a
+    // register begins with what every block before it leaves alike. Only
+    // the operation of a system call is looked up this way.
+    type Constants = std::collections::HashMap<u16, u64>;
+    let left: Vec<(Constants, HashSet<u16>)> = ir
+        .blocks
+        .iter()
+        .map(|block| {
+            let mut constants = Constants::new();
+            let mut touched = HashSet::new();
+            for stmt in &block.stmts {
+                let writes = crate::ir::visit::statement_registers(stmt).0;
+                for register in &writes {
+                    constants.remove(register);
+                }
+                touched.extend(writes);
+                if let Stmt::Assign {
+                    dest,
+                    value: crate::ir::Expr::Const(value),
+                    ..
+                } = stmt
+                {
+                    constants.insert(dest.index, *value);
+                }
+            }
+            (constants, touched)
+        })
+        .collect();
+    let mut entering: Vec<Vec<usize>> = vec![Vec::new(); ir.blocks.len()];
+    for index in 0..ir.blocks.len() {
+        for next in crate::ir::cfg::block_successors(&ir.blocks, index) {
+            entering[next].push(index);
+        }
+    }
+    let carried = |block: usize, register: u16| -> Option<u64> {
+        let Some((first, rest)) = entering[block].split_first() else {
+            return None;
+        };
+        if block == 0 {
+            return None;
+        }
+        let Some(value) = left[*first].0.get(&register).copied() else {
+            return None;
+        };
+        rest.iter()
+            .all(|other| left[*other].0.get(&register) == Some(&value))
+            .then_some(value)
+    };
     for (position, block) in ir.blocks.iter_mut().enumerate() {
         let mut written = if position == 0 && ir.convention == crate::ir::Convention::Win64 {
             incoming.clone()
@@ -870,7 +927,10 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
         };
         // The registers the block has set to constants.
         let mut constants: std::collections::HashMap<u16, u64> = std::collections::HashMap::new();
+        // Those it has written at all.
+        let mut touched: HashSet<u16> = HashSet::new();
         for stmt in &mut block.stmts {
+            touched.extend(crate::ir::visit::statement_registers(stmt).0);
             let assigned = match stmt {
                 Stmt::Assign {
                     dest,
@@ -931,7 +991,17 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
             if *kind == crate::ir::CallKind::Syscall
                 && args.is_none()
                 && let Some(number) = registers.first().and_then(|first| constants.get(first))
-                && let Some(read) = system_call_arguments(*convention, *number)
+                && let Some(read) = system_call_arguments(
+                    *convention,
+                    *number,
+                    registers.get(2).and_then(|second| {
+                        constants.get(second).copied().or_else(|| {
+                            (!touched.contains(second))
+                                .then(|| carried(position, *second))
+                                .flatten()
+                        })
+                    }),
+                )
             {
                 *args = Some(
                     registers[..1]
@@ -1467,6 +1537,31 @@ fn keep_registers_read_after_calls(blocks: &mut [crate::ir::Block]) {
     } {}
 }
 
+/// The jump tables of `blocks`. On MIPS a table's address may be kept in a
+/// frame slot, which is read as the address once the tables found so far
+/// say where the other jumps through a register go: then the tables are
+/// looked for again.
+fn recover_tables(
+    image: &Image,
+    blocks: &mut [crate::ir::Block],
+    extent: std::ops::Range<u64>,
+) -> Vec<jump_table::Recovered> {
+    let mut tables = jump_table::recover(blocks, image, extent.clone());
+    if image.isa == crate::loader::Isa::Mips32 {
+        for _ in 0..4 {
+            let known: Vec<(u64, Vec<u64>)> = tables
+                .iter()
+                .map(|table| (table.block_start, table.targets()))
+                .collect();
+            if !lift::mips32::fold_table_slots(image, blocks, &HashSet::new(), &known) {
+                break;
+            }
+            tables = jump_table::recover(blocks, image, extent.clone());
+        }
+    }
+    tables
+}
+
 fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError> {
     let size = function.size.unwrap_or(UNKNOWN_SIZE);
     let extent = function.addr..function.addr.saturating_add(size);
@@ -1477,25 +1572,8 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         Ok(blocks) => blocks,
         Err(error) => return Err(error),
     };
-    // On MIPS a table's address may be kept in a frame slot, which is read
-    // as the address once the tables found so far say where the other
-    // jumps through a register go: then the tables are looked for again.
-    let recover = |blocks: &mut Vec<crate::ir::Block>| {
-        let mut tables = jump_table::recover(blocks, image, extent.clone());
-        if image.isa == crate::loader::Isa::Mips32 {
-            for _ in 0..4 {
-                let known: Vec<(u64, Vec<u64>)> = tables
-                    .iter()
-                    .map(|table| (table.block_start, table.targets()))
-                    .collect();
-                if !lift::mips32::fold_table_slots(image, blocks, &HashSet::new(), &known) {
-                    break;
-                }
-                tables = jump_table::recover(blocks, image, extent.clone());
-            }
-        }
-        tables
-    };
+    let recover =
+        |blocks: &mut Vec<crate::ir::Block>| recover_tables(image, blocks, extent.clone());
     let mut tables = recover(&mut blocks);
     // Cases start blocks of their own, which may hold further tables.
     let mut targets: HashSet<u64> = starts;
@@ -1978,10 +2056,87 @@ mod tests {
     }
 
     #[test]
+    fn a_system_call_takes_its_operation_from_the_blocks_before() {
+        use crate::ir::{Block, CallKind, Cond, Convention, Expr, FunctionIr, RegRef};
+        let assign = |register: u16, value: u64| Stmt::Assign {
+            dest: RegRef {
+                index: register,
+                width: 64,
+            },
+            value: Expr::Const(value),
+            at: None,
+        };
+        // a1 = 129; if (a2 == 0) goto third; second: a1 = `other`;
+        // third: v0 = futex; a2 = 1; syscall
+        let arguments = |other: u64| {
+            let mut ir = FunctionIr::single_block(Isa::Mips32, Vec::new());
+            ir.blocks = vec![
+                Block {
+                    start: 0x1000,
+                    stmts: vec![
+                        assign(3, 129),
+                        Stmt::Brif {
+                            cond: Cond::Eq,
+                            lhs: Expr::reg(4, 32),
+                            rhs: Expr::Const(0),
+                            target: 0x1020,
+                            at: None,
+                        },
+                    ],
+                },
+                Block {
+                    start: 0x1010,
+                    stmts: vec![assign(3, other)],
+                },
+                Block {
+                    start: 0x1020,
+                    stmts: vec![
+                        assign(0, 4238),
+                        assign(4, 1),
+                        Stmt::Call {
+                            kind: CallKind::Syscall,
+                            target: None,
+                            through: None,
+                            convention: Convention::SyscallMips,
+                            args: None,
+                            floats_named: true,
+                            abi: None,
+                            clobbers: None,
+                            outputs: crate::ir::fallback_call_outputs(
+                                Convention::SyscallMips,
+                                None,
+                            ),
+                            via: None,
+                            at: None,
+                        },
+                        Stmt::Ret {
+                            value: Expr::reg(0, 32),
+                            at: None,
+                        },
+                    ],
+                },
+            ];
+            super::set_up_arguments(&mut ir, None);
+            let Stmt::Call {
+                args: Some(args), ..
+            } = &ir.blocks[2].stmts[2]
+            else {
+                panic!("arguments");
+            };
+            args.len()
+        };
+        // Both ways in wake: the number, the address, the operation and
+        // the count.
+        assert_eq!(arguments(129), 4);
+        // One way in sets another operation: all four argument registers.
+        assert_eq!(arguments(7), 5);
+    }
+
+    #[test]
     fn mips_system_calls_take_the_registers_their_number_asks_for() {
         use crate::ir::Convention;
         let registers = |number: u64| {
-            super::system_call_arguments(Convention::SyscallMips, number).map(<[u16]>::to_vec)
+            super::system_call_arguments(Convention::SyscallMips, number, None).map(<[u16]>::to_vec)
         };
         let arguments = Convention::SyscallMips.arguments();
         // stat64(path, buffer), by its number under O32.
@@ -2004,8 +2159,20 @@ mod tests {
         assert_eq!(registers(4999), Some(arguments[1..5].to_vec()));
         // Elsewhere a number without a name still asks for nothing.
         assert_eq!(
-            super::system_call_arguments(Convention::SyscallX86, 9999),
+            super::system_call_arguments(Convention::SyscallX86, 9999, None),
             None
+        );
+        // Waking through a futex takes three arguments, waiting four, and
+        // an operation not known all there are in registers.
+        let futex = |operation| {
+            super::system_call_arguments(Convention::SyscallMips, 4238, operation).map(<[u16]>::len)
+        };
+        assert_eq!(futex(Some(129)), Some(3));
+        assert_eq!(futex(Some(128)), Some(4));
+        assert_eq!(futex(None), Some(4));
+        assert_eq!(
+            super::system_call_arguments(Convention::SyscallX86, 202, Some(1)).map(<[u16]>::len),
+            Some(3)
         );
     }
 
