@@ -501,7 +501,7 @@ fn length(nodes: &[Node], initial: &Values, iteration: u16) -> Option<Expr> {
     };
     let mut source_reads = std::collections::HashSet::new();
     crate::ir::visit::collect_reads(&source, &mut source_reads);
-    if crate::passes::copies::reads_memory(&source) || source_reads.contains(&iteration) {
+    if crate::ir::visit::reads_memory(&source) || source_reads.contains(&iteration) {
         return None;
     }
     let Some(result) = returned(&nodes[loop_index + 1..], &symbolic) else {

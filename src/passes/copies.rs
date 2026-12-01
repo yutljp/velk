@@ -4,6 +4,7 @@ use crate::ir::visit::children;
 use crate::ir::visit::count_register;
 use crate::ir::visit::expr_reads;
 use crate::ir::visit::expr_width;
+use crate::ir::visit::reads_memory;
 use crate::ir::visit::statement_reads;
 use crate::ir::visit::statement_registers;
 use crate::ir::{Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
@@ -141,10 +142,6 @@ pub(crate) fn truncated(value: &Expr, width: u8) -> Expr {
         return value.clone();
     }
     Expr::bin(crate::ir::BinOp::And, value.clone(), Expr::Const(mask))
-}
-
-pub(crate) fn reads_memory(expr: &Expr) -> bool {
-    matches!(expr, Expr::Load { .. }) || children(expr).into_iter().any(reads_memory)
 }
 
 pub(crate) fn comparison_preserved(cond: Cond, before: u32, lhs: &Expr, rhs: &Expr) -> bool {
@@ -301,7 +298,7 @@ pub(crate) fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr
             && matches!(types.get(&index), Some(crate::ir::CType::Int { .. }))
             && matches!(value, Expr::Bin { .. } | Expr::SignExtend { .. })
             && !reads_outside_frame(value, sp)
-            && !super::read_once::faults(value)
+            && !crate::ir::visit::faults(value)
     });
     let remaining: usize = folded.blocks.iter().map(|block| block.stmts.len()).sum();
     (remaining < statements).then_some(folded)

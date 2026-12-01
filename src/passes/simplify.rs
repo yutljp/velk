@@ -354,8 +354,8 @@ fn simplify_expr(expr: Expr, constants: &HashMap<u16, u64>) -> Expr {
             // `pcmpeqd x, x` does to set every bit, reads nothing of them.
             if let (crate::ir::Operation::Lanes(lane, _), [a, b]) = (op, args.as_slice())
                 && a == b
-                && !super::copies::reads_memory(a)
-                && !super::read_once::faults(a)
+                && !crate::ir::visit::reads_memory(a)
+                && !crate::ir::visit::faults(a)
             {
                 use crate::ir::LaneOp;
                 match lane {

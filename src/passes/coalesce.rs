@@ -415,7 +415,7 @@ pub(crate) fn rename(stmt: &mut Stmt, renamed: &HashMap<u16, u16>) {
 }
 
 fn load_free(expr: &Expr) -> bool {
-    !super::copies::reads_memory(expr)
+    !crate::ir::visit::reads_memory(expr)
 }
 
 #[cfg(test)]

@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use crate::ir::visit::reads_memory;
 use crate::ir::{BinOp, CallOutput, Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
-use crate::passes::copies::reads_memory;
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
 

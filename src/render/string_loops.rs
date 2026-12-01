@@ -135,7 +135,7 @@ pub(super) fn render(
         _ if pointers.len() == 1 => {
             let mut reads = std::collections::HashSet::new();
             crate::ir::visit::collect_reads(value, &mut reads);
-            if crate::passes::copies::reads_memory(value)
+            if crate::ir::visit::reads_memory(value)
                 || reads.contains(&count.index)
                 || pointers.iter().any(|p| reads.contains(&p.index))
             {

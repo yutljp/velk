@@ -3,14 +3,15 @@ use std::collections::HashSet;
 use crate::ir::cfg::{live_in, live_outs, opaque, successors};
 
 use crate::ir::visit::{
-    children, children_mut, collect_reads, count_register, expr_width, statement_registers,
+    children, children_mut, collect_reads, count_register, expr_width, faults, reads_memory,
+    statement_registers,
 };
 use crate::ir::{
     BinOp, CType, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, TEMP_BASE, VALUE_BASE,
     VARIABLE_BASE,
 };
 use crate::passes::copies::{
-    comparison_preserved, left_by_call, reads_memory, substitute_register_in_expression, truncated,
+    comparison_preserved, left_by_call, substitute_register_in_expression, truncated,
 };
 
 /// The most expression nodes a value may have to move into its reader.
@@ -525,20 +526,6 @@ fn depth(expr: &Expr, sp: u16) -> usize {
                 .unwrap_or(0)
         }
     }
-}
-
-/// Whether evaluating the value may fault, as a division does.
-pub(crate) fn faults(expr: &Expr) -> bool {
-    matches!(
-        expr,
-        Expr::Bin {
-            op: BinOp::DivS | BinOp::DivU | BinOp::ModS | BinOp::ModU,
-            ..
-        } | Expr::Apply {
-            op: Operation::WideDivide { .. },
-            ..
-        }
-    ) || children(expr).into_iter().any(faults)
 }
 
 /// Whether the value computes or reads a float.

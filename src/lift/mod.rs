@@ -26,7 +26,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use crate::error::LiftError;
-use crate::ir::visit::{children, expr_reads};
+use crate::ir::visit::{expr_reads, reads_memory};
 use crate::ir::{Block, CallKind, Convention, Expr, FLAG_OPERANDS, RegRef, Stmt};
 use crate::loader::{Image, Summary};
 use crate::target::Isa;
@@ -898,10 +898,6 @@ fn recover_operand(operand: &Expr, value: &Expr, index: u16, width: u8) -> Optio
     expr_reads(rhs, &mut reads);
     (**lhs == *operand && !reads.contains(&index))
         .then(|| Expr::bin(inverse, Expr::reg(index, width), rhs.as_ref().clone()))
-}
-
-fn reads_memory(expr: &Expr) -> bool {
-    matches!(expr, Expr::Load { .. }) || children(expr).into_iter().any(reads_memory)
 }
 
 /// The arguments of a call reading `count` registers and `stack` slots

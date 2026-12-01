@@ -479,8 +479,8 @@ impl Expr {
         // As `sbb rdx, rdx` starts, whatever rdx holds.
         if matches!(op, BinOp::Sub | BinOp::Xor)
             && lhs == rhs
-            && !crate::passes::copies::reads_memory(&lhs)
-            && !crate::passes::read_once::faults(&lhs)
+            && !crate::ir::visit::reads_memory(&lhs)
+            && !crate::ir::visit::faults(&lhs)
         {
             return Expr::Const(0);
         }

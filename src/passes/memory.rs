@@ -114,7 +114,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     // A remembered value that loads memory the call may
                     // change, such as a result an earlier call left on the
                     // stack, no longer describes what the slot holds.
-                    pending.retain(|(_, _, stored)| !crate::passes::copies::reads_memory(stored));
+                    pending.retain(|(_, _, stored)| !crate::ir::visit::reads_memory(stored));
                     pending.retain(|(_, addr, stored)| {
                         let (base, offset) = split_offset(addr);
                         let mut reads = std::collections::HashSet::new();
@@ -304,7 +304,7 @@ fn private_loads(value: &Expr, sp: u16) -> bool {
 /// retained slots cannot overlap the atomic access, for any memory ordering.
 /// Incoming stack arguments remain potentially shared with the caller.
 pub(crate) fn crosses_atomic(value: &Expr, sp: u16, private_frame: bool) -> bool {
-    !crate::passes::copies::reads_memory(value) || (private_frame && private_loads(value, sp))
+    !crate::ir::visit::reads_memory(value) || (private_frame && private_loads(value, sp))
 }
 
 /// Whether an address in the frame is used as a value: stored, passed, or
@@ -780,7 +780,7 @@ fn fusion_barrier(stmt: &Stmt, sources: &std::collections::HashSet<u16>) -> bool
         return true;
     }
     match stmt {
-        Stmt::Assign { value, .. } => super::copies::reads_memory(value),
+        Stmt::Assign { value, .. } => crate::ir::visit::reads_memory(value),
         _ => !memory_ordering_barrier(stmt),
     }
 }

@@ -122,8 +122,8 @@ fn load_into_store(stmt: &mut Stmt, dest: RegRef, load: &Expr, ctx: &Ctx<'_>) ->
         || !matches!(width, 1 | 2 | 4 | 8)
         || (!lossless && u32::from(dest.width.min(*read)) < u32::from(*width) * 8)
         || !ctx.declared.get(index).is_some_and(|ty| ty.integer)
-        || crate::passes::copies::reads_memory(addr)
-        || crate::passes::read_once::faults(addr)
+        || crate::ir::visit::reads_memory(addr)
+        || crate::ir::visit::faults(addr)
     {
         return false;
     }
