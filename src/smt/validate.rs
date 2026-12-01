@@ -94,6 +94,7 @@ static REPEATED: AtomicUsize = AtomicUsize::new(0);
 ///
 /// When a thread recording before panicked.
 pub fn begin(tag: &str) {
+    install();
     let mut state = STATE.lock().expect("validation state");
     tag.clone_into(&mut state.tag);
     state.applied = 0;
@@ -114,6 +115,7 @@ pub fn revisit(
     wanted: BTreeSet<usize>,
     each: impl FnMut(product::Application) + Send + 'static,
 ) {
+    install();
     let mut state = STATE.lock().expect("validation state");
     tag.clone_into(&mut state.tag);
     state.applied = 0;
@@ -177,6 +179,11 @@ pub fn collect() -> Recorded {
     }
 }
 
+/// Has the passes report each application here.
+fn install() {
+    let _ = crate::passes::VALIDATION.set(crate::passes::Validation { enabled, applied });
+}
+
 pub(crate) fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
 }
@@ -194,19 +201,14 @@ fn fingerprint(before: &[crate::ir::Block], after: &[crate::ir::Block]) -> u64 {
     hasher.finish()
 }
 
-/// Runs the pass `site` on `ir` and records an obligation for each
-/// statement it rewrote in place.
-pub(crate) fn pass<R>(
+/// Records an obligation for each statement the pass `site` rewrote in
+/// place: `before` is what it was given, `ir` what it left.
+fn applied(
     site: &'static str,
-    ir: &mut FunctionIr,
+    before: Vec<crate::ir::Block>,
+    ir: &FunctionIr,
     callees: &crate::passes::Callees,
-    run: impl FnOnce(&mut FunctionIr) -> R,
-) -> R {
-    if !enabled() {
-        return run(ir);
-    }
-    let before = ir.blocks.clone();
-    let result = run(ir);
+) {
     let changed = format!("{:?}", before) != format!("{:?}", ir.blocks);
     // This pass replaces loads from the image's table of addresses by
     // what the image holds there, which the statements do not say.
@@ -215,7 +217,7 @@ pub(crate) fn pass<R>(
             STATE.lock().expect("validation state").applied += 1;
             skip(site, "reads what the image's table holds".to_owned());
         }
-        return result;
+        return;
     }
     // The solver's memory holds the least significant byte of a value
     // first; code of the other order is not checked.
@@ -227,7 +229,7 @@ pub(crate) fn pass<R>(
                 "memory holds the most significant byte first".to_owned(),
             );
         }
-        return result;
+        return;
     }
     let (application, revisiting) = {
         let mut state = STATE.lock().expect("validation state");
@@ -347,12 +349,12 @@ pub(crate) fn pass<R>(
             if let Some((_, each)) = &mut state.revisit {
                 each(whole);
             }
-            return result;
+            return;
         }
         (application, revisiting)
     };
     if !changed || revisiting {
-        return result;
+        return;
     }
     let originals: BTreeMap<u64, &crate::ir::Block> =
         before.iter().map(|block| (block.start, block)).collect();
@@ -389,7 +391,6 @@ pub(crate) fn pass<R>(
     if before.iter().any(|block| !kept.contains(&block.start)) {
         skip(site, "a block was removed".to_owned());
     }
-    result
 }
 
 /// What a statement does, with its expressions taken out: two statements of

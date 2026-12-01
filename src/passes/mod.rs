@@ -45,13 +45,31 @@ pub(crate) fn checked_assuming<R>(
     run: impl FnOnce(&mut FunctionIr) -> R,
 ) -> R {
     #[cfg(feature = "validate")]
-    return crate::smt::validate::pass(site, ir, callees, run);
-    #[cfg(not(feature = "validate"))]
+    if let Some(validation) = VALIDATION.get()
+        && (validation.enabled)()
     {
-        let _ = (site, callees);
-        run(ir)
+        let before = ir.blocks.clone();
+        let result = run(ir);
+        (validation.applied)(site, before, ir, callees);
+        return result;
     }
+    #[cfg(not(feature = "validate"))]
+    let _ = (site, callees);
+    run(ir)
 }
+
+/// What checks each pass in a build with the `validate` feature: whether
+/// the checks are on, and what is told of a pass that has run, with the
+/// blocks it was given.
+#[cfg(feature = "validate")]
+pub(crate) struct Validation {
+    pub(crate) enabled: fn() -> bool,
+    pub(crate) applied: fn(&'static str, Vec<crate::ir::Block>, &FunctionIr, &Callees),
+}
+
+/// Set by the code that checks, when checking is first asked for.
+#[cfg(feature = "validate")]
+pub(crate) static VALIDATION: std::sync::OnceLock<Validation> = std::sync::OnceLock::new();
 
 /// Functions with recovered jump tables skip the flow-sensitive cleanups.
 pub fn optimize(ir: &mut FunctionIr, has_jump_tables: bool) -> deobfuscation::Simplification {

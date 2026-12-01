@@ -388,7 +388,7 @@ pub(crate) fn disassembly(
     bytes: &[u8],
     addr: u64,
     max: usize,
-) -> Vec<crate::disasm::RawInstruction> {
+) -> Vec<super::RawInstruction> {
     let (decoded, stop) = decode(image, bytes, addr);
     let mut literal_values = [None; 16];
     let mut lines: Vec<_> = decoded
@@ -410,9 +410,9 @@ pub(crate) fn disassembly(
                     None => instruction.to_string(),
                 };
                 let reference = target
-                    .map(|address| crate::disasm::Reference {
+                    .map(|address| super::Reference {
                         address,
-                        kind: crate::disasm::ReferenceKind::Branch,
+                        kind: super::ReferenceKind::Branch,
                     })
                     .or_else(|| {
                         pc_relative_reference(instruction, *pc, bytes, addr, &literal_values)
@@ -420,7 +420,7 @@ pub(crate) fn disassembly(
                 if instruction.opcode == Opcode::LDR
                     && let (Some(reference), Operand::Reg(destination)) =
                         (reference, instruction.operands[0])
-                    && matches!(reference.kind, crate::disasm::ReferenceKind::LiteralPool)
+                    && matches!(reference.kind, super::ReferenceKind::LiteralPool)
                 {
                     let register = usize::from(destination.number());
                     literal_values.fill(None);
@@ -435,7 +435,7 @@ pub(crate) fn disassembly(
                 } else {
                     literal_values.fill(None);
                 }
-                Some(crate::disasm::RawInstruction {
+                Some(super::RawInstruction {
                     addr: *pc,
                     end: *next,
                     text,
@@ -448,7 +448,7 @@ pub(crate) fn disassembly(
         .collect();
     if lines.len() < max && stop.is_some() {
         let at = lines.last().map_or(addr, |line| line.end);
-        lines.push(crate::disasm::RawInstruction {
+        lines.push(super::RawInstruction {
             addr: at,
             end: at,
             text: stop.unwrap_or_else(|| "undecodable ARM instruction".to_owned()),
@@ -464,8 +464,8 @@ fn pc_relative_reference(
     bytes: &[u8],
     base: u64,
     literal_values: &[Option<u32>; 16],
-) -> Option<crate::disasm::Reference> {
-    use crate::disasm::{Reference, ReferenceKind};
+) -> Option<super::Reference> {
+    use super::{Reference, ReferenceKind};
 
     let Some(relative) = pc.checked_sub(base) else {
         return None;
