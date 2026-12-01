@@ -234,7 +234,7 @@ mod probe {
     #[ignore]
     fn dump_frames() {
         let path = std::env::var("VELK_FIXTURE").expect("set VELK_FIXTURE");
-        let image = crate::loader::load(std::path::Path::new(&path)).expect("loads");
+        let image = crate::lift::load(std::path::Path::new(&path)).expect("loads");
         for frame in super::frames(&image) {
             println!("0x{:x} {} {:?}", frame.start, frame.size, frame.kind);
         }
@@ -263,7 +263,7 @@ mod tests {
             assert!(super::architecture(isa).is_none());
         }
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/cold_gcc");
-        let image = crate::loader::load(&path).expect("loads");
+        let image = crate::lift::load(&path).expect("loads");
         // lookup: pushes three registers and reserves 0x50 bytes, and pops
         // them all before its return at 0x12fc.
         assert_eq!(image.stack_at_entry(0x1290), Some(true));

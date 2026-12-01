@@ -9,7 +9,6 @@ use std::process::Command;
 
 use crate::eval;
 use crate::ir::FunctionIr;
-use crate::loader;
 
 const SYSTEM: &str = "alpine:3.20";
 
@@ -420,7 +419,7 @@ fn matches_mips_linux(big: bool) {
         return;
     };
     assert_eq!(output.len(), size);
-    let image = loader::load(&executable).unwrap();
+    let program = crate::program::Program::new(crate::lift::load(&executable).unwrap());
     let (results, remainder) = output.as_chunks::<4>();
     assert!(remainder.is_empty());
     let mut results = results.iter();
@@ -429,15 +428,16 @@ fn matches_mips_linux(big: bool) {
     let mut differences = Vec::new();
     for (index, code) in cases.iter().enumerate() {
         let name = format!("case_{index}");
-        let function = image
+        let function = program
+            .image
             .functions
             .values()
             .find(|function| function.name.as_deref() == Some(&name))
             .unwrap();
-        let mut ir = FunctionIr::single_block(image.isa, Vec::new());
+        let mut ir = FunctionIr::single_block(program.image.isa, Vec::new());
         ir.big_endian = big;
         ir.blocks = match super::lift(
-            &image,
+            &program,
             function.addr,
             function.size.unwrap(),
             &HashSet::new(),

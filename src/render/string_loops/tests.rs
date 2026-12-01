@@ -195,8 +195,12 @@ fn copies_and_fills_compile_and_preserve_memory_and_final_registers() {
         }
         code.extend(bytes);
         code.push(0xc3);
-        let image = crate::loader::Image::from_code(Isa::X86_64, 0, code.clone());
-        ir.blocks = crate::lift::lift(&image, 0, code.len() as u64, &Default::default()).unwrap();
+        let program = crate::program::Program::new(crate::loader::Image::from_code(
+            Isa::X86_64,
+            0,
+            code.clone(),
+        ));
+        ir.blocks = crate::lift::lift(&program, 0, code.len() as u64, &Default::default()).unwrap();
         for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if matches!(stmt, Stmt::Ret { .. }) {
                 *stmt = result.clone();
@@ -553,8 +557,12 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
             start: 40,
             stmts: vec![Stmt::Trap { at: None }],
         });
-        let mut image = crate::loader::Image::from_code(Isa::X86_64, 0, vec![0xc3]);
-        image.functions.insert(
+        let mut program = crate::program::Program::new(crate::loader::Image::from_code(
+            Isa::X86_64,
+            0,
+            vec![0xc3],
+        ));
+        program.image.functions.insert(
             0x1000,
             crate::loader::Function {
                 addr: 0x1000,
@@ -566,7 +574,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                 sources: vec![],
             },
         );
-        let symbols = crate::render::callee_names(&image);
+        let symbols = crate::render::callee_names(&program);
         let code = crate::render::render(&ir, &[], &symbols, &[]);
         assert_eq!(
             code.contains("__builtin_memcpy"),

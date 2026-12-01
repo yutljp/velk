@@ -15,7 +15,7 @@ impl Runner<'_> {
         let mut assignments = 0;
         let mut conversions = 0;
         let mut input_failure = false;
-        let pointer_bytes = crate::arch::pointer_bytes(self.image.isa);
+        let pointer_bytes = crate::arch::pointer_bytes(self.program.image.isa);
         while position < format.len() {
             if let Err(error) = self.tick() {
                 return Err(error);
@@ -166,7 +166,7 @@ impl Runner<'_> {
                     length,
                     pointer_bytes,
                     matches!(
-                        self.image.format,
+                        self.program.image.format,
                         crate::target::Format::Pe | crate::target::Format::Coff
                     ),
                 ) {

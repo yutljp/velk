@@ -11,6 +11,7 @@ use super::{Decoded, Machine, Summaries, Write};
 use crate::error::LiftError;
 use crate::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
 use crate::loader::{ArmMode, Image};
+use crate::program::Program;
 use crate::target::Isa;
 use crate::types::CallKind;
 
@@ -226,14 +227,14 @@ fn decode(image: &Image, bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option
 }
 
 pub(super) fn lift(
-    image: &Image,
+    program: &Program,
     addr: u64,
     bytes: &[u8],
     targets: &HashSet<u64>,
     summaries: Summaries<'_>,
 ) -> Result<Vec<Block>, LiftError> {
     lift_in_mode(
-        image,
+        program,
         addr,
         bytes,
         targets,
@@ -243,13 +244,14 @@ pub(super) fn lift(
 }
 
 pub(super) fn lift_in_mode(
-    image: &Image,
+    program: &Program,
     addr: u64,
     bytes: &[u8],
     targets: &HashSet<u64>,
     summaries: Summaries<'_>,
     mode: super::execution::Mode,
 ) -> Result<Vec<Block>, LiftError> {
+    let image = &program.image;
     if !matches!(
         image.format,
         crate::target::Format::Elf | crate::target::Format::Raw
@@ -266,7 +268,7 @@ pub(super) fn lift_in_mode(
     let starts: HashSet<u64> = decoded.iter().map(|instruction| instruction.pc).collect();
     let blocks = loop {
         let blocks = super::lift_continuing(
-            image,
+            program,
             summaries,
             || {
                 super::execution::Located::new(
@@ -290,7 +292,7 @@ pub(super) fn lift_in_mode(
             Ok(blocks) => blocks,
             Err(error) => return Err(error),
         };
-        let found = resolve_internal_pc_loads(image, &mut blocks, &starts);
+        let found = resolve_internal_pc_loads(program, &mut blocks, &starts);
         let split = !found.is_subset(&targets);
         targets.extend(found);
         for block in &mut blocks {
@@ -332,17 +334,18 @@ pub(super) fn lift_in_mode(
 
 /// Resolves only destinations decoded in the instruction mode selected by the load.
 pub(super) fn resolve_internal_pc_loads(
-    image: &Image,
+    program: &Program,
     blocks: &mut [Block],
     starts: &HashSet<u64>,
 ) -> HashSet<u64> {
+    let image = &program.image;
     if !blocks.iter().any(|block| {
         matches!(block.stmts.last(),
         Some(Stmt::BrIndirect { target, .. }) if *target == Expr::reg(crate::ir::EXCHANGE, 64))
     }) {
         return HashSet::new();
     }
-    let proven = crate::analysis::constant_branch_targets(blocks, image);
+    let proven = crate::analysis::constant_branch_targets(blocks, program);
     let mut targets = HashSet::new();
     for block in blocks {
         if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { target, .. })
@@ -2039,15 +2042,16 @@ mod tests {
 
     fn run(code: Vec<u8>, thumb: bool, registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u64 {
         let size = code.len() as u64;
-        let mut image = Image::from_code(Isa::Arm32, 0, code);
-        image
+        let mut program = crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+        program
+            .image
             .arm_modes
             .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
         let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
         ir.blocks = super::lift(
-            &image,
+            &program,
             0,
-            image.read_vaddr(0, size).unwrap(),
+            program.image.read_vaddr(0, size).unwrap(),
             &HashSet::new(),
             &|_| Default::default(),
         )
@@ -2115,13 +2119,15 @@ mod tests {
             (halves(&[0xbf00, 0xa000, 0x4770]), true, 4),
         ] {
             assert_eq!(run(code.clone(), thumb, &[], &[]), expected);
-            let mut image = Image::from_code(Isa::Arm32, 0, code.clone());
-            image
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
+            program
+                .image
                 .arm_modes
                 .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
             let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
             ir.blocks =
-                super::lift(&image, 0, &code, &HashSet::new(), &|_| Default::default()).unwrap();
+                super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default()).unwrap();
             crate::passes::simplify::simplify(&mut ir);
             ir.name = Some("address_value".into());
             let printed = crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[]);
@@ -2150,10 +2156,12 @@ mod tests {
                     condition << 28 | 0x03a00001,
                     0xe12fff1e,
                 ]);
-                let image = Image::from_code(Isa::Arm32, 0, code.clone());
+                let program =
+                    crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
                 let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-                ir.blocks = super::lift(&image, 0, &code, &HashSet::new(), &|_| Default::default())
-                    .unwrap();
+                ir.blocks =
+                    super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default())
+                        .unwrap();
                 ir.name = Some(name.clone());
                 ir.params = [(0, "a"), (1, "b"), (3, "carry")]
                     .iter()
@@ -2321,12 +2329,12 @@ mod tests {
         for (instruction, expected) in [(0xe3b00102, 1), (0xe3b0007f, 0), (0xe3b00000, 0)] {
             let code = words(&[instruction, 0x43a00001, 0x53a00000, 0xe12fff1e]);
             assert_eq!(run(code.clone(), /* thumb */ false, &[], &[]), expected);
-            let image = Image::from_code(Isa::Arm32, 0, code);
+            let program = crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
             let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
             ir.blocks = super::lift(
-                &image,
+                &program,
                 0,
-                image.read_vaddr(0, 16).unwrap(),
+                program.image.read_vaddr(0, 16).unwrap(),
                 &HashSet::new(),
                 &|_| Default::default(),
             )
@@ -2471,8 +2479,9 @@ mod tests {
             } else {
                 words(&[0xeb000000, 0xe12fff1e])
             };
-            let mut image = Image::from_code(Isa::Arm32, 0, code);
-            image
+            let mut program = crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+            program
+                .image
                 .arm_modes
                 .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
             let summary = |_| crate::loader::Summary {
@@ -2480,8 +2489,11 @@ mod tests {
                 stack: 2,
                 ..Default::default()
             };
-            let bytes = image.read_vaddr(0, if thumb { 6 } else { 8 }).unwrap();
-            let blocks = super::lift(&image, 0, bytes, &HashSet::new(), &summary).unwrap();
+            let bytes = program
+                .image
+                .read_vaddr(0, if thumb { 6 } else { 8 })
+                .unwrap();
+            let blocks = super::lift(&program, 0, bytes, &HashSet::new(), &summary).unwrap();
             let statements: Vec<_> = blocks.iter().flat_map(|block| &block.stmts).collect();
             assert!(statements.iter().any(|stmt| matches!(stmt, Stmt::Assign { dest, value: Expr::Const(value), .. } if dest.index == 14 && *value == if thumb { 5 } else { 4 })));
             let args = statements
@@ -2521,15 +2533,16 @@ mod tests {
                 words(&[0xe12fff3e])
             };
             let size = code.len() as u64;
-            let mut image = Image::from_code(Isa::Arm32, 0, code);
-            image
+            let mut program = crate::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+            program
+                .image
                 .arm_modes
                 .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
             let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
             ir.blocks = super::lift(
-                &image,
+                &program,
                 0,
-                image.read_vaddr(0, size).unwrap(),
+                program.image.read_vaddr(0, size).unwrap(),
                 &HashSet::new(),
                 &|_| Default::default(),
             )
@@ -2561,15 +2574,19 @@ mod tests {
 
     #[test]
     fn register_exchange_reaches_thumb_code_in_the_same_function() {
-        let mut image =
-            Image::from_code(Isa::Arm32, 0, words(&[0xe3a03009, 0xe12fff13, 0x47702007]));
-        image
+        let mut program = crate::program::Program::new(Image::from_code(
+            Isa::Arm32,
+            0,
+            words(&[0xe3a03009, 0xe12fff13, 0x47702007]),
+        ));
+        program
+            .image
             .arm_modes
             .extend([(0, ArmMode::Arm), (8, ArmMode::Thumb)]);
-        let bytes = image.read_vaddr(0, 12).unwrap();
+        let bytes = program.image.read_vaddr(0, 12).unwrap();
         let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
         ir.blocks =
-            super::lift(&image, 0, bytes, &HashSet::new(), &|_| Default::default()).unwrap();
+            super::lift(&program, 0, bytes, &HashSet::new(), &|_| Default::default()).unwrap();
         let setup = eval::Setup {
             seed: 0,
             convention: eval::Convention {

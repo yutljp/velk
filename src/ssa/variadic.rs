@@ -95,8 +95,9 @@ mod tests {
             bytes.resize(0x40, 0);
             bytes.extend_from_slice(format.as_bytes());
             bytes.push(0);
-            let mut image = Image::from_code(Isa::I386, 0x1000, bytes);
-            image.imports.insert(0x2000, "printf".into());
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::I386, 0x1000, bytes));
+            program.image.imports.insert(0x2000, "printf".into());
             let function = Function {
                 addr: 0x1000,
                 size: Some(size),
@@ -106,8 +107,11 @@ mod tests {
                 library: None,
                 sources: Vec::new(),
             };
-            image.functions.insert(function.addr, function.clone());
-            let analysis = crate::analysis::analyze(&image, &function, None)
+            program
+                .image
+                .functions
+                .insert(function.addr, function.clone());
+            let analysis = crate::analysis::analyze(&program, &function, None)
                 .expect("unknown arguments must remain printable");
             assert!(analysis.ir.blocks.iter().any(|block| {
                 block

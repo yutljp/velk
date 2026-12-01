@@ -11,11 +11,13 @@ fn fixtures_load_and_lift_in_i386_mode() {
         name.contains(".i386.") || name.contains(".win32.")
     });
     for path in fixtures {
-        let image = velk::loader::load(&common::fixtures_dir().join(&path)).unwrap();
-        assert_eq!(image.isa, Isa::I386, "{}", path.display());
-        for function in image.functions.values() {
+        let program = velk::program::Program::new(
+            velk::lift::load(&common::fixtures_dir().join(&path)).unwrap(),
+        );
+        assert_eq!(program.image.isa, Isa::I386, "{}", path.display());
+        for function in program.image.functions.values() {
             let blocks = velk::lift::lift(
-                &image,
+                &program,
                 function.addr,
                 function.size.unwrap(),
                 &Default::default(),
@@ -40,7 +42,7 @@ fn fixtures_load_and_lift_in_i386_mode() {
 fn elf32_rel_and_pe32_import_slots_have_four_byte_width() {
     for optimization in ["O0", "O2"] {
         for variant in ["debug", "stripped"] {
-            let image = velk::loader::load(&common::fixtures_dir().join(format!(
+            let image = velk::lift::load(&common::fixtures_dir().join(format!(
                 "metrics/relocations.i386.{optimization}.{variant}.elf"
             )))
             .unwrap();
@@ -64,7 +66,7 @@ fn elf32_rel_and_pe32_import_slots_have_four_byte_width() {
                 }
             }
             assert!(image.imports.values().any(|name| name == "abs"));
-            let image = velk::loader::load(&common::fixtures_dir().join(format!(
+            let image = velk::lift::load(&common::fixtures_dir().join(format!(
                 "metrics/imports.win32.{optimization}.{variant}.dll"
             )))
             .unwrap();
@@ -92,7 +94,7 @@ fn lifted_fixture_arithmetic_matches_reference_semantics() {
             let function = binary.find(name).unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
             ir.blocks = velk::lift::lift(
-                binary.image(),
+                binary.program(),
                 function.addr,
                 function.size.unwrap(),
                 &Default::default(),
@@ -144,7 +146,7 @@ fn elf32_jump_slot_replaces_the_implicit_plt_address() {
         let path = common::fixtures_dir().join(format!("metrics/relocations.i386.{opt}.debug.elf"));
         let bytes = std::fs::read(&path).unwrap();
         let object = object::File::parse(bytes.as_slice()).unwrap();
-        let image = velk::loader::load(&path).unwrap();
+        let image = velk::lift::load(&path).unwrap();
         let address = image
             .functions
             .values()
@@ -213,7 +215,7 @@ fn unknown_i386_call_arguments_are_marked() {
 
 #[test]
 fn pe32_import_uses_windows_header_types() {
-    let image = velk::loader::load(&common::fixtures_dir().join("windows_types.pe32.dll")).unwrap();
+    let image = velk::lift::load(&common::fixtures_dir().join("windows_types.pe32.dll")).unwrap();
     assert_eq!(image.isa, Isa::I386);
     assert_eq!(image.imports.len(), 2);
     let mut slots: Vec<_> = image.imports.keys().copied().collect();

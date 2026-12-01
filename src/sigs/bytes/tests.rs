@@ -145,7 +145,7 @@ fn aarch64_big_endian_objects_do_not_use_little_endian_sets() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("leaf.o");
     std::fs::write(&path, object_bytes).unwrap();
-    let image = crate::loader::load(&path).unwrap();
+    let image = crate::lift::load(&path).unwrap();
     assert!(image_entries(&image, None).unwrap().is_empty());
     let body = normalize(Isa::AArch64, &bytes, 0, &HashSet::new()).unwrap();
     let database = Database::new(vec![make_entry(
@@ -661,7 +661,7 @@ fn pc_relative_reads_require_exact_read_only_constants() {
     for value in [0x12345678, 0x87654321] {
         let path = directory.join(format!("constant-{value:x}.o"));
         std::fs::write(&path, constant_object(value)).unwrap();
-        let image = crate::loader::load(&path).unwrap();
+        let image = crate::lift::load(&path).unwrap();
         let matches = identify(&image, &database, None, MatchScope::All).unwrap();
         assert_eq!(matches.len(), usize::from(value == 0x12345678));
         let mut writable = image;
@@ -694,7 +694,7 @@ fn call_destinations_distinguish_identical_normalized_callers() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let image = crate::loader::load(&path).unwrap();
+    let image = crate::lift::load(&path).unwrap();
     let matches = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     let caller = matches.iter().find(|(addr, _)| *addr == 40).unwrap();
     assert_eq!(caller.1.certainty, crate::loader::library::Certainty::Exact);
@@ -725,7 +725,7 @@ fn a_name_at_an_ambiguous_address_is_not_unique_elsewhere() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let image = crate::loader::load(&path).unwrap();
+    let image = crate::lift::load(&path).unwrap();
     let results = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     assert!(
         results
@@ -759,7 +759,7 @@ fn provenance_excludes_sets_with_unconfirmed_destinations() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let image = crate::loader::load(&path).unwrap();
+    let image = crate::lift::load(&path).unwrap();
     let results = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     let caller = results.iter().find(|(addr, _)| *addr == 40).unwrap();
     assert_eq!(caller.1.certainty, crate::loader::library::Certainty::Exact);
@@ -827,7 +827,7 @@ fn an_existing_symbol_at_another_address_prevents_a_duplicate_name() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let mut image = crate::loader::load(&path).unwrap();
+    let mut image = crate::lift::load(&path).unwrap();
     image.functions.get_mut(&0).unwrap().name = None;
     let results = identify(&image, &Database::new(entries), None, MatchScope::Unnamed).unwrap();
     assert_eq!(results.len(), 1);

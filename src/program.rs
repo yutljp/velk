@@ -8,7 +8,60 @@ use std::sync::{Arc, Mutex};
 
 use crate::error::LiftError;
 use crate::ir::Block;
-use crate::loader::Summary;
+use crate::loader::{Image, Summary};
+
+/// A loaded image and what the analysis of its functions has found so
+/// far.
+#[derive(Debug)]
+pub struct Program {
+    pub image: Image,
+    /// What is known of each function as a callee, filled on demand.
+    pub summaries: std::sync::RwLock<HashMap<u64, Summary>>,
+    /// The direct calls and jumps the code makes, by target: the address of
+    /// each instruction. Built on first use.
+    pub branches_to: std::sync::OnceLock<HashMap<u64, Vec<u64>>>,
+    /// The addresses the code computes relative to the program counter, as
+    /// where a table begins. Built on first use.
+    pub addressed: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    /// The functions some caller reads the float return register after,
+    /// before anything else writes it. Built on first use.
+    pub(crate) float_readers: std::sync::OnceLock<std::collections::HashSet<u64>>,
+    /// Whether some caller reads what the function returns, filled on
+    /// demand.
+    pub result_reads: std::sync::Mutex<HashMap<u64, bool>>,
+    /// How many integer results past the first the callers of each Go
+    /// function read, for each number of callers in a row that may pass
+    /// the results on by returning them; filled on demand.
+    pub(crate) further_results: std::sync::Mutex<HashMap<(u64, u8), usize>>,
+    /// What each function returns as its own analysis decides, for the
+    /// callers that return its result; filled on demand.
+    pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::types::CType>>>,
+    /// The lifts made so far, shared by everything that lifts the same.
+    pub lifts: Lifts,
+    pub(crate) word_pairs: pairs32::Cache,
+    /// The table each function leaves at the start of the object its first
+    /// argument points to, as a constructor does, filled on demand.
+    pub installs: std::sync::Mutex<HashMap<u64, Option<u64>>>,
+}
+
+impl Program {
+    #[must_use]
+    pub fn new(image: Image) -> Self {
+        Self {
+            image,
+            summaries: Default::default(),
+            branches_to: Default::default(),
+            addressed: Default::default(),
+            float_readers: Default::default(),
+            result_reads: Default::default(),
+            further_results: Default::default(),
+            returned_types: Default::default(),
+            lifts: Default::default(),
+            word_pairs: Default::default(),
+            installs: Default::default(),
+        }
+    }
+}
 
 type Lifted = Result<Arc<Vec<Block>>, LiftError>;
 

@@ -12,7 +12,7 @@ struct Adapter<'runner, 'image> {
 
 impl Runner<'_> {
     pub(super) fn initialize_cxx(&mut self) -> Result<(), Stop> {
-        let image = self.image;
+        let image = &self.program.image;
         self.cxx_locale = match cxx::initialize(
             &mut Adapter {
                 runner: self,
@@ -33,9 +33,9 @@ impl Runner<'_> {
         convention: Convention,
         kind: CallKind,
     ) -> Result<u64, Stop> {
-        if crate::arch::pointer_bytes(self.image.isa) != 8
+        if crate::arch::pointer_bytes(self.program.image.isa) != 8
             || !matches!(
-                self.image.format,
+                self.program.image.format,
                 crate::target::Format::Elf | crate::target::Format::MachO
             )
         {
@@ -75,14 +75,14 @@ impl Machine for Adapter<'_, '_> {
         self.runner.argument(index, self.convention, self.kind)
     }
     fn indirect_result(&mut self) -> Result<u64, Stop> {
-        if self.runner.image.isa == crate::target::Isa::AArch64 {
+        if self.runner.program.image.isa == crate::target::Isa::AArch64 {
             self.runner.eval(&crate::ir::Expr::reg(8, 64))
         } else {
             self.argument(0)
         }
     }
     fn indirect_result_argument_offset(&self) -> usize {
-        if self.runner.image.isa == crate::target::Isa::AArch64 {
+        if self.runner.program.image.isa == crate::target::Isa::AArch64 {
             0
         } else {
             1
@@ -93,8 +93,8 @@ impl Machine for Adapter<'_, '_> {
     }
     fn character_result(&self, byte: u8) -> Result<u64, Stop> {
         // Darwin's arm64 ABI extends signed char results to 32 bits.
-        if self.runner.image.isa == crate::target::Isa::AArch64
-            && self.runner.image.format == crate::target::Format::MachO
+        if self.runner.program.image.isa == crate::target::Isa::AArch64
+            && self.runner.program.image.format == crate::target::Format::MachO
         {
             Ok(u64::from(i32::from(byte as i8) as u32))
         } else {
@@ -136,7 +136,7 @@ impl Machine for Adapter<'_, '_> {
         Ok(())
     }
     fn alternate_string_layout(&self) -> bool {
-        self.runner.image.format == crate::target::Format::MachO
+        self.runner.program.image.format == crate::target::Format::MachO
     }
     fn character(&mut self, index: usize) -> Result<u8, Stop> {
         let argument = match self.argument(index) {
@@ -330,10 +330,10 @@ impl Machine for Adapter<'_, '_> {
         Ok(u64::from(left == right))
     }
     fn stream(&mut self, address: u64, input: bool) -> Result<(), Stop> {
-        if let Some(layout) = cxx::stream_object(self.runner.image, address, input) {
+        if let Some(layout) = cxx::stream_object(&self.runner.program.image, address, input) {
             return cxx::validate_stream(self, address, input, layout);
         }
-        for (&slot, symbol) in &self.runner.image.imports {
+        for (&slot, symbol) in &self.runner.program.image.imports {
             if cxx::stream_symbol(symbol) == Some(input) {
                 let word = match self.word(slot) {
                     Ok(value) => value,
@@ -387,20 +387,23 @@ impl Machine for Adapter<'_, '_> {
     fn manipulator(&mut self, address: u64) -> Result<Call, Stop> {
         let call = self
             .runner
+            .program
             .image
             .imports
             .get(&address)
             .and_then(|name| cxx::find(name))
             .or_else(|| {
                 self.runner
+                    .program
                     .image
                     .functions
                     .get(&address)
                     .and_then(|function| function.name.as_deref())
-                    .and_then(|name| cxx::imported_name(self.runner.image, name))
+                    .and_then(|name| cxx::imported_name(&self.runner.program.image, name))
                     .and_then(cxx::find)
             });
-        let call = call.or_else(|| cxx::local_name(self.runner.image, address).and_then(cxx::find));
+        let call = call
+            .or_else(|| cxx::local_name(&self.runner.program.image, address).and_then(cxx::find));
         match call {
             Some(call @ (Call::Endl | Call::Flush)) => Ok(call),
             _ => Err(self.error("unsupported C++ stream manipulator")),

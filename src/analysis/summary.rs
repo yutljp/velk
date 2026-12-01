@@ -14,6 +14,7 @@ use super::{UNKNOWN_SIZE, signature};
 use crate::ir::{Block, Stmt};
 use crate::lift::{call_summary, lift_shared};
 use crate::loader::{Image, NameSource, Summary};
+use crate::program::Program;
 use crate::types::Registers;
 
 /// Library functions that never return, known by name because their code
@@ -105,11 +106,12 @@ fn runtime_noreturn(name: &str) -> bool {
 /// # Panics
 ///
 /// Panics if a summaries or lift cache lock was poisoned by another thread.
-pub fn summary(image: &Image, addr: u64) -> Summary {
-    if let Some(known) = image.summaries.read().expect("summaries lock").get(&addr) {
+pub fn summary(program: &Program, addr: u64) -> Summary {
+    let image = &program.image;
+    if let Some(known) = program.summaries.read().expect("summaries lock").get(&addr) {
         return *known;
     }
-    let mut cache = image.summaries.write().expect("summaries lock");
+    let mut cache = program.summaries.write().expect("summaries lock");
     if let Some(known) = cache.get(&addr) {
         return *known;
     }
@@ -118,22 +120,23 @@ pub fn summary(image: &Image, addr: u64) -> Summary {
         return known;
     }
     if !image.functions.contains_key(&addr) {
-        let entered = summary_for_interior_entry(image, addr);
+        let entered = summary_for_interior_entry(program, addr);
         cache.insert(addr, entered);
         return entered;
     }
-    summarize(image, &[addr], &mut cache, Bodies::Kept);
+    summarize(program, &[addr], &mut cache, Bodies::Kept);
     cache.get(&addr).copied().unwrap_or_default()
 }
 
 /// Summarizes `roots`, which have no summary yet, and every function they
 /// reach that has none.
-fn summarize(image: &Image, roots: &[u64], cache: &mut HashMap<u64, Summary>, bodies: Bodies) {
+fn summarize(program: &Program, roots: &[u64], cache: &mut HashMap<u64, Summary>, bodies: Bodies) {
+    let image = &program.image;
     let known_runtime = image.go && image.isa == crate::target::Isa::X86_64;
     let mut runtime = HashMap::new();
-    let (edges, recursive) = call_graph(image, roots, cache, &mut runtime, known_runtime, bodies);
+    let (edges, recursive) = call_graph(program, roots, cache, &mut runtime, known_runtime, bodies);
     let parts = strongly_connected_components(roots, &edges);
-    let settled = settle_parts(image, &parts, &recursive, &edges, cache, &runtime, bodies);
+    let settled = settle_parts(program, &parts, &recursive, &edges, cache, &runtime, bodies);
     cache.extend(runtime);
     cache.extend(settled);
 }
@@ -232,14 +235,15 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
 }
 
 /// Whether a callee can require parameter types that change under C promotions.
-pub(crate) fn needs_parameter_analysis(image: &Image, addr: u64) -> bool {
+pub(crate) fn needs_parameter_analysis(program: &Program, addr: u64) -> bool {
+    let image = &program.image;
     let Some(function) = image.functions.get(&addr) else {
         return false;
     };
     if function.sources.contains(&NameSource::Plt) {
         return false;
     }
-    let summary = summary(image, addr);
+    let summary = summary(program, addr);
     // A float argument is printed as the float it is only when the
     // callee's parameter says which.
     if summary.promoted_parameters != Some(false) || summary.floats.is_some_and(|count| count > 0) {
@@ -262,10 +266,11 @@ pub(crate) enum Bodies {
 /// Settles summaries before independent callers share the worker pool. Workers
 /// must not wait for this cache's write lock while its owner joins nested work.
 pub(crate) fn prepare(
-    image: &Image,
+    program: &Program,
     deadline: Option<std::time::Instant>,
     bodies: Bodies,
 ) -> crate::error::Result<()> {
+    let image = &program.image;
     // Functions that do not reach each other settle on different threads
     // only when they are summarized together.
     const TOGETHER: usize = 512;
@@ -274,7 +279,7 @@ pub(crate) fn prepare(
         if let Err(error) = crate::deadline::passed(deadline) {
             return Err(error);
         }
-        let mut cache = image.summaries.write().expect("summaries lock");
+        let mut cache = program.summaries.write().expect("summaries lock");
         let mut roots = Vec::new();
         for &addr in chunk {
             if cache.contains_key(&addr) {
@@ -288,7 +293,7 @@ pub(crate) fn prepare(
             }
         }
         if !roots.is_empty() {
-            summarize(image, &roots, &mut cache, bodies);
+            summarize(program, &roots, &mut cache, bodies);
         }
     }
     crate::deadline::passed(deadline)
@@ -297,7 +302,8 @@ pub(crate) fn prepare(
 /// What a call into the middle of a function, as Go's into its code that
 /// zeroes or copies a block, knows of the code from there on: the
 /// registers it changes. The rest is left unknown.
-fn summary_for_interior_entry(image: &Image, addr: u64) -> Summary {
+fn summary_for_interior_entry(program: &Program, addr: u64) -> Summary {
+    let image = &program.image;
     let Some((_, function)) = image.functions.range(..addr).next_back() else {
         return Summary::default();
     };
@@ -308,7 +314,7 @@ fn summary_for_interior_entry(image: &Image, addr: u64) -> Summary {
         return Summary::default();
     }
     // Its own calls are taken as the convention has them.
-    let Ok(blocks) = lift_shared(image, addr, end - addr, &|_| Summary::default()) else {
+    let Ok(blocks) = lift_shared(program, addr, end - addr, &|_| Summary::default()) else {
         return Summary::default();
     };
     Summary {
@@ -323,8 +329,9 @@ fn summary_for_interior_entry(image: &Image, addr: u64) -> Summary {
 
 /// The functions a body calls or jumps to, among the known functions, and
 /// whether it calls itself.
-fn callees(image: &Image, addr: u64) -> (Vec<u64>, bool) {
-    let Some(blocks) = body(image, addr, &|_| Summary::default()) else {
+fn callees(program: &Program, addr: u64) -> (Vec<u64>, bool) {
+    let image = &program.image;
+    let Some(blocks) = body(program, addr, &|_| Summary::default()) else {
         return (Vec::new(), false);
     };
     let mut out: Vec<u64> = blocks
@@ -351,17 +358,18 @@ fn callees(image: &Image, addr: u64) -> (Vec<u64>, bool) {
     reason = "Shared blocks retain Vec ownership so an unshared lift can be taken without cloning its blocks."
 )]
 pub(super) fn body(
-    image: &Image,
+    program: &Program,
     addr: u64,
     summaries: crate::lift::Summaries<'_>,
 ) -> Option<Arc<Vec<Block>>> {
+    let image = &program.image;
     let Some((size, starts)) = lifted_as(image, addr) else {
         return None;
     };
     if starts.is_empty() {
-        lift_shared(image, addr, size, summaries).ok()
+        lift_shared(program, addr, size, summaries).ok()
     } else {
-        crate::lift::lift_shared_with_targets(image, addr, size, &starts, summaries).ok()
+        crate::lift::lift_shared_with_targets(program, addr, size, &starts, summaries).ok()
     }
 }
 
@@ -381,20 +389,21 @@ fn lifted_as(image: &Image, addr: u64) -> Option<(u64, HashSet<u64>)> {
 /// summarized, to others of them, and those of them that call themselves.
 /// Each round lifts the functions the one before found, in parallel.
 fn call_graph(
-    image: &Image,
+    program: &Program,
     roots: &[u64],
     known: &HashMap<u64, Summary>,
     runtime: &mut HashMap<u64, Summary>,
     use_runtime: bool,
     bodies: Bodies,
 ) -> (HashMap<u64, Vec<u64>>, HashSet<u64>) {
+    let image = &program.image;
     crate::timing::scope!("summary::call_graph");
     let mut edges = HashMap::new();
     let mut recursive = HashSet::new();
     let mut round = roots.to_vec();
     while !round.is_empty() {
         let found = crate::parallel::map(&round, |addr| {
-            let found = callees(image, *addr);
+            let found = callees(program, *addr);
             // A function that calls another is lifted again once its
             // callees are summarized, so only the body of one that calls
             // nothing is worth keeping until then: every function of the
@@ -403,7 +412,7 @@ fn call_graph(
                 && (found.1 || !found.0.is_empty())
                 && let Some((size, starts)) = lifted_as(image, *addr)
             {
-                image.lifts.forget(*addr, size, &starts);
+                program.lifts.forget(*addr, size, &starts);
             }
             found
         });
@@ -517,7 +526,7 @@ fn strongly_connected_components(roots: &[u64], edges: &HashMap<u64, Vec<u64>>) 
 /// summaries of its callees, which are final by then, so the order the
 /// parts go in changes nothing.
 fn settle_parts(
-    image: &Image,
+    program: &Program,
     parts: &[Vec<u64>],
     recursive: &HashSet<u64>,
     edges: &HashMap<u64, Vec<u64>>,
@@ -525,6 +534,7 @@ fn settle_parts(
     runtime: &HashMap<u64, Summary>,
     bodies: Bodies,
 ) -> HashMap<u64, Summary> {
+    let image = &program.image;
     crate::timing::scope!("summary::settle_parts");
     let part_of: HashMap<u64, usize> = parts
         .iter()
@@ -562,7 +572,7 @@ fn settle_parts(
     let work = |index: usize| {
         let part = &parts[index];
         let cyclic = part.len() > 1 || recursive.contains(&part[0]);
-        for (addr, summary) in settle(image, part, cyclic, edges, &outside) {
+        for (addr, summary) in settle(program, part, cyclic, edges, &outside) {
             settled[&addr].set(summary).expect("settled once");
         }
         // The summaries are what is kept of a settled part: a body lifted
@@ -570,8 +580,8 @@ fn settle_parts(
         for &addr in part {
             if let Some((size, starts)) = lifted_as(image, addr) {
                 match bodies {
-                    Bodies::Kept => image.lifts.forget_summarized(addr, size, &starts),
-                    Bodies::Dropped => image.lifts.forget(addr, size, &starts),
+                    Bodies::Kept => program.lifts.forget_summarized(addr, size, &starts),
+                    Bodies::Dropped => program.lifts.forget(addr, size, &starts),
                 }
             }
         }
@@ -641,12 +651,13 @@ impl<F: Fn(usize) + Sync> PendingParts<F> {
 /// In a cycle, a function is summarized again only when one it calls
 /// changed.
 fn settle(
-    image: &Image,
+    program: &Program,
     part: &[u64],
     cyclic: bool,
     edges: &HashMap<u64, Vec<u64>>,
     outside: &(dyn Fn(u64) -> Option<Summary> + Sync),
 ) -> HashMap<u64, Summary> {
+    let image = &program.image;
     if !cyclic {
         let addr = part[0];
         let initial = assumed(image, addr, /* cyclic */ false);
@@ -657,7 +668,7 @@ fn settle(
                 outside(target).unwrap_or_default()
             }
         };
-        let (found, _) = compute(image, addr, &lookup, None, /* with_clobbers */ true);
+        let (found, _) = compute(program, addr, &lookup, None, /* with_clobbers */ true);
         return HashMap::from([(addr, merge(initial, found))]);
     }
     // Who calls each function, within the part.
@@ -674,7 +685,7 @@ fn settle(
     }
     // Settle register changes before recovering arguments across calls in
     // the cycle, which may preserve argument registers.
-    let clobbers = settle_clobbers(image, part, &callers, outside);
+    let clobbers = settle_clobbers(program, part, &callers, outside);
     let mut current: HashMap<u64, Summary> = part
         .iter()
         .map(|addr| (*addr, assumed(image, *addr, /* cyclic */ true)))
@@ -712,7 +723,7 @@ fn settle(
             };
             crate::parallel::map(&pending, |addr| {
                 compute(
-                    image,
+                    program,
                     *addr,
                     &lookup,
                     seen.get(addr),
@@ -768,11 +779,12 @@ fn assumed(image: &Image, addr: u64, cyclic: bool) -> Summary {
 /// calls changed in the round before. A round can only add registers, so
 /// the work ends; given up on before it does, they are not known.
 fn settle_clobbers(
-    image: &Image,
+    program: &Program,
     part: &[u64],
     callers: &HashMap<u64, Vec<u64>>,
     outside: &(dyn Fn(u64) -> Option<Summary> + Sync),
 ) -> HashMap<u64, Option<Registers>> {
+    let image = &program.image;
     // Each function is lifted once, the rest of the cycle as the settling
     // of the other fields starts it: each call returns unless the name says
     // otherwise, which only adds ways out, and passes no arguments. What
@@ -785,7 +797,7 @@ fn settle_clobbers(
         .iter()
         .copied()
         .zip(crate::parallel::map(part, |addr| {
-            own_body(image, *addr, &lookup)
+            own_body(program, *addr, &lookup)
         }))
         .collect();
     let convention = |addr: u64| image.convention_of(addr);
@@ -833,14 +845,19 @@ fn settle_clobbers(
 /// The body of the function at `addr` as its own registers flow through
 /// it, lifted knowing of its callees what `summaries` says: none for a
 /// linkage stub, whose callee is in another module.
-fn own_body(image: &Image, addr: u64, summaries: crate::lift::Summaries<'_>) -> Option<Vec<Block>> {
+fn own_body(
+    program: &Program,
+    addr: u64,
+    summaries: crate::lift::Summaries<'_>,
+) -> Option<Vec<Block>> {
+    let image = &program.image;
     let Some(function) = image.functions.get(&addr) else {
         return None;
     };
     if function.sources.contains(&NameSource::Plt) {
         return None;
     }
-    let Some(blocks) = body(image, addr, summaries) else {
+    let Some(blocks) = body(program, addr, summaries) else {
         return None;
     };
     Some(without_stack_growth(image, &blocks))
@@ -967,12 +984,13 @@ type LandingPads = Vec<(u64, Vec<(u64, u64)>)>;
 /// The summary of the function at `addr` from its body; the registers it
 /// changes are left unknown unless `with_clobbers`.
 fn compute(
-    image: &Image,
+    program: &Program,
     addr: u64,
     summaries: crate::lift::Summaries<'_>,
     seen: Option<&CachedSignature>,
     with_clobbers: bool,
 ) -> (Summary, Option<CachedSignature>) {
+    let image = &program.image;
     let named = by_name(image, addr);
     let Some(function) = image.functions.get(&addr) else {
         return (named, None);
@@ -981,7 +999,7 @@ fn compute(
     if function.sources.contains(&NameSource::Plt) {
         return (named, None);
     }
-    let Some(blocks) = body(image, addr, summaries) else {
+    let Some(blocks) = body(program, addr, summaries) else {
         return (named, None);
     };
     let convention = image.convention_of(addr);
@@ -1004,7 +1022,7 @@ fn compute(
                 crate::ir::visit::statement_registers(stmt)
                     .0
                     .contains(&crate::arch::RETURN)
-            }) && super::results::ignored_by_callers(image, addr)
+            }) && super::results::ignored_by_callers(program, addr)
             {
                 signature_blocks = blocks.as_ref().clone();
                 for stmt in signature_blocks
@@ -1076,7 +1094,7 @@ fn compute(
     let wide_return = matches!(
         image.isa,
         crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
-    ) && crate::lift::pairs32::types(image, addr)
+    ) && crate::lift::pairs32::types(program, addr)
         .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
     let runtime = super::go_types::runtime(image, addr);
     // Go's function table gives the bytes of a function's arguments, among
@@ -1173,7 +1191,7 @@ fn compute(
             (Some(prototype), _) => prototype.ret.precision(),
             (None, Ok(Some(declaration))) => declaration.signature.ret.precision(),
             (None, _) if signature.stack_results.is_empty() => {
-                super::float_result_of(&blocks, image, addr, &|target| {
+                super::float_result_of(&blocks, program, addr, &|target| {
                     summaries(target).float_return
                 })
             }
@@ -1297,12 +1315,12 @@ mod tests {
 
     #[test]
     fn summary_body_splits_exception_boundaries_and_agrees_with_main_stack_recovery() {
-        let mut image = image(&[
+        let mut program = crate::program::Program::new(image(&[
             0x94000010, 0xf90003ff, 0x14000002, 0xd503201f, 0xf94003e0, 0xd65f03c0,
-        ]);
-        image.set_landing_pad(12, vec![(0, 4)]);
+        ]));
+        program.image.set_landing_pad(12, vec![(0, 4)]);
         let summaries = |_| Summary::default();
-        let blocks = super::body(&image, 0, &summaries).expect("summary body");
+        let blocks = super::body(&program, 0, &summaries).expect("summary body");
         for start in [4, 12, 16] {
             assert!(
                 blocks.iter().any(|block| block.start == start),
@@ -1314,19 +1332,20 @@ mod tests {
             first.stmts.last(),
             Some(crate::ir::Stmt::Call { .. })
         ));
-        let (summary, seen) = super::compute(&image, 0, &summaries, None, false);
+        let (summary, seen) = super::compute(&program, 0, &summaries, None, false);
         let seen = seen.expect("recovered summary");
         let signature = &seen.signature;
-        let repeated = super::body(&image, 0, &summaries).expect("cached exception body");
+        let repeated = super::body(&program, 0, &summaries).expect("cached exception body");
         assert!(Arc::ptr_eq(&blocks, &repeated));
-        let (_, repeated_seen) = super::compute(&image, 0, &summaries, Some(&seen), false);
+        let (_, repeated_seen) = super::compute(&program, 0, &summaries, Some(&seen), false);
         assert!(Arc::ptr_eq(
             signature,
             &repeated_seen.expect("cached signature").signature
         ));
         assert_eq!(signature.stack, vec![0]);
         assert_eq!(summary.stack, 1);
-        let main = super::super::lift_function(&image, &image.functions[&0]).expect("main lift");
+        let main =
+            super::super::lift_function(&program, &program.image.functions[&0]).expect("main lift");
         assert_eq!(
             main.ir
                 .stack_params
@@ -1335,18 +1354,18 @@ mod tests {
                 .collect::<Vec<_>>(),
             signature.stack
         );
-        image.set_landing_pad(12, vec![(0, 8)]);
-        let changed = super::body(&image, 0, &summaries).expect("different exception boundaries");
+        program.image.set_landing_pad(12, vec![(0, 8)]);
+        let changed = super::body(&program, 0, &summaries).expect("different exception boundaries");
         assert!(!Arc::ptr_eq(&blocks, &changed));
         assert!(changed.iter().any(|block| block.start == 8));
     }
 
     #[test]
     fn summary_body_without_exceptions_keeps_the_shared_lift() {
-        let image = image(&[0xd65f03c0]);
+        let program = crate::program::Program::new(image(&[0xd65f03c0]));
         let summaries = |_| Summary::default();
-        let first = super::body(&image, 0, &summaries).expect("first body");
-        let second = super::body(&image, 0, &summaries).expect("second body");
+        let first = super::body(&program, 0, &summaries).expect("first body");
+        let second = super::body(&program, 0, &summaries).expect("second body");
         assert!(Arc::ptr_eq(&first, &second));
     }
     #[test]
@@ -1357,10 +1376,10 @@ mod tests {
                 .join(fixture);
             let one_by_one = crate::service::Binary::open(&path).expect("fixture");
             for &addr in one_by_one.image().functions.keys() {
-                super::summary(one_by_one.image(), addr);
+                super::summary(one_by_one.program(), addr);
             }
             let summaries = |binary: &crate::service::Binary| {
-                let summaries = binary.image().summaries.read().expect("summaries lock");
+                let summaries = binary.program().summaries.read().expect("summaries lock");
                 summaries
                     .iter()
                     .map(|(addr, summary)| (*addr, *summary))
@@ -1368,7 +1387,7 @@ mod tests {
             };
             for bodies in [super::Bodies::Kept, super::Bodies::Dropped] {
                 let together = crate::service::Binary::open(&path).expect("fixture");
-                super::prepare(together.image(), None, bodies).expect("no deadline");
+                super::prepare(together.program(), None, bodies).expect("no deadline");
                 assert!(!summaries(&together).is_empty(), "{fixture}");
                 assert_eq!(summaries(&together), summaries(&one_by_one), "{fixture}");
             }
@@ -1410,20 +1429,20 @@ mod tests {
 
     #[test]
     fn main_and_summary_keep_metadata_for_an_outside_landing_pad() {
-        let mut image = image(&[
+        let mut program = crate::program::Program::new(image(&[
             0x94000010, 0xf90003ff, 0x14000002, 0xd503201f, 0xf94003e0, 0xd65f03c0,
-        ]);
-        image.set_landing_pad(0x100, vec![(0, 4)]);
-        let pads = super::super::landing_pads(&image, 0..24);
+        ]));
+        program.image.set_landing_pad(0x100, vec![(0, 4)]);
+        let pads = super::super::landing_pads(&program.image, 0..24);
         assert_eq!(pads, vec![(0x100, vec![(0, 4)])]);
         assert_eq!(
             super::super::exception_starts(&pads, 0..24),
             std::collections::HashSet::from([4])
         );
-        let (_, seen) = super::compute(&image, 0, &|_| Summary::default(), None, false);
+        let (_, seen) = super::compute(&program, 0, &|_| Summary::default(), None, false);
         let signature = seen.expect("summary with missing pad").signature;
         assert_eq!(signature.stack, vec![0]);
-        let main = super::super::lift_function(&image, &image.functions[&0])
+        let main = super::super::lift_function(&program, &program.image.functions[&0])
             .expect("main with missing pad");
         assert_eq!(
             main.ir
@@ -1437,17 +1456,17 @@ mod tests {
 
     #[test]
     fn summary_signature_cache_checks_ranges_even_when_lift_targets_are_unchanged() {
-        let mut image = image(&[
+        let mut program = crate::program::Program::new(image(&[
             0x94000020, 0xf90003ff, 0x14000001, 0x9400001d, 0x14000003, 0xd503201f, 0x14000001,
             0xf94003e0, 0xd65f03c0,
-        ]);
-        image.set_landing_pad(20, vec![(12, 16)]);
+        ]));
+        program.image.set_landing_pad(20, vec![(12, 16)]);
         let summaries = |_| Summary::default();
-        let (_, before) = super::compute(&image, 0, &summaries, None, false);
+        let (_, before) = super::compute(&program, 0, &summaries, None, false);
         let before = before.expect("late-call range");
         assert!(before.signature.stack.is_empty());
-        image.set_landing_pad(20, vec![(0, 16)]);
-        let (_, after) = super::compute(&image, 0, &summaries, Some(&before), false);
+        program.image.set_landing_pad(20, vec![(0, 16)]);
+        let (_, after) = super::compute(&program, 0, &summaries, Some(&before), false);
         let after = after.expect("expanded protected range");
         assert!(Arc::ptr_eq(&before.blocks, &after.blocks));
         assert!(!Arc::ptr_eq(&before.signature, &after.signature));
@@ -1465,18 +1484,18 @@ mod tests {
         let callee = 0x461c80;
         let caller = 0x403b40;
         {
-            let image = binary.image();
-            assert_eq!(image.convention_of(callee), Convention::GoAbi0);
-            let summary = super::summary(image, callee);
+            let program = binary.program();
+            assert_eq!(program.image.convention_of(callee), Convention::GoAbi0);
+            let summary = super::summary(program, callee);
             assert_eq!(summary.stack, 1);
             assert_eq!(summary.stack_widths[0], 0);
-            let lookup = |target| super::summary(image, target);
-            let raw = super::body(image, callee, &lookup).expect("raw callee");
+            let lookup = |target| super::summary(program, target);
+            let raw = super::body(program, callee, &lookup).expect("raw callee");
             assert!(
                 raw.iter()
                     .any(|block| matches!(block.stmts.last(), Some(Stmt::BrIndirect { .. })))
             );
-            let raw = super::body(image, caller, &lookup).expect("raw caller");
+            let raw = super::body(program, caller, &lookup).expect("raw caller");
             let arguments = raw
                 .iter()
                 .flat_map(|block| &block.stmts)
@@ -1502,7 +1521,7 @@ mod tests {
         assert_eq!(full.ir.stack_params.len(), 1);
         assert_eq!(full.ir.stack_params[0].offset, 8);
         assert_eq!(full.ir.stack_params[0].size, 8);
-        assert_eq!(super::summary(binary.image(), callee).stack, 1);
+        assert_eq!(super::summary(binary.program(), callee).stack, 1);
         let caller = binary.analysis(caller, None).expect("caller analysis");
         let arguments = caller
             .ir
@@ -1532,37 +1551,40 @@ mod tests {
     fn known_no_return_runtime_summary_stops_call_graph_walk() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let image = crate::loader::load(&fixture).expect("fixture");
-        let divmod = image
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+        let divmod = program
+            .image
             .functions
             .iter()
             .find_map(|(&addr, function)| {
                 (function.name.as_deref() == Some("main.divmod")).then_some(addr)
             })
             .expect("main.divmod");
-        let summary = super::summary(&image, divmod);
+        let summary = super::summary(&program, divmod);
         assert_eq!(summary.arity, Some(2));
         assert_eq!(summary.floats, Some(0));
         assert_eq!(summary.stack, 0);
         assert_eq!(summary.clobbers.map(|registers| registers.0), Some(13));
         assert!(!summary.noreturn);
-        assert_eq!(image.summaries.read().expect("summaries lock").len(), 2);
+        assert_eq!(program.summaries.read().expect("summaries lock").len(), 2);
     }
 
     #[test]
     fn known_print_helper_summary_uses_the_go_register_clobbers() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let image = crate::loader::load(&fixture).expect("fixture");
-        let printlock = image
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+        let printlock = program
+            .image
             .functions
             .iter()
             .find_map(|(&addr, function)| {
                 (function.name.as_deref() == Some("runtime.printlock")).then_some(addr)
             })
             .expect("runtime.printlock");
-        let summary = super::summary(&image, printlock);
-        let clobbers: crate::types::Registers = image
+        let summary = super::summary(&program, printlock);
+        let clobbers: crate::types::Registers = program
+            .image
             .convention_of(printlock)
             .clobbered()
             .iter()
@@ -1571,23 +1593,24 @@ mod tests {
         assert_eq!(summary.arity, Some(0));
         assert_eq!(summary.floats, Some(0));
         assert_eq!(summary.clobbers, Some(clobbers));
-        assert_eq!(image.summaries.read().expect("summaries lock").len(), 1);
+        assert_eq!(program.summaries.read().expect("summaries lock").len(), 1);
     }
 
     #[test]
     fn morestack_summary_uses_its_known_stack_argument() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let image = crate::loader::load(&fixture).expect("fixture");
-        let morestack = image
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+        let morestack = program
+            .image
             .functions
             .iter()
             .find_map(|(&addr, function)| {
                 (function.name.as_deref() == Some("runtime.morestack_noctxt")).then_some(addr)
             })
             .expect("runtime.morestack_noctxt");
-        assert!(image.go_argument_sizes.get().is_some());
-        let summary = super::summary(&image, morestack);
+        assert!(program.image.go_argument_sizes.get().is_some());
+        let summary = super::summary(&program, morestack);
         assert_eq!(summary.arity, Some(0));
         assert_eq!(summary.floats, Some(0));
         assert_eq!(summary.stack, 1);
@@ -1596,24 +1619,26 @@ mod tests {
             Some(1u128 << crate::arch::x86::RDX)
         );
         assert!(summary.noreturn);
-        assert_eq!(image.summaries.read().expect("summaries lock").len(), 1);
+        assert_eq!(program.summaries.read().expect("summaries lock").len(), 1);
     }
 
     #[test]
     fn known_unlock_summary_keeps_signature_and_clobbers_separate() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let image = crate::loader::load(&fixture).expect("fixture");
-        let unlock = image
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+        let unlock = program
+            .image
             .functions
             .iter()
             .find_map(|(&addr, function)| {
                 (function.name.as_deref() == Some("runtime.unlock2")).then_some(addr)
             })
             .expect("runtime.unlock2");
-        let summary = super::summary(&image, unlock);
+        let summary = super::summary(&program, unlock);
         let prototype = crate::prototypes::runtime("runtime.unlock2").expect("prototype");
-        let clobbers: crate::types::Registers = image
+        let clobbers: crate::types::Registers = program
+            .image
             .convention_of(unlock)
             .clobbered()
             .iter()
@@ -1623,24 +1648,26 @@ mod tests {
         assert_eq!(summary.pointers, 0);
         assert_eq!(prototype.pointers(), 1);
         assert_eq!(summary.clobbers, Some(clobbers));
-        assert_eq!(image.summaries.read().expect("summaries lock").len(), 1);
+        assert_eq!(program.summaries.read().expect("summaries lock").len(), 1);
     }
 
     #[test]
     fn mcall_summary_uses_the_runtime_function_argument() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let image = crate::loader::load(&fixture).expect("fixture");
-        let mcall = image
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+        let mcall = program
+            .image
             .functions
             .iter()
             .find_map(|(&addr, function)| {
                 (function.name.as_deref() == Some("runtime.mcall")).then_some(addr)
             })
             .expect("runtime.mcall");
-        let summary = super::summary(&image, mcall);
+        let summary = super::summary(&program, mcall);
         let prototype = crate::prototypes::runtime("runtime.mcall").expect("prototype");
-        let clobbers: crate::types::Registers = image
+        let clobbers: crate::types::Registers = program
+            .image
             .convention_of(mcall)
             .clobbered()
             .iter()
@@ -1658,20 +1685,21 @@ mod tests {
     fn runtime_summaries_are_shared_between_requests() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let image = crate::loader::load(&fixture).expect("fixture");
-        let main = image
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+        let main = program
+            .image
             .functions
             .iter()
             .find_map(|(&addr, function)| {
                 (function.name.as_deref() == Some("main.main")).then_some(addr)
             })
             .expect("main.main");
-        let first = super::summary(&image, main);
-        let cached = image.summaries.read().expect("summaries lock").clone();
+        let first = super::summary(&program, main);
+        let cached = program.summaries.read().expect("summaries lock").clone();
         assert!(cached.contains_key(&main));
         assert!(!cached.is_empty());
-        assert_eq!(super::summary(&image, main), first);
-        let summaries = image.summaries.read().expect("summaries lock");
+        assert_eq!(super::summary(&program, main), first);
+        let summaries = program.summaries.read().expect("summaries lock");
         assert_eq!(*summaries, cached);
     }
 }

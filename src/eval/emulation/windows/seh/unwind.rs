@@ -85,7 +85,8 @@ fn epilogue(image: &Image, frame: &Frame, frame_register: usize, mut pc: u64) ->
 
 impl Runner<'_> {
     fn exception_frame(&self, pc: u64) -> Result<Option<Frame>, Stop> {
-        let Some((base, entries)) = crate::loader::seh::exception_directory(self.image) else {
+        let Some((base, entries)) = crate::loader::seh::exception_directory(&self.program.image)
+        else {
             return Ok(None);
         };
         if !entries.len().is_multiple_of(12) || entries.len() / 12 > 65536 {
@@ -107,7 +108,8 @@ impl Runner<'_> {
                     return Err(invalid("invalid PE exception entry", pc));
                 }
                 // The dispatcher receives the mapped RUNTIME_FUNCTION entry.
-                let Some(image_start) = self.image.read(self.image.slice_offset, 0) else {
+                let Some(image_start) = self.program.image.read(self.program.image.slice_offset, 0)
+                else {
                     return Err(invalid("missing PE image", pc));
                 };
                 let Some(offset) =
@@ -116,17 +118,19 @@ impl Runner<'_> {
                     return Err(invalid("unmapped PE exception entry", pc));
                 };
                 let mut entry = None;
-                for section in &self.image.sections {
+                for section in &self.program.image.sections {
                     let Some(start) = section.file_offset else {
                         continue;
                     };
                     let Some(displacement) = (offset as u64)
-                        .checked_add(self.image.slice_offset)
+                        .checked_add(self.program.image.slice_offset)
                         .and_then(|offset| offset.checked_sub(start))
                     else {
                         continue;
                     };
-                    if section.loaded && displacement < self.image.section_file_size(section) {
+                    if section.loaded
+                        && displacement < self.program.image.section_file_size(section)
+                    {
                         entry = section.vaddr.checked_add(displacement);
                         break;
                     }
@@ -193,7 +197,8 @@ impl Runner<'_> {
                 registers[4] = stack;
                 continue;
             };
-            let Some(header) = image_reads::bounded_bytes(self.image, frame.unwind, 4) else {
+            let Some(header) = image_reads::bounded_bytes(&self.program.image, frame.unwind, 4)
+            else {
                 return Err(invalid("missing UNWIND_INFO", frame.unwind));
             };
             let flags = header[0] >> 3;
@@ -208,7 +213,7 @@ impl Runner<'_> {
                 return Err(invalid("unwind codes overflow", frame.unwind));
             };
             let Some(codes) =
-                image_reads::bounded_bytes(self.image, codes_address, count as u64 * 2)
+                image_reads::bounded_bytes(&self.program.image, codes_address, count as u64 * 2)
             else {
                 return Err(invalid("truncated unwind codes", frame.unwind));
             };
@@ -218,7 +223,8 @@ impl Runner<'_> {
             if offset < u64::from(header[1]) {
                 return Err(invalid("SEH in an x64 prologue is unsupported", pc));
             }
-            let in_epilogue = count != 0 && epilogue(self.image, &frame, frame_register, pc);
+            let in_epilogue =
+                count != 0 && epilogue(&self.program.image, &frame, frame_register, pc);
             if in_epilogue && pc == self.address {
                 return Err(invalid("SEH in an x64 epilogue is unsupported", pc));
             }
@@ -299,7 +305,8 @@ impl Runner<'_> {
                 else {
                     return Err(invalid("SEH handler field overflows", frame.unwind));
                 };
-                let Some(handler_rva) = image_reads::word(self.image, handler_field, 4) else {
+                let Some(handler_rva) = image_reads::word(&self.program.image, handler_field, 4)
+                else {
                     return Err(invalid("missing unwind handler field", handler_field));
                 };
                 let Some(handler) = frame.base.checked_add(handler_rva) else {

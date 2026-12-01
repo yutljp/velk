@@ -3,7 +3,7 @@ mod bytes;
 pub(crate) use bytes::hex;
 pub mod classes;
 mod codeview;
-mod discover;
+pub(crate) mod discover;
 pub mod dwarf;
 pub mod go;
 mod i386;
@@ -11,6 +11,7 @@ pub(crate) mod image_reads;
 mod input;
 pub mod library;
 pub mod packed;
+pub use discover::Scan;
 pub use input::{ByteOrder, OpenOptions, RawArchitecture, RawOptions};
 mod macho;
 mod objc;
@@ -44,11 +45,7 @@ use std::ops::Bound;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::loader::discover::aarch64_prologues;
 use crate::loader::discover::estimate_sizes;
-use crate::loader::discover::is_aarch64_padding;
-use crate::loader::discover::read_word;
-use crate::loader::discover::x86_prologues;
 use crate::loader::symbols::demangle;
 use object::read::{File as ObjFile, Object, ObjectSection, ObjectSegment, ObjectSymbol};
 
@@ -248,19 +245,8 @@ pub struct Image {
     /// Code split off a function, such as its cold part, by start and size:
     /// it belongs to the functions that branch into it.
     pub fragments: BTreeMap<u64, u64>,
-    /// What is known of each function as a callee, filled on demand.
-    pub summaries: std::sync::RwLock<HashMap<u64, Summary>>,
     /// The debug-information declarations of callees, read on demand.
     pub(crate) call_declarations: dwarf::calls::Declarations,
-    /// The direct calls and jumps the code makes, by target: the address of
-    /// each instruction. Built on first use.
-    pub branches_to: std::sync::OnceLock<HashMap<u64, Vec<u64>>>,
-    /// The addresses the code computes relative to the program counter, as
-    /// where a table begins. Built on first use.
-    pub addressed: std::sync::OnceLock<std::collections::HashSet<u64>>,
-    /// The functions some caller reads the float return register after,
-    /// before anything else writes it. Built on first use.
-    pub(crate) float_readers: std::sync::OnceLock<std::collections::HashSet<u64>>,
     /// The direct calls and jumps of a MIPS object file to symbols it does
     /// not define: the address of each, and the table entry that stands
     /// for its symbol.
@@ -273,19 +259,6 @@ pub struct Image {
     /// The call ranges of `landing_pads` in address order, each with the
     /// furthest end among the ranges up to it. Built on first use.
     landing_sites: std::sync::OnceLock<Vec<LandingSite>>,
-    /// Whether some caller reads what the function returns, filled on
-    /// demand.
-    pub result_reads: std::sync::Mutex<HashMap<u64, bool>>,
-    /// How many integer results past the first the callers of each Go
-    /// function read, for each number of callers in a row that may pass
-    /// the results on by returning them; filled on demand.
-    pub(crate) further_results: std::sync::Mutex<HashMap<(u64, u8), usize>>,
-    /// What each function returns as its own analysis decides, for the
-    /// callers that return its result; filled on demand.
-    pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::types::CType>>>,
-    /// The lifts made so far, shared by everything that lifts the same.
-    pub lifts: crate::program::Lifts,
-    pub(crate) word_pairs: crate::program::pairs32::Cache,
     /// Resolved targets from branch relocations and local linkage stubs,
     /// keyed by instruction address.
     pub relocations: BTreeMap<u64, u64>,
@@ -317,9 +290,6 @@ pub struct Image {
     /// The C++ virtual tables, by address point. Built on first use.
     pub vtables: std::sync::OnceLock<std::collections::BTreeSet<u64>>,
     pub(crate) classes: std::sync::OnceLock<Vec<classes::Class>>,
-    /// The table each function leaves at the start of the object its first
-    /// argument points to, as a constructor does, filled on demand.
-    pub installs: std::sync::Mutex<HashMap<u64, Option<u64>>>,
 }
 
 /// The instruction mode or data selected by ARM mapping symbols.
@@ -600,11 +570,7 @@ impl Image {
             data_symbols: BTreeMap::new(),
             objc_selectors: BTreeMap::new(),
             fragments: BTreeMap::new(),
-            summaries: Default::default(),
             call_declarations: Default::default(),
-            branches_to: Default::default(),
-            addressed: Default::default(),
-            float_readers: Default::default(),
             outside_calls: Default::default(),
             go_types: Default::default(),
             go_stack_spills: Default::default(),
@@ -619,18 +585,12 @@ impl Image {
             landing_pads: BTreeMap::new(),
             exception_regions: Vec::new(),
             exception_handlers: Vec::new(),
-            result_reads: Default::default(),
-            further_results: Default::default(),
-            returned_types: Default::default(),
-            lifts: Default::default(),
-            word_pairs: Default::default(),
             relocations: BTreeMap::new(),
             relocation_symbols: BTreeMap::new(),
             relocatable: false,
             go: false,
             vtables: Default::default(),
             classes: Default::default(),
-            installs: Default::default(),
         }
     }
 
@@ -704,42 +664,43 @@ impl Image {
     }
 
     /// The addresses of branch instructions the linker has not bound yet.
-    fn relocated_branches(&self) -> std::collections::HashSet<u64> {
+    pub(crate) fn relocated_branches(&self) -> std::collections::HashSet<u64> {
         self.relocations.keys().copied().collect()
+    }
+
+    /// The addresses of code that read-only data holds, as a table of a
+    /// switch holds those of its cases.
+    pub(crate) fn code_addresses_in_data(&self) -> std::collections::HashSet<u64> {
+        let code = |address: u64| {
+            address.is_multiple_of(4)
+                && self
+                    .section_at(address)
+                    .is_some_and(|section| section.executable)
+        };
+        let mut found = std::collections::HashSet::new();
+        for section in &self.sections {
+            if section.executable || !section.loaded || !section.read_only {
+                continue;
+            }
+            let Some(bytes) = self.read_vaddr(section.vaddr, section.file_size) else {
+                continue;
+            };
+            found.extend(
+                bytes
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|word| self.value(word))
+                    .filter(|address| code(*address)),
+            );
+        }
+        found
     }
 
     /// Adds function starts recognized by their prologues, which follow the
     /// padding that ends the previous function.
-    fn scan_prologues(&mut self) {
+    fn scan_prologues(&mut self, scan: &dyn discover::Scan) {
         let mut found: Vec<u64> = Vec::new();
-        let relocated_branches = (self.isa == Isa::AArch64).then(|| self.relocated_branches());
-        // The addresses of code that read-only data holds, as a table of
-        // a switch holds those of its cases.
-        let mut tabled = std::collections::HashSet::new();
-        if self.isa == Isa::Mips32 {
-            let code = |address: u64| {
-                address.is_multiple_of(4)
-                    && self
-                        .section_at(address)
-                        .is_some_and(|section| section.executable)
-            };
-            for section in &self.sections {
-                if section.executable || !section.loaded || !section.read_only {
-                    continue;
-                }
-                let Some(bytes) = self.read_vaddr(section.vaddr, section.file_size) else {
-                    continue;
-                };
-                tabled.extend(
-                    bytes
-                        .as_chunks::<4>()
-                        .0
-                        .iter()
-                        .map(|word| self.value(word))
-                        .filter(|address| code(*address)),
-                );
-            }
-        }
         for section in &self.sections {
             if !section.executable || plt::is_stub_section(&section.name) {
                 continue;
@@ -747,41 +708,9 @@ impl Image {
             let Some(bytes) = self.read_vaddr(section.vaddr, section.size) else {
                 continue;
             };
-            let mut starts = match self.isa {
-                crate::target::Isa::AArch64 => aarch64_prologues(
-                    bytes,
-                    section.vaddr,
-                    relocated_branches
-                        .as_ref()
-                        .expect("AArch64 relocations were collected"),
-                ),
-                crate::target::Isa::I386 | crate::target::Isa::X86_64 => x86_prologues(
-                    bytes,
-                    section.vaddr,
-                    if self.isa == Isa::I386 { 32 } else { 64 },
-                ),
-                crate::target::Isa::RiscV64 => {
-                    crate::lift::riscv64::function_starts(bytes, section.vaddr)
-                }
-                crate::target::Isa::Mips32 => crate::lift::mips32::function_starts(
-                    bytes,
-                    section.vaddr,
-                    self.byte_order == Some(object::Endianness::Big),
-                    &tabled,
-                ),
-                crate::target::Isa::Arm32 | crate::target::Isa::Unsupported => continue,
-            };
+            let mut starts = scan.function_starts(self, bytes, section.vaddr);
             // Code begins with a function unless padding opens the section.
-            let opens = match self.isa {
-                crate::target::Isa::AArch64 => {
-                    read_word(bytes, 0).is_some_and(|word| !is_aarch64_padding(word))
-                }
-                crate::target::Isa::RiscV64 => crate::lift::riscv64::opens(bytes),
-                _ => bytes
-                    .first()
-                    .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00)),
-            };
-            if opens {
+            if scan.opens(bytes) {
                 starts.insert(0, section.vaddr);
             }
             found.extend(starts);
@@ -1153,32 +1082,15 @@ fn symbol_name<'data, S: ObjectSymbol<'data>>(symbol: &S) -> Option<String> {
         .map(str::to_owned)
 }
 
-pub fn load(path: &Path) -> Result<Image> {
-    load_with_arch(path, None)
-}
-
-/// Loads a binary, selecting a universal Mach-O slice when requested.
-pub fn load_with_arch(path: &Path, arch: Option<Architecture>) -> Result<Image> {
-    load_input(
-        path,
-        &OpenOptions {
-            arch,
-            raw: None,
-            unpack: None,
-            cache: None,
-        },
-    )
-}
-
-/// Loads a normal or explicitly described raw image.
-pub fn load_input(path: &Path, options: &OpenOptions) -> Result<Image> {
-    load_input_with_saved(path, options, |_| None)
-}
-
-pub(crate) fn load_input_with_saved(
+/// Loads a normal or explicitly described raw image. `scan` gives what
+/// finds functions in the code of an instruction set, when nothing in the
+/// file names them. `restore` may put back what an earlier load found
+/// and return true, and the rest of loading is then left out.
+pub fn load(
     path: &Path,
     options: &OpenOptions,
-    saved: impl FnOnce(&Image) -> Option<crate::service::cache::Saved>,
+    scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>,
+    restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
     if let Some(raw) = &options.raw {
         if options.unpack.is_some() {
@@ -1191,7 +1103,7 @@ pub(crate) fn load_input_with_saved(
                 "raw and Mach-O architecture options conflict".to_owned(),
             ));
         }
-        return input::load_raw(path, raw, saved);
+        return input::load_raw(path, raw, scan, restore);
     }
     let input = match bytes::Bytes::read(path) {
         Ok(bytes) => bytes,
@@ -1668,11 +1580,7 @@ pub(crate) fn load_input_with_saved(
         data_symbols,
         objc_selectors: BTreeMap::new(),
         fragments: BTreeMap::new(),
-        summaries: Default::default(),
         call_declarations: Default::default(),
-        branches_to: Default::default(),
-        addressed: Default::default(),
-        float_readers: Default::default(),
         outside_calls: Default::default(),
         go_types: Default::default(),
         go_stack_spills: Default::default(),
@@ -1681,11 +1589,6 @@ pub(crate) fn load_input_with_saved(
         go_abi0: Default::default(),
         stack_rows: Default::default(),
         landing_sites: Default::default(),
-        result_reads: Default::default(),
-        further_results: Default::default(),
-        returned_types: Default::default(),
-        lifts: Default::default(),
-        word_pairs: Default::default(),
         relocations,
         relocation_symbols,
         relocatable: file.kind() == object::ObjectKind::Relocatable,
@@ -1698,7 +1601,6 @@ pub(crate) fn load_input_with_saved(
         go: false,
         vtables: Default::default(),
         classes: Default::default(),
-        installs: Default::default(),
     };
 
     if let Some(table) = mips_table {
@@ -1718,17 +1620,16 @@ pub(crate) fn load_input_with_saved(
     {
         image.global_pointer = Some(image.value(bytes)).filter(|gp| *gp != 0);
     }
-    if image.isa == Isa::RiscV64 && image.global_pointer.is_none() {
-        image.global_pointer = crate::lift::riscv64::global_pointer_at_entry(&image);
+    if image.global_pointer.is_none()
+        && let Some(scan) = scan(image.isa)
+    {
+        image.global_pointer = scan.global_pointer(&image);
     }
     for (address, binding) in bindings {
         image.imports.insert(address, binding.name);
         image.import_addends.insert(address, binding.addend);
     }
-    if options.unpack.is_none()
-        && let Some(saved) = saved(&image)
-    {
-        saved.restore(&mut image);
+    if options.unpack.is_none() && restore(&mut image) {
         return Ok(image);
     }
     image.add_go_functions();
@@ -1775,8 +1676,9 @@ pub(crate) fn load_input_with_saved(
                 NameSource::Entry | NameSource::Unwind | NameSource::Plt | NameSource::Objc
             ) || (exported && *source == NameSource::Dynamic)
         })
-    }) {
-        image.scan_prologues();
+    }) && let Some(scan) = scan(image.isa)
+    {
+        image.scan_prologues(scan);
     }
     discover::direct_calls(&mut image);
     image.retain_code_functions();
@@ -1803,26 +1705,21 @@ pub(crate) fn load_input_with_saved(
     }
     estimate_sizes(&image.sections, &mut image.functions);
     discover::refine_sizes(&mut image);
-    if let Some(unpack_options) = &options.unpack {
-        let output = match crate::unpack::run_image(&image, unpack_options) {
-            Ok(output) => output,
-            Err(error) => return Err(error),
-        };
-        image.unpacking = Some(output.report.clone());
-        if let Some(recovered) = output.image {
-            let mut unpacked = match load_dumped(&recovered) {
-                Ok(unpacked) => unpacked,
-                Err(error) => return Err(error),
-            };
-            unpacked.input_digest = image.input_digest;
-            unpacked.debug_path = image.debug_path.clone();
-            unpacked.packing = image.packing.clone();
-            unpacked.unpacking = Some(output.report);
-            unpacked.recovered = Some(recovered);
-            return Ok(unpacked);
-        }
-    }
     Ok(image)
+}
+
+/// The image that unpacking `packed` recovered, loaded from its bytes.
+pub(crate) fn load_unpacked(packed: &Image, recovered: Vec<u8>) -> Result<Image> {
+    let mut unpacked = match load_dumped(&recovered) {
+        Ok(unpacked) => unpacked,
+        Err(error) => return Err(error),
+    };
+    unpacked.input_digest = packed.input_digest;
+    unpacked.debug_path = packed.debug_path.clone();
+    unpacked.packing = packed.packing.clone();
+    unpacked.unpacking = packed.unpacking.clone();
+    unpacked.recovered = Some(recovered);
+    Ok(unpacked)
 }
 
 fn load_dumped(bytes: &[u8]) -> Result<Image> {
@@ -1852,7 +1749,7 @@ fn load_dumped(bytes: &[u8]) -> Result<Image> {
             )));
         }
         drop(file);
-        let result = load_input(&path, &OpenOptions::default());
+        let result = crate::lift::load_input(&path, &OpenOptions::default());
         if let Err(error) = std::fs::remove_file(&path) {
             return Err(Error::Emulation(format!(
                 "cannot remove the image snapshot: {error}"
@@ -1903,7 +1800,7 @@ mod byte_order_tests {
             std::process::id()
         ));
         std::fs::write(&path, bytes).expect("scratch object");
-        let image = load(&path);
+        let image = crate::lift::load(&path);
         std::fs::remove_file(&path).expect("remove scratch object");
         image.expect("parsed ELF object")
     }
@@ -1940,8 +1837,8 @@ mod byte_order_tests {
             ("pe64.obj", Format::Coff),
             ("arm64_macho.o", Format::MachO),
         ] {
-            let image =
-                load(&fixtures.join(name)).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let image = crate::lift::load(&fixtures.join(name))
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
             assert_eq!(image.format, format, "{name}");
             assert_eq!(image.byte_order(), Some(Endianness::Little), "{name}");
         }

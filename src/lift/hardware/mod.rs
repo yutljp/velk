@@ -101,9 +101,9 @@ fn same_float_bits(a: u64, b: u64) -> bool {
 
 fn lifted(isa: Isa, code: Vec<u8>) -> Option<FunctionIr> {
     let len = code.len() as u64;
-    let image = Image::from_code(isa, 0, code);
+    let program = crate::program::Program::new(Image::from_code(isa, 0, code));
     let mut ir = FunctionIr::single_block(isa, Vec::new());
-    ir.blocks = match lift(&image, 0, len, &HashSet::new()) {
+    ir.blocks = match lift(&program, 0, len, &HashSet::new()) {
         Ok(blocks) => blocks,
         Err(_) => return None,
     };

@@ -5,9 +5,11 @@ use std::collections::HashSet;
 use crate::error::LiftError;
 use crate::ir::{Block, Expr};
 use crate::loader::{Function, Image, Summary};
+use crate::program::Program;
 use std::collections::HashMap;
 
-pub(crate) fn blocks(image: &Image, function: &Function) -> Result<Vec<Block>, LiftError> {
+pub(crate) fn blocks(program: &Program, function: &Function) -> Result<Vec<Block>, LiftError> {
+    let image = &program.image;
     let size = function.size.unwrap_or(super::UNKNOWN_SIZE);
     let extent = function.addr..function.addr.saturating_add(size);
     let pads = super::landing_pads(image, extent.clone());
@@ -15,7 +17,7 @@ pub(crate) fn blocks(image: &Image, function: &Function) -> Result<Vec<Block>, L
     // Navigation needs no inferred argument or return types from other functions.
     let summaries = |_| Summary::default();
     let mut blocks = match crate::lift::lift_shared_with_targets(
-        image,
+        program,
         function.addr,
         size,
         &targets,
@@ -24,7 +26,7 @@ pub(crate) fn blocks(image: &Image, function: &Function) -> Result<Vec<Block>, L
         Ok(blocks) => (*blocks).clone(),
         Err(error) => return Err(error),
     };
-    let mut tables = super::jump_table::recover(&blocks, image, extent.clone());
+    let mut tables = super::jump_table::recover(&blocks, program, extent.clone());
     for _ in 0..4 {
         let found: HashSet<_> = tables
             .iter()
@@ -35,7 +37,7 @@ pub(crate) fn blocks(image: &Image, function: &Function) -> Result<Vec<Block>, L
         }
         targets.extend(found);
         blocks = match crate::lift::lift_shared_with_targets(
-            image,
+            program,
             function.addr,
             size,
             &targets,
@@ -44,11 +46,11 @@ pub(crate) fn blocks(image: &Image, function: &Function) -> Result<Vec<Block>, L
             Ok(blocks) => (*blocks).clone(),
             Err(error) => return Err(error),
         };
-        tables = super::jump_table::recover(&blocks, image, extent.clone());
+        tables = super::jump_table::recover(&blocks, program, extent.clone());
     }
     let switched = tables.iter().map(|table| table.block_start).collect();
     super::tail_calls_through_pointers(&mut blocks, &switched, image);
-    super::indirect::resolve(&mut blocks, &pads, image);
+    super::indirect::resolve(&mut blocks, &pads, program);
     super::jump_table::apply(&mut blocks, &tables);
     Ok(blocks)
 }

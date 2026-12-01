@@ -5,7 +5,7 @@ fn debug_fixtures_supply_names_signatures_and_fixed_locals() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/codeview");
     for extension in ["obj", "dll"] {
         for level in [0, 2] {
-            let image = crate::loader::load(&root.join(format!("loops.O{level}.{extension}")))
+            let image = crate::lift::load(&root.join(format!("loops.O{level}.{extension}")))
                 .expect("fixture");
             assert_eq!(image.codeview.procedures.len(), 4, "{extension} O{level}");
             let function = image
@@ -217,7 +217,7 @@ fn codeview_callee_declarations_use_the_shared_abi_consumer() {
     for extension in ["obj", "dll"] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join(format!("tests/fixtures/codeview/structs.O0.{extension}"));
-        let image = crate::loader::load(&path).unwrap();
+        let image = crate::lift::load(&path).unwrap();
         for name in ["point_add", "rect_area", "big_sum"] {
             let function = image
                 .functions
@@ -288,7 +288,7 @@ fn missing_mismatched_and_damaged_sidecars_leave_the_image_loadable() {
     std::fs::copy(root.join("tests/fixtures/codeview/loops.O0.dll"), &image).unwrap();
     let _ = std::fs::remove_file(&pdb);
     assert!(
-        crate::loader::load(&image)
+        crate::lift::load(&image)
             .unwrap()
             .codeview
             .procedures
@@ -300,7 +300,7 @@ fn missing_mismatched_and_damaged_sidecars_leave_the_image_loadable() {
     ] {
         std::fs::write(&pdb, bytes).unwrap();
         assert!(
-            crate::loader::load(&image)
+            crate::lift::load(&image)
                 .unwrap()
                 .codeview
                 .procedures
@@ -314,7 +314,7 @@ fn missing_mismatched_and_damaged_sidecars_leave_the_image_loadable() {
 fn dwarf_callee_declarations_remain_available_for_windows_images() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/metrics/integers.x86_64.O0.debug.elf");
-    let mut image = crate::loader::load(&path).unwrap();
+    let mut image = crate::lift::load(&path).unwrap();
     let expected = crate::loader::dwarf::calls::call_index(&image)
         .unwrap()
         .addresses;

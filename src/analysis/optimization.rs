@@ -1,5 +1,6 @@
 //! Optimization scheduling before and after variable splitting and type recovery.
 
+use crate::program::Program;
 use crate::prototypes;
 use std::collections::HashSet;
 use std::time::Instant;
@@ -7,7 +8,6 @@ use std::time::Instant;
 use crate::deadline::passed;
 use crate::error::Error;
 use crate::ir::{FunctionIr, Stmt};
-use crate::loader::Image;
 use crate::passes;
 
 use super::{
@@ -17,10 +17,11 @@ use super::{
 };
 
 pub(super) fn optimize(
-    image: &Image,
+    program: &Program,
     lifted: Lifted,
     deadline: Option<Instant>,
 ) -> Result<Analysis, Error> {
+    let image = &program.image;
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
@@ -42,8 +43,8 @@ pub(super) fn optimize(
     }
     let declared_return = types.as_ref().is_some_and(|types| types.ret.is_some())
         || go_types::runtime(image, ir.addr).is_some();
-    let narrow_return = |target| summary::summary(image, target).narrow_return;
-    let called = callees(&ir, image);
+    let narrow_return = |target| summary::summary(program, target).narrow_return;
+    let called = callees(&ir, program);
     let uniform_32 = passes::checked_assuming(
         "passes::widths::specialize_widths",
         &mut ir,
@@ -66,7 +67,7 @@ pub(super) fn optimize(
     crate::ssa::undefine_clobbered_reads(&mut ir);
     let reached = crate::ir::cfg::reached(&ir);
     let mut simplification =
-        match cleanup_before_split(&mut ir, image, has_jump_tables, &reached, deadline) {
+        match cleanup_before_split(&mut ir, program, has_jump_tables, &reached, deadline) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -182,17 +183,17 @@ pub(super) fn optimize(
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
-    let called = callees(&ir, image);
+    let called = callees(&ir, program);
     passes::checked_assuming(
         "analysis::drop_unread_indirect_result",
         &mut ir,
         &called,
-        |ir| drop_unread_indirect_result(ir, image),
+        |ir| drop_unread_indirect_result(ir, program),
     );
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
-    let called = callees(&ir, image);
+    let called = callees(&ir, program);
     passes::checked_assuming("ssa::split_variables", &mut ir, &called, |ir| {
         crate::ssa::split_variables(ir, &general)
     });
@@ -235,18 +236,18 @@ pub(super) fn optimize(
         return Err(error);
     }
     passes::checked("analysis::apply_call_return", &mut ir, |ir| {
-        apply_call_return(ir, image)
+        apply_call_return(ir, program)
     });
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
     let inferred = if types.is_none() {
-        crate::lift::pairs32::definition_types(image, ir.addr)
+        crate::lift::pairs32::definition_types(program, ir.addr)
     } else {
         None
     };
     let inferred_parameters = if types.is_none() && inferred.is_none() {
-        crate::lift::pairs32::inference::parameters(image, ir.addr)
+        crate::lift::pairs32::inference::parameters(program, ir.addr)
     } else {
         None
     };
@@ -312,7 +313,7 @@ pub(super) fn optimize(
             crate::lift::mips32::fold_fixed_entries(ir, image)
         });
     }
-    let mut references = refs::collect(&ir, image);
+    let mut references = refs::collect(&ir, program);
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
@@ -372,7 +373,7 @@ pub(super) fn optimize(
             ..
         } = stmt
         {
-            let pointers = summary::summary(image, *target).pointers;
+            let pointers = summary::summary(program, *target).pointers;
             let first_arguments = args.iter().enumerate().take(32);
             for (position, arg) in first_arguments {
                 if pointers & 1 << position != 0
@@ -417,12 +418,12 @@ pub(super) fn optimize(
     });
     let changes = passes::deobfuscation::simplify(&mut ir);
     if changes.simplified {
-        references = refs::collect(&ir, image);
+        references = refs::collect(&ir, program);
     }
     simplification.add(changes);
-    ir.callee_signatures = crate::analysis::calls::printable_signatures(image, &ir);
-    ir.callee_results = crate::analysis::results::callee_results(image, &ir);
-    ir.callee_float_returns = crate::analysis::results::callee_float_returns(image, &ir);
+    ir.callee_signatures = crate::analysis::calls::printable_signatures(program, &ir);
+    ir.callee_results = crate::analysis::results::callee_results(program, &ir);
+    ir.callee_float_returns = crate::analysis::results::callee_float_returns(program, &ir);
     if image.go {
         ir.listed_callees = ir
             .blocks
@@ -453,7 +454,7 @@ pub(super) fn optimize(
                 _ => None,
             })
             .filter_map(|target| {
-                crate::analysis::summary::summary(image, target)
+                crate::analysis::summary::summary(program, target)
                     .floats
                     .filter(|floats| *floats > 0)
                     .map(|floats| (target, floats))
@@ -473,7 +474,7 @@ pub(super) fn optimize(
 
 fn cleanup_before_split(
     ir: &mut FunctionIr,
-    image: &Image,
+    program: &Program,
     has_jump_tables: bool,
     reached: &HashSet<u64>,
     deadline: Option<Instant>,
@@ -483,7 +484,7 @@ fn cleanup_before_split(
     }
     let changes = passes::optimize(ir, has_jump_tables);
     passes::checked("analysis::constant_spills::forward", ir, |ir| {
-        constant_spills::forward(ir, image)
+        constant_spills::forward(ir, program)
     });
     if let Err(error) = passed(deadline) {
         return Err(error);
@@ -565,7 +566,7 @@ fn cleanup_after_types(ir: &mut FunctionIr, deadline: Option<Instant>) -> Result
 
 /// What the summaries say of the callees `ir` calls directly, for the
 /// rewrite validation of a pass that relies on them.
-fn callees(ir: &FunctionIr, image: &Image) -> passes::Callees {
+fn callees(ir: &FunctionIr, program: &Program) -> passes::Callees {
     let mut callees = passes::Callees::default();
     if !cfg!(feature = "validate") {
         return callees;
@@ -576,7 +577,7 @@ fn callees(ir: &FunctionIr, image: &Image) -> passes::Callees {
             ..
         } = stmt
         {
-            let summary = summary::summary(image, *target);
+            let summary = summary::summary(program, *target);
             if summary.narrow_return {
                 callees.narrow_results.push(*target);
             }

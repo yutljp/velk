@@ -2948,9 +2948,9 @@ mod tests {
 
     fn lifted(bytes: Vec<u8>) -> FunctionIr {
         let size = bytes.len() as u64;
-        let image = Image::from_code(Isa::Mips32, 0x1000, bytes);
+        let program = crate::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
         let mut ir = FunctionIr::single_block(Isa::Mips32, Vec::new());
-        ir.blocks = crate::lift::lift(&image, 0x1000, size, &HashSet::new()).unwrap();
+        ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
         ir
     }
 
@@ -3244,8 +3244,9 @@ mod tests {
         // jal 0x1010; nop; jr $ra; nop; 0x1010: jr $ra; nop
         let words = [0x0c00_0404, NOP, RETURN, NOP, RETURN, NOP];
         let arguments = |floats: usize| {
-            let mut image = Image::from_code(Isa::Mips32, 0x1000, code(&words));
-            image.functions.insert(
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(&words)));
+            program.image.functions.insert(
                 0x1010,
                 crate::loader::Function {
                     addr: 0x1010,
@@ -3259,7 +3260,7 @@ mod tests {
             );
             // The callee reads a0 and a3 of its four registers.
             let blocks =
-                crate::lift::lift_shared(&image, 0x1000, 0x10, &|_| crate::loader::Summary {
+                crate::lift::lift_shared(&program, 0x1000, 0x10, &|_| crate::loader::Summary {
                     arity: Some(4),
                     floats: Some(floats),
                     inputs: Some([2u16, 5].into_iter().collect()),
@@ -3309,8 +3310,9 @@ mod tests {
         words[12] = u32::from_le_bytes(*b"none");
         words[16] = RETURN;
         let arguments = |words: &[u32]| {
-            let mut image = Image::from_code(Isa::Mips32, 0x1000, code(words));
-            image.functions.insert(
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(words)));
+            program.image.functions.insert(
                 0x1040,
                 crate::loader::Function {
                     addr: 0x1040,
@@ -3324,7 +3326,7 @@ mod tests {
             );
             // The callee names one argument and takes further ones.
             let blocks =
-                crate::lift::lift_shared(&image, 0x1000, 0x24, &|_| crate::loader::Summary {
+                crate::lift::lift_shared(&program, 0x1000, 0x24, &|_| crate::loader::Summary {
                     arity: Some(4),
                     further_from: 1,
                     ..Default::default()
@@ -3367,8 +3369,9 @@ mod tests {
         let lift = |words: &[u32], noreturn: bool| {
             let bytes = code(words);
             let size = bytes.len() as u64;
-            let mut image = Image::from_code(Isa::Mips32, 0x1000, bytes);
-            image.functions.insert(
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
+            program.image.functions.insert(
                 0x1028,
                 crate::loader::Function {
                     addr: 0x1028,
@@ -3381,7 +3384,7 @@ mod tests {
                 },
             );
             let blocks =
-                crate::lift::lift_shared(&image, 0x1000, size, &|_| crate::loader::Summary {
+                crate::lift::lift_shared(&program, 0x1000, size, &|_| crate::loader::Summary {
                     noreturn,
                     ..Default::default()
                 })
@@ -4061,8 +4064,9 @@ mod tests {
         words[12] = u32::from_le_bytes(*b"none");
         words[16] = RETURN;
         let arguments = |words: &[u32]| {
-            let mut image = Image::from_code(Isa::Mips32, 0x1000, code(words));
-            image.functions.insert(
+            let mut program =
+                crate::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(words)));
+            program.image.functions.insert(
                 0x1040,
                 crate::loader::Function {
                     addr: 0x1040,
@@ -4075,7 +4079,7 @@ mod tests {
                 },
             );
             let blocks =
-                crate::lift::lift_shared(&image, 0x1000, 0x10, &|_| crate::loader::Summary {
+                crate::lift::lift_shared(&program, 0x1000, 0x10, &|_| crate::loader::Summary {
                     arity: Some(4),
                     further_from: 1,
                     ..Default::default()

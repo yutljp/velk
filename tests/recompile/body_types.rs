@@ -115,7 +115,7 @@ fn library_format_and_distant_integer_parameters_compile() {
     {
         let mut ir = original;
         ir.params[1].ty = CType::pointer_to(CType::U64);
-        let symbols = velk::render::callee_names(binary.image());
+        let symbols = velk::render::callee_names(binary.program());
         let format = velk::render::render(&ir, &[], &symbols, &[]);
         assert!(format.contains("(void *)"), "{format}");
         let source = scratch.join("format.c");
@@ -298,7 +298,7 @@ fn i386_array_arguments_to_integer_stubs_compile() {
         String::from_utf8_lossy(&output.stderr)
     );
     let address = binary.find("memset").unwrap().addr;
-    let name = velk::render::callee_names(binary.image()).functions[&address].clone();
+    let name = velk::render::callee_names(binary.program()).functions[&address].clone();
     let code = binary.decompile(address, None, None).unwrap();
     syntax::run_printed(
         &code,

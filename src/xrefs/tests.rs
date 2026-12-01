@@ -63,10 +63,10 @@ fn targeted_string_reads_require_the_exact_start_and_handle_utf16() {
 #[test]
 fn loads_are_not_repeated_when_their_results_are_used() {
     // mov rax,[0x1000]; add rax,1; ret
-    let image = image(vec![
+    let program = crate::program::Program::new(image(vec![
         0x48, 0xa1, 0x00, 0x10, 0, 0, 0, 0, 0, 0, 0x48, 0x83, 0xc0, 1, 0xc3, 0x90, 0x90,
-    ]);
-    let index = Index::build(&image, None).unwrap();
+    ]));
+    let index = Index::build(&program, None).unwrap();
     assert_eq!(
         index.xrefs.iter().filter(|x| x.kind == Kind::Read).count(),
         1
@@ -85,8 +85,8 @@ fn immediate_search_does_not_match_data_or_branch_displacements() {
 
 #[test]
 fn direct_recursion_is_an_edge_but_not_an_infinite_walk() {
-    let image = image(vec![0xe8, 0xfb, 0xff, 0xff, 0xff, 0xc3]);
-    let index = Index::build(&image, None).unwrap();
+    let program = crate::program::Program::new(image(vec![0xe8, 0xfb, 0xff, 0xff, 0xff, 0xc3]));
+    let index = Index::build(&program, None).unwrap();
     assert_eq!(index.graph(0x1000, false, usize::MAX), [0x1000]);
     assert_eq!(index.graph(0x1000, true, 1), [0x1000]);
     assert!(index.graph(0x1000, true, 0).is_empty());
@@ -103,10 +103,10 @@ fn data_reads_writes_and_string_addresses_keep_their_access_kind() {
     let size = code.len();
     code.resize(0x110, 0);
     code.extend(b"known string\0");
-    let mut image = image(code);
-    image.functions.get_mut(&0x1000).unwrap().size = Some(size as u64);
-    image.sections[0].size = 0x100;
-    image.sections.push(crate::loader::Section {
+    let mut program = crate::program::Program::new(image(code));
+    program.image.functions.get_mut(&0x1000).unwrap().size = Some(size as u64);
+    program.image.sections[0].size = 0x100;
+    program.image.sections.push(crate::loader::Section {
         name: ".data".into(),
         vaddr: 0x1100,
         size: 0x1d,
@@ -116,7 +116,7 @@ fn data_reads_writes_and_string_addresses_keep_their_access_kind() {
         loaded: true,
         read_only: false,
     });
-    let index = Index::build(&image, None).unwrap();
+    let index = Index::build(&program, None).unwrap();
     assert!(index.to(0x1100).iter().any(|xref| xref.kind == Kind::Read));
     assert!(index.to(0x1108).iter().any(|xref| xref.kind == Kind::Write));
     let literal = index
@@ -142,19 +142,19 @@ fn narrow_register_reads_and_writes_do_not_reuse_a_full_address() {
     // mov eax,0x1100; mov ah,0x12; mov byte ptr[rax],1; ret
     let mut code = vec![0xb8, 0x00, 0x11, 0, 0, 0xb4, 0x12, 0xc6, 0x00, 1, 0xc3];
     code.resize(0x300, 0);
-    let image = image(code);
-    let index = Index::build(&image, None).unwrap();
+    let program = crate::program::Program::new(image(code));
+    let index = Index::build(&program, None).unwrap();
     assert!(!index.to(0x1100).iter().any(|xref| xref.kind == Kind::Write));
 }
 
 #[test]
 fn malformed_function_does_not_hide_valid_functions() {
-    let mut image = image(vec![0xc3]);
-    let mut invalid = image.functions[&0x1000].clone();
+    let mut program = crate::program::Program::new(image(vec![0xc3]));
+    let mut invalid = program.image.functions[&0x1000].clone();
     invalid.addr = u64::MAX;
     invalid.size = Some(u64::MAX);
-    image.functions.insert(u64::MAX, invalid);
-    let index = Index::build(&image, None).unwrap();
+    program.image.functions.insert(u64::MAX, invalid);
+    let index = Index::build(&program, None).unwrap();
     assert_eq!(index.failures.len(), 1);
     assert_eq!(index.failures[0].function, u64::MAX);
 }
@@ -165,15 +165,15 @@ fn stub_calls_also_reference_the_named_import() {
     code.resize(0x10, 0x90);
     code.extend([0xff, 0x25, 0xea, 0, 0, 0]);
     code.resize(0x108, 0);
-    let mut image = image(code);
-    image.functions.get_mut(&0x1000).unwrap().size = Some(6);
-    let mut stub = image.functions[&0x1000].clone();
+    let mut program = crate::program::Program::new(image(code));
+    program.image.functions.get_mut(&0x1000).unwrap().size = Some(6);
+    let mut stub = program.image.functions[&0x1000].clone();
     stub.addr = 0x1010;
     stub.name = Some("api".into());
     stub.sources = vec![crate::loader::NameSource::Plt];
-    image.functions.insert(stub.addr, stub);
-    image.imports.insert(0x1100, "api".into());
-    let index = Index::build(&image, None).unwrap();
+    program.image.functions.insert(stub.addr, stub);
+    program.image.imports.insert(0x1100, "api".into());
+    let index = Index::build(&program, None).unwrap();
     assert!(
         index
             .from(0x1000)

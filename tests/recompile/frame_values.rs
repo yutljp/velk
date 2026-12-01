@@ -1015,7 +1015,7 @@ fn printed_context_saving_calls_keep_frame_storage() {
         .decompile(address, None, None)
         .expect("decompile context function");
     let callee = binary.find("setjmp").expect("context helper").addr;
-    let name = &velk::render::callee_names(binary.image()).functions[&callee];
+    let name = &velk::render::callee_names(binary.program()).functions[&callee];
     assert!(code.contains(&format!("{name}(")), "{code}");
     assert!(code.contains("saved; /* [sp"), "{code}");
     std::fs::remove_dir_all(scratch).ok();

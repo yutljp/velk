@@ -129,7 +129,8 @@ fn deserialize_entries<'de, D: serde::Deserializer<'de>>(
 pub(super) fn load_raw(
     path: &Path,
     options: &RawOptions,
-    saved: impl FnOnce(&Image) -> Option<crate::service::cache::Saved>,
+    scan: &dyn Fn(crate::target::Isa) -> Option<&'static dyn super::Scan>,
+    restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
     if options.byte_order != ByteOrder::Little && options.arch != RawArchitecture::Mips32 {
         return Err(Error::Raw(
@@ -225,11 +226,12 @@ pub(super) fn load_raw(
         }
         upsert(&mut image.functions, address, None, None, NameSource::Entry);
     }
-    if let Some(saved) = saved(&image) {
-        saved.restore(&mut image);
+    if restore(&mut image) {
         return Ok(image);
     }
-    image.scan_prologues();
+    if let Some(scan) = scan(image.isa) {
+        image.scan_prologues(scan);
+    }
     discover::estimate_sizes(&image.sections, &mut image.functions);
     Ok(image)
 }

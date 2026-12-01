@@ -16,6 +16,7 @@ use crate::error::{Error, Result};
 use crate::ir::semantics;
 use crate::ir::{Block, CallOutput, Cond, Expr, Stmt};
 use crate::loader::Image;
+use crate::program::Program;
 use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::{Inputs, Options, Report, Solver, invalid};
@@ -193,7 +194,7 @@ impl State {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let blocks = match lift(image, address) {
+        let blocks = match lift(binary.program(), address) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -1179,7 +1180,7 @@ impl State {
                 }],
             }]
         } else {
-            match lift(binary.image(), target) {
+            match lift(binary.program(), target) {
                 Ok(blocks) => blocks,
                 Err(error) => return Err(error),
             }
@@ -2148,7 +2149,8 @@ fn memory_failure(memory: &Memory<'_>) -> Error {
     )
 }
 
-fn lift(image: &Image, address: u64) -> Result<Vec<Block>> {
+fn lift(program: &Program, address: u64) -> Result<Vec<Block>> {
+    let image = &program.image;
     let Some(section) = image
         .section_at(address)
         .filter(|section| section.executable)
@@ -2172,7 +2174,7 @@ fn lift(image: &Image, address: u64) -> Result<Vec<Block>> {
     if size > 65536 {
         return Err(invalid("function code range exceeds 64 KiB"));
     }
-    match crate::lift::lift_for_execution(image, address, size, &HashSet::new()) {
+    match crate::lift::lift_for_execution(program, address, size, &HashSet::new()) {
         Ok(blocks) => Ok(blocks),
         Err(error) => Err(invalid(format!("cannot lift 0x{address:x}: {error}"))),
     }
@@ -2311,7 +2313,7 @@ impl State {
             }
             return Ok(());
         }
-        let blocks = match lift(image, target) {
+        let blocks = match lift(binary.program(), target) {
             Ok(value) => value,
             Err(error) => return Err(error.into()),
         };

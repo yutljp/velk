@@ -38,7 +38,7 @@ impl Arguments {
 
     // An invalid va_list prevents the entire hook from executing.
     pub(super) fn set_list(&mut self, runner: &Runner<'_>, base: u64) -> Result<(), Stop> {
-        self.list = Some(match runner.image.isa {
+        self.list = Some(match runner.program.image.isa {
             Isa::X86_64 if self.convention == Convention::SysV => {
                 let general_offset = match load(runner, base, 4) {
                     Ok(value) => value,
@@ -70,7 +70,7 @@ impl Arguments {
                     saved: saved_area,
                 }
             }
-            Isa::AArch64 if runner.image.format == Format::Elf => {
+            Isa::AArch64 if runner.program.image.format == Format::Elf => {
                 let field_address = match address(base, 24) {
                     Ok(value) => value,
                     Err(error) => return Err(error),
@@ -170,8 +170,8 @@ impl Arguments {
             };
             return load(runner, location, width);
         }
-        let pointer_bytes = crate::arch::pointer_bytes(runner.image.isa);
-        if width == 8 && pointer_bytes == 4 && runner.image.isa == Isa::Arm32 {
+        let pointer_bytes = crate::arch::pointer_bytes(runner.program.image.isa);
+        if width == 8 && pointer_bytes == 4 && runner.program.image.isa == Isa::Arm32 {
             self.index = (self.index + 1) & !1;
         }
         let value = match runner.argument(self.index, self.convention, self.kind) {

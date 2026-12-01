@@ -5482,7 +5482,7 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
     let mut excluded: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut candidates = Vec::new();
     for function in &functions {
-        if calls(binary.image(), function) {
+        if calls(binary.program(), function) {
             *excluded.entry("calls").or_default() += 1;
             continue;
         }
@@ -5638,9 +5638,9 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
 /// Whether the function's code calls another function, which analysis
 /// keeps as a call: a quick test that spares analyzing most runtime code.
 /// Go's call to grow the stack is not counted, as analysis drops it.
-fn calls(image: &Image, function: &velk::loader::Function) -> bool {
+fn calls(program: &velk::program::Program, function: &velk::loader::Function) -> bool {
     let size = function.size.unwrap_or(velk::analysis::UNKNOWN_SIZE);
-    let Ok(blocks) = velk::lift::lift(image, function.addr, size, &Default::default()) else {
+    let Ok(blocks) = velk::lift::lift(program, function.addr, size, &Default::default()) else {
         return false;
     };
     blocks
@@ -5648,7 +5648,8 @@ fn calls(image: &Image, function: &velk::loader::Function) -> bool {
         .flat_map(|block| &block.stmts)
         .any(|stmt| match stmt {
             Stmt::Call { target, .. } => !target.is_some_and(|target| {
-                image
+                program
+                    .image
                     .functions
                     .get(&target)
                     .and_then(|callee| callee.name.as_deref())
@@ -8013,22 +8014,28 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
         });
         let wrapper = scratch.join("half-wrapper.o");
         std::fs::write(&wrapper, object.write().expect("a tiny ELF object")).unwrap();
-        let image = velk::loader::load(&wrapper).expect("the original wrapper object");
-        assert_eq!(image.isa, Isa::AArch64);
-        assert_eq!(image.format, velk::target::Format::Elf);
-        let function = image
+        let program = velk::program::Program::new(
+            velk::lift::load(&wrapper).expect("the original wrapper object"),
+        );
+        assert_eq!(program.image.isa, Isa::AArch64);
+        assert_eq!(program.image.format, velk::target::Format::Elf);
+        let function = program
+            .image
             .functions
             .values()
             .find(|function| function.name.as_deref() == Some("half_wrapper"))
             .expect("the original wrapper symbol");
         assert_eq!(function.size, Some(size));
-        assert_eq!(image.read_vaddr(function.addr, size), Some(code.as_slice()));
+        assert_eq!(
+            program.image.read_vaddr(function.addr, size),
+            Some(code.as_slice())
+        );
         let mut ir = synthetic_ir("half_raw", Vec::new(), CType::U64, Vec::new());
         ir.isa = Isa::AArch64;
         ir.convention = Convention::Aapcs64;
         ir.addr = function.addr;
         ir.size = size;
-        ir.blocks = velk::lift::lift(&image, function.addr, size, &Default::default())
+        ir.blocks = velk::lift::lift(&program, function.addr, size, &Default::default())
             .expect("original wrapper lift");
         for optimized in [false, true] {
             if optimized {

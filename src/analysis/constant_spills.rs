@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use crate::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
-use crate::loader::Image;
 use crate::passes::frame_slots::frame_slot;
+use crate::program::Program;
 
 struct StoredConstant {
     offset: i64,
@@ -13,7 +13,7 @@ struct StoredConstant {
     first_call: usize,
 }
 
-pub(super) fn forward(ir: &mut FunctionIr, image: &Image) {
+pub(super) fn forward(ir: &mut FunctionIr, program: &Program) {
     if !ir
         .blocks
         .iter()
@@ -76,7 +76,7 @@ pub(super) fn forward(ir: &mut FunctionIr, image: &Image) {
                 let preserved = calls[first_call..].iter().all(|target| {
                     *callees
                         .entry(*target)
-                        .or_insert_with(|| writes_only_frame(image, *target))
+                        .or_insert_with(|| writes_only_frame(program, *target))
                 });
                 preserved.then_some(calls.len())
             };
@@ -218,14 +218,15 @@ fn replace(
     changed
 }
 
-fn writes_only_frame(image: &Image, address: u64) -> bool {
+fn writes_only_frame(program: &Program, address: u64) -> bool {
+    let image = &program.image;
     let Some(function) = image.functions.get(&address) else {
         return false;
     };
     if function.size.is_none() {
         return false;
     }
-    let mut ir = match super::lift_function(image, function) {
+    let mut ir = match super::lift_function(program, function) {
         Ok(lifted) => lifted.ir,
         Err(_) => return false,
     };

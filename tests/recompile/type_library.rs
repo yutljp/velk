@@ -399,7 +399,9 @@ fn every_windows_header_and_crt_fixture_function_compiles() {
 #[test]
 fn header_variables_keep_declared_names_and_types() {
     for fixture in ["type_library_linux_x86_64", "type_library_linux_arm64"] {
-        let mut image = velk::loader::load(&common::fixtures_dir().join(fixture)).unwrap();
+        let mut program = velk::program::Program::new(
+            velk::lift::load(&common::fixtures_dir().join(fixture)).unwrap(),
+        );
         for (name, width, ty, assertions) in [
             (
                 "stderr",
@@ -426,9 +428,12 @@ fn header_variables_keep_declared_names_and_types() {
                 "optind = -73; return read_object() != -73;",
             ),
         ] {
-            image.data_symbols.clear();
-            image.data_symbols.insert(0x9000, format!("{name}@TEST"));
-            let symbols = velk::render::callee_names(&image);
+            program.image.data_symbols.clear();
+            program
+                .image
+                .data_symbols
+                .insert(0x9000, format!("{name}@TEST"));
+            let symbols = velk::render::callee_names(&program);
             let mut ir = synthetic_ir(
                 "read_object",
                 vec![],
@@ -442,7 +447,7 @@ fn header_variables_keep_declared_names_and_types() {
                     at: None,
                 }],
             );
-            ir.isa = image.isa;
+            ir.isa = program.image.isa;
             let code = velk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
             assert!(code.contains(&format!("return {name};")), "{code}");
             assert!(!code.contains("extern "), "{code}");
@@ -525,11 +530,12 @@ fn copy_relocated_stream_uses_the_header_object() {
 
 #[test]
 fn header_variable_import_slots_keep_address_storage() {
-    let mut image =
-        velk::loader::load(&common::fixtures_dir().join("type_library_linux_x86_64")).unwrap();
-    image.data_symbols.clear();
-    image.imports.insert(0x9000, "stderr".into());
-    let symbols = velk::render::callee_names(&image);
+    let mut program = velk::program::Program::new(
+        velk::lift::load(&common::fixtures_dir().join("type_library_linux_x86_64")).unwrap(),
+    );
+    program.image.data_symbols.clear();
+    program.image.imports.insert(0x9000, "stderr".into());
+    let symbols = velk::render::callee_names(&program);
     let ir = synthetic_ir(
         "read_slot",
         vec![],

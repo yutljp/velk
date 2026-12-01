@@ -75,14 +75,14 @@ fn virtual_slots_without_unambiguous_names_keep_the_indirect_call() {
             Binary::open(&common::fixtures_dir().join(format!("cpp_virtual_{arch}.elf"))).unwrap();
         let address = binary.find("any_area").unwrap().addr;
         let ir = binary.analysis(address, None).unwrap().ir.clone();
-        let original = velk::render::callee_names(binary.image());
+        let original = velk::render::callee_names(binary.program());
         for signature in [
             None,
             Some("different() const"),
             Some("area(int) const"),
             Some("operator()() const"),
         ] {
-            let mut symbols = velk::render::callee_names(binary.image());
+            let mut symbols = velk::render::callee_names(binary.program());
             let candidate = *symbols
                 .cpp_methods
                 .iter()
@@ -111,7 +111,7 @@ fn saved_virtual_target_is_not_reloaded_after_a_store() {
     let mut binary = Binary::open(&common::fixtures_dir().join("cpp_virtual_a64.elf")).unwrap();
     let address = binary.find("any_area").unwrap().addr;
     let mut ir = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.image());
+    let symbols = velk::render::callee_names(binary.program());
     let arg = Expr::reg(ir.params[0].index, 64);
     let block = &mut ir.blocks[0];
     let position = block

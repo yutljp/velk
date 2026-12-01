@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use crate::emulation::{Memory, MemoryWrite, Options, Word};
 use crate::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
-use crate::loader::Image;
+use crate::program::Program;
 use crate::ssa::Ssa;
 use crate::types::CType;
 
@@ -186,7 +186,12 @@ impl<'a> Flow<'a> {
     }
 }
 
-pub(crate) fn recover(image: &Image, ir: &FunctionIr, deadline: Option<Instant>) -> Vec<ApiHash> {
+pub(crate) fn recover(
+    program: &Program,
+    ir: &FunctionIr,
+    deadline: Option<Instant>,
+) -> Vec<ApiHash> {
+    let image = &program.image;
     if image.go
         || !matches!(
             image.isa,
@@ -291,7 +296,7 @@ pub(crate) fn recover(image: &Image, ir: &FunctionIr, deadline: Option<Instant>)
                 _ => continue,
             };
             if !resolve(
-                image,
+                program,
                 ir,
                 &flow,
                 CallCandidate {
@@ -321,7 +326,7 @@ struct CallCandidate<'a> {
 }
 
 fn resolve(
-    image: &Image,
+    program: &Program,
     ir: &FunctionIr,
     flow: &Flow<'_>,
     candidate: CallCandidate<'_>,
@@ -329,6 +334,7 @@ fn resolve(
     budget: &mut usize,
     results: &mut Vec<ApiHash>,
 ) -> bool {
+    let image = &program.image;
     let CallCandidate {
         resolver,
         arguments,
@@ -342,7 +348,7 @@ fn resolve(
     let Some(function) = image.functions.get(&resolver) else {
         return true;
     };
-    let Ok(analysis) = crate::analysis::analyze(image, function, deadline) else {
+    let Ok(analysis) = crate::analysis::analyze(program, function, deadline) else {
         return true;
     };
     let Some(resolver_ssa) = prepare_ssa(&analysis.ir) else {
@@ -392,14 +398,15 @@ fn resolve(
                 };
                 let Some(values) = constant_call_arguments(arguments, &analysis.ir, flow)
                     .filter(|values| values.get(position).is_some())
-                    .or_else(|| raw_call_arguments(image, ir, resolver, &analysis.ir, deadline))
+                    .or_else(|| raw_call_arguments(program, ir, resolver, &analysis.ir, deadline))
                 else {
                     continue;
                 };
                 let Some(hash) = values.get(position).copied() else {
                     continue;
                 };
-                let Some(candidate) = evaluate_resolver(image, resolver, &values, deadline, budget)
+                let Some(candidate) =
+                    evaluate_resolver(program, resolver, &values, deadline, budget)
                 else {
                     continue;
                 };
@@ -457,7 +464,7 @@ fn resolve(
             if !supported {
                 continue;
             }
-            wide_string |= wide_routine(image, routine, deadline);
+            wide_string |= wide_routine(program, routine, deadline);
             let parameter = match resolver_flow.root(wanted) {
                 Expr::Reg { index, .. } => analysis.ir.params.iter().position(|param| {
                     param.index == *index || resolver_ssa.entry.get(&param.index) == Some(index)
@@ -482,7 +489,7 @@ fn resolve(
             };
             let mask = hash_mask;
             let (candidates, complete) = evaluate(
-                image,
+                program,
                 Evaluation {
                     routine,
                     hash: hash & mask,
@@ -547,12 +554,13 @@ fn constant_call_arguments(
 }
 
 fn raw_call_arguments(
-    image: &Image,
+    program: &Program,
     caller: &FunctionIr,
     target: u64,
     callee: &FunctionIr,
     deadline: Option<Instant>,
 ) -> Option<Vec<u64>> {
+    let image = &program.image;
     if crate::deadline::passed(deadline).is_err() {
         return None;
     }
@@ -571,14 +579,14 @@ fn raw_call_arguments(
             crate::loader::Summary {
                 arity: Some(callee.params.len()),
                 stack: stack_count,
-                ..crate::analysis::summary(image, called)
+                ..crate::analysis::summary(program, called)
             }
         } else {
-            crate::analysis::summary(image, called)
+            crate::analysis::summary(program, called)
         }
     };
     let Ok(blocks) = crate::lift::lift_with(
-        image,
+        program,
         caller.addr,
         function.size.unwrap_or(caller.size),
         &HashSet::new(),
@@ -722,12 +730,13 @@ fn has_load(ir: &FunctionIr) -> bool {
 }
 
 fn evaluate_resolver(
-    image: &Image,
+    program: &Program,
     resolver: u64,
     arguments: &[u64],
     deadline: Option<Instant>,
     budget: &mut usize,
 ) -> Option<Option<String>> {
+    let image = &program.image;
     if *budget == 0 || crate::deadline::passed(deadline).is_err() {
         return None;
     }
@@ -740,7 +749,7 @@ fn evaluate_resolver(
         time_limit_ms: 100,
         ..Options::default()
     };
-    let Ok(report) = crate::eval::emulation::run_bounded(image, resolver, &options, deadline)
+    let Ok(report) = crate::eval::emulation::run_bounded(program, resolver, &options, deadline)
     else {
         return None;
     };
@@ -767,11 +776,12 @@ fn evaluate_resolver(
     name.map(Some)
 }
 
-fn wide_routine(image: &Image, routine: u64, deadline: Option<Instant>) -> bool {
+fn wide_routine(program: &Program, routine: u64, deadline: Option<Instant>) -> bool {
+    let image = &program.image;
     let Some(function) = image.functions.get(&routine) else {
         return false;
     };
-    let Ok(analysis) = crate::analysis::analyze(image, function, deadline) else {
+    let Ok(analysis) = crate::analysis::analyze(program, function, deadline) else {
         return false;
     };
     analysis
@@ -842,11 +852,12 @@ struct Evaluation<'a> {
 }
 
 fn evaluate(
-    image: &Image,
+    program: &Program,
     evaluation: Evaluation<'_>,
     deadline: Option<Instant>,
     budget: &mut usize,
 ) -> (Vec<String>, bool) {
+    let image = &program.image;
     let Evaluation {
         routine,
         hash,
@@ -904,7 +915,7 @@ fn evaluate(
             ..Options::default()
         };
         *budget -= 1;
-        match crate::eval::emulation::run_bounded(image, routine, &options, deadline) {
+        match crate::eval::emulation::run_bounded(program, routine, &options, deadline) {
             Ok(report) if report.reason == "return" => {
                 *budget = budget.saturating_sub(report.steps);
                 let Some(value) = crate::addr::parse(&report.return_value) else {

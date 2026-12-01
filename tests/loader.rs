@@ -491,22 +491,26 @@ fn macho_stubs_name_their_imports() {
 #[test]
 fn c_symbol_prefixes_depend_on_the_binary_format() {
     let path = common::fixtures_dir().join("arm64_macho.o");
-    let mut image = velk::loader::load(&path).unwrap();
-    let address = image
+    let mut program = velk::program::Program::new(velk::lift::load(&path).unwrap());
+    let address = program
+        .image
         .functions
         .values()
         .find(|f| f.name.as_deref() == Some("_sum3"))
         .unwrap()
         .addr;
-    image.imports.insert(0x10000, "_memcpy".to_owned());
-    image.data_symbols.insert(0x20000, "_object".to_owned());
+    program.image.imports.insert(0x10000, "_memcpy".to_owned());
+    program
+        .image
+        .data_symbols
+        .insert(0x20000, "_object".to_owned());
     for (format, prefix) in [
         (velk::target::Format::MachO, ""),
         (velk::target::Format::Elf, "_"),
         (velk::target::Format::Pe, "_"),
     ] {
-        image.format = format;
-        let symbols = velk::render::callee_names(&image);
+        program.image.format = format;
+        let symbols = velk::render::callee_names(&program);
         assert_eq!(symbols.functions[&address], format!("{prefix}sum3"));
         assert_eq!(symbols.import_slots[&0x10000], format!("{prefix}memcpy"));
         assert_eq!(symbols.data[&0x20000], format!("{prefix}object"));

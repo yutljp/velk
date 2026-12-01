@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use crate::loader::Image;
 use crate::loader::dwarf::calls::{self as dwarf, Answer, CallUnit};
+use crate::program::Program;
 use crate::types::calls::{CallDeclaration, CallMember, CallSource, FunctionSource, TypeSource};
 use crate::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition};
 
@@ -25,9 +26,10 @@ pub(crate) fn declaration(image: &Image, address: u64) -> Answer {
 /// with whole scalar parameters in the named arguments' order and a scalar
 /// result in the first result register under the call's convention.
 pub(crate) fn printable_signatures(
-    image: &Image,
+    program: &Program,
     ir: &crate::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, DeclaredSignature> {
+    let image = &program.image;
     let mut found = std::collections::BTreeMap::new();
     if image.go {
         return found;
@@ -69,7 +71,7 @@ pub(crate) fn printable_signatures(
             // A 32-bit declaration alone says nothing about the upper
             // return-register bits that the caller may still read.
             && (!signature.ret.integer().is_some_and(|(bits, _)| bits == 32)
-                || super::summary::summary(image, *target).narrow_return)
+                || super::summary::summary(program, *target).narrow_return)
         {
             found.insert(*target, signature.clone());
         } else {
@@ -110,7 +112,8 @@ pub(crate) fn printable_signatures(
 }
 
 /// Scalar virtual-call declarations with object pointers represented as void pointers.
-pub(crate) fn virtual_signature(image: &Image, address: u64) -> Option<DeclaredSignature> {
+pub(crate) fn virtual_signature(program: &Program, address: u64) -> Option<DeclaredSignature> {
+    let image = &program.image;
     let Some(types) = crate::loader::dwarf::virtual_calls::function_types(image, address) else {
         return None;
     };
@@ -122,7 +125,7 @@ pub(crate) fn virtual_signature(image: &Image, address: u64) -> Option<DeclaredS
     }
     if !printable(&signature, image.convention_of(address))
         || (signature.ret.integer().is_some_and(|(bits, _)| bits == 32)
-            && !super::summary::summary(image, address).narrow_return)
+            && !super::summary::summary(program, address).narrow_return)
     {
         return None;
     }

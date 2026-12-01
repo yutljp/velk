@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::loader::{ArmMode, Function, Image, OpenOptions, Summary};
+use crate::program::Program;
 
 const FORMAT: u32 = 4;
 const MAX_SIZE: u64 = 256 << 20;
@@ -62,7 +63,8 @@ pub(crate) struct Saved {
 }
 
 impl Saved {
-    fn capture(image: &Image, needs_defaults: bool) -> Self {
+    fn capture(program: &Program, needs_defaults: bool) -> Self {
+        let image = &program.image;
         Self {
             needs_defaults,
             entry: image.entry,
@@ -83,27 +85,27 @@ impl Saved {
             exception_regions: image.exception_regions.clone(),
             exception_handlers: image.exception_handlers.clone(),
             go: image.go,
-            summaries: image
+            summaries: program
                 .summaries
                 .read()
                 .expect("summaries lock")
                 .iter()
                 .map(|(key, value)| (*key, *value))
                 .collect(),
-            result_reads: image
+            result_reads: program
                 .result_reads
                 .lock()
                 .expect("result reads lock")
                 .iter()
                 .map(|(key, value)| (*key, *value))
                 .collect(),
-            branches_to: image.branches_to.get().map(|branches| {
+            branches_to: program.branches_to.get().map(|branches| {
                 branches
                     .iter()
                     .map(|(key, value)| (*key, value.clone()))
                     .collect()
             }),
-            addressed: image
+            addressed: program
                 .addressed
                 .get()
                 .map(|set| set.iter().copied().collect()),
@@ -115,40 +117,56 @@ impl Saved {
         }
     }
 
-    pub(crate) fn restore(self, image: &mut Image) {
+    /// Gives the image what loading would have found in the file. What
+    /// the analysis had found stays here for `restore_analysis`.
+    pub(crate) fn restore_image(&mut self, image: &mut Image) {
         image.entry = self.entry;
-        if let Some(classes) = self.classes {
+        if let Some(classes) = self.classes.take() {
             let _ = image.classes.set(classes);
         }
-        if let Some(vtables) = self.vtables {
+        if let Some(vtables) = self.vtables.take() {
             let _ = image.vtables.set(vtables);
         }
-        image.functions = self.functions;
-        image.arm_modes = self.arm_modes;
-        image.fragments = self.fragments;
-        image.objc_selectors = self.objc_selectors;
-        image.imports = self.imports;
-        image.import_addends = self.import_addends;
-        image.qualified_imports = self.qualified_imports.into_iter().collect();
-        image.landing_pads = self.landing_pads;
-        image.exception_regions = self.exception_regions;
-        image.exception_handlers = self.exception_handlers;
+        image.functions = std::mem::take(&mut self.functions);
+        image.arm_modes = std::mem::take(&mut self.arm_modes);
+        image.fragments = std::mem::take(&mut self.fragments);
+        image.objc_selectors = std::mem::take(&mut self.objc_selectors);
+        image.imports = std::mem::take(&mut self.imports);
+        image.import_addends = std::mem::take(&mut self.import_addends);
+        image.qualified_imports = std::mem::take(&mut self.qualified_imports)
+            .into_iter()
+            .collect();
+        image.landing_pads = std::mem::take(&mut self.landing_pads);
+        image.exception_regions = std::mem::take(&mut self.exception_regions);
+        image.exception_handlers = std::mem::take(&mut self.exception_handlers);
         image.go = self.go;
-        image.summaries = std::sync::RwLock::new(self.summaries.into_iter().collect());
-        image.result_reads = std::sync::Mutex::new(self.result_reads.into_iter().collect());
-        if let Some(branches) = self.branches_to {
-            let _ = image.branches_to.set(branches.into_iter().collect());
-        }
-        if let Some(addressed) = self.addressed {
-            let _ = image.addressed.set(addressed.into_iter().collect());
-        }
-        if let Some(abi0) = self.go_abi0 {
+        if let Some(abi0) = self.go_abi0.take() {
             let _ = image.go_abi0.set(abi0.into_iter().collect());
         }
         // Loading reads these from Go's function table while it finds the
         // functions, which a restored image does not do again.
-        if let Some(sizes) = self.go_argument_sizes {
+        if let Some(sizes) = self.go_argument_sizes.take() {
             let _ = image.go_argument_sizes.set(sizes.into_iter().collect());
+        }
+    }
+
+    /// Gives the program what the analysis had found.
+    pub(crate) fn restore_analysis(self, program: &Program) {
+        program
+            .summaries
+            .write()
+            .expect("summaries lock")
+            .extend(self.summaries);
+        program
+            .result_reads
+            .lock()
+            .expect("result reads lock")
+            .extend(self.result_reads);
+        if let Some(branches) = self.branches_to {
+            let _ = program.branches_to.set(branches.into_iter().collect());
+        }
+        if let Some(addressed) = self.addressed {
+            let _ = program.addressed.set(addressed.into_iter().collect());
         }
     }
 }
@@ -332,11 +350,11 @@ impl Cache {
         result.map(crate::xrefs::SavedIndex::restore)
     }
 
-    pub(super) fn write(&mut self, image: &Image, navigation: Option<&crate::xrefs::Index>) {
+    pub(super) fn write(&mut self, program: &Program, navigation: Option<&crate::xrefs::Index>) {
         if self.warned {
             return;
         }
-        let saved = Saved::capture(image, self.needs_defaults);
+        let saved = Saved::capture(program, self.needs_defaults);
         let Ok(payload) = serde_json::to_string(&saved) else {
             return;
         };

@@ -12,7 +12,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::{BinOp, Expr, Stmt};
-use crate::loader::Image;
+use crate::program::Program;
 use crate::program::pairs32::CallEvidence;
 use crate::target::Isa;
 use crate::types::Convention;
@@ -230,11 +230,12 @@ fn pair(low: Value, high: Value) -> Option<Object> {
     }
 }
 
-pub(super) fn evidence(image: &Image, target: u64, depth: u8) -> Evidence {
-    let Some(observed) = image
+pub(super) fn evidence(program: &Program, target: u64, depth: u8) -> Evidence {
+    let image = &program.image;
+    let Some(observed) = program
         .word_pairs
         .callers
-        .get_or_init(|| collect(image))
+        .get_or_init(|| collect(program))
         .get(&target)
     else {
         return Evidence::default();
@@ -249,7 +250,7 @@ pub(super) fn evidence(image: &Image, target: u64, depth: u8) -> Evidence {
             let ret = match super::declared_types(image, *source) {
                 Some((_, ret)) => Some(ret),
                 None if depth > 0 && *source != target => {
-                    super::inference::declaration(image, *source, depth - 1)
+                    super::inference::declaration(program, *source, depth - 1)
                         .and_then(|declaration| declaration.ret)
                 }
                 None => None,
@@ -266,7 +267,8 @@ pub(super) fn evidence(image: &Image, target: u64, depth: u8) -> Evidence {
     }
 }
 
-fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
+fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
+    let image = &program.image;
     let mut calls = HashMap::<u64, CallEvidence>::new();
     let mut results = HashSet::new();
     let mut returned = HashMap::<u64, HashSet<u64>>::new();
@@ -281,7 +283,7 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
             continue;
         };
         let Ok(blocks) =
-            super::super::lift_unpaired(image, function.addr, size, &HashSet::new(), &|_| {
+            super::super::lift_unpaired(program, function.addr, size, &HashSet::new(), &|_| {
                 crate::loader::Summary::default()
             })
         else {
@@ -503,8 +505,8 @@ fn collect(image: &Image) -> HashMap<u64, CallEvidence> {
     }
     for (target, evidence) in &mut calls {
         evidence.high_result = results.contains(target);
-        let callers = crate::analysis::results::callers(image, *target);
-        let unowned = image
+        let callers = crate::analysis::results::callers(program, *target);
+        let unowned = program
             .branches_to
             .get()
             .and_then(|index| index.get(target))

@@ -334,14 +334,14 @@ impl Runner<'_> {
             Hook::Integer => 32,
             Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd
                 if matches!(
-                    self.image.format,
+                    self.program.image.format,
                     crate::target::Format::Pe | crate::target::Format::Coff
                 ) =>
             {
                 32
             }
             Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd => {
-                u32::from(crate::arch::pointer_bytes(self.image.isa)) * 8
+                u32::from(crate::arch::pointer_bytes(self.program.image.isa)) * 8
             }
             Hook::LongLongIntegerEnd | Hook::UnsignedLongLongIntegerEnd => 64,
             _ => 64,
@@ -384,7 +384,7 @@ impl Runner<'_> {
             self.machine.store(
                 end_address,
                 address,
-                crate::arch::pointer_bytes(self.image.isa),
+                crate::arch::pointer_bytes(self.program.image.isa),
             );
             if let Err(error) = self.memory_error() {
                 return Err(error);

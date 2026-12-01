@@ -8,7 +8,7 @@ use super::Binary;
 use crate::analysis::{self, Analysis};
 use crate::deadline::passed;
 use crate::error::{Error, LiftError, Result};
-use crate::loader::Image;
+use crate::program::Program;
 use crate::sigs::Database;
 
 type Analyses = HashMap<u64, Arc<Result<Analysis, LiftError>>>;
@@ -102,7 +102,8 @@ const LIFTS_DROPPED_EVERY: usize = 512;
 /// The most functions around one that share with it.
 const NEIGHBORS: usize = 8;
 
-pub(super) fn neighbors(image: &Image, analysis: &Analysis) -> Vec<u64> {
+pub(super) fn neighbors(program: &Program, analysis: &Analysis) -> Vec<u64> {
+    let image = &program.image;
     let addr = analysis.ir.addr;
     let ir = &analysis.ir;
     let pointer = |register| {
@@ -143,7 +144,7 @@ pub(super) fn neighbors(image: &Image, analysis: &Analysis) -> Vec<u64> {
         }
         let pointer_dependency = pointer_arguments
             || outputs.iter().any(|output| pointer(output.dest.index))
-            || (!image.go && analysis::summary::summary(image, *target).pointers != 0);
+            || (!image.go && analysis::summary::summary(program, *target).pointers != 0);
         if pointer_dependency
             || stack_arguments
             || (!image.go && !function.sources.contains(&crate::loader::NameSource::Plt))
@@ -151,14 +152,14 @@ pub(super) fn neighbors(image: &Image, analysis: &Analysis) -> Vec<u64> {
             neighbors.insert(*target);
             if pointer_dependency
                 || (!image.go && !ir.structures.is_empty())
-                || (!image.go && analysis::summary::needs_parameter_analysis(image, *target))
+                || (!image.go && analysis::summary::needs_parameter_analysis(program, *target))
             {
                 required.insert(*target);
             }
         }
     }
     if ir.params.iter().any(|param| param.ty.is_pointer()) {
-        let callers = analysis::results::callers(image, addr);
+        let callers = analysis::results::callers(program, addr);
         neighbors.extend(&callers);
         required.extend(callers);
     }
@@ -284,14 +285,15 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
 /// types and declarations with the functions around it. `other` gives the
 /// analysis of one of those, or None for one to leave out.
 pub(super) fn shared(
-    image: &Image,
+    program: &Program,
     data_ranges: &[(u64, u64)],
     root: Analysis,
     mut other: impl FnMut(u64) -> Result<Option<Analysis>>,
 ) -> Result<Analysis> {
+    let image = &program.image;
     let addr = root.ir.addr;
-    let neighbors = neighbors(image, &root);
-    let dependencies = super::declarations::dependencies(image, &root);
+    let neighbors = neighbors(program, &root);
+    let dependencies = super::declarations::dependencies(program, &root);
     let mut functions = vec![root];
     for neighbor in neighbors {
         match other(neighbor) {
@@ -319,7 +321,7 @@ pub(super) fn shared(
         }
     }
     share_parameters(&mut functions, image.go);
-    crate::analysis::declarations::recover(image, &mut functions);
+    crate::analysis::declarations::recover(program, &mut functions);
     Ok(functions
         .into_iter()
         .find(|analysis| analysis.ir.addr == addr)
@@ -327,11 +329,12 @@ pub(super) fn shared(
 }
 
 fn original(
-    image: &Image,
+    program: &Program,
     held: &Mutex<Held>,
     addr: u64,
     deadline: Option<Instant>,
 ) -> Result<Arc<Result<Analysis, LiftError>>> {
+    let image = &program.image;
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
@@ -346,7 +349,7 @@ fn original(
     let Some(function) = image.functions.get(&addr) else {
         return Err(Error::NoFunctionAt(addr));
     };
-    let analyzed = match analysis::analyze(image, function, deadline) {
+    let analyzed = match analysis::analyze(program, function, deadline) {
         Ok(analysis) => Ok(analysis),
         Err(Error::Lift { source, .. }) => Err(source),
         Err(error) => return Err(error),
@@ -413,7 +416,7 @@ impl Binary {
         };
         if crate::parallel::threads() > 1
             && let Err(error) = analysis::summary::prepare(
-                &self.image,
+                &self.program,
                 deadline,
                 analysis::summary::Bodies::Dropped,
             )
@@ -428,8 +431,10 @@ impl Binary {
             analyses: originals,
             wanted: (addresses.len() > KEPT_ANALYSES).then(|| {
                 Wanted::new(
-                    addresses.iter().map(|&addr| self.image.code_address(addr)),
-                    |addr| analysis::results::callers(&self.image, addr),
+                    addresses
+                        .iter()
+                        .map(|&addr| self.program.image.code_address(addr)),
+                    |addr| analysis::results::callers(&self.program, addr),
                 )
             }),
         });
@@ -438,7 +443,7 @@ impl Binary {
             if finished.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % LIFTS_DROPPED_EVERY
                 == LIFTS_DROPPED_EVERY - 1
             {
-                self.image.lifts.clear();
+                self.program.lifts.clear();
             }
             let result = self.render_one(
                 addr,
@@ -451,7 +456,7 @@ impl Binary {
             originals
                 .lock()
                 .expect("analysis cache lock")
-                .rendered(self.image.code_address(addr));
+                .rendered(self.program.image.code_address(addr));
             result
         });
         let mut originals = originals
@@ -474,7 +479,7 @@ impl Binary {
                 Ok((code, analysis)) => {
                     if let Some(analysis) = analysis {
                         self.shared_analyses
-                            .insert(self.image.code_address(addr), Ok(analysis));
+                            .insert(self.program.image.code_address(addr), Ok(analysis));
                     }
                     output.push(Ok(code));
                 }
@@ -494,13 +499,12 @@ impl Binary {
         identified: &HashMap<u64, String>,
         deadline: Option<Instant>,
     ) -> Result<(String, Option<Analysis>)> {
-        let addr = self.image.code_address(addr);
+        let addr = self.program.image.code_address(addr);
         let decoded_strings = if self.string_decoding {
             match self.decoded_strings.get(&addr) {
                 Some(strings) => strings.clone(),
-                None => {
-                    crate::string_decoding::recover(&self.image, addr, deadline).unwrap_or_default()
-                }
+                None => crate::string_decoding::recover(&self.program, addr, deadline)
+                    .unwrap_or_default(),
             }
         } else {
             Vec::new()
@@ -522,7 +526,7 @@ impl Binary {
                 }),
             };
         }
-        let root = match original(&self.image, originals, addr, deadline) {
+        let root = match original(&self.program, originals, addr, deadline) {
             Ok(root) => root,
             Err(error) => return Err(error),
         };
@@ -535,8 +539,8 @@ impl Binary {
                 });
             }
         };
-        let analysis = match shared(&self.image, &self.data_ranges, root.clone(), |address| {
-            original(&self.image, originals, address, deadline)
+        let analysis = match shared(&self.program, &self.data_ranges, root.clone(), |address| {
+            original(&self.program, originals, address, deadline)
                 .map(|analysis| analysis.as_ref().as_ref().ok().cloned())
         }) {
             Ok(analysis) => analysis,

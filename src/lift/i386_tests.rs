@@ -4,8 +4,8 @@ use crate::loader::Image;
 use crate::target::Isa;
 
 fn execute_return_value(code: &[u8], registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u32 {
-    let image = Image::from_code(Isa::I386, 0, code.to_vec());
-    let blocks = crate::lift::lift(&image, 0, code.len() as u64, &Default::default()).unwrap();
+    let program = crate::program::Program::new(Image::from_code(Isa::I386, 0, code.to_vec()));
+    let blocks = crate::lift::lift(&program, 0, code.len() as u64, &Default::default()).unwrap();
     let mut ir = FunctionIr::single_block(Isa::I386, vec![]);
     ir.blocks = blocks;
     let setup = eval::Setup {

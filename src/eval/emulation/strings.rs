@@ -7,7 +7,7 @@ use std::time::Instant;
 
 use crate::emulation::Options;
 use crate::ir::{BinOp, Expr};
-use crate::loader::Image;
+use crate::program::Program;
 use crate::ssa::ranges::Fact;
 use crate::string_decoding::DecodedString;
 use crate::types::{CallKind, Convention};
@@ -50,10 +50,11 @@ struct Buffer {
 }
 
 pub(crate) fn recover_strings(
-    image: &Image,
+    program: &Program,
     function: u64,
     deadline: Option<Instant>,
 ) -> Option<Vec<DecodedString>> {
+    let image = &program.image;
     if image.go {
         return Some(Vec::new());
     }
@@ -71,7 +72,7 @@ pub(crate) fn recover_strings(
         inline_writes: HashSet::new(),
         returns: HashMap::new(),
     };
-    match super::run_with_recovery(image, function, &options, deadline, Some(recovery), None) {
+    match super::run_with_recovery(program, function, &options, deadline, Some(recovery), None) {
         Ok((report, _)) if report.reason == "time limit" => None,
         Ok((_, Some(recovery))) => Some(recovery.results),
         _ => Some(Vec::new()),
@@ -104,7 +105,7 @@ impl Runner<'_> {
                 byte.value
             } else if let Some(byte) = self.machine.memory.get(&at) {
                 Fact::constant(u64::from(*byte))
-            } else if self.image.section_at(at).is_some() {
+            } else if self.program.image.section_at(at).is_some() {
                 Fact::constant(u64::from(memory.byte(at)))
             } else {
                 Fact::TOP
@@ -255,11 +256,12 @@ impl Runner<'_> {
     }
 
     fn is_buffer_pointer(&self, value: u64) -> bool {
-        let top = super::super::stack_top(self.image.isa);
+        let top = super::super::stack_top(self.program.image.isa);
         (top.saturating_sub(65536)..top).contains(&value)
             || (self.heap_base..self.heap_base.saturating_add(crate::emulation::HEAP_SIZE))
                 .contains(&value)
             || self
+                .program
                 .image
                 .section_at(value)
                 .is_some_and(|s| s.loaded && !s.executable)
@@ -276,13 +278,13 @@ impl Runner<'_> {
         };
         let mut arguments = Vec::new();
         let mut stack_arguments = Vec::new();
-        let width = u64::from(crate::arch::pointer_bytes(self.image.isa));
+        let width = u64::from(crate::arch::pointer_bytes(self.program.image.isa));
         for index in 0..8 {
             let value = self.argument(index, convention, kind).ok();
             if value.is_some()
                 && index >= convention.arguments().len()
                 && let Some(base) = convention.stack_arguments()
-                && let Some(offset) = kind.stack_offset(self.image.isa, convention, base)
+                && let Some(offset) = kind.stack_offset(self.program.image.isa, convention, base)
                 && let Some(address) = stack.checked_add_signed(offset).and_then(|base| {
                     base.checked_add((index - convention.arguments().len()) as u64 * width)
                 })
@@ -343,7 +345,7 @@ impl Runner<'_> {
         first_write: usize,
     ) {
         let pointer = buffer.address;
-        let top = super::super::stack_top(self.image.isa);
+        let top = super::super::stack_top(self.program.image.isa);
         let on_stack = (top.saturating_sub(65536)..top).contains(&pointer);
         let Some(recovery) = &self.recovery else {
             return;
@@ -412,7 +414,7 @@ impl Runner<'_> {
             return;
         }
         if decoder == recovery.function {
-            let top = super::super::stack_top(self.image.isa);
+            let top = super::super::stack_top(self.program.image.isa);
             if recovery.inline_writes.iter().any(|at| {
                 !(top.saturating_sub(65536)..top).contains(at)
                     && !(*at >= pointer && *at < end.saturating_add(terminator))
@@ -432,6 +434,7 @@ impl Runner<'_> {
             site,
             decoder,
             decoder_name: self
+                .program
                 .image
                 .functions
                 .get(&decoder)
@@ -462,7 +465,7 @@ impl Runner<'_> {
         let Some(recovery) = &self.recovery else {
             return;
         };
-        let top = super::super::stack_top(self.image.isa);
+        let top = super::super::stack_top(self.program.image.isa);
         for at in &recovery.writes[candidate.first_write..] {
             if (top.saturating_sub(65536)..stack).contains(at) {
                 continue;
@@ -470,7 +473,7 @@ impl Runner<'_> {
             if candidate.stack_arguments.iter().any(|address| {
                 *at >= *address
                     && at.saturating_sub(*address)
-                        < u64::from(crate::arch::pointer_bytes(self.image.isa))
+                        < u64::from(crate::arch::pointer_bytes(self.program.image.isa))
             }) {
                 continue;
             }
@@ -500,11 +503,13 @@ impl Runner<'_> {
         };
         let function = recovery.function;
         let name = self
+            .program
             .image
             .imports
             .get(&target)
             .or_else(|| {
-                self.image
+                self.program
+                    .image
                     .functions
                     .get(&target)
                     .and_then(|f| f.name.as_ref())

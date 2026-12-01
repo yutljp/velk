@@ -575,14 +575,15 @@ fn call_output_width_shares_live_output_facts_with_return_widths() {
 #[test]
 fn call_output_width_restores_narrow_inputs_in_the_actual_call_fixture() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/calls_a64.o");
-    let image = crate::loader::load(&path).unwrap();
+    let program = crate::program::Program::new(crate::lift::load(&path).unwrap());
     for name in ["apply_table", "apply_pointer"] {
-        let function = image
+        let function = program
+            .image
             .functions
             .values()
             .find(|function| function.name.as_deref() == Some(name))
             .unwrap();
-        let analysis = crate::analysis::analyze(&image, function, None).unwrap();
+        let analysis = crate::analysis::analyze(&program, function, None).unwrap();
         assert_eq!(
             analysis
                 .ir

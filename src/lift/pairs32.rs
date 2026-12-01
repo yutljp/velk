@@ -5,6 +5,7 @@ pub(crate) mod inference;
 
 use crate::ir::{BinOp, Expr, Stmt};
 use crate::loader::{Image, NameSource};
+use crate::program::Program;
 use crate::target::Isa;
 use crate::types::CType;
 
@@ -17,12 +18,14 @@ pub(crate) const TEMPORARIES: [u16; 4] = [
     crate::ir::TEMP_BASE + 0x53,
 ];
 
-pub(crate) fn types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    declared_types(image, address).or_else(|| inference::types(image, address))
+pub(crate) fn types(program: &Program, address: u64) -> Option<(Vec<CType>, CType)> {
+    let image = &program.image;
+    declared_types(image, address).or_else(|| inference::types(program, address))
 }
 
-pub(crate) fn definition_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    let Some(types) = types(image, address) else {
+pub(crate) fn definition_types(program: &Program, address: u64) -> Option<(Vec<CType>, CType)> {
+    let image = &program.image;
+    let Some(types) = types(program, address) else {
         return None;
     };
     if image
@@ -187,7 +190,8 @@ pub(crate) fn join(low: Expr, high: Expr) -> Expr {
     )
 }
 
-pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool {
+pub(super) fn call(program: &Program, target: Option<u64>, stmt: &mut Stmt) -> bool {
+    let image = &program.image;
     let Some(target) = target else { return false };
     // A local i386 function may use register arguments even when its source
     // declaration uses cdecl. Keep the physical arguments recovered from its body.
@@ -197,10 +201,10 @@ pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool 
     {
         return false;
     }
-    let inferred = types(image, target);
+    let inferred = types(program, target);
     let (params, ret) = match inferred {
         Some((params, ret)) => (params, Some(ret)),
-        None => match inference::parameters(image, target) {
+        None => match inference::parameters(program, target) {
             Some(params) => (params, None),
             None => return false,
         },

@@ -9,6 +9,24 @@ mod startup;
 
 pub(super) use extents::refine as refine_sizes;
 
+/// What finding the functions of code needs of its instruction set, where
+/// nothing in the file names them.
+pub trait Scan: Sync {
+    /// Where functions start in the executable section `bytes` of `image`,
+    /// loaded at `base`.
+    fn function_starts(&self, image: &super::Image, bytes: &[u8], base: u64) -> Vec<u64>;
+
+    /// Whether the section's code begins with a function and not with
+    /// padding.
+    fn opens(&self, bytes: &[u8]) -> bool;
+
+    /// The global pointer the code at the entry sets, for an instruction
+    /// set that has one and a file that does not give it.
+    fn global_pointer(&self, _image: &super::Image) -> Option<u64> {
+        None
+    }
+}
+
 /// Keep the enclosing extent available to entries that share its instructions.
 fn add_entry(image: &mut super::Image, address: u64) {
     if image.functions.contains_key(&address) {

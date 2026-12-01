@@ -682,7 +682,7 @@ mod tests {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures")
             .join(name);
-        crate::loader::load(&path).expect("a PE fixture")
+        crate::lift::load(&path).expect("a PE fixture")
     }
 
     fn change(address: u64, bytes: &[u8]) -> crate::emulation::MemoryChange {
@@ -772,7 +772,7 @@ mod tests {
         std::fs::create_dir_all(&directory).expect("a directory for the input");
         let path = directory.join("pe64-with-trailing-data.exe");
         std::fs::write(&path, &bytes).expect("writing the input");
-        let image = crate::loader::load(&path).expect("the input");
+        let image = crate::lift::load(&path).expect("the input");
         let rebuilt = rebuild(
             image.input(),
             &[],
@@ -847,7 +847,7 @@ mod tests {
             let directory =
                 std::env::temp_dir().join(format!("velk-pe-rebuild-{}-{name}", std::process::id()));
             std::fs::write(&directory, &rebuilt).expect("writing the rebuilt image");
-            let reloaded = crate::loader::load(&directory);
+            let reloaded = crate::lift::load(&directory);
             std::fs::remove_file(&directory).expect("removing the rebuilt image");
             let reloaded = reloaded.expect("loading the rebuilt image");
             assert_eq!(

@@ -7,7 +7,6 @@ use std::process::Command;
 
 use crate::eval;
 use crate::ir::FunctionIr;
-use crate::loader;
 
 fn compile(assembly: &Path, executable: &Path, entry: &str) {
     let build = Command::new("clang")
@@ -139,19 +138,20 @@ fn integer_instructions_match_arm_linux() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stdout.len(), size);
-        let image = loader::load(&executable).unwrap();
+        let program = crate::program::Program::new(crate::lift::load(&executable).unwrap());
         let mut functions = Vec::new();
         let indexed = instructions.iter().enumerate();
         for (index, instruction) in indexed {
             let name = format!("case_{index}");
-            let function = image
+            let function = program
+                .image
                 .functions
                 .values()
                 .find(|function| function.name.as_deref() == Some(&name))
                 .unwrap();
-            let mut ir = FunctionIr::single_block(image.isa, Vec::new());
+            let mut ir = FunctionIr::single_block(program.image.isa, Vec::new());
             ir.blocks = match super::lift(
-                &image,
+                &program,
                 function.addr,
                 function.size.unwrap(),
                 &HashSet::new(),
@@ -245,17 +245,18 @@ fn vector_loads_match_arm_linux() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stdout.len(), size);
-        let image = loader::load(&executable).unwrap();
+        let program = crate::program::Program::new(crate::lift::load(&executable).unwrap());
         for (index, (_, vector)) in cases.iter().enumerate() {
             let name = format!("case_{index}");
-            let function = image
+            let function = program
+                .image
                 .functions
                 .values()
                 .find(|f| f.name.as_deref() == Some(&name))
                 .unwrap();
-            let mut ir = FunctionIr::single_block(image.isa, Vec::new());
+            let mut ir = FunctionIr::single_block(program.image.isa, Vec::new());
             ir.blocks = super::lift(
-                &image,
+                &program,
                 function.addr,
                 function.size.unwrap(),
                 &HashSet::new(),

@@ -6,9 +6,9 @@ use crate::target::Isa;
 #[test]
 fn pointer_offsets_smt_preserve_native_addresses() {
     use crate::smt::{Proofs, raw_bin};
-    let image = Image::from_code(Isa::I386, 0, Vec::new());
+    let program = crate::program::Program::new(Image::from_code(Isa::I386, 0, Vec::new()));
     let tracker = Tracker {
-        image: &image,
+        program: &program,
         sp: 4,
         loads: Default::default(),
         constructors: false,
@@ -50,9 +50,9 @@ fn pointer_offsets_smt_preserve_native_addresses() {
         1
     ));
     assert!(tracker.may_alias(Value::Const(0, None), 8, Value::Const(1 << 63, None), 8));
-    let wide_image = Image::from_code(Isa::X86_64, 0, Vec::new());
+    let wide_image = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
     let wide_tracker = Tracker {
-        image: &wide_image,
+        program: &wide_image,
         ..tracker
     };
     assert!(!wide_tracker.may_alias(Value::Const(0, None), 8, Value::Const(1 << 63, None), 8));
@@ -79,8 +79,8 @@ fn stored_code_addresses_use_the_target_pointer_width() {
         ),
     ] {
         let size = code.len() as u64;
-        let mut image = Image::from_code(isa, 0x80, code);
-        image.functions.insert(
+        let mut program = crate::program::Program::new(Image::from_code(isa, 0x80, code));
+        program.image.functions.insert(
             0x80,
             Function {
                 addr: 0x80,
@@ -116,7 +116,7 @@ fn stored_code_addresses_use_the_target_pointer_width() {
                 }
                 stmts.push(crate::lift::call_through(
                     crate::types::CallKind::Invoke,
-                    &image,
+                    &program.image,
                     Expr::Load {
                         addr: Box::new(slot),
                         width,
@@ -128,7 +128,7 @@ fn stored_code_addresses_use_the_target_pointer_width() {
                     at: None,
                 });
                 let mut blocks = [Block { start: 0, stmts }];
-                resolve(&mut blocks, &[], &image);
+                resolve(&mut blocks, &[], &program);
                 let call = blocks[0]
                     .stmts
                     .iter()
@@ -151,7 +151,11 @@ fn stored_code_addresses_use_the_target_pointer_width() {
     }
 }
 
-fn pointer_factory(isa: Isa, table: bool, factory: Vec<u8>) -> (Image, Vec<Block>) {
+fn pointer_factory(
+    isa: Isa,
+    table: bool,
+    factory: Vec<u8>,
+) -> (crate::program::Program, Vec<Block>) {
     pointer_factory_to(isa, table, factory, None)
 }
 
@@ -161,7 +165,7 @@ fn pointer_factory_to(
     table: bool,
     factory: Vec<u8>,
     called: Option<Vec<u8>>,
-) -> (Image, Vec<Block>) {
+) -> (crate::program::Program, Vec<Block>) {
     let (caller, target) = match isa {
         Isa::X86_64 => (
             vec![
@@ -209,9 +213,9 @@ fn pointer_factory_to(
     code[0x40..0x40 + factory.len()].copy_from_slice(&factory);
     code[0x80..0x80 + target.len()].copy_from_slice(&target);
     code.extend_from_slice(&0x80u64.to_le_bytes());
-    let mut image = Image::from_code(isa, 0, code);
-    image.sections[0].size = 0x90;
-    image.sections.push(Section {
+    let mut program = crate::program::Program::new(Image::from_code(isa, 0, code));
+    program.image.sections[0].size = 0x90;
+    program.image.sections.push(Section {
         name: ".rodata".to_owned(),
         vaddr: 0x1000,
         size: 8,
@@ -226,7 +230,7 @@ fn pointer_factory_to(
         (0x40, factory.len(), "factory"),
         (0x80, target.len(), "target"),
     ] {
-        image.functions.insert(
+        program.image.functions.insert(
             addr,
             Function {
                 addr,
@@ -239,9 +243,10 @@ fn pointer_factory_to(
             },
         );
     }
-    let blocks = crate::lift::lift_shared(&image, 0, caller.len() as u64, &|_| Default::default())
-        .expect("caller lifts");
-    (image, std::sync::Arc::unwrap_or_clone(blocks))
+    let blocks =
+        crate::lift::lift_shared(&program, 0, caller.len() as u64, &|_| Default::default())
+            .expect("caller lifts");
+    (program, std::sync::Arc::unwrap_or_clone(blocks))
 }
 
 fn constant_factory(isa: Isa, value: u32) -> Vec<u8> {
@@ -262,14 +267,17 @@ fn constant_factory(isa: Isa, value: u32) -> Vec<u8> {
 
 #[test]
 fn overflowing_vtable_symbols_are_ignored() {
-    let (mut image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
-    image.data_symbols.insert(u64::MAX - 7, "_ZTV5Shape".into());
-    assert!(vtables(&image).is_empty());
+    let (mut program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    program
+        .image
+        .data_symbols
+        .insert(u64::MAX - 7, "_ZTV5Shape".into());
+    assert!(vtables(&program).is_empty());
 }
 
 #[test]
 fn a_resolved_tail_call_stays_a_tail_call() {
-    let (image, mut blocks) =
+    let (program, mut blocks) =
         pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let Some(Stmt::Call { kind, .. }) =
         blocks
@@ -288,7 +296,7 @@ fn a_resolved_tail_call_stays_a_tail_call() {
         panic!("an indirect call");
     };
     *kind = crate::types::CallKind::Tail;
-    resolve(&mut blocks, &[], &image);
+    resolve(&mut blocks, &[], &program);
     let resolved = blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -308,11 +316,11 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
     for isa in [Isa::X86_64, Isa::AArch64] {
         for table in [false, true] {
             let address = if table { 0x1000 } else { 0x80 };
-            let (image, mut blocks) = pointer_factory(isa, table, constant_factory(isa, address));
+            let (program, mut blocks) = pointer_factory(isa, table, constant_factory(isa, address));
             let factory = crate::lift::lift_shared(
-                &image,
+                &program,
                 0x40,
-                image.functions[&0x40].size.unwrap(),
+                program.image.functions[&0x40].size.unwrap(),
                 &|_| Default::default(),
             )
             .expect("factory lifts");
@@ -348,7 +356,7 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
                 })
                 .map(|stmt| format!("{stmt:?}"))
                 .expect("factory call");
-            resolve(&mut blocks, &[], &image);
+            resolve(&mut blocks, &[], &program);
             let calls: Vec<_> = blocks
                 .iter()
                 .flat_map(|block| &block.stmts)
@@ -375,15 +383,19 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
 
 #[test]
 fn go_function_value_factories_keep_the_existing_table_provenance() {
-    let (mut image, _) = pointer_factory(Isa::X86_64, true, constant_factory(Isa::X86_64, 0x1000));
-    image.go = true;
-    image.lifts = Default::default();
-    let blocks = crate::lift::lift_shared(&image, 0, image.functions[&0].size.unwrap(), &|_| {
-        Default::default()
-    })
+    let (mut program, _) =
+        pointer_factory(Isa::X86_64, true, constant_factory(Isa::X86_64, 0x1000));
+    program.image.go = true;
+    program.lifts = Default::default();
+    let blocks = crate::lift::lift_shared(
+        &program,
+        0,
+        program.image.functions[&0].size.unwrap(),
+        &|_| Default::default(),
+    )
     .expect("Go caller lifts");
     let mut blocks = std::sync::Arc::unwrap_or_clone(blocks);
-    resolve(&mut blocks, &[], &image);
+    resolve(&mut blocks, &[], &program);
     let calls: Vec<_> = blocks
         .iter()
         .flat_map(|block| &block.stmts)
@@ -408,30 +420,30 @@ fn constant_returns_require_agreement_from_symbolic_entries() {
     let mut same = vec![0x85, 0xff, 0x75, 6];
     same.extend(constant_factory(Isa::X86_64, 0x1000));
     same.extend(constant_factory(Isa::X86_64, 0x1000));
-    let (image, _) = pointer_factory(Isa::X86_64, true, same.clone());
-    assert_eq!(returned_by(&image, 0x40), Some(0x1000));
+    let (program, _) = pointer_factory(Isa::X86_64, true, same.clone());
+    assert_eq!(returned_by(&program, 0x40), Some(0x1000));
 
     let mut different = same[..10].to_vec();
     different.extend(constant_factory(Isa::X86_64, 0x80));
-    let (image, _) = pointer_factory(Isa::X86_64, true, different);
-    assert_eq!(returned_by(&image, 0x40), None);
+    let (program, _) = pointer_factory(Isa::X86_64, true, different);
+    assert_eq!(returned_by(&program, 0x40), None);
 
     let mut argument = same[..10].to_vec();
     argument.extend([0x48, 0x89, 0xf8, 0xc3]);
-    let (image, _) = pointer_factory(Isa::X86_64, true, argument);
-    assert_eq!(returned_by(&image, 0x40), None);
-    let (image, _) = pointer_factory(Isa::X86_64, true, vec![0x48, 0x89, 0xf8, 0xc3]);
-    assert_eq!(returned_by(&image, 0x40), None);
+    let (program, _) = pointer_factory(Isa::X86_64, true, argument);
+    assert_eq!(returned_by(&program, 0x40), None);
+    let (program, _) = pointer_factory(Isa::X86_64, true, vec![0x48, 0x89, 0xf8, 0xc3]);
+    assert_eq!(returned_by(&program, 0x40), None);
 
     let mut joined = vec![0x85, 0xff, 0x75, 7];
     joined.extend(&constant_factory(Isa::X86_64, 0x1000)[..5]);
     joined.extend([0xeb, 5]);
     joined.extend(constant_factory(Isa::X86_64, 0x1000));
-    let (image, _) = pointer_factory(Isa::X86_64, true, joined.clone());
-    assert_eq!(returned_by(&image, 0x40), Some(0x1000));
+    let (program, _) = pointer_factory(Isa::X86_64, true, joined.clone());
+    assert_eq!(returned_by(&program, 0x40), Some(0x1000));
     joined[12..16].copy_from_slice(&0x80u32.to_le_bytes());
-    let (image, _) = pointer_factory(Isa::X86_64, true, joined);
-    assert_eq!(returned_by(&image, 0x40), None);
+    let (program, _) = pointer_factory(Isa::X86_64, true, joined);
+    assert_eq!(returned_by(&program, 0x40), None);
 }
 
 #[test]
@@ -443,9 +455,9 @@ fn constant_returns_reject_mutation_calls_and_unmodeled_instructions() {
     ] {
         let mut code = prefix;
         code.extend(constant_factory(Isa::X86_64, 0x1000));
-        let (image, mut caller) = pointer_factory(Isa::X86_64, true, code);
-        assert_eq!(returned_by(&image, 0x40), None);
-        resolve(&mut caller, &[], &image);
+        let (program, mut caller) = pointer_factory(Isa::X86_64, true, code);
+        assert_eq!(returned_by(&program, 0x40), None);
+        resolve(&mut caller, &[], &program);
         assert!(
             caller
                 .iter()
@@ -467,18 +479,18 @@ fn constant_returns_only_read_immutable_in_bounds_words() {
     let mut code = vec![0x48, 0xa1];
     code.extend_from_slice(&0x1000u64.to_le_bytes());
     code.push(0xc3);
-    let (mut image, _) = pointer_factory(Isa::X86_64, false, code);
-    assert_eq!(returned_by(&image, 0x40), Some(0x80));
-    image.sections[1].read_only = false;
-    assert_eq!(returned_by(&image, 0x40), None);
-    image.sections[1].read_only = true;
-    image.sections[1].size = 7;
-    assert_eq!(returned_by(&image, 0x40), None);
+    let (mut program, _) = pointer_factory(Isa::X86_64, false, code);
+    assert_eq!(returned_by(&program, 0x40), Some(0x80));
+    program.image.sections[1].read_only = false;
+    assert_eq!(returned_by(&program, 0x40), None);
+    program.image.sections[1].read_only = true;
+    program.image.sections[1].size = 7;
+    assert_eq!(returned_by(&program, 0x40), None);
 
-    let (mut image, mut caller) =
+    let (mut program, mut caller) =
         pointer_factory(Isa::X86_64, true, constant_factory(Isa::X86_64, 0x1000));
-    image.sections[1].read_only = false;
-    resolve(&mut caller, &[], &image);
+    program.image.sections[1].read_only = false;
+    resolve(&mut caller, &[], &program);
     assert!(
         caller
             .iter()
@@ -496,22 +508,32 @@ fn constant_returns_only_read_immutable_in_bounds_words() {
 
 #[test]
 fn constant_returns_require_exact_bounded_extents() {
-    let (mut image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
-    assert_eq!(returned_by(&image, 0x40), Some(0x80));
-    image.functions.get_mut(&0x40).unwrap().size_estimated = true;
-    assert_eq!(returned_by(&image, 0x40), None);
-    image.functions.get_mut(&0x40).unwrap().size_estimated = false;
+    let (mut program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    assert_eq!(returned_by(&program, 0x40), Some(0x80));
+    program
+        .image
+        .functions
+        .get_mut(&0x40)
+        .unwrap()
+        .size_estimated = true;
+    assert_eq!(returned_by(&program, 0x40), None);
+    program
+        .image
+        .functions
+        .get_mut(&0x40)
+        .unwrap()
+        .size_estimated = false;
     for size in [None, Some(0), Some(MAX_ANALYZED_FUNCTION_SIZE + 1)] {
-        image.functions.get_mut(&0x40).unwrap().size = size;
-        assert_eq!(returned_by(&image, 0x40), None);
+        program.image.functions.get_mut(&0x40).unwrap().size = size;
+        assert_eq!(returned_by(&program, 0x40), None);
     }
-    assert_eq!(returned_by(&image, 0x1234), None);
+    assert_eq!(returned_by(&program, 0x1234), None);
 }
 
 #[test]
 fn constant_return_cfg_checks_every_exit_and_return() {
     use crate::ir::Cond;
-    let (image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    let (program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let assign = Stmt::Assign {
         dest: RegRef {
             index: 0,
@@ -545,7 +567,7 @@ fn constant_return_cfg_checks_every_exit_and_return() {
             stmts: vec![ret.clone()],
         },
     ];
-    assert_eq!(returned_from(&image, 0x40, 0x50, 0, &valid), Some(0x80));
+    assert_eq!(returned_from(&program, 0x40, 0x50, 0, &valid), Some(0x80));
     for last in [
         Stmt::Br {
             target: None,
@@ -601,14 +623,14 @@ fn constant_return_cfg_checks_every_exit_and_return() {
         let mut blocks = valid.clone();
         blocks[0].stmts[1] = last;
         assert_eq!(
-            returned_from(&image, 0x40, 0x50, 0, &blocks),
+            returned_from(&program, 0x40, 0x50, 0, &blocks),
             None,
             "{blocks:?}"
         );
     }
     let mut trap = valid.clone();
     trap[2].stmts = vec![Stmt::Trap { at: None }];
-    assert_eq!(returned_from(&image, 0x40, 0x50, 0, &trap), Some(0x80));
+    assert_eq!(returned_from(&program, 0x40, 0x50, 0, &trap), Some(0x80));
     let mut conflict = valid.clone();
     conflict[2].stmts.insert(
         0,
@@ -621,13 +643,13 @@ fn constant_return_cfg_checks_every_exit_and_return() {
             at: None,
         },
     );
-    assert_eq!(returned_from(&image, 0x40, 0x50, 0, &conflict), None);
+    assert_eq!(returned_from(&program, 0x40, 0x50, 0, &conflict), None);
     let mut unreached = valid;
     unreached.push(Block {
         start: 0x4c,
         stmts: vec![ret.clone()],
     });
-    assert_eq!(returned_from(&image, 0x40, 0x50, 0, &unreached), None);
+    assert_eq!(returned_from(&program, 0x40, 0x50, 0, &unreached), None);
     for stmts in [
         vec![assign],
         vec![Stmt::Trap { at: None }],
@@ -635,7 +657,7 @@ fn constant_return_cfg_checks_every_exit_and_return() {
         vec![ret.clone(), ret],
     ] {
         assert_eq!(
-            returned_from(&image, 0x40, 0x50, 0, &[Block { start: 0x40, stmts }]),
+            returned_from(&program, 0x40, 0x50, 0, &[Block { start: 0x40, stmts }]),
             None
         );
     }
@@ -643,9 +665,9 @@ fn constant_return_cfg_checks_every_exit_and_return() {
 
 #[test]
 fn constant_return_outputs_use_provenance_and_simultaneous_sources() {
-    let (image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    let (program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let tracker = Tracker {
-        image: &image,
+        program: &program,
         sp: 4,
         loads: Default::default(),
         constructors: false,
@@ -747,9 +769,9 @@ fn constant_return_outputs_use_provenance_and_simultaneous_sources() {
 
 #[test]
 fn returned_pointer_facts_do_not_cross_register_clobbers() {
-    let (image, _) = pointer_factory(Isa::X86_64, true, constant_factory(Isa::X86_64, 0x1000));
+    let (program, _) = pointer_factory(Isa::X86_64, true, constant_factory(Isa::X86_64, 0x1000));
     let tracker = Tracker {
-        image: &image,
+        program: &program,
         sp: 4,
         loads: Default::default(),
         constructors: false,
@@ -757,7 +779,7 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
     };
     let factory = crate::lift::call(
         crate::types::CallKind::Invoke,
-        &image,
+        &program.image,
         &|_| Default::default(),
         Some(0x40),
     );
@@ -800,7 +822,7 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
     );
     let unknown = crate::lift::call(
         crate::types::CallKind::Invoke,
-        &image,
+        &program.image,
         &|_| Default::default(),
         None,
     );
@@ -815,15 +837,18 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
 #[test]
 fn returned_pointer_facts_require_a_closed_caller_cfg() {
     use crate::ir::Cond;
-    let (image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    let (program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let factory = crate::lift::call(
         crate::types::CallKind::Invoke,
-        &image,
+        &program.image,
         &|_| Default::default(),
         Some(0x40),
     );
-    let indirect =
-        crate::lift::call_through(crate::types::CallKind::Invoke, &image, Expr::reg(0, 64));
+    let indirect = crate::lift::call_through(
+        crate::types::CallKind::Invoke,
+        &program.image,
+        Expr::reg(0, 64),
+    );
     let ret = Stmt::Ret {
         value: Expr::reg(0, 64),
         at: None,
@@ -901,7 +926,7 @@ fn returned_pointer_facts_require_a_closed_caller_cfg() {
         let mut caller = blocks.clone();
         caller[2].stmts[1] = exit;
         assert!(!closed_normal_flow(&caller, Edges::Any));
-        resolve(&mut caller, &[], &image);
+        resolve(&mut caller, &[], &program);
         assert!(matches!(
             caller[3].stmts[0],
             Stmt::Call {
@@ -917,7 +942,7 @@ fn returned_pointer_facts_require_a_closed_caller_cfg() {
         at: None,
     };
     assert!(closed_normal_flow(&known_join, Edges::Any));
-    resolve(&mut known_join, &[], &image);
+    resolve(&mut known_join, &[], &program);
     assert!(matches!(
         known_join[3].stmts[0],
         Stmt::Call {
@@ -954,7 +979,7 @@ fn returned_pointer_facts_require_a_closed_caller_cfg() {
         },
     ];
     assert!(closed_normal_flow(&looped, Edges::Any));
-    resolve(&mut looped, &[], &image);
+    resolve(&mut looped, &[], &program);
     assert!(matches!(
         looped[2].stmts[0],
         Stmt::Call {
@@ -979,7 +1004,7 @@ fn returned_pointer_facts_require_a_closed_caller_cfg() {
 
 #[test]
 fn returned_pointer_facts_do_not_flow_through_exception_edges() {
-    let (image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
+    let (program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let ret = Stmt::Ret {
         value: Expr::reg(0, 64),
         at: None,
@@ -990,7 +1015,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
             stmts: vec![
                 crate::lift::call(
                     crate::types::CallKind::Invoke,
-                    &image,
+                    &program.image,
                     &|_| Default::default(),
                     Some(0x40),
                 ),
@@ -1003,7 +1028,11 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
         Block {
             start: 8,
             stmts: vec![
-                crate::lift::call_through(crate::types::CallKind::Invoke, &image, Expr::reg(0, 64)),
+                crate::lift::call_through(
+                    crate::types::CallKind::Invoke,
+                    &program.image,
+                    Expr::reg(0, 64),
+                ),
                 ret.clone(),
             ],
         },
@@ -1014,7 +1043,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
     ];
     let pads = vec![(8, vec![(0, 4)])];
     assert!(closed_normal_flow(&blocks, Edges::Any));
-    resolve(&mut blocks, &pads, &image);
+    resolve(&mut blocks, &pads, &program);
     assert!(matches!(
         blocks[1].stmts[0],
         Stmt::Call {
@@ -1023,9 +1052,12 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
             ..
         }
     ));
-    blocks[1].stmts[0] =
-        crate::lift::call_through(crate::types::CallKind::Invoke, &image, Expr::Const(0x80));
-    resolve(&mut blocks, &pads, &image);
+    blocks[1].stmts[0] = crate::lift::call_through(
+        crate::types::CallKind::Invoke,
+        &program.image,
+        Expr::Const(0x80),
+    );
+    resolve(&mut blocks, &pads, &program);
     assert!(matches!(
         blocks[1].stmts[0],
         Stmt::Call {
@@ -1037,9 +1069,9 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
 
 #[test]
 fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
-    let image = Image::from_code(Isa::X86_64, 0, Vec::new());
+    let program = crate::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
     let tracker = Tracker {
-        image: &image,
+        program: &program,
         sp: 4,
         loads: Default::default(),
         constructors: false,
@@ -1099,13 +1131,13 @@ fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
 #[test]
 fn code_after_a_resolved_call_that_does_not_return_is_dropped() {
     // The function called is `jmp .`, which never returns.
-    let (image, mut blocks) = pointer_factory_to(
+    let (program, mut blocks) = pointer_factory_to(
         Isa::X86_64,
         false,
         constant_factory(Isa::X86_64, 0x80),
         Some(vec![0xeb, 0xfe]),
     );
-    resolve(&mut blocks, &[], &image);
+    resolve(&mut blocks, &[], &program);
     let block = blocks
         .iter()
         .find(|block| {
@@ -1132,9 +1164,9 @@ fn code_after_a_resolved_call_that_does_not_return_is_dropped() {
         }
     ));
     // One that returns leaves the code after it.
-    let (image, mut blocks) =
+    let (program, mut blocks) =
         pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
-    resolve(&mut blocks, &[], &image);
+    resolve(&mut blocks, &[], &program);
     assert!(
         blocks
             .iter()
@@ -1152,7 +1184,7 @@ fn code_after_a_resolved_call_that_does_not_return_is_dropped() {
 #[test]
 fn declared_calls_are_not_replaced_by_indirect_resolution() {
     for attached in [false, true] {
-        let (image, mut blocks) =
+        let (program, mut blocks) =
             pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
         let call = blocks
             .iter_mut()
@@ -1172,7 +1204,7 @@ fn declared_calls_are_not_replaced_by_indirect_resolution() {
             *abi = attached.then(|| crate::types::calls::test_call_abi(vec![7], false));
         }
         let before = format!("{blocks:?}");
-        resolve(&mut blocks, &[], &image);
+        resolve(&mut blocks, &[], &program);
         if attached {
             assert_eq!(format!("{blocks:?}"), before);
         } else {

@@ -2,7 +2,7 @@ use super::*;
 
 fn fixture() -> Image {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/seh.O2.dll");
-    super::super::load(&path).unwrap()
+    crate::lift::load(&path).unwrap()
 }
 
 fn write_word(image: &mut Image, address: u64, value: u32) {
@@ -99,7 +99,7 @@ fn malformed_cpp_tables_are_bounded() {
     let path =
         std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/seh_cpp.O2.dll");
     for offset in [0, 12, 16] {
-        let mut image = super::super::load(&path).unwrap();
+        let mut image = crate::lift::load(&path).unwrap();
         let function_info_address = image.exception_handlers[0].data;
         write_word(&mut image, function_info_address + offset, u32::MAX);
         let handlers = read(&image);

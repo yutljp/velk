@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use serde::Serialize;
 
-use crate::loader::Image;
+use crate::program::Program;
 
 /// A terminated string observed after a decoder returns or before a string use.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -87,11 +87,11 @@ pub struct DecodedConfiguration {
 }
 
 pub(crate) fn recover(
-    image: &Image,
+    program: &Program,
     function: u64,
     deadline: Option<Instant>,
 ) -> Option<Vec<DecodedString>> {
-    crate::eval::emulation::recover_strings(image, function, deadline)
+    crate::eval::emulation::recover_strings(program, function, deadline)
 }
 
 pub(crate) fn decode_text(bytes: &[u8]) -> Option<(&'static str, String)> {

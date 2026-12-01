@@ -1,5 +1,5 @@
-27f033782776255df34fc058285a688aecfe2c8d7dcab734f53e3583a3837c8a  src/analysis/indirect.rs	(BinOp::And, value, Value::Const(0xffff_ffff, _))
-c99b592843571a9975aeaddbb3b4de9e4c14eb1cddfe75cc0b40428ebc63beb3  src/analysis/indirect.rs	fn pointer_value(
+03cd980ac40fb33ae120de284d22842ed81821ad27727a15949f3d4de48aaa4f  src/analysis/indirect.rs	(BinOp::And, value, Value::Const(0xffff_ffff, _))
+15de9ae6f8defc042960e1388dec5690e60f0a5a7d089f555a488d2bfc4868f6  src/analysis/indirect.rs	fn pointer_value(
 45e071b2927704028ba25f7951198442479efc5f46c770213e69db2427609aa4  src/analysis/pairs32.rs	fn narrow_parameter_loads(
 4fbbd30b31fcef84cc5899f25cb7b197cd12c50b8049863d2571147d1d399f78  src/analysis/signature/paths.rs	pub(super) fn definite_writes(
 08e1af2c4258d901de51aadae8d8416f11622724c64153a277ecc8384a3d97fe  src/analysis/structures.rs	fn rewrite(
@@ -7,7 +7,7 @@ c99b592843571a9975aeaddbb3b4de9e4c14eb1cddfe75cc0b40428ebc63beb3  src/analysis/i
 19954210ca7952d10273993b9a1f77057a22914ce61858178488a189ea81e06c  src/analysis/structures/pointers.rs	pub(super) fn normalize(
 c2ad1e69020a818c202168d6574bd3aa662bf7b10da60e7705cd33c8c35362d9  src/analysis/typing.rs	pub(crate) fn apply_width_types(
 7e6a214c97a5cda4a23524bb41e5ac94a66d0d40aee000aa3d41c931e2668b58  src/eval/emulation/io/formatting.rs	fn signed_magnitude(
-8fdc0cc69741dd6ccb1266a3a57779b1bd07fc48f139d29d59778c1d7bdfba14  src/eval/emulation/io/ucrt.rs	let count = (bytes.len() as u64).min(capacity - 1)
+ae4ef04d2c3c57f12d76508725a772048baa879ba91de2bdc48189616bfa1642  src/eval/emulation/io/ucrt.rs	let count = (bytes.len() as u64).min(capacity - 1)
 bfaf324bc4cb783da31fbb7e9734f1d0505228fe26463bd656e8b02a8fbe8b42  src/eval/emulation/strings.rs	fn stored_byte(
 af135f3ca4f9a3bb3831804430165589ad4ce7949388945f9f05ad51d1dee7f6  src/eval/emulation/windows/memory.rs	fn page_range(
 5837f8cec59d7dbaf1ea4dca77f137470a684ab24a13b4bab66b146ba3030406  src/eval/stdio.rs	pub(super) fn complete_elements(
@@ -50,7 +50,7 @@ d0029ec024391cd1ddd3e71a84caa88c09bd9b79f709d5c7aeca8a451d17d0d2  src/lift/mod.r
 c1910e73cbfd43756aaa4cd69e93d15044c36f13cee1bad12044db8a5157af59  src/lift/mod.rs	fn reverse_bytes(
 9eefe353c18520471179f93993db35b8c116c950a4df037d34eb20ce362689c0  src/lift/mod.rs	fn rotate(
 ed337801dcded318477c5a60211a0cbd068d7aa254a08dd78fcd0b30bcf21ea0  src/lift/pairs32.rs	pub(crate) fn join(
-bb3df3b1b1efcecab0d07224566101d42a4ad96965f2536bb7041c9c846ac606  src/lift/pairs32.rs	pub(super) fn call(
+8189416738262426c280325d8abe703294af109aa5e355ec3f97f8ad7f41233a  src/lift/pairs32.rs	pub(super) fn call(
 741ab007a1a79528afdc94ebd8a4b43e3c400c55500052ace4736266be2fca01  src/lift/pairs32.rs	pub(super) fn remainder_value(
 eac5524ed846a8717e267adc2d0720600e8433eeed4c2d1f19353bc24d110a11  src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  src/lift/x86_64.rs	fn return_address_register(

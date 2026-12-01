@@ -301,7 +301,7 @@ impl Runner<'_> {
 
     fn last_error_address(&self) -> u64 {
         self.windows_teb()
-            + if self.image.isa == Isa::X86_64 {
+            + if self.program.image.isa == Isa::X86_64 {
                 0x68
             } else {
                 0x34
@@ -366,7 +366,7 @@ impl Runner<'_> {
             return None;
         };
         self.return_cleanup = 0;
-        let convention = if self.image.isa == Isa::X86_64 {
+        let convention = if self.program.image.isa == Isa::X86_64 {
             Convention::Win64
         } else if crt(&export.dll) {
             Convention::Cdecl
@@ -376,7 +376,7 @@ impl Runner<'_> {
         let mut arguments = Vec::new();
         if let Some(count) = signature(&export) {
             let wide_options =
-                self.image.isa == Isa::I386 && export.name.starts_with("__stdio_common_");
+                self.program.image.isa == Isa::I386 && export.name.starts_with("__stdio_common_");
             let count = count + usize::from(wide_options);
             for index in 0..count {
                 match self.argument(index, convention, kind) {
@@ -510,14 +510,14 @@ impl Runner<'_> {
             {
                 None
             } else {
-                Some(if self.image.isa == Isa::I386 {
+                Some(if self.program.image.isa == Isa::I386 {
                     u64::from(value as u32)
                 } else {
                     value
                 })
             },
         );
-        if self.image.isa == Isa::I386 {
+        if self.program.image.isa == Isa::I386 {
             if export.name == "GetTickCount64" && kernel(&export.dll) {
                 self.assign_fact(
                     RegRef {
@@ -533,20 +533,23 @@ impl Runner<'_> {
                 let cleanup = if signature(&export).is_some() {
                     arguments.len() as u64 * 4
                 } else {
-                    crate::prototypes::i386_import(self.image, &qualified)
+                    crate::prototypes::i386_import(&self.program.image, &qualified)
                         .map_or(0, |(_, bytes)| u64::from(bytes))
                 };
                 self.return_cleanup = cleanup;
                 // Known imported calls already have a stack adjustment in their lifted IR.
                 let lifted_cleanup = original
-                    .and_then(|address| self.image.callee_cleanup(address))
+                    .and_then(|address| self.program.image.callee_cleanup(address))
                     .or_else(|| match through {
                         Some(Expr::Load { addr, .. }) => match addr.as_ref() {
                             Expr::Const(slot) => self
+                                .program
                                 .image
                                 .imports
                                 .get(slot)
-                                .and_then(|name| crate::prototypes::i386_import(self.image, name))
+                                .and_then(|name| {
+                                    crate::prototypes::i386_import(&self.program.image, name)
+                                })
                                 .map(|(_, bytes)| bytes),
                             _ => None,
                         },
@@ -554,7 +557,7 @@ impl Runner<'_> {
                     })
                     .unwrap_or(0);
                 if kind == CallKind::Invoke && lifted_cleanup == 0 && cleanup != 0 {
-                    let sp = crate::arch::stack_pointer(self.image.isa);
+                    let sp = crate::arch::stack_pointer(self.program.image.isa);
                     let stack = self.machine.register(sp);
                     let Some(stack) = stack
                         .checked_add(cleanup)
@@ -576,7 +579,7 @@ impl Runner<'_> {
     }
 
     fn windows_api(&mut self, name: &str, args: &[u64]) -> Result<u64, Stop> {
-        let width = crate::arch::pointer_bytes(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
         let mask = crate::ir::semantics::mask(u32::from(width) * 8);
         match name {
             "GetStdHandle" | "WriteFile" | "ReadFile" | "WriteConsoleA" | "WriteConsoleW"
@@ -725,7 +728,7 @@ impl Runner<'_> {
             }
             "IsDebuggerPresent" => {
                 self.anti_analysis.push(name.to_owned());
-                let register = crate::emulation::tls::register(self.image)
+                let register = crate::emulation::tls::register(&self.program.image)
                     .expect("Windows x86 thread register");
                 let teb = self.machine.register(register);
                 let Some(address) = teb.checked_add(u64::from(width) * 12) else {
@@ -838,20 +841,21 @@ impl Runner<'_> {
 
     fn tls_slot(&self, index: usize) -> u64 {
         self.windows_teb()
-            + if self.image.isa == Isa::X86_64 {
+            + if self.program.image.isa == Isa::X86_64 {
                 0x1480
             } else {
                 0xe10
             }
-            + index as u64 * u64::from(crate::arch::pointer_bytes(self.image.isa))
+            + index as u64 * u64::from(crate::arch::pointer_bytes(self.program.image.isa))
     }
 
     fn windows_teb(&self) -> u64 {
-        self.machine.register(if self.image.isa == Isa::X86_64 {
-            crate::arch::x86::GS_BASE
-        } else {
-            crate::arch::x86::FS_BASE
-        })
+        self.machine
+            .register(if self.program.image.isa == Isa::X86_64 {
+                crate::arch::x86::GS_BASE
+            } else {
+                crate::arch::x86::FS_BASE
+            })
     }
 
     fn windows_check_teb(&self) -> Result<(), Stop> {
@@ -873,7 +877,7 @@ impl Runner<'_> {
         arguments: &[u64],
         convention: Convention,
     ) -> Result<u64, Stop> {
-        let convention = if self.image.isa == Isa::X86_64 {
+        let convention = if self.program.image.isa == Isa::X86_64 {
             Convention::Win64
         } else {
             convention
@@ -882,8 +886,8 @@ impl Runner<'_> {
         let facts = self.facts.clone();
         let address = self.address;
         let cleanup = self.return_cleanup;
-        let width = crate::arch::pointer_bytes(self.image.isa);
-        let sp = crate::arch::stack_pointer(self.image.isa);
+        let width = crate::arch::pointer_bytes(self.program.image.isa);
+        let sp = crate::arch::stack_pointer(self.program.image.isa);
         let Some(stack) = self.machine.register(sp).checked_sub(0x100) else {
             return Err(Stop::Error("Windows callback stack underflows".to_owned()));
         };
