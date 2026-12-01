@@ -6,7 +6,6 @@ use super::{Evaluation, Failure, State, Term};
 use crate::eval::emulation::hooks::{self, Hook};
 use crate::eval::emulation::io;
 use crate::ir::Expr;
-use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
 use crate::types::Convention;
@@ -59,7 +58,7 @@ struct ParsedInteger {
 impl State {
     pub(super) fn argument(
         &self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         index: usize,
     ) -> Evaluation<Term> {
@@ -115,7 +114,7 @@ impl State {
 
     pub(super) fn number(
         &self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         index: usize,
     ) -> Evaluation<u64> {
@@ -134,7 +133,12 @@ impl State {
         Ok(())
     }
 
-    pub(super) fn byte(&mut self, binary: &Binary, base: u64, offset: usize) -> Evaluation<Term> {
+    pub(super) fn byte(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        base: u64,
+        offset: usize,
+    ) -> Evaluation<Term> {
         if let Err(error) = self.tick() {
             return Err(error);
         }
@@ -218,7 +222,7 @@ impl State {
 
     pub(super) fn string(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         address: u64,
         maximum: usize,
     ) -> Evaluation<Vec<Term>> {
@@ -254,7 +258,11 @@ impl State {
             .clamp(4096, 65536)
     }
 
-    pub(super) fn concrete_format(&mut self, binary: &Binary, address: u64) -> Evaluation<Vec<u8>> {
+    pub(super) fn concrete_format(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        address: u64,
+    ) -> Evaluation<Vec<u8>> {
         let terms = match self.string(binary, address, self.model_bound()) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -272,7 +280,7 @@ impl State {
 
     pub(super) fn libc(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         name: &str,
         convention: Convention,
     ) -> Evaluation<Term> {
@@ -977,7 +985,7 @@ impl State {
 
     fn allocate_bytes(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         size: u64,
         initial: Option<&[Term]>,
         zeroed: bool,
@@ -1045,7 +1053,7 @@ impl State {
 
     fn find_byte(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         base: u64,
         hook: Hook,
@@ -1099,7 +1107,7 @@ impl State {
 
     fn find_character(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         base: u64,
         hook: Hook,
@@ -1187,7 +1195,7 @@ impl State {
 
     fn find_substring(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         base: u64,
     ) -> Evaluation<Term> {
@@ -1247,7 +1255,7 @@ impl State {
         Ok(result)
     }
 
-    fn errno_address(&self, binary: &Binary) -> Evaluation<u64> {
+    fn errno_address(&self, binary: &dyn crate::emulation::Executable) -> Evaluation<u64> {
         let memory = match self.mapped_memory(binary.image()) {
             Ok(memory) => memory,
             Err(error) => return Err(error.into()),
@@ -1258,7 +1266,11 @@ impl State {
             .ok_or_else(|| invalid("errno address overflows").into())
     }
 
-    fn set_symbolic_errno(&mut self, binary: &Binary, condition: &str) -> Evaluation<()> {
+    fn set_symbolic_errno(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        condition: &str,
+    ) -> Evaluation<()> {
         let address = match self.errno_address(binary) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -1724,7 +1736,10 @@ impl State {
 }
 
 impl State {
-    pub(super) fn initialize_streams(&mut self, binary: &Binary) -> crate::error::Result<()> {
+    pub(super) fn initialize_streams(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+    ) -> crate::error::Result<()> {
         let width = crate::arch::pointer_bytes(self.isa);
         let memory = match self.mapped_memory(binary.image()) {
             Ok(value) => value,
@@ -1803,7 +1818,11 @@ impl State {
 }
 
 impl State {
-    fn getline(&mut self, binary: &Binary, convention: Convention) -> Evaluation<Term> {
+    fn getline(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+    ) -> Evaluation<Term> {
         let pointer = match self.number(binary, convention, 0) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -1950,6 +1969,7 @@ fn case_conversion(value: &str, hook: Hook) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::service::Binary;
     #[test]
     fn smt_decimal_digit_after_range_check() {
         if !smt::Proofs::available() {

@@ -221,7 +221,7 @@ pub struct Binary {
     stamp: std::sync::Mutex<cache::Stamp>,
     string_decoding: bool,
     instruction_addresses: bool,
-    decoded_strings: HashMap<u64, Vec<crate::string_decoding::DecodedString>>,
+    decoded_strings: HashMap<u64, Vec<crate::eval::emulation::DecodedString>>,
     navigation: Option<crate::xrefs::Index>,
     similarity: Option<crate::similar::Index>,
     path: PathBuf,
@@ -646,7 +646,7 @@ impl Binary {
         &mut self,
         function_address: u64,
         deadline: Option<Instant>,
-    ) -> &[crate::string_decoding::DecodedString] {
+    ) -> &[crate::eval::emulation::DecodedString] {
         let function_address = self.program.image.code_address(function_address);
         if let Entry::Vacant(entry) = self.decoded_strings.entry(function_address) {
             let Some(strings) =
@@ -666,7 +666,7 @@ impl Binary {
     pub fn decoded_strings(
         &mut self,
         deadline: Option<Instant>,
-    ) -> Vec<crate::string_decoding::DecodedString> {
+    ) -> Vec<crate::eval::emulation::DecodedString> {
         let mut functions: Vec<_> = self.program.image.functions.keys().copied().collect();
         functions.sort_unstable();
         let pending: Vec<_> = functions
@@ -1275,7 +1275,7 @@ impl Binary {
         analysis: &Analysis,
         overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
         identified: Option<&str>,
-        decoded_strings: &[crate::string_decoding::DecodedString],
+        decoded_strings: &[crate::eval::emulation::DecodedString],
         deadline: Option<Instant>,
     ) -> Result<render::Rendered> {
         if let Err(error) = passed(deadline) {
@@ -1751,6 +1751,24 @@ fn modified(path: &Path) -> Result<SystemTime> {
             path: path.to_owned(),
             source,
         })
+}
+
+impl crate::emulation::Executable for Binary {
+    fn program(&self) -> &Program {
+        &self.program
+    }
+
+    fn function_address(&self, name: &str) -> Result<u64> {
+        self.find(name).map(|function| function.addr)
+    }
+
+    fn find_address(&self, name: &str) -> Result<u64> {
+        Binary::find_address(self, name)
+    }
+
+    fn symbolic_identifications(&self) -> Result<&BTreeMap<u64, crate::loader::library::Evidence>> {
+        Binary::symbolic_identifications(self)
+    }
 }
 
 impl Drop for Binary {

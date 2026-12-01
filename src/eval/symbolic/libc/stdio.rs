@@ -3,7 +3,6 @@
 use super::super::{Evaluation, State, Term};
 use super::{IntegerKind, IntegerModel, PredicatePreference, ScanIntegerType};
 use crate::eval::emulation::io::{self, Operation};
-use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
 use crate::types::Convention;
@@ -17,7 +16,7 @@ enum ScanSource {
 impl State {
     pub(in crate::eval::symbolic) fn input_output(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         operation: Operation,
     ) -> Evaluation<Term> {
@@ -334,7 +333,7 @@ impl State {
 
     fn scan(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         format: &[u8],
         input: &[Term],

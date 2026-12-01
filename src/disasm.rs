@@ -32,7 +32,7 @@ pub fn listing(
     addr: u64,
     len: u64,
     max_lines: usize,
-    decoded_strings: &[crate::string_decoding::DecodedString],
+    decoded_strings: &[crate::eval::emulation::DecodedString],
 ) -> Result<Vec<DisassemblyLine>, LiftError> {
     let addr = image.code_address(addr);
     let Some(bytes) = image.read_vaddr(addr, len) else {
@@ -612,7 +612,7 @@ fn comment(
     image: &Image,
     instruction: &RawInstruction,
     literals: &HashMap<u64, String>,
-    decoded_strings: &[crate::string_decoding::DecodedString],
+    decoded_strings: &[crate::eval::emulation::DecodedString],
 ) -> Option<String> {
     let relocation = image
         .relocation_symbols
@@ -864,7 +864,7 @@ mod tests {
             0x1000,
             vec![0x48, 0x8d, 0x3d, 0xf9, 0x0f, 0x00, 0x00],
         );
-        let decoded = crate::string_decoding::DecodedString {
+        let decoded = crate::eval::emulation::DecodedString {
             addr: 0x2000,
             function: 0x1000,
             site: 0x1000,

@@ -17,7 +17,6 @@ use crate::ir::semantics;
 use crate::ir::{Block, CallOutput, Cond, Expr, Stmt};
 use crate::loader::Image;
 use crate::program::Program;
-use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::{Inputs, Options, Report, Solver, invalid};
 use crate::target::Isa;
@@ -158,7 +157,11 @@ type Evaluation<T> = Result<T, Failure>;
 
 impl State {
     /// Creates a state at a function name or virtual address.
-    pub fn new(binary: &Binary, start: &str, options: &Options) -> Result<Self> {
+    pub fn new(
+        binary: &dyn crate::emulation::Executable,
+        start: &str,
+        options: &Options,
+    ) -> Result<Self> {
         if options.address_limit == 0 || options.address_limit > 256 || options.path_limit == 0 {
             return Err(invalid(
                 "addressLimit must be 1..256 and pathLimit must be positive",
@@ -574,7 +577,7 @@ impl State {
         Ok(())
     }
 
-    fn check_binary(&self, binary: &Binary) -> Result<()> {
+    fn check_binary(&self, binary: &dyn crate::emulation::Executable) -> Result<()> {
         if binary.image().input_digest != self.source_digest || binary.image().isa != self.isa {
             return Err(invalid("state belongs to another binary or architecture"));
         }
@@ -605,7 +608,12 @@ impl State {
     }
 
     /// Reads byte terms from concrete addresses using emulation's memory mapping.
-    pub fn read_memory(&self, binary: &Binary, address: u64, size: usize) -> Result<Vec<Term>> {
+    pub fn read_memory(
+        &self,
+        binary: &dyn crate::emulation::Executable,
+        address: u64,
+        size: usize,
+    ) -> Result<Vec<Term>> {
         if let Err(error) = self.check_binary(binary) {
             return Err(error);
         }
@@ -633,7 +641,12 @@ impl State {
     }
 
     /// Writes low eight bits of each term to writable concrete byte addresses.
-    pub fn write_memory(&mut self, binary: &Binary, address: u64, bytes: &[Term]) -> Result<()> {
+    pub fn write_memory(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        address: u64,
+        bytes: &[Term],
+    ) -> Result<()> {
         if let Err(error) = self.check_binary(binary) {
             return Err(error);
         }
@@ -894,7 +907,11 @@ impl State {
         Ok(())
     }
 
-    fn eval(&self, binary: &Binary, expression: &Expr) -> Evaluation<Term> {
+    fn eval(
+        &self,
+        binary: &dyn crate::emulation::Executable,
+        expression: &Expr,
+    ) -> Evaluation<Term> {
         match expression {
             Expr::Const(value) => return Ok(Term::constant(*value)),
             Expr::Reg { index, width } => {
@@ -1132,7 +1149,11 @@ impl State {
 
     /// Evaluates a lifted expression in the current register and memory state.
     /// A symbolic memory address must have exactly one possible value here.
-    pub fn expression(&self, binary: &Binary, expression: &Expr) -> Result<Term> {
+    pub fn expression(
+        &self,
+        binary: &dyn crate::emulation::Executable,
+        expression: &Expr,
+    ) -> Result<Term> {
         if let Err(error) = self.check_binary(binary) {
             return Err(error);
         }
@@ -1149,7 +1170,7 @@ impl State {
         self.address
     }
 
-    fn jump(&mut self, binary: &Binary, target: u64) -> Result<()> {
+    fn jump(&mut self, binary: &dyn crate::emulation::Executable, target: u64) -> Result<()> {
         if let Some(block) = self
             .cursor
             .blocks
@@ -1194,7 +1215,11 @@ impl State {
     }
 
     /// Runs until a branch or stop address. Returned successors may be stepped independently.
-    pub fn step(&mut self, binary: &Binary, until: &[u64]) -> Result<Step> {
+    pub fn step(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        until: &[u64],
+    ) -> Result<Step> {
         if let Err(error) = self.check_binary(binary) {
             return Err(error);
         }
@@ -1285,7 +1310,7 @@ impl State {
 
     fn statement(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         statement: &Stmt,
         until: &[u64],
     ) -> Evaluation<Option<Step>> {
@@ -1998,7 +2023,11 @@ impl State {
     }
 
     /// Explores successors from this state in deterministic depth-first order.
-    pub fn explore(self, binary: &Binary, options: &Options) -> Result<Report> {
+    pub fn explore(
+        self,
+        binary: &dyn crate::emulation::Executable,
+        options: &Options,
+    ) -> Result<Report> {
         if options.returns.is_some() && !options.find.is_empty() {
             return Err(invalid(
                 "find addresses and return conditions are mutually exclusive",
@@ -2183,7 +2212,7 @@ fn lift(program: &Program, address: u64) -> Result<Vec<Block>> {
 impl State {
     fn call(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         target: u64,
         convention: crate::types::Convention,
         kind: CallKind,
@@ -2408,7 +2437,7 @@ impl State {
 impl State {
     fn return_from_call(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         machine_return: bool,
     ) -> Evaluation<Option<Step>> {
         let Some(frame) = self.returns.pop() else {
@@ -2525,7 +2554,7 @@ impl State {
 
     fn initialize_argument(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         index: usize,
         term: Term,
         stack: u64,
@@ -2569,7 +2598,7 @@ impl State {
     /// Explores reachable branch contexts before classifying an infeasible side.
     pub fn branch_feasibility(
         mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         options: &Options,
     ) -> Result<crate::symbolic::FeasibilityReport> {
         if !options.find.is_empty() || !options.avoid.is_empty() || options.returns.is_some() {
@@ -2680,6 +2709,7 @@ fn record_branches(observations: &Rc<RefCell<BranchObservations>>, blocks: &[Blo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::service::Binary;
 
     #[test]
     fn known_widths_preserve_unsigned_bounds() {

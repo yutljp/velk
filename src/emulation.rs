@@ -11,7 +11,6 @@ use serde::{Deserialize, Serialize};
 
 use crate::addr::Word;
 use crate::error::{Error, Result};
-use crate::service::Binary;
 
 /// Bytes or a little-endian integer to place in mapped memory before execution.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -348,18 +347,37 @@ pub(crate) fn invalid(message: impl Into<String>) -> Error {
     Error::Emulation(message.into())
 }
 
+/// What execution needs of an opened program.
+pub trait Executable {
+    fn program(&self) -> &crate::program::Program;
+
+    fn image(&self) -> &crate::loader::Image {
+        &self.program().image
+    }
+
+    /// The address of the function `name` names.
+    fn function_address(&self, name: &str) -> Result<u64>;
+
+    /// The address `name` names: a number, or an import, a data symbol or
+    /// a function of that name.
+    fn find_address(&self, name: &str) -> Result<u64>;
+
+    /// What matching every function against the library signatures found.
+    fn symbolic_identifications(&self) -> Result<&BTreeMap<u64, crate::loader::library::Evidence>>;
+}
+
 /// Executes a function name or virtual address with the supplied initial state.
 /// Unsupported operations stop with an error in the returned final-state report.
 pub fn run(
-    binary: &Binary,
+    binary: &dyn Executable,
     start: &str,
     options: &Options,
     deadline: Option<Instant>,
 ) -> Result<Report> {
     let address = match crate::addr::parse(start) {
         Some(address) => address,
-        None => match binary.find(start) {
-            Ok(function) => function.addr,
+        None => match binary.function_address(start) {
+            Ok(address) => address,
             Err(error) => return Err(error),
         },
     };

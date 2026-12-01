@@ -2,7 +2,6 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
-use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
 use crate::types::Convention;
@@ -10,7 +9,7 @@ use crate::types::Convention;
 impl State {
     fn descriptor_hook(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         operation: Operation,
     ) -> Evaluation<Option<Term>> {
@@ -104,7 +103,7 @@ impl State {
     // Every failed argument or memory operation stops the current call.
     pub(super) fn file_hook(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         operation: Operation,
     ) -> Evaluation<Option<Term>> {
