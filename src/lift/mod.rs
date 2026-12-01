@@ -98,6 +98,32 @@ fn zero_carried(isa: Isa) -> u16 {
 pub(crate) use convention::callee_cleanup;
 pub use convention::convention_of;
 
+/// What an instruction does with the address it names.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum ReferenceKind {
+    Branch,
+    Memory,
+    LiteralPool,
+    IndirectControlFlow,
+    Address,
+}
+
+/// An address an instruction names.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Reference {
+    pub(crate) address: u64,
+    pub(crate) kind: ReferenceKind,
+}
+
+/// One instruction as text, with where it ends and the address it names.
+#[derive(Debug)]
+pub(crate) struct RawInstruction {
+    pub(crate) addr: u64,
+    pub(crate) end: u64,
+    pub(crate) text: String,
+    pub(crate) reference: Option<Reference>,
+}
+
 struct X86(u32);
 
 impl crate::loader::Scan for X86 {

@@ -6,6 +6,7 @@ use yaxpeax_arch::{Decoder as _, ReaderBuilder};
 use yaxpeax_arm::armv8::a64;
 
 use crate::error::LiftError;
+use crate::lift::{RawInstruction, Reference, ReferenceKind};
 use crate::loader::Image;
 use crate::target::Isa;
 
@@ -13,29 +14,6 @@ use crate::target::Isa;
 enum Extent {
     FirstExit,
     Whole,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum ReferenceKind {
-    Branch,
-    Memory,
-    LiteralPool,
-    IndirectControlFlow,
-    Address,
-}
-
-#[derive(Clone, Copy, Debug)]
-pub(crate) struct Reference {
-    pub(crate) address: u64,
-    pub(crate) kind: ReferenceKind,
-}
-
-#[derive(Debug)]
-pub(crate) struct RawInstruction {
-    pub(crate) addr: u64,
-    pub(crate) end: u64,
-    pub(crate) text: String,
-    pub(crate) reference: Option<Reference>,
 }
 
 /// One decoded instruction and the name or string found at its referenced address.
