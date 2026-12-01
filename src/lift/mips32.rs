@@ -1716,10 +1716,72 @@ pub(super) fn fold_table_slots(image: &crate::loader::Image, blocks: &mut [crate
             .is_some_and(|section| section.read_only && !section.executable)
     };
     // Every store through the stack pointer, and those of such addresses.
+    type Known = std::collections::HashMap<u16, u64>;
+    fn constant(expr: &Expr, known: &Known) -> Option<u64> {
+        match expr {
+            Expr::Const(value) => Some(*value),
+            Expr::Reg { index, .. } => known.get(index).copied(),
+            Expr::Bin { op, lhs, rhs } => {
+                let (Some(a), Some(b)) = (constant(lhs, known), constant(rhs, known)) else {
+                    return None;
+                };
+                match op {
+                    BinOp::Add => Some(a.wrapping_add(b)),
+                    BinOp::Sub => Some(a.wrapping_sub(b)),
+                    BinOp::And => Some(a & b),
+                    BinOp::Or => Some(a | b),
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+    fn step(stmt: &Stmt, known: &mut Known) {
+        let set = match stmt {
+            Stmt::Assign {
+                dest, value: set, ..
+            } => constant(set, known).map(|value| (dest.index, value)),
+            _ => None,
+        };
+        for register in crate::ir::visit::statement_registers(stmt).0 {
+            known.remove(&register);
+        }
+        known.extend(set);
+    }
+    // The constants each block leaves in registers by its own statements
+    // alone. An address is often set in two instructions with a block's
+    // start between them: a block begins with what every block that comes
+    // before it leaves alike.
+    let left: Vec<Known> = blocks
+        .iter()
+        .map(|block| {
+            let mut known = Known::new();
+            for stmt in &block.stmts {
+                step(stmt, &mut known);
+            }
+            known
+        })
+        .collect();
+    let mut entering: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
+    for (index, next) in successors.iter().enumerate() {
+        for successor in next {
+            entering[*successor].push(index);
+        }
+    }
     let mut written: Vec<(u64, u8)> = Vec::new();
     let mut constants: Vec<(usize, usize, u64, u64)> = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
-        let mut known: std::collections::HashMap<u16, u64> = std::collections::HashMap::new();
+        let mut known = match entering[index].split_first() {
+            Some((first, rest)) if index != 0 => left[*first]
+                .iter()
+                .filter(|(register, value)| {
+                    rest.iter()
+                        .all(|other| left[*other].get(register) == Some(value))
+                })
+                .map(|(register, value)| (*register, *value))
+                .collect(),
+            _ => Known::new(),
+        };
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Stmt::Store {
                 addr, value, width, ..
@@ -1732,28 +1794,13 @@ pub(super) fn fold_table_slots(image: &crate::loader::Image, blocks: &mut [crate
                     return;
                 }
                 written.push((offset, *width));
-                let value = match value {
-                    Expr::Const(value) => Some(*value),
-                    Expr::Reg { index, .. } => known.get(index).copied(),
-                    _ => None,
-                };
                 if *width == 4
-                    && let Some(value) = value.filter(|value| read_only(*value))
+                    && let Some(value) = constant(value, &known).filter(|value| read_only(*value))
                 {
                     constants.push((index, position, offset, value));
                 }
             }
-            for register in crate::ir::visit::statement_registers(stmt).0 {
-                known.remove(&register);
-            }
-            if let Stmt::Assign {
-                dest,
-                value: Expr::Const(value),
-                ..
-            } = stmt
-            {
-                known.insert(dest.index, *value);
-            }
+            step(stmt, &mut known);
         }
     }
     constants.retain(|(_, _, offset, _)| {
@@ -3369,6 +3416,95 @@ mod tests {
             0x2000,
             vec![assign(crate::arch::mips32::FP, Expr::reg(SP, 64))]
         )));
+    }
+
+    #[test]
+    fn a_table_address_set_across_a_block_start_is_still_one_stored() {
+        use crate::arch::mips32::SP;
+        use crate::ir::{BinOp, Block, Cond, Expr};
+        let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
+        image.sections.push(crate::loader::Section {
+            name: ".rodata".to_owned(),
+            vaddr: 0x2000,
+            size: 0x100,
+            file_offset: None,
+            file_size: 0,
+            executable: false,
+            loaded: true,
+            read_only: true,
+        });
+        let slot = Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x20));
+        let assign = |register: u16, value: Expr| Stmt::Assign {
+            dest: crate::ir::RegRef {
+                index: register,
+                width: 64,
+            },
+            value,
+            at: None,
+        };
+        let read = Expr::Load {
+            addr: Box::new(slot.clone()),
+            width: 4,
+            signed: false,
+        };
+        // sp -= 0x40; v0 = 0x2000; if (a0 == 0) goto third;
+        // second: v0 = `other`; third: v0 += 0x10; [sp + 0x20] = v0;
+        // jump through [[sp + 0x20] + a1]
+        let folded = |other: u64| {
+            let mut blocks = vec![
+                Block {
+                    start: 0x1000,
+                    stmts: vec![
+                        assign(
+                            SP,
+                            Expr::bin(BinOp::Sub, Expr::reg(SP, 64), Expr::Const(0x40)),
+                        ),
+                        assign(0, Expr::Const(0x2000)),
+                        Stmt::Brif {
+                            cond: Cond::Eq,
+                            lhs: Expr::reg(2, 32),
+                            rhs: Expr::Const(0),
+                            target: 0x1020,
+                            at: None,
+                        },
+                    ],
+                },
+                Block {
+                    start: 0x1010,
+                    stmts: vec![assign(0, Expr::Const(other))],
+                },
+                Block {
+                    start: 0x1020,
+                    stmts: vec![
+                        assign(
+                            0,
+                            Expr::bin(
+                                BinOp::And,
+                                Expr::bin(BinOp::Add, Expr::reg(0, 32), Expr::Const(0x10)),
+                                Expr::Const(0xffff_ffff),
+                            ),
+                        ),
+                        Stmt::Store {
+                            addr: slot.clone(),
+                            value: Expr::reg(0, 32),
+                            width: 4,
+                            at: None,
+                        },
+                        Stmt::BrIndirect {
+                            target: Expr::bin(BinOp::Add, read.clone(), Expr::reg(3, 32)),
+                            at: None,
+                        },
+                    ],
+                },
+            ];
+            super::fold_table_slots(&image, &mut blocks);
+            matches!(&blocks[2].stmts[2], Stmt::BrIndirect { target: Expr::Bin { lhs, .. }, .. }
+                if **lhs == Expr::Const(0x2010))
+        };
+        // Both ways in leave the same high part.
+        assert!(folded(0x2000));
+        // One leaves another: the address stored is not known.
+        assert!(!folded(0x2040));
     }
 
     #[test]
