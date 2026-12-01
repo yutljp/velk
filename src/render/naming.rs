@@ -1,113 +1,11 @@
 pub(super) mod roles;
-mod scales;
 
-pub(super) use scales::address_register_scales as address_offsets;
-pub(super) use scales::register_scales as scaled_offsets;
-
-use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+use crate::ir::visit::sum_terms;
+use crate::ir::{BinOp, Expr};
 use crate::render::expr::Ctx;
 use crate::render::expr::render_expr;
 use crate::render::globals::View;
 use crate::types::{CType, Precision};
-
-/// Registers never read wider than 32 bits, so their zero extension can be
-/// left out.
-pub(crate) fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
-    let mut wide: std::collections::HashSet<u16> = std::collections::HashSet::new();
-    let mut seen: std::collections::HashSet<u16> = std::collections::HashSet::new();
-    for block in &ir.blocks {
-        for stmt in &block.stmts {
-            match stmt {
-                Stmt::Machine { inputs, .. } => {
-                    for input in inputs {
-                        collect_register_read_widths(input, &mut seen, &mut wide);
-                    }
-                }
-                Stmt::Assign { value, .. } => {
-                    collect_register_read_widths(value, &mut seen, &mut wide)
-                }
-                Stmt::Store { addr, value, .. } => {
-                    collect_register_read_widths(addr, &mut seen, &mut wide);
-                    collect_register_read_widths(value, &mut seen, &mut wide);
-                }
-                Stmt::Brif { lhs, rhs, .. } => {
-                    collect_register_read_widths(lhs, &mut seen, &mut wide);
-                    collect_register_read_widths(rhs, &mut seen, &mut wide);
-                }
-                Stmt::Ret { value, .. } => {
-                    collect_register_read_widths(value, &mut seen, &mut wide)
-                }
-                Stmt::BrIndirect { target, .. } => {
-                    collect_register_read_widths(target, &mut seen, &mut wide)
-                }
-                Stmt::Switch { index, .. } => {
-                    collect_register_read_widths(index, &mut seen, &mut wide)
-                }
-                Stmt::Call { .. } => {
-                    for value in stmt.operands() {
-                        collect_register_read_widths(value, &mut seen, &mut wide);
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
-    // The x86 segment bases and xmm halves have no 32-bit names to take.
-    let named = |index: &u16| {
-        ir.isa != crate::target::Isa::X86_64 || !(16..crate::ir::TEMP_BASE).contains(index)
-    };
-    seen.into_iter()
-        .filter(|index| !wide.contains(index) && named(index))
-        .collect()
-}
-
-pub(crate) fn collect_register_read_widths(
-    expr: &Expr,
-    seen: &mut std::collections::HashSet<u16>,
-    wide: &mut std::collections::HashSet<u16>,
-) {
-    match expr {
-        Expr::Reg { index, width } => {
-            seen.insert(*index);
-            if u32::from(*width) > 32 {
-                wide.insert(*index);
-            }
-        }
-        Expr::Const(_) => {}
-        Expr::Bin { op, lhs, rhs } => {
-            // A read masked to 32 bits or fewer observes only the low 32 bits.
-            if matches!(op, BinOp::And)
-                && matches!(rhs.as_ref(), Expr::Const(mask) if *mask <= 0xffff_ffff)
-                && let Expr::Reg { index, .. } = lhs.as_ref()
-            {
-                seen.insert(*index);
-                collect_register_read_widths(rhs, seen, wide);
-                return;
-            }
-            collect_register_read_widths(lhs, seen, wide);
-            collect_register_read_widths(rhs, seen, wide);
-        }
-        Expr::Load { addr, .. } => collect_register_read_widths(addr, seen, wide),
-        Expr::SignExtend { value, .. } => collect_register_read_widths(value, seen, wide),
-        Expr::Select {
-            lhs,
-            rhs,
-            then,
-            els,
-            ..
-        } => {
-            collect_register_read_widths(lhs, seen, wide);
-            collect_register_read_widths(rhs, seen, wide);
-            collect_register_read_widths(then, seen, wide);
-            collect_register_read_widths(els, seen, wide);
-        }
-        Expr::Apply { args, .. } => {
-            for arg in args {
-                collect_register_read_widths(arg, seen, wide);
-            }
-        }
-    }
-}
 
 /// `*(T *)(base + i * sizeof T)` indexes the table at `base`.
 pub(crate) fn array_access(addr: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<String> {
@@ -792,12 +690,6 @@ pub(crate) fn plain_char_access(addr: &Expr, ctx: &Ctx<'_>) -> bool {
     })
 }
 
-/// The terms of a sum, each with whether it is subtracted; only constants
-/// are.
-pub(crate) fn sum_terms<'e>(expr: &'e Expr, negative: bool, out: &mut Vec<(&'e Expr, bool)>) {
-    crate::ir::visit::sum_terms(expr, negative, out);
-}
-
 /// An address through a pointer to elements, `p + i * size + c`, as the
 /// pointer, the size of its elements, the element index `i + c / size`,
 /// the byte offset `c % size` within that element, and the pointer's term.
@@ -905,6 +797,7 @@ fn element_terms<'e>(addr: &'e Expr, ctx: &Ctx<'_>) -> Option<(String, u64, Expr
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ir::{FunctionIr, Stmt};
     use crate::target::Isa;
     use crate::types::{CType, Definition, Member, Param, Structure};
 

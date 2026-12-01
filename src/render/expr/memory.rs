@@ -48,7 +48,7 @@ pub(super) fn byte_sum(value: &Expr, ctx: &Ctx<'_>) -> Option<String> {
         return None;
     };
     let mut terms = Vec::new();
-    crate::render::naming::sum_terms(value, false, &mut terms);
+    crate::ir::visit::sum_terms(value, false, &mut terms);
     let Some(at) = terms
         .iter()
         .position(|(term, negative)| !negative && byte_pointer(term, ctx).is_some())

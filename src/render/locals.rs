@@ -154,7 +154,7 @@ pub(crate) fn stack_locals(
 pub(super) fn stack_slot_types(ir: &FunctionIr, symbols: &super::Symbols) -> Vec<(Expr, CType)> {
     let sp = stack_pointer(ir.isa);
     let frames = crate::passes::frame_slots::block_entry_frame_offsets(ir, sp);
-    let variables = super::function::variable_types(ir);
+    let variables = crate::analysis::variables::types(ir);
     let (types, _, _) = slot_types(ir, sp, &frames, &variables, symbols);
     let mut result = Vec::new();
     for (position, block) in ir.blocks.iter().enumerate() {
@@ -1478,7 +1478,7 @@ fn slot_types(
     };
     let mut points_to: HashMap<i64, Option<i64>> = HashMap::new();
     let mut constant_slots = std::collections::HashSet::new();
-    let literal_offsets = super::variables::literal_offsets(ir);
+    let literal_offsets = crate::analysis::variables::literal_offsets(ir);
     for (position, block) in ir.blocks.iter().enumerate() {
         let Some(frame) = frames[position] else {
             continue;

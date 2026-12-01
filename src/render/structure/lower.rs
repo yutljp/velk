@@ -248,7 +248,7 @@ pub(crate) fn split_variables(ir: &FunctionIr, nodes: &mut Vec<Node>) -> Functio
     let Some((mut lowered, locations)) = split_variables_before_copy_coalescing(ir, nodes) else {
         return ir.clone();
     };
-    let types = crate::render::function::variable_types(&lowered);
+    let types = crate::analysis::variables::types(&lowered);
     coalesce_render_variables(&mut lowered, nodes, &locations, &types);
     lowered
 }

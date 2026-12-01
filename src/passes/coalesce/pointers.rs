@@ -14,7 +14,7 @@ pub(crate) fn reuse_pointers(ir: &mut FunctionIr) {
     if !ir.landing_pads.is_empty() || ir.blocks.iter().any(opaque) {
         return;
     }
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     let mut excluded = HashSet::new();
     let mut defined = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -124,7 +124,7 @@ pub(crate) fn reuse_pointers(ir: &mut FunctionIr) {
     }
     // Combining uses must not change inference, including types of other
     // variables whose loaded element types depend on these pointers.
-    let after = crate::render::variable_types(&candidate);
+    let after = crate::analysis::variables::types(&candidate);
     if types
         .iter()
         .all(|(variable, ty)| after.get(&class(*variable)) == Some(ty))

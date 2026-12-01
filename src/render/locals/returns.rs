@@ -32,7 +32,7 @@ fn fold_register_returns(ir: &FunctionIr, nodes: &mut Vec<Node>) {
     {
         return;
     }
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     fold_copies(ir, nodes, bits, &types);
 }
 

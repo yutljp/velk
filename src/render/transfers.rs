@@ -143,7 +143,7 @@ fn copy_address(value: &Expr, bytes: u64, view: View, ctx: &Ctx<'_>) -> Option<S
 
 fn address_terms(value: &Expr) -> Option<(Vec<&Expr>, i64)> {
     let mut terms = Vec::new();
-    naming::sum_terms(value, false, &mut terms);
+    crate::ir::visit::sum_terms(value, false, &mut terms);
     let mut base = Vec::new();
     let mut offset = 0i64;
     for (term, negative) in terms {

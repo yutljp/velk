@@ -111,7 +111,7 @@ struct Webs {
 }
 
 fn webs(ir: &FunctionIr) -> Webs {
-    let printed_types = crate::render::variable_types(ir);
+    let printed_types = crate::analysis::variables::types(ir);
     let ssa = velk::ssa::build(ir).expect("fixture fits SSA value indices");
     let mut parent: Vec<usize> = (0..ssa.origin.len()).collect();
     let mut needed = HashSet::new();

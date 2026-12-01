@@ -77,7 +77,7 @@ pub(crate) fn frame_load_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
 }
 
 fn fold(ir: &mut FunctionIr, frame_loads: FrameLoads) {
-    let types = crate::render::variable_types(ir);
+    let types = crate::analysis::variables::types(ir);
     let sp = crate::arch::stack_pointer(ir.isa);
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
@@ -818,7 +818,7 @@ mod tests {
                 ty: CType::pointer_to(CType::int(4, signed)),
             }];
             assert!(matches!(
-                crate::render::variable_types(&ir).get(&V1),
+                crate::analysis::variables::types(&ir).get(&V1),
                 Some(CType::Int { .. })
             ));
             let original = ir.clone();
