@@ -501,7 +501,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     } else {
         1
     };
-    let predecessors = super::structure::compare_chain::predecessor_counts(&candidate);
+    let predecessors = crate::ir::cfg::predecessor_counts(&candidate);
     if predecessors
         .get(&candidate.blocks[0].start)
         .copied()
@@ -1033,7 +1033,7 @@ fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16)
             return false;
         }
     }
-    let predecessors = super::structure::compare_chain::predecessor_counts(ir);
+    let predecessors = crate::ir::cfg::predecessor_counts(ir);
     let removed_and_stop = removed.iter().copied().chain(std::iter::once(stop.0));
     for block in removed_and_stop {
         if block == start {

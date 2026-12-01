@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 
 use super::Node;
-use super::compare_chain::predecessor_counts;
+use crate::ir::cfg::predecessor_counts;
 use crate::ir::{Cond, Expr, FunctionIr, Stmt};
 
 /// The most tests one joined condition holds.

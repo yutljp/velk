@@ -46,7 +46,6 @@ use crate::program::Program;
 use crate::types::sanitize;
 pub use addresses::instruction_addresses;
 use body::{indent, render_node, render_nodes, via_comment};
-pub(crate) use calls::{system_call_arity, system_call_name};
 #[cfg(test)]
 use function::code_mentions;
 pub(crate) use function::declaration;

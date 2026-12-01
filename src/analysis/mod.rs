@@ -817,8 +817,8 @@ pub(crate) fn system_call_arguments(
     operation: Option<u64>,
 ) -> Option<&'static [u16]> {
     let registers = convention.arguments();
-    let name = crate::render::system_call_name(convention, number);
-    let arity = match name.and_then(crate::render::system_call_arity) {
+    let name = crate::prototypes::syscalls::name(convention, number);
+    let arity = match name.and_then(crate::prototypes::syscalls::arity) {
         // futex(address, operation, value): waking takes no more, and
         // waiting takes a timeout. The operation's low bits say which.
         Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(1) => 3,
@@ -1132,7 +1132,7 @@ fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
     // The failing blocks nothing reaches any more.
     loop {
         let reached: HashSet<usize> = (0..ir.blocks.len())
-            .flat_map(|from| crate::render::structure::compare_chain::successors(ir, from))
+            .flat_map(|from| crate::ir::cfg::block_successors(&ir.blocks, from))
             .collect();
         let before = ir.blocks.len();
         let mut position = 0;
@@ -2168,7 +2168,7 @@ mod tests {
         let arguments = Convention::SyscallMips.arguments();
         // stat64(path, buffer), by its number under O32.
         assert_eq!(
-            crate::render::system_call_name(Convention::SyscallMips, 4213),
+            crate::prototypes::syscalls::name(Convention::SyscallMips, 4213),
             Some("stat64")
         );
         assert_eq!(registers(4213), Some(arguments[1..3].to_vec()));
@@ -2180,7 +2180,7 @@ mod tests {
         // A number without a name is given every register, so that a
         // function that only makes the call keeps its parameters.
         assert_eq!(
-            crate::render::system_call_name(Convention::SyscallMips, 4999),
+            crate::prototypes::syscalls::name(Convention::SyscallMips, 4999),
             None
         );
         assert_eq!(registers(4999), Some(arguments[1..5].to_vec()));

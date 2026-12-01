@@ -72,7 +72,7 @@ fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
     }
     let reached = crate::ir::cfg::reached(ir);
     let frames = block_entry_frame_offsets(ir, sp);
-    let counts = crate::render::structure::compare_chain::predecessor_counts(ir);
+    let counts = crate::ir::cfg::predecessor_counts(ir);
     let mut incoming = vec![Vec::new(); ir.blocks.len()];
     let mut positions = vec![Vec::new(); ir.blocks.len()];
     let mut accesses = Vec::new();

@@ -20,6 +20,7 @@ use crate::types::CType;
 
 pub(crate) mod effects;
 mod generated;
+pub(crate) mod syscalls;
 pub(crate) use generated::variable;
 
 /// A scalar data object declared by a target library header.
