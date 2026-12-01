@@ -94,6 +94,7 @@ static REPEATED: AtomicUsize = AtomicUsize::new(0);
 ///
 /// When a thread recording before panicked.
 pub fn begin(tag: &str) {
+    install();
     let mut state = STATE.lock().expect("validation state");
     tag.clone_into(&mut state.tag);
     state.applied = 0;
@@ -109,6 +110,7 @@ pub fn begin(tag: &str) {
 ///
 /// When a thread recording before panicked.
 pub fn revisit(tag: &str, wanted: BTreeSet<usize>) {
+    install();
     let mut state = STATE.lock().expect("validation state");
     tag.clone_into(&mut state.tag);
     state.applied = 0;
@@ -159,6 +161,11 @@ pub fn take() -> Recorded {
     }
 }
 
+/// Has the passes report each application here.
+fn install() {
+    let _ = crate::passes::VALIDATION.set(crate::passes::Validation { enabled, applied });
+}
+
 pub(crate) fn enabled() -> bool {
     ENABLED.load(Ordering::Relaxed)
 }
@@ -176,19 +183,14 @@ fn fingerprint(before: &[crate::ir::Block], after: &[crate::ir::Block]) -> u64 {
     hasher.finish()
 }
 
-/// Runs the pass `site` on `ir` and records an obligation for each
-/// statement it rewrote in place.
-pub(crate) fn pass<R>(
+/// Records an obligation for each statement the pass `site` rewrote in
+/// place: `before` is what it was given, `ir` what it left.
+fn applied(
     site: &'static str,
-    ir: &mut FunctionIr,
+    before: Vec<crate::ir::Block>,
+    ir: &FunctionIr,
     callees: &crate::passes::Callees,
-    run: impl FnOnce(&mut FunctionIr) -> R,
-) -> R {
-    if !enabled() {
-        return run(ir);
-    }
-    let before = ir.blocks.clone();
-    let result = run(ir);
+) {
     let changed = format!("{:?}", before) != format!("{:?}", ir.blocks);
     let (application, revisiting) = {
         let mut state = STATE.lock().expect("validation state");
@@ -243,12 +245,12 @@ pub(crate) fn pass<R>(
                     .collect(),
                 returned: returned(ir),
             });
-            return result;
+            return;
         }
         (application, revisiting)
     };
     if !changed || revisiting {
-        return result;
+        return;
     }
     let originals: BTreeMap<u64, &crate::ir::Block> =
         before.iter().map(|block| (block.start, block)).collect();
@@ -285,7 +287,6 @@ pub(crate) fn pass<R>(
     if before.iter().any(|block| !kept.contains(&block.start)) {
         skip(site, "a block was removed".to_owned());
     }
-    result
 }
 
 /// What a statement does, with its expressions taken out: two statements of

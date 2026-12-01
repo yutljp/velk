@@ -41,5 +41,5 @@ mod timing;
 pub mod types;
 pub mod unpack;
 #[cfg(feature = "validate")]
-pub use ir::smt::validate;
+pub use smt::validate;
 pub mod xrefs;
