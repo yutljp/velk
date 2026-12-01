@@ -1833,7 +1833,7 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
             let position = signature.params.len();
             let name = format!(
                 "{}_a{position}",
-                crate::render::structure_prefix(function.name.as_deref(), function.addr)
+                crate::types::structure_prefix(function.name.as_deref(), function.addr)
             );
             structures.push(crate::types::Structure {
                 name: name.clone(),

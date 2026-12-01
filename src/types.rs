@@ -5,12 +5,15 @@
 pub(crate) mod abi;
 pub(crate) mod calls;
 mod convention;
+mod names;
 mod registers;
+pub(crate) mod unions;
 
 use std::fmt;
 
 pub use calls::CallAbi;
 pub use convention::{CallKind, Convention, EntryAlignment};
+pub(crate) use names::{short_name, structure_prefix};
 pub use registers::Registers;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -660,6 +663,20 @@ pub(crate) fn reserved_identifier(name: &str) -> bool {
             | "__builtin_strchr"
             | "__builtin_strcpy"
     )
+}
+
+/// The name of the C integer type `width` bytes wide.
+pub(crate) fn type_of(width: u8, signed: bool) -> &'static str {
+    match (width, signed) {
+        (1, false) => "uint8_t",
+        (2, false) => "uint16_t",
+        (4, false) => "uint32_t",
+        (8, false) => "uint64_t",
+        (1, true) => "int8_t",
+        (2, true) => "int16_t",
+        (4, true) => "int32_t",
+        _ => "int64_t",
+    }
 }
 
 #[cfg(test)]

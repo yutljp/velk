@@ -59,7 +59,7 @@ pub(crate) fn members(size: u8, views: &[(i64, u8, bool)]) -> Vec<String> {
         let indexed = views
             .iter()
             .any(|(offset, other, _)| other == width && *offset != 0);
-        let ty = super::expr::type_of(*width, *signed);
+        let ty = super::type_of(*width, *signed);
         let declared = if indexed {
             format!(
                 "{ty} {}[{}];",
@@ -78,14 +78,14 @@ pub(crate) fn members(size: u8, views: &[(i64, u8, bool)]) -> Vec<String> {
 }
 
 /// A structure's fields, each an offset and a type.
-type Fields = Vec<(u64, crate::types::CType)>;
+type Fields = Vec<(u64, super::CType)>;
 
 /// The fields of a structure grouped into the cells they share: each a
 /// start, a size, and the fields in it.
-pub(crate) fn cells(fields: &[(u64, crate::types::CType)]) -> Vec<(u64, u64, Fields)> {
-    let width = |ty: &crate::types::CType| match ty {
-        crate::types::CType::Pointer(_) => 8,
-        _ => crate::types::CType::pointer_to(ty.clone())
+pub(crate) fn cells(fields: &[(u64, super::CType)]) -> Vec<(u64, u64, Fields)> {
+    let width = |ty: &super::CType| match ty {
+        super::CType::Pointer(_) => 8,
+        _ => super::CType::pointer_to(ty.clone())
             .pointee_size()
             .map_or(0, u64::from),
     };

@@ -30,7 +30,7 @@ impl View {
 
     pub(super) fn ty(self) -> &'static str {
         match self {
-            Self::Unsigned(width) => super::expr::type_of(width, false),
+            Self::Unsigned(width) => crate::types::type_of(width, false),
             Self::Float(Precision::Single) => "float",
             Self::Float(Precision::Double) => "double",
         }

@@ -9,15 +9,16 @@ mod values;
 pub(super) use returns::fold as fold_returns;
 pub(super) use values::fold as fold_values;
 
-use super::unions::MemberIndex;
 use crate::arch::stack_pointer;
+use crate::types::unions::MemberIndex;
 use std::collections::HashMap;
 
 use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::passes::frame_slots::{Stack, Step, frame_slot};
+use crate::render::expr::Ctx;
 use crate::render::expr::render_expr;
-use crate::render::expr::{Ctx, type_of};
 use crate::types::CType;
+use crate::types::type_of;
 
 /// A named frame slot with its access type and byte-array extent.
 pub(super) struct Local {
@@ -999,7 +1000,7 @@ fn region_field(
         .iter()
         .map(|(slot, width)| (slot.saturating_sub(outer), *width))
         .collect();
-    let Some(cell) = super::unions::cell(&relative) else {
+    let Some(cell) = crate::types::unions::cell(&relative) else {
         let Ok(span) = u8::try_from(stop - start) else {
             return None;
         };
@@ -1026,7 +1027,7 @@ fn region_field(
             let indexed = group
                 .iter()
                 .any(|(other, size)| size == width && *other != start);
-            let name = super::unions::member(
+            let name = crate::types::unions::member(
                 *width,
                 signed,
                 slot - start,

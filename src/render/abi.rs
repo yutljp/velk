@@ -570,7 +570,7 @@ impl Plan {
                 let value = if signed && bits < 64 {
                     format!(
                         "({}){}",
-                        super::expr::type_of((bits / 8) as u8, false),
+                        crate::types::type_of((bits / 8) as u8, false),
                         capture.object
                     )
                 } else {
@@ -585,7 +585,7 @@ impl Plan {
                     .iter()
                     .map(|member| {
                         let access = format!("{}.{}", capture.object, member.name);
-                        let unsigned = super::expr::type_of(member.width as u8, false);
+                        let unsigned = crate::types::type_of(member.width as u8, false);
                         let value = if member.width != 8
                             && member.ty.integer().is_some_and(|(_, signed)| signed)
                         {

@@ -249,7 +249,7 @@ impl Symbols {
             }
             return;
         }
-        self.reserve_shortened(name, super::short_name(name));
+        self.reserve_shortened(name, crate::types::short_name(name));
     }
 
     /// Reserves `name` with `short`, the short name already made from it.
