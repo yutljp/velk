@@ -1,6 +1,8 @@
 //! What is found out about a whole program as its functions are analysed,
 //! kept so that it is found out once.
 
+pub(crate) mod pairs32;
+
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 

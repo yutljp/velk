@@ -284,7 +284,7 @@ pub struct Image {
     pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::types::CType>>>,
     /// The lifts made so far, shared by everything that lifts the same.
     pub lifts: crate::program::Lifts,
-    pub(crate) word_pairs: crate::lift::pairs32::inference::Cache,
+    pub(crate) word_pairs: crate::program::pairs32::Cache,
     /// Resolved targets from branch relocations and local linkage stubs,
     /// keyed by instruction address.
     pub relocations: BTreeMap<u64, u64>,

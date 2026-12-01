@@ -1,32 +1,12 @@
 //! Word pairs established by carry arithmetic and compiler-runtime arguments.
 
 use std::collections::{HashMap, HashSet};
-use std::fmt;
-use std::sync::{Mutex, OnceLock};
 
 use crate::ir::{BinOp, Cond, Expr, Stmt};
 use crate::loader::Image;
+use crate::program::pairs32::Declaration;
 use crate::target::Isa;
 use crate::types::CType;
-
-#[derive(Clone)]
-pub(super) struct Declaration {
-    params: Vec<CType>,
-    pub(super) ret: Option<CType>,
-}
-
-impl fmt::Debug for Declaration {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Preserve the tuple formatting exposed by Image's debug output.
-        fmt::Debug::fmt(&(&self.params, &self.ret), f)
-    }
-}
-
-#[derive(Debug, Default)]
-pub(crate) struct Cache {
-    types: Mutex<HashMap<(u64, u64, u8), Option<Declaration>>>,
-    pub(super) callers: OnceLock<HashMap<u64, super::callers::CallEvidence>>,
-}
 
 pub(super) fn types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
     let Some(Declaration { params, ret }) = declaration(image, address, 2) else {

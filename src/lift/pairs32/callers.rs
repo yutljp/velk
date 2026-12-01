@@ -13,6 +13,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::ir::{BinOp, Expr, Stmt};
 use crate::loader::Image;
+use crate::program::pairs32::CallEvidence;
 use crate::target::Isa;
 use crate::types::Convention;
 
@@ -20,13 +21,6 @@ use crate::types::Convention;
 pub(super) struct Evidence {
     pub pairs: u64,
     pub high_result: bool,
-}
-
-#[derive(Debug, Default)]
-pub(super) struct CallEvidence {
-    pairs: u64,
-    high_result: bool,
-    sources: [Vec<u64>; 16],
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
