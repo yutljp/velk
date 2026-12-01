@@ -158,6 +158,19 @@ fn render_inner(
                 bound.join(", ")
             )
         }
+        MachineInstruction::MipsFloatControl { register, write } => {
+            if write {
+                format!(
+                    "__asm__ volatile (\"ctc1 %0, ${register}\" : : \"r\"((uint32_t)({})));",
+                    input(0)
+                )
+            } else {
+                format!(
+                    "__asm__ volatile (\"cfc1 %0, ${register}\" : \"=r\"({}));",
+                    output(0)
+                )
+            }
+        }
         MachineInstruction::RiscvCsr { register, change } => {
             let name = match change {
                 1 => "w",

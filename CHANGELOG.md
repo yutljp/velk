@@ -52,6 +52,14 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   where the operation is a constant the code sets. A wake had passed on whatever the fourth
   argument register held, and the function making it gained a parameter that every caller then
   had to fill.
+- MIPS: a read or write of the float control register is printed as inline assembly, and a
+  conversion to a word after a write whose rounding bits are known rounds as they say. Code
+  compiled for processors without a truncating conversion sets the register around every
+  conversion; all of it had been printed as `unsupported`, and a function containing it was
+  taken to read every argument register.
+- MIPS: a jump to a function that takes a format passes the arguments the format asks for, as a
+  call does. It had passed every argument register, so the function making it gained
+  parameters its callers do not set.
 - MIPS: system calls are named by their O32 numbers and take the arguments their kind takes; one
   whose count is not known takes all four registers. A function that only makes a system call
   had been printed without parameters, and its callers passed it nothing.

@@ -497,7 +497,12 @@ fn lane_identities_and_bit_counts_are_equivalent() {
         let two_halves = args.len() == 2;
         let mut counts: Vec<Expr> = args
             .into_iter()
-            .map(|arg| Expr::apply(Operation::Lanes(LaneOp::PopCount, 8), vec![arg]))
+            .map(|arg| {
+                Expr::apply(
+                    Operation::Lanes(LaneOp::PopCount, 8),
+                    vec![arg, Expr::Const(0)],
+                )
+            })
             .collect();
         if counts.len() == 1 {
             counts.push(Expr::Const(0));

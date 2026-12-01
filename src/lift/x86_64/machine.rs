@@ -79,6 +79,7 @@ pub(super) fn lift(lifter: &mut Lifter<'_>, mnemonic: Mnemonic) {
         MachineInstruction::Atomic { .. }
         | MachineInstruction::ArmSystem { .. }
         | MachineInstruction::RiscvCsr { .. }
+        | MachineInstruction::MipsFloatControl { .. }
         | MachineInstruction::RiscvRounded { .. }
         | MachineInstruction::ArmBarrier { .. }
         | MachineInstruction::ArmLoadAcquire { .. }

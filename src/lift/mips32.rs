@@ -69,9 +69,12 @@ pub(super) struct Lifter<'a> {
     truth: [bool; 32],
     /// The step's `shared_pairs`.
     shared_pairs: u16,
-    /// Whether the block has written the float control register, which
-    /// says how a conversion rounds.
-    control_written: bool,
+    /// What the block has left in the low two bits of the float control
+    /// register, which say how a conversion rounds.
+    control: Control,
+    /// The low two bits a register is known to hold where its whole value
+    /// is not, as after `ori` with 3.
+    ends: [Option<u8>; 32],
     /// Whether t9 still holds the function's own address, as the caller
     /// of position-independent code leaves it: in the first block, until
     /// something writes it.
@@ -121,6 +124,17 @@ fn read_float(register: i64, p: Precision) -> Expr {
     }
 }
 
+/// What a block has done to the rounding bits of the float control
+/// register.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Control {
+    Unwritten,
+    /// Written with these two bits: 0 to the nearest, 1 toward zero, 2 up,
+    /// 3 down.
+    Rounds(u8),
+    Unknown,
+}
+
 /// The least double, or single, whose conversion to a word is defined
 /// under `rounding`, as its bits, and whether that value itself is.
 fn lowest_word(p: Precision, rounding: crate::ir::Rounding) -> (u64, bool) {
@@ -166,7 +180,8 @@ impl<'a> Lifter<'a> {
             big: image.byte_order() == Some(object::Endianness::Big),
             truth: [false; 32],
             shared_pairs: u16::MAX,
-            control_written: false,
+            control: Control::Unwritten,
+            ends: [None; 32],
             own_address: false,
             entered: false,
         }
@@ -201,6 +216,7 @@ impl<'a> Lifter<'a> {
             && matches!(&value, Expr::Select { then, els, .. }
                 if **then == Expr::constant(1) && **els == Expr::constant(0));
         self.known[usize::from(register & 31)] = None;
+        self.ends[usize::from(register & 31)] = None;
         self.imported[usize::from(register & 31)] = None;
         // A saved register read back from the frame is the caller's
         // again, on that path alone: other paths still hold the address.
@@ -273,12 +289,22 @@ impl<'a> Lifter<'a> {
         });
     }
 
+    /// The low two bits `register` is known to hold.
+    fn ends(&self, register: u8) -> Option<u8> {
+        if register == 0 {
+            return Some(0);
+        }
+        self.ends[usize::from(register)]
+            .or_else(|| self.known[usize::from(register)].map(|value| (value & 3) as u8))
+    }
+
     fn forget(&mut self) {
         self.known = [None; 32];
         self.imported = [None; 32];
         self.own_address = false;
         self.truth = [false; 32];
-        self.control_written = false;
+        self.control = Control::Unwritten;
+        self.ends = [None; 32];
     }
 
     fn alu(op: Alu, a: Expr, b: Expr) -> Expr {
@@ -412,6 +438,17 @@ impl<'a> Lifter<'a> {
                 }
             }
             Op::Immediate(alu) => {
+                let ends = self.ends(rs);
+                let set = (imm & 3) as u8;
+                let ends = match alu {
+                    Alu::Or if set == 3 => Some(3),
+                    Alu::And if set == 0 => Some(0),
+                    Alu::Or => ends.map(|ends| ends | set),
+                    Alu::And => ends.map(|ends| ends & set),
+                    Alu::Xor => ends.map(|ends| ends ^ set),
+                    _ => None,
+                }
+                .filter(|_| rt != 0);
                 let known = match alu {
                     Alu::Add => self.known_address(rs, imm),
                     Alu::Or => self.known[usize::from(rs)].map(|base| base | imm as u32),
@@ -447,6 +484,7 @@ impl<'a> Lifter<'a> {
                 };
                 self.write(rt, value);
                 self.known[usize::from(rt)] = known;
+                self.ends[usize::from(rt)] = ends;
             }
             Op::Shift(alu) => {
                 let value = Self::alu(alu, self.read(rt), Expr::constant(imm as u64));
@@ -867,22 +905,29 @@ impl<'a> Lifter<'a> {
                 };
                 self.write_float(fd, to, value);
             }
-            // After a write of the control register the rounding is not
-            // known here.
+            // After a write of the control register whose low bits are
+            // not known the rounding is not known here.
             Op::FloatToWord {
                 rounding: Rounding::Current,
                 ..
-            } if self.control_written => {
+            } if self.control == Control::Unknown => {
                 self.unsupported(instruction, pc, Some(vec![pair(fd)]));
             }
             Op::FloatToWord { rounding, double } => {
                 let from = precision(double);
-                let rounding = match rounding {
-                    Rounding::Zero => crate::ir::Rounding::TowardZero,
-                    Rounding::Up => crate::ir::Rounding::Up,
-                    Rounding::Down => crate::ir::Rounding::Down,
-                    // The control register is taken to hold its default.
-                    Rounding::Nearest | Rounding::Current => crate::ir::Rounding::NearestEven,
+                let rounding = match (rounding, self.control) {
+                    (Rounding::Zero, _) | (Rounding::Current, Control::Rounds(1)) => {
+                        crate::ir::Rounding::TowardZero
+                    }
+                    (Rounding::Up, _) | (Rounding::Current, Control::Rounds(2)) => {
+                        crate::ir::Rounding::Up
+                    }
+                    (Rounding::Down, _) | (Rounding::Current, Control::Rounds(3)) => {
+                        crate::ir::Rounding::Down
+                    }
+                    // A control register the block has not written is
+                    // taken to hold its default.
+                    (Rounding::Nearest | Rounding::Current, _) => crate::ir::Rounding::NearestEven,
                 };
                 let source = read_float(fs, from);
                 let converted = apply(
@@ -992,15 +1037,32 @@ impl<'a> Lifter<'a> {
                 self.write_float(fs | i64::from(high), Precision::Single, value);
             }
             Op::FloatControl { write } => {
-                let writes = if write {
-                    self.control_written = true;
-                    Vec::new()
-                } else {
-                    slot(rt).into_iter().collect()
+                let output = RegRef {
+                    index: crate::ir::TEMP_BASE + 0x60,
+                    width: 64,
                 };
-                self.unsupported(instruction, pc, Some(writes));
+                let (inputs, outputs) = if write {
+                    // Register 31 holds the rounding in its low two bits.
+                    // Others share those bits or hold none of them.
+                    self.control = match self.ends(rt) {
+                        Some(ends) if rd == 31 => Control::Rounds(ends),
+                        _ => Control::Unknown,
+                    };
+                    (vec![self.read(rt)], Vec::new())
+                } else {
+                    (Vec::new(), vec![output])
+                };
+                self.stmts.push(Stmt::Machine {
+                    at: None,
+                    instruction: MachineInstruction::MipsFloatControl {
+                        register: rd,
+                        write,
+                    },
+                    inputs,
+                    outputs,
+                });
                 if !write {
-                    self.known[usize::from(rt)] = None;
+                    self.write(rt, Expr::reg(output.index, 64));
                 }
             }
             Op::FloatLoad { double } => {
@@ -1326,11 +1388,11 @@ fn count_from_format(
 ) {
     if let Some(address) = address
         && let Some(format) = crate::ssa::c_string(image, u64::from(address))
-        && let Stmt::Call { args, .. } = made
+        && let Stmt::Call { kind, args, .. } = made
     {
         let (words, skipped) = crate::analysis::variadic::o32_argument_words(&format, named);
         *args = super::arguments(
-            CallKind::Invoke,
+            *kind,
             Convention::O32,
             image.isa,
             Some(words.min(4)),
@@ -1536,13 +1598,14 @@ pub(super) fn count_split_formats(
             _ => held,
         }
     }
-    // The calls that take further arguments: block, position, and how
-    // many arguments the callee names.
+    // The calls that take further arguments: block, position, how many
+    // arguments the callee names, and whether the call is a jump out of
+    // the function, which is made a call only after its block is lifted.
     let mut calls = Vec::new();
-    for (index, block) in blocks.iter().enumerate().skip(1) {
+    for (index, block) in blocks.iter().enumerate() {
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Stmt::Call {
-                kind: CallKind::Invoke,
+                kind: kind @ (CallKind::Invoke | CallKind::Tail),
                 target: Some(target),
                 through: None,
                 convention: Convention::O32,
@@ -1551,7 +1614,7 @@ pub(super) fn count_split_formats(
             {
                 let named = usize::from(summaries(*target).further_from);
                 if (1..=4).contains(&named) {
-                    calls.push((index, position, named));
+                    calls.push((index, position, named, *kind == CallKind::Tail));
                 }
             }
         }
@@ -1565,7 +1628,7 @@ pub(super) fn count_split_formats(
             entering[next].push(index);
         }
     }
-    for (index, position, named) in calls {
+    for (index, position, named, tail) in calls {
         let register = Convention::O32.arguments()[named - 1];
         let through = |from: Option<u64>, stmts: &[Stmt]| {
             stmts
@@ -1573,8 +1636,17 @@ pub(super) fn count_split_formats(
                 .fold(from, |held, stmt| step(stmt, register, held))
         };
         let before = &blocks[index].stmts[..position];
-        // Set whole in the block: the call has its count already.
-        if through(None, before).is_some() {
+        // Set whole in the block: a call that returns has its count
+        // already.
+        if let Some(address) = through(None, before) {
+            if tail {
+                count_from_format(
+                    image,
+                    &mut blocks[index].stmts[position],
+                    named,
+                    u32::try_from(address).ok(),
+                );
+            }
             continue;
         }
         let Some((first, rest)) = entering[index].split_first() else {
@@ -3934,6 +4006,102 @@ mod tests {
             decode::decode_word(0x4080_6000).unwrap().op,
             decode::Op::Other
         );
+    }
+
+    #[test]
+    fn a_conversion_rounds_as_the_control_register_was_just_told_to() {
+        // cfc1 $v0, $31; ori $at, $v0, 3; xori $at, $at, 2; ctc1 $at, $31;
+        // cvt.w.d $f0, $f0; ctc1 $v0, $31; mfc1 $v0, $f0; jr $ra; nop
+        let mut words = [
+            0x4442_f800,
+            0x3441_0003,
+            0x3821_0002,
+            0x44c1_f800,
+            0x4620_0024,
+            0x44c2_f800,
+            0x4402_0000,
+            RETURN,
+            NOP,
+        ];
+        let shown = |words: &[u32]| format!("{:?}", lifted(code(words)).blocks);
+        // The low two bits written are 01: toward zero. The reads and the
+        // writes of the register stay as they are.
+        let text = shown(&words);
+        assert!(text.contains("TowardZero"), "{text}");
+        assert!(!text.contains("Unsupported"), "{text}");
+        assert_eq!(text.matches("MipsFloatControl").count(), 3, "{text}");
+        // xori $at, $at, 1 leaves 10: up.
+        words[2] = 0x3821_0001;
+        let text = shown(&words);
+        assert!(text.contains("rounding: Up"), "{text}");
+        // A value whose low bits are not known: the rounding is not either.
+        words[3] = 0x44c4_f800;
+        let text = shown(&words);
+        assert!(text.contains("Unsupported"), "{text}");
+        // Another control register does not say how to round.
+        words[3] = 0x44c1_e000;
+        let text = shown(&words);
+        assert!(text.contains("Unsupported"), "{text}");
+        // Without a write the register is taken to hold its default.
+        words[3] = NOP;
+        words[5] = NOP;
+        let text = shown(&words);
+        assert!(text.contains("NearestEven"), "{text}");
+        assert!(!text.contains("Unsupported"), "{text}");
+    }
+
+    #[test]
+    fn a_jump_to_a_function_that_takes_a_format_counts_its_arguments() {
+        // lui $a0, 0; addiu $a0, $a0, 0x1030; j 0x1040; nop; ...;
+        // 0x1030: "none"; 0x1040: jr $ra; nop
+        let mut words = [0u32; 18];
+        words[0] = 0x3c04_0000;
+        words[1] = 0x2484_1030;
+        words[2] = 0x0800_0410;
+        words[12] = u32::from_le_bytes(*b"none");
+        words[16] = RETURN;
+        let arguments = |words: &[u32]| {
+            let mut image = Image::from_code(Isa::Mips32, 0x1000, code(words));
+            image.functions.insert(
+                0x1040,
+                crate::loader::Function {
+                    addr: 0x1040,
+                    size: None,
+                    size_estimated: false,
+                    name: None,
+                    aliases: Vec::new(),
+                    library: None,
+                    sources: Vec::new(),
+                },
+            );
+            let blocks =
+                crate::lift::lift_shared(&image, 0x1000, 0x10, &|_| crate::loader::Summary {
+                    arity: Some(4),
+                    further_from: 1,
+                    ..Default::default()
+                })
+                .unwrap();
+            blocks
+                .iter()
+                .flat_map(|block| &block.stmts)
+                .find_map(|stmt| match stmt {
+                    Stmt::Call {
+                        kind: crate::ir::CallKind::Tail,
+                        target: Some(0x1040),
+                        args: Some(args),
+                        ..
+                    } => Some(args.len()),
+                    _ => None,
+                })
+        };
+        // A format without conversions: the format alone.
+        assert_eq!(arguments(&words), Some(1));
+        // "%d%s": two more.
+        words[12] = u32::from_le_bytes(*b"%d%s");
+        assert_eq!(arguments(&words), Some(3));
+        // An address that is not a string: every register.
+        words[1] = 0x2484_2000;
+        assert_eq!(arguments(&words), Some(4));
     }
 
     #[test]
