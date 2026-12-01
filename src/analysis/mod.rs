@@ -1477,7 +1477,26 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         Ok(blocks) => blocks,
         Err(error) => return Err(error),
     };
-    let mut tables = jump_table::recover(&blocks, image, extent.clone());
+    // On MIPS a table's address may be kept in a frame slot, which is read
+    // as the address once the tables found so far say where the other
+    // jumps through a register go: then the tables are looked for again.
+    let recover = |blocks: &mut Vec<crate::ir::Block>| {
+        let mut tables = jump_table::recover(blocks, image, extent.clone());
+        if image.isa == crate::loader::Isa::Mips32 {
+            for _ in 0..4 {
+                let known: Vec<(u64, Vec<u64>)> = tables
+                    .iter()
+                    .map(|table| (table.block_start, table.targets()))
+                    .collect();
+                if !lift::mips32::fold_table_slots(image, blocks, &HashSet::new(), &known) {
+                    break;
+                }
+                tables = jump_table::recover(blocks, image, extent.clone());
+            }
+        }
+        tables
+    };
+    let mut tables = recover(&mut blocks);
     // Cases start blocks of their own, which may hold further tables.
     let mut targets: HashSet<u64> = starts;
     for _ in 0..4 {
@@ -1493,7 +1512,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
             Ok(blocks) => blocks,
             Err(error) => return Err(error),
         };
-        tables = jump_table::recover(&blocks, image, extent.clone());
+        tables = recover(&mut blocks);
     }
     if image.go {
         drop_stack_growth_check(&mut blocks, image);

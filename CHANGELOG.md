@@ -73,6 +73,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   had left the caller's doubles in those registers undefined.
 - MIPS: a function that writes v0 after setting its float result is still seen to return the
   float when a caller reads the float return register after the call.
+- MIPS: a table address kept in a frame slot is also read where the store is in a case of an
+  earlier switch of the same function, once that switch's own cases are known.
 - MIPS: a switch has as many cases as its bounds check allows. The check was not read, and the
   table was taken to run on while its entries named code of the function: where another table
   follows it, that table's entries were printed as further cases.
