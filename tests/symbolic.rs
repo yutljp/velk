@@ -1676,7 +1676,7 @@ fn tail_calls_preserve_returns_and_require_exact_library_evidence() {
                         .as_ref()
                         .expect("library evidence")
                         .certainty,
-                    velk::sigs::Certainty::Ambiguous
+                    velk::loader::library::Certainty::Ambiguous
                 );
                 let report = state
                     .explore(&binary, &options)

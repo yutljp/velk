@@ -74,7 +74,10 @@ fn call_entries_need_independent_naming_evidence() {
         assert!(has_unnamed_candidates(&image));
         let matches = identify(&image, &database, None, MatchScope::Unnamed).unwrap();
         assert_eq!(matches.len(), 1);
-        assert_eq!(matches[0].1.certainty, crate::sigs::Certainty::Exact);
+        assert_eq!(
+            matches[0].1.certainty,
+            crate::loader::library::Certainty::Exact
+        );
 
         let mut enclosing = function.clone();
         enclosing.addr = 0x800;
@@ -294,7 +297,7 @@ fn short_callees_confirm_callers_without_receiving_names() {
             .unwrap()
             .1
             .certainty,
-        crate::sigs::Certainty::Exact
+        crate::loader::library::Certainty::Exact
     );
 }
 
@@ -694,7 +697,7 @@ fn call_destinations_distinguish_identical_normalized_callers() {
     let image = crate::loader::load(&path).unwrap();
     let matches = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     let caller = matches.iter().find(|(addr, _)| *addr == 40).unwrap();
-    assert_eq!(caller.1.certainty, crate::sigs::Certainty::Exact);
+    assert_eq!(caller.1.certainty, crate::loader::library::Certainty::Exact);
     assert_eq!(caller.1.candidates[0].name, "caller");
 }
 
@@ -727,7 +730,7 @@ fn a_name_at_an_ambiguous_address_is_not_unique_elsewhere() {
     assert!(
         results
             .iter()
-            .all(|(_, evidence)| evidence.certainty != crate::sigs::Certainty::Exact)
+            .all(|(_, evidence)| evidence.certainty != crate::loader::library::Certainty::Exact)
     );
 }
 
@@ -759,7 +762,7 @@ fn provenance_excludes_sets_with_unconfirmed_destinations() {
     let image = crate::loader::load(&path).unwrap();
     let results = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     let caller = results.iter().find(|(addr, _)| *addr == 40).unwrap();
-    assert_eq!(caller.1.certainty, crate::sigs::Certainty::Exact);
+    assert_eq!(caller.1.certainty, crate::loader::library::Certainty::Exact);
     assert_eq!(caller.1.candidates.len(), 1);
     assert_eq!(caller.1.candidates[0].set, "confirmed");
 }
@@ -828,5 +831,8 @@ fn an_existing_symbol_at_another_address_prevents_a_duplicate_name() {
     image.functions.get_mut(&0).unwrap().name = None;
     let results = identify(&image, &Database::new(entries), None, MatchScope::Unnamed).unwrap();
     assert_eq!(results.len(), 1);
-    assert_eq!(results[0].1.certainty, crate::sigs::Certainty::Unconfirmed);
+    assert_eq!(
+        results[0].1.certainty,
+        crate::loader::library::Certainty::Unconfirmed
+    );
 }

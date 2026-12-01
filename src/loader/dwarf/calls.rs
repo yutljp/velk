@@ -1,7 +1,8 @@
 //! Callee declarations from DWARF: which subprogram starts at each
 //! address, and the types its parameters and result name.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
@@ -11,8 +12,22 @@ use super::{
 };
 use crate::loader::Image;
 use crate::types::abi::TypeLayout;
-use crate::types::calls::{CallType, FunctionSource, TypeGraph, TypeSource};
+use crate::types::calls::{CallDeclaration, CallType, FunctionSource, TypeGraph, TypeSource};
 use crate::types::{AbiIssue, AbiProfile, CType};
+
+/// What a call's callee is declared as, or why it cannot be told.
+pub(crate) type Answer = Result<Option<Arc<CallDeclaration>>, AbiIssue>;
+
+type UnitCell = Arc<OnceLock<Result<Arc<CallUnit>, AbiIssue>>>;
+
+/// The declarations of callees found so far: the index of the debug
+/// information, the units parsed, and the answer for each call address.
+#[derive(Debug, Default)]
+pub(crate) struct Declarations {
+    pub(crate) index: OnceLock<Result<CallIndex, AbiIssue>>,
+    pub(crate) units: Mutex<HashMap<u64, UnitCell>>,
+    pub(crate) addresses: Mutex<HashMap<u64, Arc<OnceLock<Answer>>>>,
+}
 
 #[derive(Debug, Default)]
 pub(crate) struct CallIndex {

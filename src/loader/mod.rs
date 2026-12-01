@@ -9,6 +9,7 @@ pub mod go;
 mod i386;
 pub(crate) mod image_reads;
 mod input;
+pub mod library;
 pub mod packed;
 pub use input::{ByteOrder, OpenOptions, RawArchitecture, RawOptions};
 mod macho;
@@ -139,7 +140,7 @@ pub struct Function {
     pub sources: Vec<NameSource>,
     /// Library signature evidence, including candidates that remain unnamed.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub library: Option<Box<crate::sigs::Evidence>>,
+    pub library: Option<Box<library::Evidence>>,
 }
 
 impl Function {
@@ -250,7 +251,7 @@ pub struct Image {
     /// What is known of each function as a callee, filled on demand.
     pub summaries: std::sync::RwLock<HashMap<u64, Summary>>,
     /// The debug-information declarations of callees, read on demand.
-    pub(crate) call_declarations: crate::analysis::calls::Declarations,
+    pub(crate) call_declarations: dwarf::calls::Declarations,
     /// The direct calls and jumps the code makes, by target: the address of
     /// each instruction. Built on first use.
     pub branches_to: std::sync::OnceLock<HashMap<u64, Vec<u64>>>,

@@ -1,5 +1,8 @@
+use std::sync::OnceLock;
+
 use super::*;
 use crate::ir::{Expr, FunctionIr, RegRef, Stmt};
+use crate::loader::dwarf::calls::CallIndex;
 use crate::target::Isa;
 use crate::types::abi::{LayoutField, LayoutKind, TypeLayout};
 use crate::types::calls::{CallAbi, CallFallback, CallInput, CallInputPiece, CallTransport};

@@ -2218,7 +2218,7 @@ impl State {
             let Some(first) = evidence.candidates.first() else {
                 return None;
             };
-            (evidence.certainty == crate::sigs::Certainty::Exact
+            (evidence.certainty == crate::loader::library::Certainty::Exact
                 && evidence
                     .candidates
                     .iter()

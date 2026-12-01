@@ -1,24 +1,13 @@
 //! Resolving a callee's declaration for printing. Binding a declaration to
 //! a call's registers and stack slots runs in the tests only and lives there.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
 use crate::loader::Image;
-use crate::loader::dwarf::calls::{self as dwarf, CallIndex, CallUnit};
+use crate::loader::dwarf::calls::{self as dwarf, Answer, CallUnit};
 use crate::types::calls::{CallDeclaration, CallMember, CallSource, FunctionSource, TypeSource};
 use crate::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition};
-
-type Answer = Result<Option<Arc<CallDeclaration>>, AbiIssue>;
-type AddressCell = Arc<OnceLock<Answer>>;
-type UnitCell = Arc<OnceLock<Result<Arc<CallUnit>, AbiIssue>>>;
-
-#[derive(Debug, Default)]
-pub(crate) struct Declarations {
-    index: OnceLock<Result<CallIndex, AbiIssue>>,
-    units: Mutex<HashMap<u64, UnitCell>>,
-    addresses: Mutex<HashMap<u64, AddressCell>>,
-}
 
 pub(crate) fn declaration(image: &Image, address: u64) -> Answer {
     let cell = {
