@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::loader::OpenOptions;
+use velk::service::OpenOptions;
 use velk::service::{Binary, CacheLocation};
 
 fn cache_test_directory(name: &str) -> PathBuf {

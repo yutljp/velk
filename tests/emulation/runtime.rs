@@ -241,7 +241,7 @@ fn symbolic_runtime_state() {
                 let arguments = if parsed.arguments.is_empty() {
                     parsed.argument_values.clone()
                 } else {
-                    vec![velk::emulation::Word::Text(inputs.arguments[&0].clone())]
+                    vec![velk::addr::Word::Text(inputs.arguments[&0].clone())]
                 };
                 let replay = velk::emulation::Options {
                     arguments,

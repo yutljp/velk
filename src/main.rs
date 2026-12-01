@@ -38,7 +38,7 @@ fn parse_address(text: &str) -> std::result::Result<u64, String> {
 fn open_binary(
     path: &Path,
     project: Option<&Path>,
-    options: &velk::loader::OpenOptions,
+    options: &velk::service::OpenOptions,
     signatures: &velk::service::SignatureOptions,
 ) -> Result<Binary> {
     let binary = match Binary::open_input_with_signatures(path, project, options, signatures) {
@@ -56,7 +56,7 @@ fn open_binary(
             report.method
         );
     }
-    if let Some(report) = &binary.image().unpacking {
+    if let Some(report) = binary.unpacking() {
         eprintln!(
             "unpacking {} after {} steps at {}; stop reason: {}",
             report.status,
@@ -85,7 +85,7 @@ fn main() -> ExitCode {
         Err(code) => return code,
     };
     let project = cli.project.clone();
-    let input_options = velk::loader::OpenOptions {
+    let input_options = velk::service::OpenOptions {
         cache: cli.cache.clone().map(|value| {
             if value == "off" {
                 velk::service::CacheLocation::Enabled(false)

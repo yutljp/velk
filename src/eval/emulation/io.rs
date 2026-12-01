@@ -113,8 +113,8 @@ impl Runner<'_> {
                 .store(table + (argv.len() * pointer as usize) as u64, 0, pointer);
             let options = crate::emulation::Options {
                 arguments: vec![
-                    crate::emulation::Word::Text(argv.len().to_string()),
-                    crate::emulation::Word::Text(table.to_string()),
+                    crate::addr::Word::Text(argv.len().to_string()),
+                    crate::addr::Word::Text(table.to_string()),
                 ],
                 ..Default::default()
             };

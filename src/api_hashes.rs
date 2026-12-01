@@ -5,7 +5,8 @@ use std::time::Instant;
 
 use serde::Serialize;
 
-use crate::emulation::{Memory, MemoryWrite, Options, Word};
+use crate::addr::Word;
+use crate::emulation::{Memory, MemoryWrite, Options};
 use crate::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
 use crate::program::Program;
 use crate::ssa::Ssa;

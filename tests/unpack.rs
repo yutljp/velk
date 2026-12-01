@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::loader::OpenOptions;
 use velk::service::Binary;
+use velk::service::OpenOptions;
 use velk::unpack;
 
 fn directory(name: &str) -> PathBuf {
@@ -117,7 +117,7 @@ fn encrypted_entry_code_is_recovered_for_each_linux_architecture() {
         let mut binary =
             Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
                 .expect("unpacking fixture");
-        let report = binary.image().unpacking.as_ref().expect("unpack report");
+        let report = binary.unpacking().expect("unpack report");
         assert_eq!(report.status, "unpacked", "{name}: {report:?}");
         assert_eq!(report.stop_reason, "written code reached", "{name}");
         assert_eq!(
@@ -238,7 +238,7 @@ fn rc4_lz_and_two_stage_stubs_are_recovered_for_each_linux_architecture() {
             let mut binary =
                 Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
                     .expect("unpacking algorithm fixture");
-            let report = binary.image().unpacking.as_ref().expect("unpack report");
+            let report = binary.unpacking().expect("unpack report");
             assert_eq!(report.status, "unpacked", "{name} {algorithm}: {report:?}");
             let recovered = binary
                 .image()
@@ -365,7 +365,7 @@ fn windows_programs_are_recovered_with_the_imports_they_resolve() {
         let mut binary =
             Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
                 .expect("unpacking the program");
-        let report = binary.image().unpacking.as_ref().expect("unpack report");
+        let report = binary.unpacking().expect("unpack report");
         assert_eq!(report.status, "unpacked", "{architecture}: {report:?}");
         assert_eq!(report.stop_reason, "written code reached", "{architecture}");
         assert_eq!(
@@ -471,7 +471,7 @@ fn code_a_windows_program_runs_from_allocated_memory_is_followed() {
         let mut binary =
             Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
                 .expect("unpacking through the copied code");
-        let report = binary.image().unpacking.as_ref().expect("report");
+        let report = binary.unpacking().expect("report");
         assert_eq!(
             report.stop_reason, "written code reached",
             "{architecture}: {report:?}"
@@ -514,7 +514,7 @@ fn a_function_found_by_a_hash_of_its_name_is_resolved() {
         let mut binary =
             Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
                 .expect("unpacking the program");
-        let report = binary.image().unpacking.as_ref().expect("report");
+        let report = binary.unpacking().expect("report");
         assert_eq!(
             report.stop_reason, "written code reached",
             "{architecture}: {report:?}"
@@ -617,7 +617,7 @@ fn a_program_mapped_into_allocated_memory_is_recovered() {
         let mut binary =
             Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
                 .expect("unpacking the carried program");
-        let report = binary.image().unpacking.clone().expect("report");
+        let report = binary.unpacking().cloned().expect("report");
         assert_eq!(report.status, "unpacked", "{architecture}: {report:?}");
         assert_eq!(report.stop_reason, "written code reached", "{architecture}");
         let reached = report
@@ -707,7 +707,7 @@ fn user_stop_and_non_packed_bounds_are_reported() {
         ..unpack::Options::default()
     };
     let binary = Binary::open_input(&input, None, &unpack_options(options)).expect("stop address");
-    let report = binary.image().unpacking.as_ref().expect("report");
+    let report = binary.unpacking().expect("report");
     assert_eq!(report.status, "unpacked");
     assert_eq!(report.stop_reason, "requested address");
     assert_eq!(
@@ -732,7 +732,7 @@ fn user_stop_and_non_packed_bounds_are_reported() {
         &unpack_options(unpack::Options::default()),
     )
     .expect("unpacking ELF without section headers");
-    let report = binary.image().unpacking.as_ref().expect("report");
+    let report = binary.unpacking().expect("report");
     assert_eq!(report.status, "unpacked", "{report:?}");
     assert_eq!(report.stop_reason, "written code reached");
     assert_eq!(
@@ -755,7 +755,7 @@ fn user_stop_and_non_packed_bounds_are_reported() {
         ..unpack::Options::default()
     };
     let binary = Binary::open_input(&plain, None, &unpack_options(options)).expect("bounded run");
-    let report = binary.image().unpacking.as_ref().expect("report");
+    let report = binary.unpacking().expect("report");
     assert_eq!(report.status, "no unpacking observed");
     assert_eq!(report.stop_reason, "step limit");
     assert!(!report.unpacked);
@@ -779,7 +779,7 @@ fn written_heap_code_is_included_in_the_rebuilt_elf() {
     );
     let binary = Binary::open_input(&input, None, &unpack_options(unpack::Options::default()))
         .expect("unpacking heap code");
-    let report = binary.image().unpacking.as_ref().expect("unpack report");
+    let report = binary.unpacking().expect("unpack report");
     assert_eq!(report.status, "unpacked", "{report:?}");
     assert_eq!(report.new_entry.as_deref(), Some("0x10000000"));
     assert!(
@@ -833,7 +833,7 @@ fn written_heap_code_is_included_in_the_rebuilt_elf() {
     };
     let stopped = Binary::open_input(&input, None, &unpack_options(options))
         .expect("stopping at a mapped heap address");
-    let report = stopped.image().unpacking.as_ref().expect("unpack report");
+    let report = stopped.unpacking().expect("unpack report");
     assert_eq!(report.stop_reason, "requested address");
     assert_eq!(report.new_entry.as_deref(), Some("0x10000000"));
 }

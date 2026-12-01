@@ -6,13 +6,12 @@ mod codeview;
 pub(crate) mod discover;
 pub mod dwarf;
 pub mod go;
-mod i386;
 pub(crate) mod image_reads;
 mod input;
 pub mod library;
 pub mod packed;
 pub use discover::Scan;
-pub use input::{ByteOrder, OpenOptions, RawArchitecture, RawOptions};
+pub use input::{ByteOrder, RawArchitecture, RawOptions};
 mod macho;
 mod objc;
 mod plt;
@@ -216,8 +215,6 @@ pub struct Image {
     pub format: Format,
     /// Successful recovery of a packed input, when applicable.
     pub packing: Option<packed::Report>,
-    /// Result of an explicit emulation based unpacking run, when requested.
-    pub unpacking: Option<crate::unpack::Report>,
     recovered: Option<Vec<u8>>,
     pub isa: Isa,
     /// The address RISC-V code keeps in gp, when the image names it.
@@ -363,168 +360,6 @@ impl Image {
         Some(self.value(bytes)).filter(|value| *value != 0)
     }
 
-    /// The calling convention the function at `addr` follows.
-    pub fn convention_of(&self, addr: u64) -> crate::types::Convention {
-        if self.isa == Isa::I386 {
-            return i386::properties(self, addr).0;
-        }
-        if self.go
-            && matches!(self.isa, Isa::X86_64 | Isa::AArch64)
-            && self
-                .go_abi0
-                .get_or_init(|| self.assembly_callees())
-                .contains(&addr)
-        {
-            return if self.isa == Isa::AArch64 {
-                crate::types::Convention::GoAbi0Arm64
-            } else {
-                crate::types::Convention::GoAbi0
-            };
-        }
-        crate::types::Convention::of(self.isa, self.format, self.go)
-    }
-
-    pub(crate) fn callee_cleanup(&self, addr: u64) -> Option<u16> {
-        if self.isa == Isa::I386 {
-            i386::properties(self, addr).1
-        } else {
-            Some(0)
-        }
-    }
-
-    /// The targets of the direct calls `xorps xmm15, xmm15` follows: Go
-    /// zeroes xmm15 again after calling into the assembly ABI, which uses it.
-    /// On `AArch64`, the functions written in assembly that reach their
-    /// caller's frame.
-    fn assembly_callees(&self) -> std::collections::HashSet<u64> {
-        if self.isa == Isa::AArch64 {
-            return self.arm64_assembly_callees();
-        }
-        let mut callees = std::collections::HashSet::new();
-        // ABI0-to-register wrappers initialize the fixed registers before
-        // their call, rather than restoring them after an assembly call.
-        for function in self.functions.values() {
-            let Some(size) = function.size else {
-                continue;
-            };
-            let Some(bytes) = self.read_vaddr(function.addr, size.min(128)) else {
-                continue;
-            };
-            let mut decoder = iced_x86::Decoder::with_ip(
-                64,
-                bytes,
-                function.addr,
-                iced_x86::DecoderOptions::NONE,
-            );
-            while decoder.can_decode() {
-                let at = decoder.position();
-                let instruction = decoder.decode();
-                if instruction.is_invalid() {
-                    break;
-                }
-                if bytes.get(at..at.saturating_add(18)).is_some_and(|window| {
-                    window[..14]
-                        == [
-                            0x45, 0x0f, 0x57, 0xff, // xorps xmm15, xmm15
-                            0x64, 0x4c, 0x8b, 0x34, 0x25, 0xf8, 0xff, 0xff,
-                            0xff, // mov r14, fs:[-8]
-                            0xe8,
-                        ]
-                }) {
-                    callees.insert(function.addr);
-                    break;
-                }
-                if matches!(
-                    instruction.flow_control(),
-                    iced_x86::FlowControl::Return
-                        | iced_x86::FlowControl::UnconditionalBranch
-                        | iced_x86::FlowControl::IndirectBranch
-                ) {
-                    break;
-                }
-            }
-        }
-        for section in self.sections.iter().filter(|section| section.executable) {
-            let Some(bytes) = self.read_vaddr(section.vaddr, section.size) else {
-                continue;
-            };
-            for at in 0..bytes.len().saturating_sub(8) {
-                if bytes[at] != 0xe8 || bytes[at + 5..at + 9] != [0x45, 0x0f, 0x57, 0xff] {
-                    continue;
-                }
-                let displacement =
-                    i32::from_le_bytes(bytes[at + 1..at + 5].try_into().expect("four bytes"));
-                callees.insert(
-                    (section.vaddr + at as u64 + 5).wrapping_add(displacement as i64 as u64),
-                );
-            }
-        }
-        callees
-    }
-
-    /// The functions the pclntab flags as written in assembly whose code
-    /// loads or stores past the stack pointer it found on entry: arguments
-    /// and results, which Go's assembly ABI passes on the stack. The others,
-    /// such as `memmove`, take Go's register ABI, which leaves the caller's
-    /// frame to the caller, or take nothing.
-    fn arm64_assembly_callees(&self) -> std::collections::HashSet<u64> {
-        use yaxpeax_arch::Decoder;
-        use yaxpeax_arm::armv8::a64::{InstDecoder, Opcode, Operand};
-        let Some(assembly) = go::assembly_functions(self) else {
-            return std::collections::HashSet::new();
-        };
-        let decoder = InstDecoder::default();
-        assembly
-            .into_iter()
-            .filter(|addr| {
-                let Some(size) = self.functions.get(addr).and_then(|function| function.size) else {
-                    return false;
-                };
-                let Some(bytes) = self.read_vaddr(*addr, size) else {
-                    return false;
-                };
-                // How far the code moved the stack pointer down, counting
-                // each move down and none back up: code after a return may
-                // still run in the frame the return left.
-                let mut frame: i64 = 0;
-                for word in bytes.as_chunks::<4>().0 {
-                    let mut reader = yaxpeax_arch::U8Reader::new(word);
-                    let Ok(instruction) = decoder.decode(&mut reader) else {
-                        continue;
-                    };
-                    let operands = &instruction.operands;
-                    if instruction.opcode == Opcode::SUB
-                        && matches!(operands[0], Operand::RegisterOrSP(_, 31))
-                        && matches!(operands[1], Operand::RegisterOrSP(_, 31))
-                    {
-                        match operands[2] {
-                            Operand::Immediate(value) => frame += i64::from(value),
-                            Operand::ImmShift(value, shift) => {
-                                frame += i64::from(value) << shift;
-                            }
-                            _ => {}
-                        }
-                        continue;
-                    }
-                    for operand in operands {
-                        match *operand {
-                            Operand::RegPreIndex(31, offset, true) if offset < 0 => {
-                                frame -= i64::from(offset);
-                            }
-                            Operand::RegPreIndex(31, offset, false)
-                                if i64::from(offset) >= frame + 8 =>
-                            {
-                                return true;
-                            }
-                            _ => {}
-                        }
-                    }
-                }
-                false
-            })
-            .collect()
-    }
-
     /// An image holding only little-endian `code`, mapped executable at
     /// `addr`.
     fn code_image(isa: Isa, addr: u64, code: bytes::Bytes) -> Self {
@@ -536,7 +371,6 @@ impl Image {
             codeview: Default::default(),
             format: Format::Elf,
             packing: None,
-            unpacking: None,
             recovered: None,
             isa,
             global_pointer: None,
@@ -1082,23 +916,42 @@ fn symbol_name<'data, S: ObjectSymbol<'data>>(symbol: &S) -> Option<String> {
         .map(str::to_owned)
 }
 
+/// Where the debug information of a PE file is kept: the file its debug
+/// directory names, beside the binary.
+pub(crate) fn debug_path(binary: &Path, bytes: &[u8]) -> Option<std::path::PathBuf> {
+    let Ok(file) = object::File::parse(bytes) else {
+        return None;
+    };
+    let Ok(Some(pdb_info)) = file.pdb_info() else {
+        return None;
+    };
+    let filename = pdb_info
+        .path()
+        .rsplit(|byte| matches!(byte, b'/' | b'\\'))
+        .next()
+        .unwrap_or_default();
+    let Ok(filename) = std::str::from_utf8(filename) else {
+        return None;
+    };
+    if matches!(filename, "" | "." | "..") {
+        return None;
+    }
+    Some(binary.with_file_name(filename))
+}
+
 /// Loads a normal or explicitly described raw image. `scan` gives what
 /// finds functions in the code of an instruction set, when nothing in the
 /// file names them. `restore` may put back what an earlier load found
 /// and return true, and the rest of loading is then left out.
 pub fn load(
     path: &Path,
-    options: &OpenOptions,
+    arch: Option<Architecture>,
+    raw: Option<&RawOptions>,
     scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>,
     restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
-    if let Some(raw) = &options.raw {
-        if options.unpack.is_some() {
-            return Err(Error::Emulation(
-                "emulation based unpacking requires an ELF image".to_owned(),
-            ));
-        }
-        if options.arch.is_some() {
+    if let Some(raw) = raw {
+        if arch.is_some() {
             return Err(Error::Raw(
                 "raw and Mach-O architecture options conflict".to_owned(),
             ));
@@ -1123,7 +976,7 @@ pub fn load(
     } else {
         (input, None, None)
     };
-    let (bytes, slices, slice_offset) = match universal::select(&input, options.arch) {
+    let (bytes, slices, slice_offset) = match universal::select(&input, arch) {
         Ok(selection) => selection,
         Err(error) => return Err(error),
     };
@@ -1540,13 +1393,12 @@ pub fn load(
     }
     let mut image = Image {
         input_digest,
-        debug_path: crate::service::cache::debug_path(path, bytes),
+        debug_path: debug_path(path, bytes),
         slices,
         slice_offset,
         codeview,
         format: format_of(kind),
         packing,
-        unpacking: None,
         recovered,
         isa: isa_of(file.architecture()),
         global_pointer: file
@@ -1629,7 +1481,7 @@ pub fn load(
         image.imports.insert(address, binding.name);
         image.import_addends.insert(address, binding.addend);
     }
-    if options.unpack.is_none() && restore(&mut image) {
+    if restore(&mut image) {
         return Ok(image);
     }
     image.add_go_functions();
@@ -1717,7 +1569,6 @@ pub(crate) fn load_unpacked(packed: &Image, recovered: Vec<u8>) -> Result<Image>
     unpacked.input_digest = packed.input_digest;
     unpacked.debug_path = packed.debug_path.clone();
     unpacked.packing = packed.packing.clone();
-    unpacked.unpacking = packed.unpacking.clone();
     unpacked.recovered = Some(recovered);
     Ok(unpacked)
 }
@@ -1749,7 +1600,7 @@ fn load_dumped(bytes: &[u8]) -> Result<Image> {
             )));
         }
         drop(file);
-        let result = crate::lift::load_input(&path, &OpenOptions::default());
+        let result = crate::lift::load(&path);
         if let Err(error) = std::fs::remove_file(&path) {
             return Err(Error::Emulation(format!(
                 "cannot remove the image snapshot: {error}"

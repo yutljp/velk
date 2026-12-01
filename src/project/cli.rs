@@ -52,7 +52,7 @@ pub(crate) fn execute_cached(mut cli: Cli, digest: &mut Option<String>) -> Resul
         && let Err(error) = crate::service::Binary::open_input(
             &cli.binary,
             Some(&destination),
-            &crate::loader::OpenOptions {
+            &crate::service::OpenOptions {
                 cache: cli.cache.clone(),
                 arch: cli.arch,
                 raw: cli.raw.clone(),
@@ -67,7 +67,7 @@ pub(crate) fn execute_cached(mut cli: Cli, digest: &mut Option<String>) -> Resul
             let mut binary = match crate::service::Binary::open_input(
                 &cli.binary,
                 Some(&destination),
-                &crate::loader::OpenOptions {
+                &crate::service::OpenOptions {
                     cache: cli.cache.clone(),
                     arch: cli.arch,
                     raw: cli.raw.clone(),

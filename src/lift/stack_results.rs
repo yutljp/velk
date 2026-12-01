@@ -10,7 +10,7 @@ use crate::loader::Image;
 /// arguments: its results, stored from the registers the convention moves
 /// them through, so the caller's loads of them read the call's results.
 pub(crate) fn stack_results(image: &Image, summaries: Summaries<'_>, target: u64) -> Vec<Stmt> {
-    let convention = image.convention_of(target);
+    let convention = crate::lift::convention_of(image, target);
     if !convention.go_assembly() {
         return Vec::new();
     }

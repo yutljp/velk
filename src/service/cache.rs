@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::loader::{ArmMode, Function, Image, OpenOptions, Summary};
+use super::OpenOptions;
+use crate::loader::{ArmMode, Function, Image, Summary};
 use crate::program::Program;
 
 const FORMAT: u32 = 4;
@@ -502,7 +503,7 @@ pub(super) fn source_digest(binary: &Path, signatures: &super::SignatureOptions)
     let input_digest: [u8; 32] = Sha256::digest(&bytes).into();
     dependency_digest(
         input_digest,
-        debug_path(binary, &bytes).as_deref(),
+        crate::loader::debug_path(binary, &bytes).as_deref(),
         signatures,
     )
 }
@@ -554,28 +555,6 @@ fn resolved(path: &Path) -> PathBuf {
         (Ok(parent), Some(name)) => parent.join(name),
         _ => path.to_owned(),
     }
-}
-
-pub(crate) fn debug_path(binary: &Path, bytes: &[u8]) -> Option<PathBuf> {
-    use object::Object;
-    let Ok(file) = object::File::parse(bytes) else {
-        return None;
-    };
-    let Ok(Some(pdb_info)) = file.pdb_info() else {
-        return None;
-    };
-    let filename = pdb_info
-        .path()
-        .rsplit(|byte| matches!(byte, b'/' | b'\\'))
-        .next()
-        .unwrap_or_default();
-    let Ok(filename) = std::str::from_utf8(filename) else {
-        return None;
-    };
-    if matches!(filename, "" | "." | "..") {
-        return None;
-    }
-    Some(binary.with_file_name(filename))
 }
 
 #[cfg(test)]

@@ -446,7 +446,7 @@ impl Cli {
             };
         }
         if let Some(start) = self.explore.or(self.solve).or(self.opaque.clone()) {
-            let word = |value| velk::emulation::Word::Text(format!("0x{value:x}"));
+            let word = |value| velk::addr::Word::Text(format!("0x{value:x}"));
             return Command::Explore {
                 path: self.input.expect("clap requires input"),
                 start,
@@ -679,7 +679,7 @@ fn parse_return_condition(text: &str) -> Result<velk::symbolic::ReturnCondition,
     let Some((operator, value)) = text.split_once(':') else {
         return Err("expected eq:VALUE, ne:VALUE, lt:VALUE, or gt:VALUE".into());
     };
-    let word = velk::emulation::Word::Text(value.into());
+    let word = velk::addr::Word::Text(value.into());
     if value.starts_with('-') {
         if let Err(error) = value.parse::<i64>() {
             return Err(format!("invalid signed return constant: {error}"));

@@ -9,31 +9,9 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
+use crate::addr::Word;
 use crate::error::{Error, Result};
 use crate::service::Binary;
-
-/// An unsigned integer, or a decimal or hexadecimal string for full precision.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(untagged)]
-pub enum Word {
-    /// An integer representable exactly in JavaScript.
-    Integer(u64),
-    /// A decimal or hexadecimal integer.
-    Text(String),
-}
-
-impl Word {
-    pub(crate) fn value(&self) -> Result<u64> {
-        match self {
-            Self::Integer(value) if *value < (1 << 53) => Ok(*value),
-            Self::Text(text) => match crate::addr::parse(text) {
-                Some(value) => Ok(value),
-                None => Err(invalid(format!("invalid unsigned integer: {text}"))),
-            },
-            Self::Integer(_) => Err(invalid("use a string for integers above 2^53 - 1")),
-        }
-    }
-}
 
 /// Bytes or a little-endian integer to place in mapped memory before execution.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -158,7 +136,7 @@ pub struct Options {
     /// Base of thread-local memory: 8 KiB for Windows x86, otherwise 4 KiB.
     pub tls_base: Option<Word>,
     /// Fixed Unix time in seconds for `time()`; default zero.
-    pub time: Option<crate::emulation::Word>,
+    pub time: Option<crate::addr::Word>,
     /// Stack guard, truncated to pointer width; default 0x6a09e667bb67ae00.
     pub canary: Option<Word>,
     /// Stdin bytes consumed in order by input hooks; absent means EOF.

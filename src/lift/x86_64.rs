@@ -271,7 +271,7 @@ fn complete_call(lifter: &mut Lifter, target: u64) -> bool {
         lifter.stmts.push(Stmt::Trap { at: None });
         return true;
     }
-    if let Some(bytes) = lifter.image.callee_cleanup(target)
+    if let Some(bytes) = crate::lift::callee_cleanup(lifter.image, target)
         && bytes != 0
     {
         stack_adjust(lifter, i64::from(bytes));

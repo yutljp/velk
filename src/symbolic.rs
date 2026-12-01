@@ -14,7 +14,7 @@ pub(crate) use solver::{Solver, invalid};
 #[serde(deny_unknown_fields)]
 pub struct MemoryInput {
     /// Concrete start address.
-    pub address: crate::emulation::Word,
+    pub address: crate::addr::Word,
     /// Number of bytes.
     pub size: usize,
 }
@@ -26,17 +26,17 @@ pub struct Options {
     /// Answers used for common debugger and environment checks.
     pub anti_analysis: crate::emulation::AntiAnalysisOptions,
     /// Base of a dedicated 4 KiB thread-local mapping; chosen automatically when absent.
-    pub tls_base: Option<crate::emulation::Word>,
+    pub tls_base: Option<crate::addr::Word>,
     /// Fixed Unix time in seconds for `time()`; default zero.
-    pub time: Option<crate::emulation::Word>,
+    pub time: Option<crate::addr::Word>,
     /// Stack guard, truncated to pointer width; default 0x6a09e667bb67ae00.
-    pub canary: Option<crate::emulation::Word>,
+    pub canary: Option<crate::addr::Word>,
     /// Addresses to reach before executing the instruction there.
-    pub find: Vec<crate::emulation::Word>,
+    pub find: Vec<crate::addr::Word>,
     /// Comparison on the outermost return value.
     pub returns: Option<ReturnCondition>,
     /// Addresses whose paths are discarded before execution.
-    pub avoid: Vec<crate::emulation::Word>,
+    pub avoid: Vec<crate::addr::Word>,
     /// Number of symbolic stdin bytes.
     pub stdin: usize,
     /// Additional descriptors bound to the same stdin stream.
@@ -46,13 +46,13 @@ pub struct Options {
     /// Symbolic argument indices, starting at zero.
     pub arguments: Vec<usize>,
     /// Concrete values for arguments not selected as symbolic.
-    pub argument_values: Vec<crate::emulation::Word>,
+    pub argument_values: Vec<crate::addr::Word>,
     /// Symbolic argv string lengths, including argv[0]; terminators are concrete.
     pub argv: Vec<usize>,
     /// Physical register indices to make symbolic.
     pub registers: Vec<u16>,
     /// Concrete physical register values.
-    pub register_values: BTreeMap<u16, crate::emulation::Word>,
+    pub register_values: BTreeMap<u16, crate::addr::Word>,
     /// Memory ranges to make symbolic.
     pub memory: Vec<MemoryInput>,
     /// Maximum IR statements per path, including instruction markers.
@@ -147,13 +147,13 @@ pub fn explore(
 #[serde(rename_all = "lowercase")]
 pub enum ReturnCondition {
     /// Equal to the constant.
-    Eq(#[serde(deserialize_with = "return_constant")] crate::emulation::Word),
+    Eq(#[serde(deserialize_with = "return_constant")] crate::addr::Word),
     /// Different from the constant.
-    Ne(#[serde(deserialize_with = "return_constant")] crate::emulation::Word),
+    Ne(#[serde(deserialize_with = "return_constant")] crate::addr::Word),
     /// Signed less than the constant.
-    Lt(#[serde(deserialize_with = "return_constant")] crate::emulation::Word),
+    Lt(#[serde(deserialize_with = "return_constant")] crate::addr::Word),
     /// Signed greater than the constant.
-    Gt(#[serde(deserialize_with = "return_constant")] crate::emulation::Word),
+    Gt(#[serde(deserialize_with = "return_constant")] crate::addr::Word),
 }
 impl ReturnCondition {
     pub(crate) fn comparison(&self) -> crate::error::Result<(crate::ir::Cond, u64)> {
@@ -164,7 +164,7 @@ impl ReturnCondition {
             Self::Lt(word) => (Cond::Lt, word),
             Self::Gt(word) => (Cond::Gt, word),
         };
-        if let crate::emulation::Word::Text(text) = word
+        if let crate::addr::Word::Text(text) = word
             && text.starts_with('-')
         {
             return match text.parse::<i64>() {
@@ -232,7 +232,7 @@ pub fn branch_feasibility(
 
 fn return_constant<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
-) -> std::result::Result<crate::emulation::Word, D::Error> {
+) -> std::result::Result<crate::addr::Word, D::Error> {
     #[derive(Deserialize)]
     #[serde(untagged)]
     enum Constant {
@@ -241,14 +241,14 @@ fn return_constant<'de, D: serde::Deserializer<'de>>(
         Text(String),
     }
     match Constant::deserialize(deserializer) {
-        Ok(Constant::Unsigned(value)) => Ok(crate::emulation::Word::Integer(value)),
+        Ok(Constant::Unsigned(value)) => Ok(crate::addr::Word::Integer(value)),
         Ok(Constant::Signed(value)) if value > -(1i64 << 53) => {
-            Ok(crate::emulation::Word::Text(value.to_string()))
+            Ok(crate::addr::Word::Text(value.to_string()))
         }
         Ok(Constant::Signed(_)) => Err(serde::de::Error::custom(
             "use a string for return constants below -2^53 + 1",
         )),
-        Ok(Constant::Text(text)) => Ok(crate::emulation::Word::Text(text)),
+        Ok(Constant::Text(text)) => Ok(crate::addr::Word::Text(text)),
         Err(error) => Err(error),
     }
 }

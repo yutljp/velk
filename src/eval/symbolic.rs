@@ -211,7 +211,7 @@ impl State {
             solver,
             source_digest: image.input_digest,
             isa: image.isa,
-            convention: image.convention_of(address),
+            convention: crate::lift::convention_of(image, address),
             registers: BTreeMap::new(),
             memory: BTreeMap::new(),
             constraints: Vec::new(),
@@ -294,7 +294,7 @@ impl State {
             };
             state.registers.insert(index, Term::constant(initial));
         }
-        let convention = image.convention_of(address);
+        let convention = crate::lift::convention_of(image, address);
         for (index, value) in options.argument_values.iter().enumerate() {
             let argument_number = match value.value() {
                 Ok(value) => value,
@@ -1169,7 +1169,7 @@ impl State {
                     kind: CallKind::Tail,
                     target: Some(target),
                     through: None,
-                    convention: binary.image().convention_of(target),
+                    convention: crate::lift::convention_of(binary.image(), target),
                     args: None,
                     floats_named: false,
                     abi: None,
@@ -2007,7 +2007,7 @@ impl State {
         let find: Vec<u64> = match options
             .find
             .iter()
-            .map(crate::emulation::Word::value)
+            .map(crate::addr::Word::value)
             .collect::<Result<_>>()
         {
             Ok(value) => value,
@@ -2016,7 +2016,7 @@ impl State {
         let avoid: Vec<u64> = match options
             .avoid
             .iter()
-            .map(crate::emulation::Word::value)
+            .map(crate::addr::Word::value)
             .collect::<Result<_>>()
         {
             Ok(value) => value,

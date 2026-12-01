@@ -104,7 +104,10 @@ pub(crate) fn printable_signatures(
         let Ok(Some(declaration)) = declaration(image, *target) else {
             continue;
         };
-        if printable(&declaration.signature, image.convention_of(*target)) {
+        if printable(
+            &declaration.signature,
+            crate::lift::convention_of(image, *target),
+        ) {
             found.insert(*target, declaration.signature.clone());
         }
     }
@@ -123,7 +126,7 @@ pub(crate) fn virtual_signature(program: &Program, address: u64) -> Option<Decla
             *ty = CType::Pointer(Box::new(CType::Void));
         }
     }
-    if !printable(&signature, image.convention_of(address))
+    if !printable(&signature, crate::lift::convention_of(image, address))
         || (signature.ret.integer().is_some_and(|(bits, _)| bits == 32)
             && !super::summary::summary(program, address).narrow_return)
     {

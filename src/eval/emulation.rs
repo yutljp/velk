@@ -424,7 +424,7 @@ fn initialize_arguments(
     stack: u64,
     width: u8,
 ) -> Result<()> {
-    let abi = image.convention_of(start);
+    let abi = crate::lift::convention_of(image, start);
     if image.go && !options.arguments.is_empty() {
         return Err(invalid(
             "Go arguments require explicit registers and memory",
@@ -994,7 +994,7 @@ impl Runner<'_> {
                             {
                                 return match self.call(
                                     imported,
-                                    self.program.image.convention_of(target),
+                                    crate::lift::convention_of(&self.program.image, target),
                                     CallKind::Tail,
                                     depth,
                                 ) {
@@ -1190,7 +1190,7 @@ impl Runner<'_> {
                         instruction.mnemonic() == iced_x86::Mnemonic::Int3
                     });
                 if let Some(handler) = handler.filter(|_| breakpoint) {
-                    let convention = self.program.image.convention_of(handler);
+                    let convention = crate::lift::convention_of(&self.program.image, handler);
                     let Some(&argument) = convention.arguments().first() else {
                         return Err(Stop::Error(
                             "SIGTRAP handler has no argument register".to_owned(),
@@ -1737,7 +1737,7 @@ impl Runner<'_> {
                 "callbacks are unavailable during string recovery".to_owned(),
             ));
         }
-        let convention = self.program.image.convention_of(target);
+        let convention = crate::lift::convention_of(&self.program.image, target);
         let registers = convention.arguments();
         let stack_count = arguments.len().saturating_sub(registers.len());
         let width = crate::arch::pointer_bytes(self.program.image.isa);

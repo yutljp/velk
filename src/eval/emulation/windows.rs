@@ -539,7 +539,7 @@ impl Runner<'_> {
                 self.return_cleanup = cleanup;
                 // Known imported calls already have a stack adjustment in their lifted IR.
                 let lifted_cleanup = original
-                    .and_then(|address| self.program.image.callee_cleanup(address))
+                    .and_then(|address| crate::lift::callee_cleanup(&self.program.image, address))
                     .or_else(|| match through {
                         Some(Expr::Load { addr, .. }) => match addr.as_ref() {
                             Expr::Const(slot) => self

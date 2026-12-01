@@ -9,7 +9,7 @@ use std::process::Command;
 use std::time::Instant;
 
 use serde_json::Value;
-use velk::loader::OpenOptions;
+use velk::service::OpenOptions;
 use velk::service::{Binary, CacheLocation};
 use velk::similar::{self, Features};
 

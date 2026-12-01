@@ -19,7 +19,7 @@ use std::fmt::Write as _;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use velk::loader::OpenOptions;
+use velk::service::OpenOptions;
 use velk::service::{Binary, CacheLocation};
 use velk::validate::product::{self, Application, Verdict};
 use velk::validate::{self, Answer, Strategy};

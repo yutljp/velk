@@ -152,7 +152,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     let Some(name) = function.name.as_deref() else {
         return None;
     };
-    let convention = image.convention_of(addr);
+    let convention = crate::lift::convention_of(image, addr);
     let (arity, floats, noreturn, narrow_return, stack) = if name == "runtime.morestack_noctxt" {
         let stack = if convention == crate::types::Convention::GoAbi0 {
             let Some(arg_size) = image
@@ -320,7 +320,7 @@ fn summary_for_interior_entry(program: &Program, addr: u64) -> Summary {
     Summary {
         clobbers: super::clobbers::clobbers(
             &blocks,
-            image.convention_of(function.addr),
+            crate::lift::convention_of(image, function.addr),
             crate::arch::stack_pointer(image.isa),
         ),
         ..Summary::default()
@@ -800,7 +800,7 @@ fn settle_clobbers(
             own_body(program, *addr, &lookup)
         }))
         .collect();
-    let convention = |addr: u64| image.convention_of(addr);
+    let convention = |addr: u64| crate::lift::convention_of(image, addr);
     let sp = crate::arch::stack_pointer(image.isa);
     let mut current: HashMap<u64, Option<Registers>> = part
         .iter()
@@ -875,7 +875,7 @@ fn without_stack_growth(image: &Image, blocks: &[Block]) -> Vec<Block> {
 
 /// The registers the function at `addr`, lifted as `blocks`, changes.
 fn clobbers_of(image: &Image, addr: u64, blocks: &[Block]) -> Option<Registers> {
-    let convention = image.convention_of(addr);
+    let convention = crate::lift::convention_of(image, addr);
     let sp = crate::arch::stack_pointer(image.isa);
     if !image.go {
         return super::clobbers::clobbers(blocks, convention, sp);
@@ -1002,7 +1002,7 @@ fn compute(
     let Some(blocks) = body(program, addr, summaries) else {
         return (named, None);
     };
-    let convention = image.convention_of(addr);
+    let convention = crate::lift::convention_of(image, addr);
     let extent = addr..addr.saturating_add(function.size.unwrap_or(UNKNOWN_SIZE));
     let landing_pads = super::landing_pads(image, extent);
     let signature = match seen {
@@ -1485,7 +1485,10 @@ mod tests {
         let caller = 0x403b40;
         {
             let program = binary.program();
-            assert_eq!(program.image.convention_of(callee), Convention::GoAbi0);
+            assert_eq!(
+                crate::lift::convention_of(&program.image, callee),
+                Convention::GoAbi0
+            );
             let summary = super::summary(program, callee);
             assert_eq!(summary.stack, 1);
             assert_eq!(summary.stack_widths[0], 0);
@@ -1583,13 +1586,12 @@ mod tests {
             })
             .expect("runtime.printlock");
         let summary = super::summary(&program, printlock);
-        let clobbers: crate::types::Registers = program
-            .image
-            .convention_of(printlock)
-            .clobbered()
-            .iter()
-            .copied()
-            .collect();
+        let clobbers: crate::types::Registers =
+            crate::lift::convention_of(&program.image, printlock)
+                .clobbered()
+                .iter()
+                .copied()
+                .collect();
         assert_eq!(summary.arity, Some(0));
         assert_eq!(summary.floats, Some(0));
         assert_eq!(summary.clobbers, Some(clobbers));
@@ -1637,9 +1639,7 @@ mod tests {
             .expect("runtime.unlock2");
         let summary = super::summary(&program, unlock);
         let prototype = crate::prototypes::runtime("runtime.unlock2").expect("prototype");
-        let clobbers: crate::types::Registers = program
-            .image
-            .convention_of(unlock)
+        let clobbers: crate::types::Registers = crate::lift::convention_of(&program.image, unlock)
             .clobbered()
             .iter()
             .copied()
@@ -1666,9 +1666,7 @@ mod tests {
             .expect("runtime.mcall");
         let summary = super::summary(&program, mcall);
         let prototype = crate::prototypes::runtime("runtime.mcall").expect("prototype");
-        let clobbers: crate::types::Registers = program
-            .image
-            .convention_of(mcall)
+        let clobbers: crate::types::Registers = crate::lift::convention_of(&program.image, mcall)
             .clobbered()
             .iter()
             .copied()

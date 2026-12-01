@@ -57,16 +57,16 @@ impl BinaryRef {
         }
     }
 
-    fn options(&self) -> crate::loader::OpenOptions {
+    fn options(&self) -> crate::service::OpenOptions {
         match self {
-            Self::Path(_) => crate::loader::OpenOptions::default(),
+            Self::Path(_) => crate::service::OpenOptions::default(),
             Self::Selected {
                 arch,
                 raw,
                 cache,
                 unpack,
                 ..
-            } => crate::loader::OpenOptions {
+            } => crate::service::OpenOptions {
                 cache: cache.clone(),
                 arch: *arch,
                 raw: raw.clone(),
@@ -415,7 +415,7 @@ pub fn handle(
             let binary = match session.open_input_with_signatures(
                 &path,
                 project.as_deref(),
-                &crate::loader::OpenOptions {
+                &crate::service::OpenOptions {
                     arch,
                     raw,
                     cache: cache.clone(),
@@ -432,7 +432,7 @@ pub fn handle(
                 "path": binary.path(),
                 "format": image.format,
                 "packing": image.packing,
-                "unpacking": image.unpacking,
+                "unpacking": binary.unpacking(),
                 "arch": image.isa,
                 "slices": image.slices,
                 "sliceOffset": image.slice_offset,
