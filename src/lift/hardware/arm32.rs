@@ -7,7 +7,6 @@ use std::process::Command;
 
 use crate::eval;
 use crate::ir::FunctionIr;
-use crate::loader;
 
 fn compile(assembly: &Path, executable: &Path, entry: &str) {
     let build = Command::new("clang")
@@ -139,7 +138,7 @@ fn integer_instructions_match_arm_linux() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stdout.len(), size);
-        let program = crate::program::Program::new(loader::load(&executable).unwrap());
+        let program = crate::program::Program::new(crate::lift::load(&executable).unwrap());
         let mut functions = Vec::new();
         let indexed = instructions.iter().enumerate();
         for (index, instruction) in indexed {
@@ -246,7 +245,7 @@ fn vector_loads_match_arm_linux() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stdout.len(), size);
-        let program = crate::program::Program::new(loader::load(&executable).unwrap());
+        let program = crate::program::Program::new(crate::lift::load(&executable).unwrap());
         for (index, (_, vector)) in cases.iter().enumerate() {
             let name = format!("case_{index}");
             let function = program

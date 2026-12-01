@@ -3,7 +3,7 @@ mod bytes;
 pub(crate) use bytes::hex;
 pub mod classes;
 mod codeview;
-mod discover;
+pub(crate) mod discover;
 pub mod dwarf;
 pub mod go;
 mod i386;
@@ -11,6 +11,7 @@ pub(crate) mod image_reads;
 mod input;
 pub mod library;
 pub mod packed;
+pub use discover::Scan;
 pub use input::{ByteOrder, OpenOptions, RawArchitecture, RawOptions};
 mod macho;
 mod objc;
@@ -44,11 +45,7 @@ use std::ops::Bound;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use crate::loader::discover::aarch64_prologues;
 use crate::loader::discover::estimate_sizes;
-use crate::loader::discover::is_aarch64_padding;
-use crate::loader::discover::read_word;
-use crate::loader::discover::x86_prologues;
 use crate::loader::symbols::demangle;
 use object::read::{File as ObjFile, Object, ObjectSection, ObjectSegment, ObjectSymbol};
 
@@ -667,42 +664,43 @@ impl Image {
     }
 
     /// The addresses of branch instructions the linker has not bound yet.
-    fn relocated_branches(&self) -> std::collections::HashSet<u64> {
+    pub(crate) fn relocated_branches(&self) -> std::collections::HashSet<u64> {
         self.relocations.keys().copied().collect()
+    }
+
+    /// The addresses of code that read-only data holds, as a table of a
+    /// switch holds those of its cases.
+    pub(crate) fn code_addresses_in_data(&self) -> std::collections::HashSet<u64> {
+        let code = |address: u64| {
+            address.is_multiple_of(4)
+                && self
+                    .section_at(address)
+                    .is_some_and(|section| section.executable)
+        };
+        let mut found = std::collections::HashSet::new();
+        for section in &self.sections {
+            if section.executable || !section.loaded || !section.read_only {
+                continue;
+            }
+            let Some(bytes) = self.read_vaddr(section.vaddr, section.file_size) else {
+                continue;
+            };
+            found.extend(
+                bytes
+                    .as_chunks::<4>()
+                    .0
+                    .iter()
+                    .map(|word| self.value(word))
+                    .filter(|address| code(*address)),
+            );
+        }
+        found
     }
 
     /// Adds function starts recognized by their prologues, which follow the
     /// padding that ends the previous function.
-    fn scan_prologues(&mut self) {
+    fn scan_prologues(&mut self, scan: &dyn discover::Scan) {
         let mut found: Vec<u64> = Vec::new();
-        let relocated_branches = (self.isa == Isa::AArch64).then(|| self.relocated_branches());
-        // The addresses of code that read-only data holds, as a table of
-        // a switch holds those of its cases.
-        let mut tabled = std::collections::HashSet::new();
-        if self.isa == Isa::Mips32 {
-            let code = |address: u64| {
-                address.is_multiple_of(4)
-                    && self
-                        .section_at(address)
-                        .is_some_and(|section| section.executable)
-            };
-            for section in &self.sections {
-                if section.executable || !section.loaded || !section.read_only {
-                    continue;
-                }
-                let Some(bytes) = self.read_vaddr(section.vaddr, section.file_size) else {
-                    continue;
-                };
-                tabled.extend(
-                    bytes
-                        .as_chunks::<4>()
-                        .0
-                        .iter()
-                        .map(|word| self.value(word))
-                        .filter(|address| code(*address)),
-                );
-            }
-        }
         for section in &self.sections {
             if !section.executable || plt::is_stub_section(&section.name) {
                 continue;
@@ -710,41 +708,9 @@ impl Image {
             let Some(bytes) = self.read_vaddr(section.vaddr, section.size) else {
                 continue;
             };
-            let mut starts = match self.isa {
-                crate::target::Isa::AArch64 => aarch64_prologues(
-                    bytes,
-                    section.vaddr,
-                    relocated_branches
-                        .as_ref()
-                        .expect("AArch64 relocations were collected"),
-                ),
-                crate::target::Isa::I386 | crate::target::Isa::X86_64 => x86_prologues(
-                    bytes,
-                    section.vaddr,
-                    if self.isa == Isa::I386 { 32 } else { 64 },
-                ),
-                crate::target::Isa::RiscV64 => {
-                    crate::lift::riscv64::function_starts(bytes, section.vaddr)
-                }
-                crate::target::Isa::Mips32 => crate::lift::mips32::function_starts(
-                    bytes,
-                    section.vaddr,
-                    self.byte_order == Some(object::Endianness::Big),
-                    &tabled,
-                ),
-                crate::target::Isa::Arm32 | crate::target::Isa::Unsupported => continue,
-            };
+            let mut starts = scan.function_starts(self, bytes, section.vaddr);
             // Code begins with a function unless padding opens the section.
-            let opens = match self.isa {
-                crate::target::Isa::AArch64 => {
-                    read_word(bytes, 0).is_some_and(|word| !is_aarch64_padding(word))
-                }
-                crate::target::Isa::RiscV64 => crate::lift::riscv64::opens(bytes),
-                _ => bytes
-                    .first()
-                    .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00)),
-            };
-            if opens {
+            if scan.opens(bytes) {
                 starts.insert(0, section.vaddr);
             }
             found.extend(starts);
@@ -1116,31 +1082,14 @@ fn symbol_name<'data, S: ObjectSymbol<'data>>(symbol: &S) -> Option<String> {
         .map(str::to_owned)
 }
 
-pub fn load(path: &Path) -> Result<Image> {
-    load_with_arch(path, None)
-}
-
-/// Loads a binary, selecting a universal Mach-O slice when requested.
-pub fn load_with_arch(path: &Path, arch: Option<Architecture>) -> Result<Image> {
-    load_input(
-        path,
-        &OpenOptions {
-            arch,
-            raw: None,
-            unpack: None,
-            cache: None,
-        },
-    )
-}
-
-/// Loads a normal or explicitly described raw image.
-pub fn load_input(path: &Path, options: &OpenOptions) -> Result<Image> {
-    load_input_with_saved(path, options, |_| false)
-}
-
-pub(crate) fn load_input_with_saved(
+/// Loads a normal or explicitly described raw image. `scan` gives what
+/// finds functions in the code of an instruction set, when nothing in the
+/// file names them. `restore` may put back what an earlier load found
+/// and return true, and the rest of loading is then left out.
+pub fn load(
     path: &Path,
     options: &OpenOptions,
+    scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>,
     restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
     if let Some(raw) = &options.raw {
@@ -1154,7 +1103,7 @@ pub(crate) fn load_input_with_saved(
                 "raw and Mach-O architecture options conflict".to_owned(),
             ));
         }
-        return input::load_raw(path, raw, restore);
+        return input::load_raw(path, raw, scan, restore);
     }
     let input = match bytes::Bytes::read(path) {
         Ok(bytes) => bytes,
@@ -1671,8 +1620,10 @@ pub(crate) fn load_input_with_saved(
     {
         image.global_pointer = Some(image.value(bytes)).filter(|gp| *gp != 0);
     }
-    if image.isa == Isa::RiscV64 && image.global_pointer.is_none() {
-        image.global_pointer = crate::lift::riscv64::global_pointer_at_entry(&image);
+    if image.global_pointer.is_none()
+        && let Some(scan) = scan(image.isa)
+    {
+        image.global_pointer = scan.global_pointer(&image);
     }
     for (address, binding) in bindings {
         image.imports.insert(address, binding.name);
@@ -1725,8 +1676,9 @@ pub(crate) fn load_input_with_saved(
                 NameSource::Entry | NameSource::Unwind | NameSource::Plt | NameSource::Objc
             ) || (exported && *source == NameSource::Dynamic)
         })
-    }) {
-        image.scan_prologues();
+    }) && let Some(scan) = scan(image.isa)
+    {
+        image.scan_prologues(scan);
     }
     discover::direct_calls(&mut image);
     image.retain_code_functions();
@@ -1797,7 +1749,7 @@ fn load_dumped(bytes: &[u8]) -> Result<Image> {
             )));
         }
         drop(file);
-        let result = load_input(&path, &OpenOptions::default());
+        let result = crate::lift::load_input(&path, &OpenOptions::default());
         if let Err(error) = std::fs::remove_file(&path) {
             return Err(Error::Emulation(format!(
                 "cannot remove the image snapshot: {error}"
@@ -1848,7 +1800,7 @@ mod byte_order_tests {
             std::process::id()
         ));
         std::fs::write(&path, bytes).expect("scratch object");
-        let image = load(&path);
+        let image = crate::lift::load(&path);
         std::fs::remove_file(&path).expect("remove scratch object");
         image.expect("parsed ELF object")
     }
@@ -1885,8 +1837,8 @@ mod byte_order_tests {
             ("pe64.obj", Format::Coff),
             ("arm64_macho.o", Format::MachO),
         ] {
-            let image =
-                load(&fixtures.join(name)).unwrap_or_else(|error| panic!("{name}: {error}"));
+            let image = crate::lift::load(&fixtures.join(name))
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
             assert_eq!(image.format, format, "{name}");
             assert_eq!(image.byte_order(), Some(Endianness::Little), "{name}");
         }

@@ -8015,7 +8015,7 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
         let wrapper = scratch.join("half-wrapper.o");
         std::fs::write(&wrapper, object.write().expect("a tiny ELF object")).unwrap();
         let program = velk::program::Program::new(
-            velk::loader::load(&wrapper).expect("the original wrapper object"),
+            velk::lift::load(&wrapper).expect("the original wrapper object"),
         );
         assert_eq!(program.image.isa, Isa::AArch64);
         assert_eq!(program.image.format, velk::target::Format::Elf);

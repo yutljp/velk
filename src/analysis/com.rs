@@ -275,7 +275,7 @@ mod tests {
     #[test]
     fn stdcall_recovery_requires_a_known_complete_signature() {
         let program = crate::program::Program::new(
-            crate::loader::load(
+            crate::lift::load(
                 &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                     .join("tests/fixtures/com_i686.dll"),
             )

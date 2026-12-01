@@ -94,6 +94,111 @@ fn zero_carried(isa: Isa) -> u16 {
     }
 }
 
+struct X86(u32);
+
+impl crate::loader::Scan for X86 {
+    fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
+        crate::loader::discover::x86_prologues(bytes, base, self.0)
+    }
+
+    fn opens(&self, bytes: &[u8]) -> bool {
+        bytes
+            .first()
+            .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00))
+    }
+}
+
+struct AArch64;
+
+impl crate::loader::Scan for AArch64 {
+    fn function_starts(&self, image: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
+        crate::loader::discover::aarch64_prologues(bytes, base, &image.relocated_branches())
+    }
+
+    fn opens(&self, bytes: &[u8]) -> bool {
+        crate::loader::discover::read_word(bytes, 0)
+            .is_some_and(|word| !crate::loader::discover::is_aarch64_padding(word))
+    }
+}
+
+struct RiscV64;
+
+impl crate::loader::Scan for RiscV64 {
+    fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
+        riscv64::function_starts(bytes, base)
+    }
+
+    fn opens(&self, bytes: &[u8]) -> bool {
+        riscv64::opens(bytes)
+    }
+
+    fn global_pointer(&self, image: &Image) -> Option<u64> {
+        riscv64::global_pointer_at_entry(image)
+    }
+}
+
+struct Mips32;
+
+impl crate::loader::Scan for Mips32 {
+    fn function_starts(&self, image: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
+        mips32::function_starts(
+            bytes,
+            base,
+            image.byte_order() == Some(object::Endianness::Big),
+            &image.code_addresses_in_data(),
+        )
+    }
+
+    fn opens(&self, bytes: &[u8]) -> bool {
+        bytes
+            .first()
+            .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00))
+    }
+}
+
+/// What finds the functions in code of `isa`; none for 32-bit ARM, whose
+/// code is not scanned.
+#[must_use]
+pub fn scan(isa: Isa) -> Option<&'static dyn crate::loader::Scan> {
+    match isa {
+        Isa::X86_64 => Some(&X86(64)),
+        Isa::I386 => Some(&X86(32)),
+        Isa::AArch64 => Some(&AArch64),
+        Isa::RiscV64 => Some(&RiscV64),
+        Isa::Mips32 => Some(&Mips32),
+        Isa::Arm32 | Isa::Unsupported => None,
+    }
+}
+
+/// Loads a binary and finds its functions.
+pub fn load(path: &std::path::Path) -> crate::error::Result<Image> {
+    load_with_arch(path, None)
+}
+
+/// `load`, selecting a universal Mach-O slice when requested.
+pub fn load_with_arch(
+    path: &std::path::Path,
+    arch: Option<crate::loader::Architecture>,
+) -> crate::error::Result<Image> {
+    load_input(
+        path,
+        &crate::loader::OpenOptions {
+            arch,
+            raw: None,
+            unpack: None,
+            cache: None,
+        },
+    )
+}
+
+/// `load` of a normal or explicitly described raw image.
+pub fn load_input(
+    path: &std::path::Path,
+    options: &crate::loader::OpenOptions,
+) -> crate::error::Result<Image> {
+    crate::loader::load(path, options, &scan, |_| false)
+}
+
 /// What lifting needs to know of the functions a body calls.
 pub type Summaries<'a> = &'a dyn Fn(u64) -> Summary;
 

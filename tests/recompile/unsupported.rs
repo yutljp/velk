@@ -145,7 +145,7 @@ fn instruction_image(code: &[u8], architecture: &str) -> Image {
         "{}",
         String::from_utf8_lossy(&result.stderr)
     );
-    let image = velk::loader::load(&object).expect("the compiled fixture must be readable");
+    let image = velk::lift::load(&object).expect("the compiled fixture must be readable");
     std::fs::remove_dir_all(scratch).expect("the temporary fixture directory must be removable");
     image
 }

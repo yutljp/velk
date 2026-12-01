@@ -395,7 +395,7 @@ mod type_name_tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(file);
-            let image = crate::loader::load(&path).unwrap();
+            let image = crate::lift::load(&path).unwrap();
             let names = super::type_names(&image);
             assert!(names.len() >= 400, "{file}: {}", names.len());
             let distinct: std::collections::HashSet<&String> =

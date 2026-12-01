@@ -910,7 +910,7 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(file);
-            let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+            let program = crate::program::Program::new(crate::lift::load(&path).unwrap());
             let further = |name: &str| {
                 let address = program
                     .image

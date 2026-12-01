@@ -2364,7 +2364,7 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
 #[test]
 fn symbol_kinds_keep_names_at_the_same_address() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/alt.o");
-    let mut program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+    let mut program = crate::program::Program::new(crate::lift::load(&path).unwrap());
     program.image.functions.clear();
     for (address, name) in [
         (0x40, "owner::method"),

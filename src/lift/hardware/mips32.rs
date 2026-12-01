@@ -9,7 +9,6 @@ use std::process::Command;
 
 use crate::eval;
 use crate::ir::FunctionIr;
-use crate::loader;
 
 const SYSTEM: &str = "alpine:3.20";
 
@@ -420,7 +419,7 @@ fn matches_mips_linux(big: bool) {
         return;
     };
     assert_eq!(output.len(), size);
-    let program = crate::program::Program::new(loader::load(&executable).unwrap());
+    let program = crate::program::Program::new(crate::lift::load(&executable).unwrap());
     let (results, remainder) = output.as_chunks::<4>();
     assert!(remainder.is_empty());
     let mut results = results.iter();

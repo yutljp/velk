@@ -118,7 +118,7 @@ fn guid_matches_require_complete_read_only_windows_data() {
         datasets["x86_64-w64-mingw32"].guids
     );
     for arch in ["x86_64", "i686"] {
-        let mut image = crate::loader::load(
+        let mut image = crate::lift::load(
             &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join(format!("tests/fixtures/com_{arch}.dll")),
         )

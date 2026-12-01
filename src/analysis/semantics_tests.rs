@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::{lift_function, optimize};
 use crate::eval::trials::{TRIALS, initial_memory, registers, return_bits, setup};
 use crate::eval::{self, Outcome};
-use crate::loader::{self, Function};
+use crate::loader::Function;
 use crate::types::CType;
 
 #[test]
@@ -331,8 +331,9 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
 
 /// An image as the service opens it, with jump table cases folded back.
 fn open(path: &std::path::Path) -> crate::program::Program {
-    let mut program =
-        crate::program::Program::new(loader::load(path).unwrap_or_else(|error| panic!("{error}")));
+    let mut program = crate::program::Program::new(
+        crate::lift::load(path).unwrap_or_else(|error| panic!("{error}")),
+    );
     super::absorb_jump_table_cases(&mut program);
     program
 }

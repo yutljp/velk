@@ -491,7 +491,7 @@ fn macho_stubs_name_their_imports() {
 #[test]
 fn c_symbol_prefixes_depend_on_the_binary_format() {
     let path = common::fixtures_dir().join("arm64_macho.o");
-    let mut program = velk::program::Program::new(velk::loader::load(&path).unwrap());
+    let mut program = velk::program::Program::new(velk::lift::load(&path).unwrap());
     let address = program
         .image
         .functions

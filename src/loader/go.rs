@@ -390,7 +390,7 @@ mod tests {
     fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi() {
         let path =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe_arm64");
-        let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+        let program = crate::program::Program::new(crate::lift::load(&path).unwrap());
         let at = |name: &str| {
             program
                 .image

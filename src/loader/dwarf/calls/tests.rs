@@ -540,7 +540,7 @@ fn function_ranges_distinguish_address_and_constant_high_pc() {
     }
     let path = std::env::temp_dir().join(format!("velk-dwarf-high-pc-{}.o", std::process::id()));
     std::fs::write(&path, object.write().unwrap()).unwrap();
-    let loaded = crate::loader::load(&path);
+    let loaded = crate::lift::load(&path);
     std::fs::remove_file(&path).unwrap();
     let image = loaded.unwrap();
     let ranges: Vec<_> = functions(&image)

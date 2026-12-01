@@ -35,8 +35,7 @@ fn printed_branches_reach_code_after_many_instructions() {
             "{}",
             String::from_utf8_lossy(&compiled.stderr)
         );
-        let program =
-            velk::program::Program::new(velk::loader::load(&object).expect("load object"));
+        let program = velk::program::Program::new(velk::lift::load(&object).expect("load object"));
         let function = program
             .image
             .functions

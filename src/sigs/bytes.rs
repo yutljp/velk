@@ -249,7 +249,7 @@ pub fn build(path: &Path, deadline: Option<Instant>) -> Result<Database> {
         }
         sources.push(source);
     } else {
-        let image = match crate::loader::load(path) {
+        let image = match crate::lift::load(path) {
             Ok(image) => image,
             Err(error) => return Err(error),
         };

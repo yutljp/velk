@@ -39,7 +39,7 @@ fn classify_missed_names() {
             for level in ["O0", "O1", "O2", "O3", "Os"] {
                 let stem = format!("{library}.{architecture}.{level}");
                 let path = fixture(&format!("{stem}.stripped.elf"));
-                let mut program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+                let mut program = crate::program::Program::new(crate::lift::load(&path).unwrap());
                 crate::analysis::absorb_jump_table_cases(&mut program);
                 discover::arm32(&mut program.image, &database, None).unwrap();
                 let truth: BTreeMap<u64, Vec<String>> = serde_json::from_slice(

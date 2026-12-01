@@ -387,7 +387,7 @@ fn thumb_entry_presence_uses_the_tagged_address() {
     bytes[24..28].copy_from_slice(&1u32.to_le_bytes());
     let scratch = common::root().join("target/arm32-entry.elf");
     std::fs::write(&scratch, bytes).unwrap();
-    let image = velk::loader::load(&scratch).unwrap();
+    let image = velk::lift::load(&scratch).unwrap();
     assert_eq!(image.entry, Some(0));
     assert_eq!(image.arm_mode(0), ArmMode::Thumb);
 }

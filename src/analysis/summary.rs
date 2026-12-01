@@ -1551,7 +1551,7 @@ mod tests {
     fn known_no_return_runtime_summary_stops_call_graph_walk() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let program = crate::program::Program::new(crate::loader::load(&fixture).expect("fixture"));
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
         let divmod = program
             .image
             .functions
@@ -1573,7 +1573,7 @@ mod tests {
     fn known_print_helper_summary_uses_the_go_register_clobbers() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let program = crate::program::Program::new(crate::loader::load(&fixture).expect("fixture"));
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
         let printlock = program
             .image
             .functions
@@ -1600,7 +1600,7 @@ mod tests {
     fn morestack_summary_uses_its_known_stack_argument() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let program = crate::program::Program::new(crate::loader::load(&fixture).expect("fixture"));
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
         let morestack = program
             .image
             .functions
@@ -1626,7 +1626,7 @@ mod tests {
     fn known_unlock_summary_keeps_signature_and_clobbers_separate() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let program = crate::program::Program::new(crate::loader::load(&fixture).expect("fixture"));
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
         let unlock = program
             .image
             .functions
@@ -1655,7 +1655,7 @@ mod tests {
     fn mcall_summary_uses_the_runtime_function_argument() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let program = crate::program::Program::new(crate::loader::load(&fixture).expect("fixture"));
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
         let mcall = program
             .image
             .functions
@@ -1685,7 +1685,7 @@ mod tests {
     fn runtime_summaries_are_shared_between_requests() {
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
-        let program = crate::program::Program::new(crate::loader::load(&fixture).expect("fixture"));
+        let program = crate::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
         let main = program
             .image
             .functions

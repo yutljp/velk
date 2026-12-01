@@ -575,7 +575,7 @@ fn call_output_width_shares_live_output_facts_with_return_widths() {
 #[test]
 fn call_output_width_restores_narrow_inputs_in_the_actual_call_fixture() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/calls_a64.o");
-    let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+    let program = crate::program::Program::new(crate::lift::load(&path).unwrap());
     for name in ["apply_table", "apply_pointer"] {
         let function = program
             .image

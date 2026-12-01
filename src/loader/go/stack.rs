@@ -149,7 +149,7 @@ mod tests {
     fn unsupported_or_truncated_tables_do_not_claim_spill_storage() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
         for mutation in 0..4 {
-            let mut image = crate::loader::load(&path).unwrap();
+            let mut image = crate::lift::load(&path).unwrap();
             let section = image
                 .sections
                 .iter_mut()
@@ -176,7 +176,7 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(file);
-            let image = crate::loader::load(&path).unwrap();
+            let image = crate::lift::load(&path).unwrap();
             let address = image
                 .functions
                 .values()
@@ -194,7 +194,7 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(file);
-            let image = crate::loader::load(&path).unwrap();
+            let image = crate::lift::load(&path).unwrap();
             let counts = super::argument_registers(&image);
             // A slice fills three registers, two integers two.
             for (name, expected) in [("main.sumSlice", 3), ("main.divmod", 2)] {
@@ -215,7 +215,7 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(file);
-            let image = crate::loader::load(&path).unwrap();
+            let image = crate::lift::load(&path).unwrap();
             let table = crate::loader::go::pclntab(&image).unwrap().vaddr;
             let module = crate::loader::go::moduledata(&image, table).unwrap();
             crate::loader::go::module_layout(&image, module, table)

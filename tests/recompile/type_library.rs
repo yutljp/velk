@@ -400,7 +400,7 @@ fn every_windows_header_and_crt_fixture_function_compiles() {
 fn header_variables_keep_declared_names_and_types() {
     for fixture in ["type_library_linux_x86_64", "type_library_linux_arm64"] {
         let mut program = velk::program::Program::new(
-            velk::loader::load(&common::fixtures_dir().join(fixture)).unwrap(),
+            velk::lift::load(&common::fixtures_dir().join(fixture)).unwrap(),
         );
         for (name, width, ty, assertions) in [
             (
@@ -531,7 +531,7 @@ fn copy_relocated_stream_uses_the_header_object() {
 #[test]
 fn header_variable_import_slots_keep_address_storage() {
     let mut program = velk::program::Program::new(
-        velk::loader::load(&common::fixtures_dir().join("type_library_linux_x86_64")).unwrap(),
+        velk::lift::load(&common::fixtures_dir().join("type_library_linux_x86_64")).unwrap(),
     );
     program.image.data_symbols.clear();
     program.image.imports.insert(0x9000, "stderr".into());

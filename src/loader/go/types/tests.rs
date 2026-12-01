@@ -6,7 +6,7 @@ fn reads_runtime_types_in_both_go_fixtures() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures")
             .join(fixture);
-        let image = crate::loader::load(&path).unwrap();
+        let image = crate::lift::load(&path).unwrap();
         let types = read(&image);
         assert!(!types.layouts.is_empty(), "{fixture}");
         // Types named only as a field, an element or a parameter are

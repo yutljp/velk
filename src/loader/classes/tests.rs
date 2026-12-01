@@ -4,7 +4,7 @@ use object::Object;
 fn fixture(format: &str) -> Image {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("tests/fixtures/cpp/rtti.stripped.{format}"));
-    crate::loader::load(&path).unwrap()
+    crate::lift::load(&path).unwrap()
 }
 
 fn patch(image: &mut Image, address: u64, bytes: &[u8]) {
@@ -125,7 +125,7 @@ fn malformed_32_bit_descriptors_do_not_hide_later_classes() {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/metadata/cpp32/rtti.{architecture}.stripped.elf"
         ));
-        let image = crate::loader::load(&path).unwrap();
+        let image = crate::lift::load(&path).unwrap();
         let info = image
             .classes()
             .iter()
@@ -133,7 +133,7 @@ fn malformed_32_bit_descriptors_do_not_hide_later_classes() {
             .unwrap()
             .type_info;
         for (offset, value) in [(12, u32::MAX), (12, 4097), (16, u32::MAX)] {
-            let mut image = crate::loader::load(&path).unwrap();
+            let mut image = crate::lift::load(&path).unwrap();
             patch(&mut image, info + offset, &value.to_le_bytes());
             let classes = itanium::read(&image);
             assert!(!classes.iter().any(|class| class.name == "Multiple"));
@@ -142,7 +142,7 @@ fn malformed_32_bit_descriptors_do_not_hide_later_classes() {
     }
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/metadata/cpp32/rtti.x86.stripped.dll");
-    let image = crate::loader::load(&path).unwrap();
+    let image = crate::lift::load(&path).unwrap();
     let table = image
         .classes()
         .iter()
@@ -157,7 +157,7 @@ fn malformed_32_bit_descriptors_do_not_hide_later_classes() {
         (locator + 12, u32::MAX),
         (hierarchy + 8, u32::MAX),
     ] {
-        let mut image = crate::loader::load(&path).unwrap();
+        let mut image = crate::lift::load(&path).unwrap();
         patch(&mut image, at, &value.to_le_bytes());
         let classes = msvc::read(&image);
         assert!(

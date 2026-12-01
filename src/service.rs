@@ -375,7 +375,7 @@ impl Binary {
         let mut source_digest = None;
         let mut cache = None;
         let mut saved = None;
-        let mut program = match loader::load_input_with_saved(&path, &options, |image| {
+        let mut program = match loader::load(&path, &options, &crate::lift::scan, |image| {
             if options.unpack.is_some() {
                 return false;
             }

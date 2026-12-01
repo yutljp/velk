@@ -294,7 +294,7 @@ mod tests {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("tests/fixtures")
                 .join(fixture);
-            let program = crate::program::Program::new(crate::loader::load(&path).unwrap());
+            let program = crate::program::Program::new(crate::lift::load(&path).unwrap());
             for function in program.image.functions.values() {
                 let Some(prototype) = runtime(&program.image, function.addr) else {
                     continue;
@@ -334,7 +334,7 @@ mod tests {
     fn allocated_runtime_record_fields_compile_and_preserve_bits() {
         let path =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_stripped");
-        let image = crate::loader::load(&path).unwrap();
+        let image = crate::lift::load(&path).unwrap();
         let types = crate::loader::go::types::read(&image);
         let (descriptor, layout, member) = types
             .layouts
