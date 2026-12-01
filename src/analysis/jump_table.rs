@@ -110,17 +110,41 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
         },
         _ => None,
     };
-    let (cond, lhs, limit) = match (cond, limit_of(rhs), limit_of(lhs)) {
-        (crate::ir::Cond::Hi | crate::ir::Cond::Cs, Some(limit), _) => (*cond, lhs, limit),
-        (crate::ir::Cond::Cc, None, Some(limit)) => (crate::ir::Cond::Hi, rhs, limit),
-        (crate::ir::Cond::Ls, None, Some(limit)) => (crate::ir::Cond::Cs, rhs, limit),
-        _ => return Option::None,
+    // A machine without flags sets a register to whether the value is
+    // below the limit and branches away when it is zero: `x < limit ? 1 :
+    // 0`, compared with zero, is the check `x >= limit`.
+    let flagless = match (cond, limit_of(rhs)) {
+        (crate::ir::Cond::Eq, Some(0)) => match strip_constant_masks(&resolve(lhs, &environment)) {
+            Expr::Select {
+                cond: crate::ir::Cond::Cc,
+                lhs: value,
+                rhs: limit,
+                then,
+                els,
+            } if constant(then) == Some(1) && constant(els) == Some(0) => {
+                constant(limit).map(|limit| ((**value).clone(), limit))
+            }
+            _ => None,
+        },
+        _ => None,
+    };
+    let (cond, resolved, limit) = match flagless {
+        Some((value, limit)) => (crate::ir::Cond::Cs, value, limit),
+        None => {
+            let (cond, lhs, limit) = match (cond, limit_of(rhs), limit_of(lhs)) {
+                (crate::ir::Cond::Hi | crate::ir::Cond::Cs, Some(limit), _) => (*cond, lhs, limit),
+                (crate::ir::Cond::Cc, None, Some(limit)) => (crate::ir::Cond::Hi, rhs, limit),
+                (crate::ir::Cond::Ls, None, Some(limit)) => (crate::ir::Cond::Cs, rhs, limit),
+                _ => return Option::None,
+            };
+            (cond, resolve(lhs, &environment), limit)
+        }
     };
     let limit = &limit;
     let cond = &cond;
     // The bounds check may test `x - k`; folding `k` into the case values
     // lets the switch read `x` with the source's own case values.
-    let resolved = cancel(resolve(lhs, &environment));
+    let resolved = cancel(resolved);
     let checked = unwrap_mask(&resolved);
     let bits = match crate::ir::semantics::width(&resolved) {
         0 => 64,
@@ -1348,6 +1372,51 @@ fn unscale(expr: Expr) -> Expr {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_flagless_check_bounds_the_table() {
+        // v0 = idx < 24 ? 1 : 0; if (v0 == 0) goto default
+        let check = |limit: Expr, then: u64| Block {
+            start: 0x1000,
+            stmts: vec![
+                Stmt::Assign {
+                    dest: crate::ir::RegRef {
+                        index: 0,
+                        width: 64,
+                    },
+                    value: Expr::bin(
+                        BinOp::And,
+                        Expr::Select {
+                            cond: crate::ir::Cond::Cc,
+                            lhs: Box::new(Expr::reg(3, 32)),
+                            rhs: Box::new(limit),
+                            then: Box::new(Expr::Const(then)),
+                            els: Box::new(Expr::Const(0)),
+                        },
+                        Expr::Const(0xffff_ffff),
+                    ),
+                    at: None,
+                },
+                Stmt::Brif {
+                    cond: crate::ir::Cond::Eq,
+                    lhs: Expr::reg(0, 32),
+                    rhs: Expr::Const(0),
+                    target: 0x2000,
+                    at: None,
+                },
+            ],
+        };
+        let found = bound(&check(Expr::Const(24), 1)).expect("a bound");
+        assert_eq!(
+            (found.count, found.default, found.minimum),
+            (24, Some(0x2000), 0)
+        );
+        assert_eq!(found.switch_base, Expr::reg(3, 32));
+        // A limit that is no constant, or a value that is not one for
+        // "below", bounds nothing.
+        assert!(bound(&check(Expr::reg(5, 32), 1)).is_none());
+        assert!(bound(&check(Expr::Const(24), 2)).is_none());
+    }
 
     #[test]
     fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {

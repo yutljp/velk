@@ -94,7 +94,8 @@ int d7(int x) {
             v9 = g + 9;
             break;
         default:
-            __builtin_unreachable();
+            v9 = -1;
+            break;
         }
     }
     g = v9;
@@ -110,7 +111,7 @@ fn d7 @ 0x20170 (size 728)
     brif eq select cc a0, #0xa ? #0x1, #0x0, #0x0 -> 0x203c8
   blk1 @ 0x20184:
     v6 = load32((((a0 << #0x2) + #0x10148) & #0xffffffff))
-    switch a0 [0->0x201a0, 1->0x20314, 2->0x20260, 3->0x20284, 4->0x201ac, 5->0x2032c, 6->0x20374, 7->0x202b4, 8->0x203d0, 9->0x201e8] default <none>
+    switch a0 [0->0x201a0, 1->0x20314, 2->0x20260, 3->0x20284, 4->0x201ac, 5->0x2032c, 6->0x20374, 7->0x202b4, 8->0x203d0, 9->0x201e8] default 0x203c8
   blk2 @ 0x201a0:
     v9 = load32(#0x30470)
     br 0x20438
