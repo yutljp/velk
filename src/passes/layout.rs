@@ -104,7 +104,7 @@ pub fn normalize_layout(ir: &mut FunctionIr) {
 mod tests {
     use super::normalize_layout;
     use crate::ir::{Block, Cond, Expr, FunctionIr, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn a_block_moved_last_still_reaches_its_fall_through() {

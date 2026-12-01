@@ -21,8 +21,8 @@ impl State {
         convention: Convention,
         operation: Operation,
     ) -> Evaluation<Term> {
-        if self.isa == crate::loader::Isa::AArch64
-            && binary.image().format != crate::loader::Format::Elf
+        if self.isa == crate::target::Isa::AArch64
+            && binary.image().format != crate::target::Format::Elf
             && matches!(
                 operation,
                 Operation::Scanf | Operation::Fscanf | Operation::Sscanf | Operation::Printf

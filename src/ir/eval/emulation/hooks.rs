@@ -480,7 +480,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let max_category = if self.image.format == crate::loader::Format::MachO {
+        let max_category = if self.image.format == crate::target::Format::MachO {
             5
         } else {
             6
@@ -526,7 +526,7 @@ impl Runner<'_> {
             Err(error) => return Err(error),
         };
         let resource = resource as u32;
-        let valid = if self.image.format == crate::loader::Format::MachO {
+        let valid = if self.image.format == crate::target::Format::MachO {
             matches!(resource, 0..=5 | 7..=8)
         } else {
             resource <= 15
@@ -886,7 +886,7 @@ impl Runner<'_> {
                 return self.extended_hook(hook, first, convention, kind, depth);
             }
             Hook::Signal => {
-                if self.image.format != crate::loader::Format::Elf {
+                if self.image.format != crate::target::Format::Elf {
                     return Err(Stop::Error("signal model requires Linux ELF".to_owned()));
                 }
                 let signal = first as u32;
@@ -1102,9 +1102,9 @@ impl Runner<'_> {
                     .image
                     .isa
                 {
-                    crate::loader::Isa::X86_64 => (101, 110, 157, 10),
-                    crate::loader::Isa::I386 => (26, 64, 172, 125),
-                    crate::loader::Isa::AArch64 => (117, 173, 167, 226),
+                    crate::target::Isa::X86_64 => (101, 110, 157, 10),
+                    crate::target::Isa::I386 => (26, 64, 172, 125),
+                    crate::target::Isa::AArch64 => (117, 173, 167, 226),
                     _ => return Err(Stop::Error("unsupported syscall architecture".to_owned())),
                 };
                 if number == protect_number {
@@ -1545,7 +1545,8 @@ impl Runner<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::loader::{Image, Isa};
+    use crate::loader::Image;
+    use crate::target::Isa;
 
     #[test]
     fn exit_does_not_ignore_registered_handlers_or_immediate_exit() {

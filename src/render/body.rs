@@ -260,7 +260,7 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
         }
         // On x86-64, `al` tells a variadic callee how many vector registers
         // carry arguments; setting it is no part of the call as C writes it.
-        if ctx.isa == crate::loader::Isa::X86_64
+        if ctx.isa == crate::target::Isa::X86_64
             && let Some(Node::Stmt(Stmt::Assign {
                 dest,
                 value: Expr::Const(0..=8),

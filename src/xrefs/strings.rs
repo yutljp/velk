@@ -7,7 +7,7 @@ pub(super) fn strings(image: &Image) -> Vec<StringLiteral> {
     for section in image
         .sections
         .iter()
-        .filter(|s| s.loaded && (!s.executable || image.format == crate::loader::Format::Raw))
+        .filter(|s| s.loaded && (!s.executable || image.format == crate::target::Format::Raw))
     {
         let Some(bytes) = image.read_vaddr(section.vaddr, section.size) else {
             continue;
@@ -21,7 +21,7 @@ pub(super) fn strings(image: &Image) -> Vec<StringLiteral> {
 pub(super) fn at(image: &Image, address: u64) -> Option<String> {
     let Some(section) = image.sections.iter().find(|section| {
         section.loaded
-            && (!section.executable || image.format == crate::loader::Format::Raw)
+            && (!section.executable || image.format == crate::target::Format::Raw)
             && address >= section.vaddr
             && address < section.vaddr.saturating_add(section.size)
     }) else {

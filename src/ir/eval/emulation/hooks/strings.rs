@@ -335,7 +335,7 @@ impl Runner<'_> {
             Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd
                 if matches!(
                     self.image.format,
-                    crate::loader::Format::Pe | crate::loader::Format::Coff
+                    crate::target::Format::Pe | crate::target::Format::Coff
                 ) =>
             {
                 32

@@ -4,8 +4,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use super::{ArmMode, Format, Image, Isa, NameSource, bytes, discover, upsert};
+use super::{ArmMode, Image, NameSource, bytes, discover, upsert};
 use crate::error::{Error, Result};
+use crate::target::{Format, Isa};
 
 /// Selection options for a normal file or a headerless image.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]

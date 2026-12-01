@@ -8,7 +8,8 @@ use serde_json::{Value, json};
 
 use crate::deadline::passed;
 use crate::error::{Error, Result};
-use crate::loader::{Image, Isa, Section};
+use crate::loader::{Image, Section};
+use crate::target::Isa;
 
 pub(crate) fn error(message: impl Into<String>) -> Error {
     Error::Memory(message.into())

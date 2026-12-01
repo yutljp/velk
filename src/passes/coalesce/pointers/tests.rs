@@ -1,6 +1,6 @@
 use super::*;
 use crate::ir::{Access, BinOp, Convention, Param, RegRef, Structure};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 const FIRST: u16 = VARIABLE_BASE;
 const SECOND: u16 = VARIABLE_BASE + 1;

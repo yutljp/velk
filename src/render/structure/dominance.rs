@@ -1255,8 +1255,8 @@ impl Graph<'_> {
 mod tests {
     use super::structure;
     use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
     use crate::render::structure::Node;
+    use crate::target::Isa;
 
     fn cleanup_joins() -> FunctionIr {
         let branch = |target| Stmt::Br {

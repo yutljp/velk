@@ -5,8 +5,9 @@ use std::fmt::Write as _;
 use std::process::Command;
 
 use velk::ir::{Stmt, eval};
-use velk::loader::{ArmMode, Isa};
+use velk::loader::ArmMode;
 use velk::service::Binary;
+use velk::target::Isa;
 
 const HEADER: &str = "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n#include <math.h>\n#include <string.h>\n#include <stdlib.h>\n";
 

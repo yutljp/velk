@@ -501,9 +501,9 @@ fn c_symbol_prefixes_depend_on_the_binary_format() {
     image.imports.insert(0x10000, "_memcpy".to_owned());
     image.data_symbols.insert(0x20000, "_object".to_owned());
     for (format, prefix) in [
-        (velk::loader::Format::MachO, ""),
-        (velk::loader::Format::Elf, "_"),
-        (velk::loader::Format::Pe, "_"),
+        (velk::target::Format::MachO, ""),
+        (velk::target::Format::Elf, "_"),
+        (velk::target::Format::Pe, "_"),
     ] {
         image.format = format;
         let symbols = velk::render::callee_names(&image);

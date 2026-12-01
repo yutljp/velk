@@ -3,7 +3,8 @@ use std::process::Command;
 
 use crate::ir::eval::{self, Outcome};
 use crate::ir::{BinOp, CType, Expr, FunctionIr, MachineInstruction, Param, Stmt};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 fn lift(code: &[u8], result: Expr) -> FunctionIr {
     let image = Image::from_code(Isa::X86_64, 0, code.to_vec());

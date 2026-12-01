@@ -1,4 +1,4 @@
-use crate::loader::Isa;
+use crate::target::Isa;
 
 pub const RETURN: u16 = 0;
 

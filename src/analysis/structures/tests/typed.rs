@@ -520,7 +520,7 @@ int main(void) {
 #[test]
 fn indirect_accesses_do_not_conflict_with_the_outer_pointer_layout() {
     use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     let load = |addr, width| Expr::Load {
         addr: Box::new(addr),
@@ -607,7 +607,7 @@ fn conflicting_outer_widths_with_an_indirect_access_stay_as_casts() {
 
 #[test]
 fn adjusted_copies_use_the_original_structure_offsets() {
-    for isa in [crate::loader::Isa::X86_64, crate::loader::Isa::AArch64] {
+    for isa in [crate::target::Isa::X86_64, crate::target::Isa::AArch64] {
         let copy = VARIABLE_BASE;
         let mut ir = pointer_function(vec![
             assign(copy, at(7, 16)),

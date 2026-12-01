@@ -60,7 +60,7 @@ impl Runner<'_> {
         let pointer_bytes = crate::arch::pointer_bytes(self.image.isa);
         let windows = matches!(
             self.image.format,
-            crate::loader::Format::Pe | crate::loader::Format::Coff
+            crate::target::Format::Pe | crate::target::Format::Coff
         );
         let mut output = Vec::new();
         let mut position = 0;

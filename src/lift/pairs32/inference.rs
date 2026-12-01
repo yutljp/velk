@@ -5,7 +5,8 @@ use std::fmt;
 use std::sync::{Mutex, OnceLock};
 
 use crate::ir::{BinOp, CType, Cond, Expr, Stmt};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 #[derive(Clone)]
 pub(super) struct Declaration {

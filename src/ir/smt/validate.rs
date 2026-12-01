@@ -226,8 +226,8 @@ pub(crate) fn pass<R>(
                 narrow_results: callees.narrow_results.iter().copied().collect(),
                 without_result_address: callees.without_result_address.iter().copied().collect(),
                 narrow_registers: match ir.isa {
-                    crate::loader::Isa::Arm32 => (0..16).collect(),
-                    crate::loader::Isa::I386 => (0..8).collect(),
+                    crate::target::Isa::Arm32 => (0..16).collect(),
+                    crate::target::Isa::I386 => (0..8).collect(),
                     _ => BTreeSet::new(),
                 },
                 entry_pairs: ir

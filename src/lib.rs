@@ -32,6 +32,7 @@ pub mod ssa;
 pub mod string_decoding;
 pub mod symbolic;
 mod tables;
+pub mod target;
 mod timing;
 pub mod unpack;
 #[cfg(feature = "validate")]

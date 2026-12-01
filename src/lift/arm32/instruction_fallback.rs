@@ -901,7 +901,8 @@ mod tests {
     }
     #[test]
     fn vmrs_requires_a_comparison_since_the_last_call() {
-        use crate::loader::{Image, Isa};
+        use crate::loader::Image;
+        use crate::target::Isa;
         use std::collections::HashSet;
 
         for (words, supported) in [

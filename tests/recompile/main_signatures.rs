@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn main_parameters_use_standard_types_and_preserve_byte_addresses() {
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let registers = convention.arguments();
         let load = |address, width| Expr::Load {
             addr: Box::new(address),

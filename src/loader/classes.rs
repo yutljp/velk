@@ -9,7 +9,8 @@ pub(crate) use msvc::type_name as msvc_type_name;
 
 use serde::{Deserialize, Serialize};
 
-use super::{Format, Image, Isa};
+use super::Image;
+use crate::target::{Format, Isa};
 
 /// A class identified by runtime type information.
 #[derive(Debug, Clone, Serialize, Deserialize)]

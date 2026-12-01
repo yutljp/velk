@@ -12,7 +12,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::{BinOp, Convention, Expr, Stmt};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Evidence {

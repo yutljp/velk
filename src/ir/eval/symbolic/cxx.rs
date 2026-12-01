@@ -38,7 +38,7 @@ impl State {
         if crate::arch::pointer_bytes(self.isa) != 8
             || !matches!(
                 binary.image().format,
-                crate::loader::Format::Elf | crate::loader::Format::MachO
+                crate::target::Format::Elf | crate::target::Format::MachO
             )
         {
             return Err(invalid("unsupported C++ ABI: requires 64-bit ELF or Mach-O").into());
@@ -78,7 +78,7 @@ impl Machine for Adapter<'_, '_> {
         self.state.number(self.binary, self.convention, index)
     }
     fn indirect_result(&mut self) -> Evaluation<u64> {
-        if self.state.isa == crate::loader::Isa::AArch64 {
+        if self.state.isa == crate::target::Isa::AArch64 {
             let value = match self.state.read_register(8) {
                 Ok(value) => value,
                 Err(error) => return Err(error.into()),
@@ -89,7 +89,7 @@ impl Machine for Adapter<'_, '_> {
         }
     }
     fn indirect_result_argument_offset(&self) -> usize {
-        if self.state.isa == crate::loader::Isa::AArch64 {
+        if self.state.isa == crate::target::Isa::AArch64 {
             0
         } else {
             1
@@ -99,8 +99,8 @@ impl Machine for Adapter<'_, '_> {
         self.state.cxx_locale
     }
     fn character_result(&self, byte: Term) -> Evaluation<Term> {
-        if self.state.isa == crate::loader::Isa::AArch64
-            && self.binary.image().format == crate::loader::Format::MachO
+        if self.state.isa == crate::target::Isa::AArch64
+            && self.binary.image().format == crate::target::Format::MachO
         {
             if let Some(value) = byte.concrete {
                 return Ok(Term::constant(u64::from(i32::from(value as i8) as u32)));
@@ -136,7 +136,7 @@ impl Machine for Adapter<'_, '_> {
         Ok(())
     }
     fn alternate_string_layout(&self) -> bool {
-        self.binary.image().format == crate::loader::Format::MachO
+        self.binary.image().format == crate::target::Format::MachO
     }
     fn character(&mut self, index: usize) -> Evaluation<Term> {
         let value = match self.state.argument(self.binary, self.convention, index) {

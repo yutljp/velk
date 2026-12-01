@@ -23,7 +23,7 @@ pub(crate) const STACK_SPAN: u64 = 1 << 24;
 
 /// The initial stack address, within the architecture's address space.
 #[must_use]
-pub fn stack_top(isa: crate::loader::Isa) -> u64 {
+pub fn stack_top(isa: crate::target::Isa) -> u64 {
     if crate::arch::pointer_bytes(isa) == 4 {
         0x7f00_0000
     } else {
@@ -77,7 +77,7 @@ enum Flow {
 struct Machine<'a> {
     strict_memory: Option<crate::emulation::Memory<'a>>,
     source: Option<&'a MachineSource<'a>>,
-    isa: crate::loader::Isa,
+    isa: crate::target::Isa,
     /// Whether memory holds the most significant byte of a value first.
     big_endian: bool,
     convention: &'a Convention<'a>,
@@ -190,7 +190,7 @@ impl<'a> Machine<'a> {
     }
 }
 
-fn memory_outside_stack(memory: &HashMap<u64, u8>, isa: crate::loader::Isa) -> BTreeMap<u64, u8> {
+fn memory_outside_stack(memory: &HashMap<u64, u8>, isa: crate::target::Isa) -> BTreeMap<u64, u8> {
     let top = stack_top(isa);
     memory
         .iter()
@@ -254,8 +254,8 @@ impl Machine<'_> {
             .get(&index)
             .copied()
             .unwrap_or_else(|| hash(self.seed, 0x1_0000 + u64::from(index)));
-        if (self.isa == crate::loader::Isa::Arm32 && index < 16)
-            || (self.isa == crate::loader::Isa::I386 && index < 8)
+        if (self.isa == crate::target::Isa::Arm32 && index < 16)
+            || (self.isa == crate::target::Isa::I386 && index < 8)
         {
             value & 0xffff_ffff
         } else {
@@ -339,7 +339,7 @@ impl Machine<'_> {
                     return Err("division by zero");
                 }
                 let result = super::semantics::apply(*op, &values);
-                if self.isa == crate::loader::Isa::X86_64 {
+                if self.isa == crate::target::Isa::X86_64 {
                     x86_nan(*op, &values, result)
                 } else {
                     result

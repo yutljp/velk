@@ -139,7 +139,7 @@ fn metrics_lists_use_stdarg() {
 #[test]
 fn uncertain_integer_layouts_keep_the_original_accesses() {
     use velk::ir::{BinOp, Expr, Stmt};
-    use velk::loader::Format;
+    use velk::target::Format;
     let mut binary =
         Binary::open(&common::fixtures_dir().join("metrics/calls.x86_64.O0.debug.elf")).unwrap();
     let address = binary.find("sum_varargs").unwrap().addr;

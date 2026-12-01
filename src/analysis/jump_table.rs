@@ -60,7 +60,7 @@ fn recover_once(
     let held = held_constants(
         blocks,
         known,
-        (image.isa == crate::loader::Isa::Mips32).then_some(&read_only),
+        (image.isa == crate::target::Isa::Mips32).then_some(&read_only),
     );
     let mut recovered = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
@@ -565,7 +565,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
             continue;
         };
         match image.isa {
-            crate::loader::Isa::X86_64 => {
+            crate::target::Isa::X86_64 => {
                 for (at, window) in bytes.windows(7).enumerate() {
                     if let Some(address) =
                         rip_relative_lea(window, section.vaddr.wrapping_add(at as u64))
@@ -574,7 +574,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
                     }
                 }
             }
-            crate::loader::Isa::AArch64 => {
+            crate::target::Isa::AArch64 => {
                 let words = bytes.as_chunks::<4>().0;
                 for (index, pair) in words.windows(2).enumerate() {
                     let (adrp, add) = (u32::from_le_bytes(pair[0]), u32::from_le_bytes(pair[1]));
@@ -584,11 +584,11 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
                     }
                 }
             }
-            crate::loader::Isa::Arm32
-            | crate::loader::Isa::I386
-            | crate::loader::Isa::RiscV64
-            | crate::loader::Isa::Mips32
-            | crate::loader::Isa::Unsupported => {}
+            crate::target::Isa::Arm32
+            | crate::target::Isa::I386
+            | crate::target::Isa::RiscV64
+            | crate::target::Isa::Mips32
+            | crate::target::Isa::Unsupported => {}
         }
     }
     out
@@ -1489,7 +1489,7 @@ mod tests {
         let start = 0x8000_0000u64;
         let mut bytes = vec![0; 40];
         bytes[16..20].copy_from_slice(&((start + 32) as u32).to_le_bytes());
-        let image = Image::from_code(crate::loader::Isa::I386, start, bytes);
+        let image = Image::from_code(crate::target::Isa::I386, start, bytes);
         let block = |table| Block {
             start,
             stmts: vec![Stmt::BrIndirect {
@@ -1547,7 +1547,7 @@ mod tests {
         }
         // What follows the table reads as an offset far outside the code.
         bytes[20..24].copy_from_slice(&0xe59f_0430u32.to_le_bytes());
-        let image = Image::from_code(crate::loader::Isa::Arm32, start, bytes);
+        let image = Image::from_code(crate::target::Isa::Arm32, start, bytes);
         let low = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
         let entry = Expr::Load {
             addr: Box::new(low(Expr::bin(
@@ -1585,7 +1585,7 @@ mod tests {
             let offset = (case as u32).wrapping_sub(table as u32);
             bytes[64 + position * 4..68 + position * 4].copy_from_slice(&offset.to_le_bytes());
         }
-        let mut image = Image::from_code(crate::loader::Isa::RiscV64, start, bytes);
+        let mut image = Image::from_code(crate::target::Isa::RiscV64, start, bytes);
         image.sections[0].read_only = true;
         let scaled = Expr::Bin {
             op: BinOp::Shr,
@@ -1638,7 +1638,7 @@ mod tests {
         let byte_table = |entries: &[u8]| {
             let mut bytes = vec![0xff; 64];
             bytes[4..4 + entries.len()].copy_from_slice(entries);
-            let image = Image::from_code(crate::loader::Isa::Arm32, start, bytes);
+            let image = Image::from_code(crate::target::Isa::Arm32, start, bytes);
             let low = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
             let entry = Expr::Load {
                 addr: Box::new(low(Expr::bin(
@@ -1734,10 +1734,10 @@ mod tests {
     #[test]
     fn direct_control_flow_does_not_scan_table_addresses() {
         for isa in [
-            crate::loader::Isa::X86_64,
-            crate::loader::Isa::AArch64,
-            crate::loader::Isa::I386,
-            crate::loader::Isa::Arm32,
+            crate::target::Isa::X86_64,
+            crate::target::Isa::AArch64,
+            crate::target::Isa::I386,
+            crate::target::Isa::Arm32,
         ] {
             let image = Image::from_code(isa, 0, Vec::new());
             let blocks = vec![

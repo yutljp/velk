@@ -239,7 +239,7 @@ fn codeview_callee_declarations_use_the_shared_abi_consumer() {
 #[test]
 fn partial_frame_register_writes_and_unknown_allocations_are_rejected() {
     let image = Image::from_code(
-        crate::loader::Isa::X86_64,
+        crate::target::Isa::X86_64,
         0x1000,
         vec![
             0x55, 0x48, 0x89, 0xe5, 0x31, 0xed, 0x48, 0x83, 0xec, 0x20, 0xc3,
@@ -247,7 +247,7 @@ fn partial_frame_register_writes_and_unknown_allocations_are_rejected() {
     );
     assert_eq!(locations::frame(&image, 0x1000, 11, 40), Some((-40, None)));
     let image = Image::from_code(
-        crate::loader::Isa::X86_64,
+        crate::target::Isa::X86_64,
         0x1000,
         vec![0x48, 0x29, 0xc4, 0xc3],
     );
@@ -317,7 +317,7 @@ fn dwarf_callee_declarations_remain_available_for_windows_images() {
         .unwrap()
         .addresses;
     assert!(!expected.is_empty());
-    for format in [crate::loader::Format::Pe, crate::loader::Format::Coff] {
+    for format in [crate::target::Format::Pe, crate::target::Format::Coff] {
         image.format = format;
         assert_eq!(
             crate::loader::dwarf::calls::call_index(&image)

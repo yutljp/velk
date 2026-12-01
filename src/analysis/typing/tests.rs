@@ -1,6 +1,6 @@
 use super::{apply_partial_return, apply_void_return, apply_width_types};
 use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn call_width_case() -> FunctionIr {
     let mut outputs = crate::ir::fallback_call_outputs(crate::ir::Convention::Aapcs64, None);

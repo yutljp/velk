@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::loader::{Format, Isa};
+use crate::target::{Format, Isa};
 
 use super::{Export, Module, Process, Runner, apis, crt, module_name};
 

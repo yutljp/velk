@@ -514,7 +514,7 @@ impl Expr {
     }
 }
 
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// Where an indirect call takes its callee's address from.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -1108,7 +1108,7 @@ impl FunctionIr {
     pub(crate) fn single_block(isa: Isa, stmts: Vec<Stmt>) -> Self {
         Self {
             isa,
-            convention: Convention::of(isa, crate::loader::Format::Elf, false),
+            convention: Convention::of(isa, crate::target::Format::Elf, false),
             params: Vec::new(),
             declared_signature: None,
             stack_params: Vec::new(),
@@ -1220,7 +1220,7 @@ mod tests {
 
     #[test]
     fn registers_without_32_bit_names_read_as_casts() {
-        use crate::loader::Isa;
+        use crate::target::Isa;
         assert_eq!(super::reg_name(Isa::X86_64, 9, 32), "r9d");
         assert_eq!(super::reg_name(Isa::X86_64, 20, 32), "(uint32_t)xmm1");
     }

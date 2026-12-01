@@ -36,7 +36,7 @@ impl Runner<'_> {
         if crate::arch::pointer_bytes(self.image.isa) != 8
             || !matches!(
                 self.image.format,
-                crate::loader::Format::Elf | crate::loader::Format::MachO
+                crate::target::Format::Elf | crate::target::Format::MachO
             )
         {
             return Err(Stop::Error(
@@ -75,14 +75,14 @@ impl Machine for Adapter<'_, '_> {
         self.runner.argument(index, self.convention, self.kind)
     }
     fn indirect_result(&mut self) -> Result<u64, Stop> {
-        if self.runner.image.isa == crate::loader::Isa::AArch64 {
+        if self.runner.image.isa == crate::target::Isa::AArch64 {
             self.runner.eval(&crate::ir::Expr::reg(8, 64))
         } else {
             self.argument(0)
         }
     }
     fn indirect_result_argument_offset(&self) -> usize {
-        if self.runner.image.isa == crate::loader::Isa::AArch64 {
+        if self.runner.image.isa == crate::target::Isa::AArch64 {
             0
         } else {
             1
@@ -93,8 +93,8 @@ impl Machine for Adapter<'_, '_> {
     }
     fn character_result(&self, byte: u8) -> Result<u64, Stop> {
         // Darwin's arm64 ABI extends signed char results to 32 bits.
-        if self.runner.image.isa == crate::loader::Isa::AArch64
-            && self.runner.image.format == crate::loader::Format::MachO
+        if self.runner.image.isa == crate::target::Isa::AArch64
+            && self.runner.image.format == crate::target::Format::MachO
         {
             Ok(u64::from(i32::from(byte as i8) as u32))
         } else {
@@ -136,7 +136,7 @@ impl Machine for Adapter<'_, '_> {
         Ok(())
     }
     fn alternate_string_layout(&self) -> bool {
-        self.runner.image.format == crate::loader::Format::MachO
+        self.runner.image.format == crate::target::Format::MachO
     }
     fn character(&mut self, index: usize) -> Result<u8, Stop> {
         let argument = match self.argument(index) {

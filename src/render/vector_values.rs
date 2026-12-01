@@ -223,7 +223,7 @@ pub(super) fn whole_writes(body: &str, groups: &[Group]) -> String {
 mod tests {
     use super::*;
     use crate::ir::RegRef;
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn combined_writes_keep_only_a_shared_instruction_origin() {

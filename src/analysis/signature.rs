@@ -4,7 +4,7 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::analysis::prototypes::{Prototype, preferred};
 use crate::ir::{Access, Block, CType, Convention, Expr, Operation, Param, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 mod paths;
 mod stack;

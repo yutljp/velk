@@ -1,7 +1,7 @@
 use super::*;
 
 use crate::ir::RegRef;
-use crate::loader::Isa;
+use crate::target::Isa;
 
 #[test]
 fn smt_normalized_pointers_preserve_assignments_and_addresses() {

@@ -657,7 +657,7 @@ mod tests {
         // v1 = load16(a0) / 0x100 is at most 0xff, which the bits of a
         // division alone would put at 16 bits.
         let ir = FunctionIr::single_block(
-            crate::loader::Isa::X86_64,
+            crate::target::Isa::X86_64,
             vec![Stmt::Assign {
                 dest: RegRef {
                     index: VARIABLE_BASE,

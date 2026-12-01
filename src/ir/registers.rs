@@ -1,4 +1,4 @@
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// A set of machine registers, one bit for each index below 128.
 #[derive(

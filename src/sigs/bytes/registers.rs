@@ -6,7 +6,7 @@ use iced_x86::{
 };
 
 use super::Body;
-use crate::loader::Isa;
+use crate::target::Isa;
 
 pub(super) fn alternative(isa: Isa, body: &Body) -> Option<Vec<u8>> {
     if isa != Isa::X86_64 || !body.calls.is_empty() {

@@ -38,7 +38,7 @@ fn stored_flags() -> Flags {
     )
 }
 
-fn save_flags(flags: Option<&Flags>, isa: crate::loader::Isa) -> Vec<Stmt> {
+fn save_flags(flags: Option<&Flags>, isa: crate::target::Isa) -> Vec<Stmt> {
     let mut byte = Expr::constant(2);
     let unknown = || Expr::reg(crate::ir::TEMP_BASE + 0x50, 64);
     if let Some(flags) = flags {
@@ -268,7 +268,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
 mod tests {
     use super::*;
     use crate::ir::smt::{CONDITIONS, Proofs};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn smt_saved_string_comparison_flags_preserve_conditions() {

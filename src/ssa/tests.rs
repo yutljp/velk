@@ -1,6 +1,6 @@
 use super::{build, entry_demands, lower, verify};
 use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, Precision, RegRef, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -1697,7 +1697,7 @@ fn declared_calls_do_not_reconstruct_variadic_fallback_arguments() {
 fn byte_in_a_second_result(taken: bool, convention: crate::ir::Convention) -> FunctionIr {
     const RDX: u16 = 2;
     let mut ir = FunctionIr::single_block(
-        crate::loader::Isa::X86_64,
+        crate::target::Isa::X86_64,
         vec![
             assign(
                 RDX,

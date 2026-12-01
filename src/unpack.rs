@@ -5,7 +5,8 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
-use crate::loader::{Format, Image, Isa, Section};
+use crate::loader::{Image, Section};
+use crate::target::{Format, Isa};
 
 const MAX_STEP_LIMIT: usize = 10_000_000;
 const MAX_MEMORY_LIMIT: usize = 256 << 20;

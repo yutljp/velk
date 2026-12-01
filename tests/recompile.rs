@@ -153,9 +153,10 @@ use velk::ir::{
     DeclaredSignature, Definition, Expr, FunctionIr, Member, Operation, Param, Passing, Precision,
     RegisterClass, SignatureAbi, Stmt, ValueAbi, trials,
 };
-use velk::loader::{Image, Isa};
+use velk::loader::Image;
 use velk::render::{SegmentBase, SegmentBaseRead};
 use velk::service::Binary;
+use velk::target::Isa;
 
 thread_local! {
     static COMPILATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -8009,7 +8010,7 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
         std::fs::write(&wrapper, object.write().expect("a tiny ELF object")).unwrap();
         let image = velk::loader::load(&wrapper).expect("the original wrapper object");
         assert_eq!(image.isa, Isa::AArch64);
-        assert_eq!(image.format, velk::loader::Format::Elf);
+        assert_eq!(image.format, velk::target::Format::Elf);
         let function = image
             .functions
             .values()

@@ -4,7 +4,7 @@ use super::{
 use crate::ir::{
     BinOp, CType, Expr, FunctionIr, Operation, Param, Precision, RegRef, Stmt, VARIABLE_BASE,
 };
-use crate::loader::Isa;
+use crate::target::Isa;
 use std::collections::HashMap;
 
 fn rendered(ir: &FunctionIr) -> String {

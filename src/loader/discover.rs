@@ -59,10 +59,13 @@ fn ends_path(instruction: &iced_x86::Instruction) -> bool {
 pub(super) fn direct_calls(image: &mut super::Image) {
     use iced_x86::{Decoder, DecoderOptions, FlowControl};
     startup::discover(image);
-    if !matches!(image.isa, super::Isa::X86_64 | super::Isa::I386) {
+    if !matches!(
+        image.isa,
+        crate::target::Isa::X86_64 | crate::target::Isa::I386
+    ) {
         return;
     }
-    let bitness = if image.isa == super::Isa::I386 {
+    let bitness = if image.isa == crate::target::Isa::I386 {
         32
     } else {
         64
@@ -447,7 +450,8 @@ pub(crate) fn estimate_sizes(sections: &[Section], functions: &mut BTreeMap<u64,
 mod tests {
     #[test]
     fn call_discovery_follows_section_mappings() {
-        use crate::loader::{Image, Isa, NameSource};
+        use crate::loader::{Image, NameSource};
+        use crate::target::Isa;
 
         for isa in [Isa::I386, Isa::X86_64] {
             for overlapping in [false, true] {
@@ -489,7 +493,8 @@ mod tests {
 
     #[test]
     fn call_discovery_reads_available_instructions_in_truncated_sections() {
-        use crate::loader::{Image, Isa, NameSource};
+        use crate::loader::{Image, NameSource};
+        use crate::target::Isa;
 
         for isa in [Isa::I386, Isa::X86_64] {
             let mut code = vec![0xcc; 32];
@@ -514,7 +519,8 @@ mod tests {
 
     #[test]
     fn size_estimation_preserves_shared_entries_after_scanned_starts_are_removed() {
-        use crate::loader::{Image, Isa, NameSource};
+        use crate::loader::{Image, NameSource};
+        use crate::target::Isa;
         let mut code = vec![0x90; 32];
         code[31] = 0xc3;
         let mut image = Image::from_code(Isa::X86_64, 0, code);
@@ -531,7 +537,8 @@ mod tests {
 
     #[test]
     fn called_branch_targets_are_entries_but_uncalled_labels_are_not() {
-        use crate::loader::{Image, Isa};
+        use crate::loader::Image;
+        use crate::target::Isa;
 
         for isa in [Isa::X86_64, Isa::I386] {
             // jmp 7; call 7; ret. Both entries reach 7 before calls are added.
@@ -590,7 +597,8 @@ mod tests {
 
     #[test]
     fn estimated_sizes_respect_nearby_starts_explicit_sizes_and_section_ends() {
-        use crate::loader::{Function, Image, Isa, NameSource};
+        use crate::loader::{Function, Image, NameSource};
+        use crate::target::Isa;
 
         let mut image = Image::from_code(Isa::X86_64, 0, vec![0xc3; 0x10020]);
         for (addr, size) in [

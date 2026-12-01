@@ -1,6 +1,7 @@
 use super::*;
 use crate::ir::{CallOutput, RegRef, VARIABLE_BASE};
-use crate::loader::{Function, Isa, Section};
+use crate::loader::{Function, Section};
+use crate::target::Isa;
 
 #[test]
 fn pointer_offsets_smt_preserve_native_addresses() {

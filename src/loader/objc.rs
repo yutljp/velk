@@ -1,4 +1,5 @@
-use super::{Format, Image, NameSource, upsert};
+use super::{Image, NameSource, upsert};
+use crate::target::Format;
 
 fn word(image: &Image, address: u64, offset: u64, width: u64) -> Option<u64> {
     let Some(address) = address.checked_add(offset) else {
@@ -145,7 +146,10 @@ fn methods(image: &mut Image, list: u64, owner: &str, kind: char) {
 
 pub(super) fn read(image: &mut Image) {
     if image.format != Format::MachO
-        || !matches!(image.isa, super::Isa::AArch64 | super::Isa::X86_64)
+        || !matches!(
+            image.isa,
+            crate::target::Isa::AArch64 | crate::target::Isa::X86_64
+        )
         || image.byte_order() != Some(object::Endianness::Little)
     {
         return;
@@ -213,7 +217,7 @@ mod tests {
     use super::*;
 
     fn image() -> Image {
-        let mut image = Image::from_code(super::super::Isa::AArch64, 0x2000, vec![0; 1024]);
+        let mut image = Image::from_code(crate::target::Isa::AArch64, 0x2000, vec![0; 1024]);
         image.sections[0].size = 16;
         image.sections.push(super::super::Section {
             name: "__objc_methname".into(),

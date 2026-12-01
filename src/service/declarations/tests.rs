@@ -2,8 +2,8 @@ use super::*;
 use crate::analysis::declarations::{import_argument_type, merge, recover};
 use crate::ir::CType;
 use crate::ir::{CallKind, FunctionIr, Param};
-use crate::loader::Isa;
 use crate::render::{self, Symbols};
+use crate::target::Isa;
 
 fn analysis(isa: Isa, address: u64, name: &str, statements: Vec<Stmt>) -> Analysis {
     let mut ir = FunctionIr::single_block(isa, statements);
@@ -21,7 +21,7 @@ fn analysis(isa: Isa, address: u64, name: &str, statements: Vec<Stmt>) -> Analys
 }
 
 fn call(isa: Isa, target: u64, args: Vec<Expr>) -> Stmt {
-    let convention = crate::ir::Convention::of(isa, crate::loader::Format::Elf, false);
+    let convention = crate::ir::Convention::of(isa, crate::target::Format::Elf, false);
     Stmt::Call {
         kind: CallKind::Invoke,
         target: Some(target),
@@ -824,7 +824,7 @@ fn sysv_unknown_imports_supply_the_variadic_vector_count() {
 #[test]
 fn win64_unknown_imports_keep_the_promoted_argument() {
     let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
-    image.format = crate::loader::Format::Pe;
+    image.format = crate::target::Format::Pe;
     image.functions.insert(
         0x5000,
         crate::loader::Function {
@@ -863,7 +863,7 @@ fn win64_unknown_imports_keep_the_promoted_argument() {
     let mut functions = vec![caller];
     recover(&image, &mut functions);
     let symbols = Symbols {
-        target_format: Some(crate::loader::Format::Pe),
+        target_format: Some(crate::target::Format::Pe),
         functions: [(0x5000, "external_value".into())].into(),
         import_parameters: functions[0].import_parameters.clone().into_iter().collect(),
         ..Default::default()

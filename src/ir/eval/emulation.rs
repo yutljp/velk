@@ -16,8 +16,9 @@ use std::time::{Duration, Instant};
 use crate::emulation::{HEAP_SIZE, Memory, Options, Report, invalid};
 use crate::error::Result;
 use crate::ir::{Block, CallKind, CallOutput, Convention, Expr, RegRef, Stmt};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
 use crate::ssa::ranges::Fact;
+use crate::target::Isa;
 
 use super::Machine;
 
@@ -246,7 +247,7 @@ fn run_with_recovery(
         }
     }
     let mut files = options.files.clone();
-    if image.format != crate::loader::Format::Pe {
+    if image.format != crate::target::Format::Pe {
         let tracer_process_id = if options.anti_analysis.debugger_present {
             options.anti_analysis.tracer_process_id
         } else {
@@ -687,7 +688,7 @@ impl Runner<'_> {
             }
         };
         let mut files = self.files.committed.clone();
-        if self.image.format != crate::loader::Format::Pe {
+        if self.image.format != crate::target::Format::Pe {
             for path in ["/proc/self/status", "/proc/self/maps"] {
                 if !self.options.files.contains_key(path) {
                     files.remove(path);
@@ -1169,7 +1170,7 @@ impl Runner<'_> {
                     }));
                 }
                 let handler = self.signal_handlers.get(&5).copied();
-                let breakpoint = self.image.format == crate::loader::Format::Elf
+                let breakpoint = self.image.format == crate::target::Format::Elf
                     && self.image.isa == Isa::X86_64
                     && self.x86_instruction().is_ok_and(|instruction| {
                         instruction.mnemonic() == iced_x86::Mnemonic::Int3
@@ -1397,7 +1398,7 @@ impl Runner<'_> {
         depth: usize,
     ) -> std::result::Result<(), Stop> {
         if kind == CallKind::Syscall {
-            if self.image.format != crate::loader::Format::Elf || self.recovery.is_some() {
+            if self.image.format != crate::target::Format::Elf || self.recovery.is_some() {
                 return Err(Stop::Error(
                     "Linux syscalls require explicit ELF emulation".into(),
                 ));

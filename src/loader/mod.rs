@@ -22,6 +22,7 @@ mod symbols;
 mod universal;
 pub(crate) mod unwind;
 
+use crate::target::{Format, Isa};
 use image_reads::read_range;
 
 fn limited_exports<T>(exports: impl Iterator<Item = T>) -> impl Iterator<Item = T> {
@@ -54,62 +55,6 @@ static NEXT_UNPACKED_IMAGE: AtomicU64 = AtomicU64::new(0);
 
 pub(crate) fn demangle_name(name: &str) -> String {
     symbols::demangle(name).unwrap_or_else(|| name.to_owned())
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Format {
-    Elf,
-    Pe,
-    Coff,
-    MachO,
-    Other,
-    Raw,
-}
-
-impl fmt::Display for Format {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Format::Elf => "elf",
-            Format::Pe => "pe",
-            Format::Coff => "coff",
-            Format::MachO => "macho",
-            Format::Other => "other",
-            Format::Raw => "raw",
-        })
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Isa {
-    #[serde(rename = "x86_64")]
-    X86_64,
-    #[serde(rename = "i386")]
-    I386,
-    #[serde(rename = "aarch64")]
-    AArch64,
-    #[serde(rename = "arm32")]
-    Arm32,
-    #[serde(rename = "riscv64")]
-    RiscV64,
-    #[serde(rename = "mips32")]
-    Mips32,
-    #[serde(rename = "unsupported")]
-    Unsupported,
-}
-
-impl fmt::Display for Isa {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Isa::X86_64 => "x86_64",
-            Isa::I386 => "i386",
-            Isa::AArch64 => "aarch64",
-            Isa::Arm32 => "arm32",
-            Isa::RiscV64 => "riscv64",
-            Isa::Mips32 => "mips32",
-            Isa::Unsupported => "unsupported",
-        })
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -802,35 +747,35 @@ impl Image {
                 continue;
             };
             let mut starts = match self.isa {
-                crate::loader::Isa::AArch64 => aarch64_prologues(
+                crate::target::Isa::AArch64 => aarch64_prologues(
                     bytes,
                     section.vaddr,
                     relocated_branches
                         .as_ref()
                         .expect("AArch64 relocations were collected"),
                 ),
-                crate::loader::Isa::I386 | crate::loader::Isa::X86_64 => x86_prologues(
+                crate::target::Isa::I386 | crate::target::Isa::X86_64 => x86_prologues(
                     bytes,
                     section.vaddr,
                     if self.isa == Isa::I386 { 32 } else { 64 },
                 ),
-                crate::loader::Isa::RiscV64 => {
+                crate::target::Isa::RiscV64 => {
                     crate::lift::riscv64::function_starts(bytes, section.vaddr)
                 }
-                crate::loader::Isa::Mips32 => crate::lift::mips32::function_starts(
+                crate::target::Isa::Mips32 => crate::lift::mips32::function_starts(
                     bytes,
                     section.vaddr,
                     self.byte_order == Some(object::Endianness::Big),
                     &tabled,
                 ),
-                crate::loader::Isa::Arm32 | crate::loader::Isa::Unsupported => continue,
+                crate::target::Isa::Arm32 | crate::target::Isa::Unsupported => continue,
             };
             // Code begins with a function unless padding opens the section.
             let opens = match self.isa {
-                crate::loader::Isa::AArch64 => {
+                crate::target::Isa::AArch64 => {
                     read_word(bytes, 0).is_some_and(|word| !is_aarch64_padding(word))
                 }
-                crate::loader::Isa::RiscV64 => crate::lift::riscv64::opens(bytes),
+                crate::target::Isa::RiscV64 => crate::lift::riscv64::opens(bytes),
                 _ => bytes
                     .first()
                     .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00)),

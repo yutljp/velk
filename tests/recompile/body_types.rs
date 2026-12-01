@@ -313,7 +313,7 @@ fn i386_array_arguments_to_integer_stubs_compile() {
 fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitly() {
     use velk::ir::{RegRef, VARIABLE_BASE};
     for isa in [Isa::X86_64, Isa::I386, Isa::AArch64, Isa::Arm32] {
-        let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+        let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let pointer = CType::pointer_to(CType::Named("char".into()));
         let call = |target, index| Stmt::Call {
             kind: velk::ir::CallKind::Invoke,
@@ -485,7 +485,7 @@ fn pointer_qualification_is_implicit_only_at_the_first_level() {
 fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
     for isa in [Isa::I386, Isa::Arm32, Isa::X86_64, Isa::AArch64] {
         for width in [8, 16, 32] {
-            let convention = Convention::of(isa, velk::loader::Format::Elf, false);
+            let convention = Convention::of(isa, velk::target::Format::Elf, false);
             let pointer = CType::pointer_to(CType::Named("char".into()));
             let mut ir = synthetic_ir(
                 "forward_word",

@@ -436,7 +436,7 @@ mod tests {
     const V2: u16 = VARIABLE_BASE + 2;
 
     fn function(stmts: Vec<Stmt>) -> FunctionIr {
-        let mut ir = FunctionIr::single_block(crate::loader::Isa::X86_64, stmts);
+        let mut ir = FunctionIr::single_block(crate::target::Isa::X86_64, stmts);
         ir.ret_type = CType::I32;
         ir
     }

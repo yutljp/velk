@@ -360,7 +360,7 @@ pub(crate) fn drop_register_saves(ir: &mut FunctionIr) {
 #[cfg(test)]
 mod tests {
     use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {

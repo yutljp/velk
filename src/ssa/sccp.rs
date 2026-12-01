@@ -393,8 +393,8 @@ pub fn propagate(ssa: &mut Ssa) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
-    use crate::loader::Isa;
     use crate::ssa::propagate_constants;
+    use crate::target::Isa;
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {

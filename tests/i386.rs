@@ -1,6 +1,6 @@
 mod common;
 
-use velk::loader::Isa;
+use velk::target::Isa;
 
 #[test]
 fn fixtures_load_and_lift_in_i386_mode() {

@@ -65,7 +65,7 @@ fn render_unaligned(
         let code = match symbols.library_prototypes.get(name).or_else(|| {
             crate::analysis::prototypes::of(
                 name,
-                symbols.target_format == Some(crate::loader::Format::MachO),
+                symbols.target_format == Some(crate::target::Format::MachO),
             )
         }) {
             Some(prototype) => {
@@ -875,7 +875,7 @@ fn render_with(
         },
     ));
     reserved.extend(type_reservations(ir, &variable_types, &locals));
-    let return_slot = if ir.isa == crate::loader::Isa::X86_64
+    let return_slot = if ir.isa == crate::target::Isa::X86_64
         && matches!(
             ir.convention,
             crate::ir::Convention::GoAmd64
@@ -892,7 +892,7 @@ fn render_with(
     let mut reads = std::collections::HashSet::new();
     if matches!(
         ir.isa,
-        crate::loader::Isa::X86_64 | crate::loader::Isa::I386
+        crate::target::Isa::X86_64 | crate::target::Isa::I386
     ) {
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
             for value in stmt.operands() {
@@ -1212,7 +1212,7 @@ fn render_with(
     let stack_name = crate::ir::reg_name(ir.isa, stack_pointer(ir.isa), 64);
     if matches!(
         ir.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) {
         super::frame_registers::drop_unused_adjustments(&mut body, &stack_name);
     }
@@ -1815,13 +1815,13 @@ fn machine_registers(
     std::collections::HashSet<u16>,
 ) {
     let general = match ir.isa {
-        crate::loader::Isa::I386 => 0..8,
-        crate::loader::Isa::X86_64 => 0..16,
-        crate::loader::Isa::AArch64 => 0..31,
-        crate::loader::Isa::Arm32 => 0..15,
-        crate::loader::Isa::RiscV64 => 0..31,
-        crate::loader::Isa::Mips32 => 0..33,
-        crate::loader::Isa::Unsupported => 0..0,
+        crate::target::Isa::I386 => 0..8,
+        crate::target::Isa::X86_64 => 0..16,
+        crate::target::Isa::AArch64 => 0..31,
+        crate::target::Isa::Arm32 => 0..15,
+        crate::target::Isa::RiscV64 => 0..31,
+        crate::target::Isa::Mips32 => 0..33,
+        crate::target::Isa::Unsupported => 0..0,
     };
     let mut used = std::collections::HashSet::new();
     let mut written = std::collections::HashSet::new();

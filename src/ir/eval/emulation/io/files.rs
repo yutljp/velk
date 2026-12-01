@@ -31,7 +31,7 @@ impl Runner<'_> {
                 Ok(flags) => flags as u32,
                 Err(stop) => return Some(Err(stop)),
             };
-            if self.image.format != crate::loader::Format::Elf
+            if self.image.format != crate::target::Format::Elf
                 || !crate::ir::eval::stdio::read_only_open_flags(self.image.isa, flags)
             {
                 return Some(Err(error(format!(

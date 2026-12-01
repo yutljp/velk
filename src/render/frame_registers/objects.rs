@@ -144,7 +144,7 @@ fn loads<'a>(expr: &'a Expr, touches: &mut Vec<(&'a Expr, u8)>) {
 mod tests {
     use super::*;
     use crate::ir::{BinOp, RegRef, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn overlapping_widths_and_reassigned_addresses_do_not_make_objects() {

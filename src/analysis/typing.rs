@@ -275,7 +275,7 @@ const WIDE_VALUE: u16 = u16::MAX;
 fn collect_wide_registers(
     expr: &crate::ir::Expr,
     narrow: bool,
-    isa: crate::loader::Isa,
+    isa: crate::target::Isa,
     wide: &mut Vec<u16>,
 ) {
     use crate::ir::Expr;
@@ -1107,7 +1107,7 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
 fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut FunctionIr) {
     use crate::ir::{Convention, StackParam};
     let convention = ir.convention;
-    if ir.isa == crate::loader::Isa::I386
+    if ir.isa == crate::target::Isa::I386
         && matches!(convention, Convention::Cdecl | Convention::Stdcall)
         && types.params.iter().any(|(_, ty)| {
             ty.as_ref()

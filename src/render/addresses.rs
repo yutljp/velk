@@ -209,8 +209,8 @@ pub(super) fn align(code: &str) -> String {
 mod tests {
     use super::*;
     use crate::ir::{Expr, FunctionIr, Stmt};
-    use crate::loader::Isa;
     use crate::render::{FunctionSymbols, Symbols};
+    use crate::target::Isa;
 
     #[test]
     fn conditional_break_keeps_the_branch_origin_and_executes_as_c() {

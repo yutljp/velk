@@ -156,7 +156,7 @@ type Offsets = rustc_hash::FxHashMap<u16, i64>;
 /// of each block, where every path there agrees. Registers that hold an
 /// offset from the entry stack pointer, as a frame pointer does, carry it
 /// back when the stack pointer is restored from them.
-pub(crate) fn stack_heights(blocks: &[Block], isa: crate::loader::Isa) -> Vec<Option<i64>> {
+pub(crate) fn stack_heights(blocks: &[Block], isa: crate::target::Isa) -> Vec<Option<i64>> {
     let sp = crate::arch::stack_pointer(isa);
     let count = blocks.len();
     let successors: Vec<Vec<usize>> = (0..count)
@@ -252,7 +252,8 @@ mod tests {
     use crate::ir::eval;
     use crate::ir::{Block, FunctionIr, Stmt};
     use crate::lift::lift;
-    use crate::loader::{Function, Image, Isa};
+    use crate::loader::{Function, Image};
+    use crate::target::Isa;
 
     /// The code, holding the functions at the given starts and sizes.
     fn image(isa: Isa, code: Vec<u8>, functions: &[(u64, u64)]) -> Image {

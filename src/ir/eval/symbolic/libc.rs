@@ -333,7 +333,7 @@ impl State {
             return Ok(Term::constant(0));
         }
         if matches!(hook, Hook::Signal) {
-            if binary.image().format != crate::loader::Format::Elf {
+            if binary.image().format != crate::target::Format::Elf {
                 return Err(invalid("signal model requires Linux ELF").into());
             }
             let signal = match self.number(binary, convention, 0) {
@@ -432,9 +432,9 @@ impl State {
                     Err(error) => return Err(error),
                 };
                 let (ptrace_number, parent_number, prctl_number) = match self.isa {
-                    crate::loader::Isa::X86_64 => (101, 110, 157),
-                    crate::loader::Isa::I386 => (26, 64, 172),
-                    crate::loader::Isa::AArch64 => (117, 173, 167),
+                    crate::target::Isa::X86_64 => (101, 110, 157),
+                    crate::target::Isa::I386 => (26, 64, 172),
+                    crate::target::Isa::AArch64 => (117, 173, 167),
                     _ => return Err(invalid("unsupported syscall architecture").into()),
                 };
                 if number == ptrace_number {
@@ -904,7 +904,7 @@ impl State {
                 }
                 let long_bits = if matches!(
                     binary.image().format,
-                    crate::loader::Format::Pe | crate::loader::Format::Coff
+                    crate::target::Format::Pe | crate::target::Format::Coff
                 ) {
                     32
                 } else {
@@ -2026,8 +2026,8 @@ mod tests {
             .expect("fixture function");
         let mut state = State::new(&binary, &format!("0x{address:x}"), &Options::default())
             .expect("i386 state");
-        let top = crate::ir::eval::stack_top(crate::loader::Isa::I386);
-        let stack = crate::arch::stack_pointer(crate::loader::Isa::I386);
+        let top = crate::ir::eval::stack_top(crate::target::Isa::I386);
+        let stack = crate::arch::stack_pointer(crate::target::Isa::I386);
         state.registers.insert(stack, Term::constant(top - 8));
         state.model_call_kind = CallKind::Tail;
         state

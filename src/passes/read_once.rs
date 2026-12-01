@@ -573,7 +573,7 @@ mod tests {
     use crate::ir::{
         BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     const V1: u16 = VARIABLE_BASE;
     const V2: u16 = VARIABLE_BASE + 1;

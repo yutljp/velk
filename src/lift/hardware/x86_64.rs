@@ -16,7 +16,7 @@ use super::{
     register_differences, same_float_bits, unsupported, value,
 };
 use crate::ir::eval::{self, hash};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 const RSP: u16 = 4;
 const R15: u16 = 15;
@@ -29,7 +29,7 @@ fn usable_register_index(index: u16) -> bool {
 
 fn register_name(index: u16) -> String {
     if index >= crate::arch::x86::XMM0 {
-        return crate::ir::reg_name(crate::loader::Isa::X86_64, index, 64);
+        return crate::ir::reg_name(crate::target::Isa::X86_64, index, 64);
     }
     NAMES[usize::from(index)].to_owned()
 }

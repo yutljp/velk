@@ -3,7 +3,7 @@ use crate::ir::{
     BinOp, CType, CallKind, CallOutput, Convention, Expr, FunctionIr, Param, RegRef, Stmt,
     VARIABLE_BASE,
 };
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn put(register: u16, offset: u64, width: u8) -> Stmt {
     Stmt::Store {

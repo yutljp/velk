@@ -2757,7 +2757,7 @@ pub(super) fn initialize<M: Machine>(
             }
         }
     }
-    if image.format != crate::loader::Format::MachO
+    if image.format != crate::target::Format::MachO
         || !image
             .imports
             .values()

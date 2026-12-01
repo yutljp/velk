@@ -78,7 +78,7 @@ fn ambiguous_and_wrong_architecture_entries_are_rejected() {
     );
     let mut wrong_isa = db;
     for entry in &mut wrong_isa.entries {
-        entry.isa = velk::loader::Isa::AArch64;
+        entry.isa = velk::target::Isa::AArch64;
     }
     assert!(
         Binary::open(path)

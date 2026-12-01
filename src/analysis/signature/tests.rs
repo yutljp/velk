@@ -1,6 +1,6 @@
 use super::recover;
 use crate::ir::{BinOp, Block, Convention, Expr, RegRef, Stmt};
-use crate::loader::{Format, Isa};
+use crate::target::{Format, Isa};
 
 #[test]
 fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {

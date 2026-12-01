@@ -1,6 +1,7 @@
 //! Resolves ARM ELF linkage entries without requiring the dynamic linker.
 
-use crate::loader::{Format, Image, Isa};
+use crate::loader::Image;
+use crate::target::{Format, Isa};
 
 pub(super) fn arm32_slot(image: &Image, target: u64) -> Option<u64> {
     if image.isa != Isa::Arm32 || image.format != Format::Elf {

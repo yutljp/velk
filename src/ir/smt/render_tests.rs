@@ -1,6 +1,6 @@
 use super::*;
 use crate::ir::{CType, FunctionIr, Param, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 #[test]
 fn wrapping_arithmetic_avoids_c_overflow() {

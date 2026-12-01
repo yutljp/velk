@@ -744,7 +744,7 @@ mod tests {
             assert_eq!(fold(Operation::Results, &[7, last]), None);
             assert_eq!(apply(Operation::Results, &[7, last]), 7);
             let mut ir = FunctionIr::single_block(
-                crate::loader::Isa::X86_64,
+                crate::target::Isa::X86_64,
                 vec![Stmt::Ret {
                     value: Expr::apply(
                         Operation::Results,

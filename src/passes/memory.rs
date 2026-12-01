@@ -1120,7 +1120,7 @@ fn collect_loads<'e>(expr: &'e Expr, out: &mut Vec<(&'e Expr, u8)>) {
 mod tests {
     use super::{forward_stored_values, fuse_load_op_store};
     use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn slot(offset: i64) -> Expr {
         Expr::bin(BinOp::Add, Expr::reg(31, 64), Expr::Const(offset as u64))

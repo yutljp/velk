@@ -724,7 +724,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
 pub(super) fn lift_lahf(lifter: &mut Lifter, instruction: &Instruction) {
     let bits = lifter.last_compare.as_ref().and_then(|flags| {
         flags
-            .byte_tests(crate::loader::Isa::X86_64)
+            .byte_tests(crate::target::Isa::X86_64)
             .into_iter()
             .try_fold(Expr::constant(2), |byte, (test, bit)| {
                 let Some(value) = test.select(Expr::constant(1 << bit), Expr::constant(0)) else {

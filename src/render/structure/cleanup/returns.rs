@@ -436,8 +436,8 @@ fn drop_unread(nodes: &mut Vec<Node>, read: &std::collections::HashSet<u16>) {
 mod tests {
     use super::*;
     use crate::ir::{BinOp, Cond, Expr, FunctionIr};
-    use crate::loader::Isa;
     use crate::render::structure::lower;
+    use crate::target::Isa;
 
     fn guard(then: Vec<Node>, els: Vec<Node>) -> Node {
         Node::If {

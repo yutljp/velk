@@ -422,7 +422,7 @@ fn load_free(expr: &Expr) -> bool {
 mod tests {
     use super::{coalesce_copies, coalesce_render_copies};
     use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
     use std::collections::BTreeMap;
 
     fn assign(index: u16, value: Expr) -> Stmt {

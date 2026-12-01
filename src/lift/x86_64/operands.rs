@@ -176,7 +176,7 @@ fn load(lifter: &Lifter, instruction: &Instruction) -> Option<Expr> {
     let Some(mut address) = memory_address(instruction) else {
         return None;
     };
-    if lifter.image.isa == crate::loader::Isa::I386
+    if lifter.image.isa == crate::target::Isa::I386
         && instruction.mnemonic() == iced_x86::Mnemonic::Jmp
         && instruction.memory_base() == Register::EBX
         && instruction.memory_index() == Register::None

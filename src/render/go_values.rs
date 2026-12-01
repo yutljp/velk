@@ -306,7 +306,7 @@ fn initializer(field: &str, ty: &CType, source: &str) -> String {
 mod tests {
     use super::*;
     use crate::ir::{CallKind, Param};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn unrelated_repeated_or_narrow_words_keep_scalar_storage() {

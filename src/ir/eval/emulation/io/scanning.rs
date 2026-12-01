@@ -167,7 +167,7 @@ impl Runner<'_> {
                     pointer_bytes,
                     matches!(
                         self.image.format,
-                        crate::loader::Format::Pe | crate::loader::Format::Coff
+                        crate::target::Format::Pe | crate::target::Format::Coff
                     ),
                 ) {
                     Ok(value) => value,

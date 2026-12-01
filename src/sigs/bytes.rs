@@ -9,7 +9,8 @@ use object::{Object, ObjectSection, ObjectSymbol};
 use super::{Database, Entry};
 use crate::deadline::passed;
 use crate::error::{Error, Result};
-use crate::loader::{Function, Image, Isa, NameSource};
+use crate::loader::{Function, Image, NameSource};
+use crate::target::Isa;
 
 mod constants;
 mod discover;

@@ -493,7 +493,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     else {
         unreachable!("a call expression requires a call");
     };
-    let unknown_arguments = args.is_none() && ctx.isa == crate::loader::Isa::I386;
+    let unknown_arguments = args.is_none() && ctx.isa == crate::target::Isa::I386;
     let number = match args.as_ref().and_then(|values| values.first()) {
         Some(Expr::Const(number)) => super::system_call_name(*convention, *number),
         _ => None,
@@ -724,12 +724,12 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     } else if let Some(prototype) = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
         crate::analysis::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(crate::loader::Format::MachO),
+            ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
     }) {
         let fallback = crate::analysis::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(crate::loader::Format::MachO),
+            ctx.symbols.target_format == Some(crate::target::Format::MachO),
         );
         for (index, ((text, value), ty)) in args
             .iter_mut()
@@ -791,7 +791,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     let prototype = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
         crate::analysis::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(crate::loader::Format::MachO),
+            ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
         .filter(|prototype| {
             return_type(call, ctx) == Some(&prototype.ret)
@@ -1332,7 +1332,7 @@ mod tests {
     use std::collections::HashMap;
 
     use crate::ir::{CType, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn void_call_outputs_keep_identity_values_and_define_other_destinations() {

@@ -265,7 +265,7 @@ fn catch_type(image: &Image, table: Option<u64>, encoding: u8, filter: u64) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn leb_overflow_and_unterminated_values_are_rejected() {
@@ -285,7 +285,7 @@ mod tests {
 #[cfg(test)]
 mod malformed {
     use super::*;
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn image(bytes: Vec<u8>) -> Image {
         Image::from_code(Isa::X86_64, 0x1000, bytes)

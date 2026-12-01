@@ -9,7 +9,7 @@ mod ucrt;
 use arguments::Arguments;
 
 use crate::ir::{CallKind, Convention};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 use super::{HEAP_SIZE, Runner, Stop};
 
@@ -297,7 +297,7 @@ impl Runner<'_> {
         }
         if !uses_va_list
             && self.image.isa == Isa::AArch64
-            && self.image.format == crate::loader::Format::MachO
+            && self.image.format == crate::target::Format::MachO
             && matches!(
                 operation,
                 Printf | Fprintf | Sprintf | Snprintf | Scanf | Fscanf | Sscanf

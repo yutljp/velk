@@ -142,7 +142,7 @@ fn transfer(stmt: &Stmt, copies: &HashMap<u16, u16>, available: &mut HashSet<u16
 mod tests {
     use super::*;
     use crate::ir::{BinOp, Block, Cond, Param, RegRef};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn redundant_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
         let Some(renamed) = redundant_copy_renames(ir) else {

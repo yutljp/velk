@@ -5,7 +5,7 @@ use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mne
 use yaxpeax_arm::armv8::a64;
 
 use super::{Body, ConstantRead, DirectCall, MAX_BYTES, MIN_BYTES, MIN_NAMED_BYTES};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 mod arm32;
 

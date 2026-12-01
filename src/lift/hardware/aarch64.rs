@@ -13,7 +13,7 @@ use super::{
 };
 use crate::ir::FunctionIr;
 use crate::ir::eval::{self, hash};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// The general registers a case may use: the harness keeps its state
 /// pointer in x28, x18 belongs to the platform, and x29, x30 and sp hold

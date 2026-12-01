@@ -1,5 +1,6 @@
 use super::{Frame, FrameKind};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 pub(super) fn frames(image: &Image) -> Vec<Frame> {
     if image.isa != Isa::X86_64 {

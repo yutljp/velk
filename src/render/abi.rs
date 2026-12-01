@@ -638,7 +638,7 @@ mod tests {
     use crate::ir::{
         AbiProfile, DeclaredSignature, Definition, Expr, Operation, RegisterClass, SignatureAbi,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn value(size: u64, register: u16, aggregate: bool) -> ValueAbi {
         ValueAbi {

@@ -661,10 +661,10 @@ fn homogeneous(layout: &TypeLayout) -> Option<Vec<ClassPiece>> {
 }
 
 pub(crate) fn profile(
-    isa: crate::loader::Isa,
-    format: crate::loader::Format,
+    isa: crate::target::Isa,
+    format: crate::target::Format,
 ) -> Result<AbiProfile, AbiIssue> {
-    use crate::loader::{Format, Isa};
+    use crate::target::{Format, Isa};
     match (isa, format) {
         (Isa::X86_64, Format::Elf | Format::Raw) => Ok(AbiProfile::SysV),
         (Isa::X86_64, Format::Pe | Format::Coff) => Ok(AbiProfile::Win64),

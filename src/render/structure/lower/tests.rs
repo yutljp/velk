@@ -49,7 +49,7 @@ fn coalesced_copy_is_removed_from_the_rendered_statements() {
         at: None,
     };
     let ir = FunctionIr::single_block(
-        velk::loader::Isa::X86_64,
+        velk::target::Isa::X86_64,
         vec![
             assign(source, Expr::Const(19)),
             assign(copy, Expr::reg(source, 64)),

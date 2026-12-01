@@ -40,7 +40,7 @@ impl Project {
     }
 
     pub(crate) fn apply(&self, ir: &mut FunctionIr, symbols: &mut Symbols) -> Result<()> {
-        if ir.isa == crate::loader::Isa::Arm32
+        if ir.isa == crate::target::Isa::Arm32
             && self.annotations.iter().any(|entry| {
                 entry.c_type.is_some()
                     || matches!(

@@ -81,10 +81,10 @@ pub(crate) fn recover(image: &Image, functions: &mut [Analysis]) {
 }
 
 pub(crate) fn unknown_import(image: &Image, target: u64) -> bool {
-    if image.isa == crate::loader::Isa::I386
+    if image.isa == crate::target::Isa::I386
         && matches!(
             image.format,
-            crate::loader::Format::Pe | crate::loader::Format::Coff
+            crate::target::Format::Pe | crate::target::Format::Coff
         )
     {
         return false;

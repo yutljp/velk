@@ -3,7 +3,7 @@
 use super::*;
 use crate::ir::smt::{self, Proofs, raw_bin};
 use crate::ir::{BinOp, Cond, RegRef};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn assign(index: u16, width: u8, value: Expr) -> Stmt {
     Stmt::Assign {

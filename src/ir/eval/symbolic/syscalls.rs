@@ -13,7 +13,7 @@ impl State {
         convention: Convention,
         outputs: &[crate::ir::CallOutput],
     ) -> Evaluation<bool> {
-        if binary.image().format != crate::loader::Format::Elf {
+        if binary.image().format != crate::target::Format::Elf {
             return Err(invalid("Linux syscalls require ELF").into());
         }
         let term = match self.read_register(convention.arguments()[0]) {

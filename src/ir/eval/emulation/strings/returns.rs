@@ -1,7 +1,8 @@
 //! Checks the actual return destination before accepting an execution result.
 
 use crate::ir::Expr;
-use crate::loader::{ArmMode, Isa};
+use crate::loader::ArmMode;
+use crate::target::Isa;
 
 use super::super::{Runner, Stop};
 

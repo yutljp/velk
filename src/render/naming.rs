@@ -53,7 +53,7 @@ pub(crate) fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16
     }
     // The x86 segment bases and xmm halves have no 32-bit names to take.
     let named = |index: &u16| {
-        ir.isa != crate::loader::Isa::X86_64 || !(16..crate::ir::TEMP_BASE).contains(index)
+        ir.isa != crate::target::Isa::X86_64 || !(16..crate::ir::TEMP_BASE).contains(index)
     };
     seen.into_iter()
         .filter(|index| !wide.contains(index) && named(index))
@@ -905,7 +905,7 @@ fn element_terms<'e>(addr: &'e Expr, ctx: &Ctx<'_>) -> Option<(String, u64, Expr
 mod tests {
     use super::*;
     use crate::ir::{CType, Definition, Member, Param, Structure};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn address(offset: u64) -> Expr {
         if offset == 0 {

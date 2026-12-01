@@ -4,7 +4,8 @@
 
 use super::CType;
 use super::eval::{Convention, Setup, hash};
-use crate::loader::{Format, Image, Isa};
+use crate::loader::Image;
+use crate::target::{Format, Isa};
 
 pub const TRIALS: u64 = 12;
 pub const STEP_LIMIT: usize = 20_000;

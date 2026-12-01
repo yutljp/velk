@@ -8,7 +8,7 @@ pub fn simplify(ir: &mut FunctionIr) {
 }
 
 fn simplify_unchecked(ir: &mut FunctionIr) {
-    let starts: std::collections::HashSet<_> = if ir.isa == crate::loader::Isa::Arm32 {
+    let starts: std::collections::HashSet<_> = if ir.isa == crate::target::Isa::Arm32 {
         ir.blocks.iter().map(|block| block.start).collect()
     } else {
         std::collections::HashSet::new()
@@ -955,7 +955,7 @@ fn widen_compared_constant(value: &Expr, constant: &mut Expr, bits: u32) -> bool
 mod tests {
     use super::simplify;
     use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn stores_discard_preserved_register_bits_outside_the_access() {

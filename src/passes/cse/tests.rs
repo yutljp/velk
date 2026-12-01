@@ -4,7 +4,7 @@ use crate::ir::{
     BinOp, Block, CType, Cond, Expr, FunctionIr, Operation, Param, Precision, RegRef, Rounding,
     Stmt, TEMP_BASE, VARIABLE_BASE,
 };
-use crate::loader::Isa;
+use crate::target::Isa;
 
 const ANSWER: u64 = 0xfedc_ba98_7654_3210;
 

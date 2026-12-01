@@ -666,7 +666,7 @@ mod split_tests {
     use super::split_variables;
     use crate::ir::VARIABLE_BASE;
     use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, Param, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     const RSI: u16 = 6;
 

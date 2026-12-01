@@ -55,7 +55,7 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
                                         crate::analysis::prototypes::of(
                                             &name,
                                             symbols.target_format
-                                                == Some(crate::loader::Format::MachO),
+                                                == Some(crate::target::Format::MachO),
                                         )
                                     })
                                     .map(|prototype| prototype.params.iter().collect())

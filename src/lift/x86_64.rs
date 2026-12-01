@@ -88,7 +88,7 @@ impl<'a> Lifter<'a> {
     }
 
     fn word_bits(&self) -> u8 {
-        if self.image.isa == crate::loader::Isa::I386 {
+        if self.image.isa == crate::target::Isa::I386 {
             32
         } else {
             64
@@ -103,7 +103,7 @@ impl<'a> Lifter<'a> {
     /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
         self.last_compare.as_ref().map_or(Test::Unknown, |flags| {
-            flags.test(cond, crate::loader::Isa::X86_64)
+            flags.test(cond, crate::target::Isa::X86_64)
         })
     }
 
@@ -550,7 +550,7 @@ fn lift_instruction(
             }
         }
         Mnemonic::Call => {
-            if lifter.image.isa == crate::loader::Isa::I386
+            if lifter.image.isa == crate::target::Isa::I386
                 && ins.op0_kind() == OpKind::NearBranch32
             {
                 let target = resolved_target(ins, relocation_target);
@@ -834,7 +834,7 @@ fn lift_instruction(
         // The kernel's call: its number and arguments in registers.
         Mnemonic::Syscall | Mnemonic::Int
             if ins.mnemonic() == Mnemonic::Syscall
-                || (ins.immediate8() == 0x80 && lifter.image.isa == crate::loader::Isa::I386) =>
+                || (ins.immediate8() == 0x80 && lifter.image.isa == crate::target::Isa::I386) =>
         {
             lifter.stmts.push(Stmt::Call {
                 kind: CallKind::Syscall,

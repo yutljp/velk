@@ -9,8 +9,9 @@ use yaxpeax_arm::armv7::{InstDecoder, Opcode, Operand};
 use super::{MIN_BYTES, normalize};
 use crate::deadline::passed;
 use crate::error::Result;
-use crate::loader::{ArmMode, Function, Image, Isa, NameSource};
+use crate::loader::{ArmMode, Function, Image, NameSource};
 use crate::sigs::Database;
+use crate::target::Isa;
 
 mod unwind;
 

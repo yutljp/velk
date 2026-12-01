@@ -1,7 +1,7 @@
 use super::filled_range;
 use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
-use crate::loader::Isa;
 use crate::render::{InlineFunction, Symbols, render_with_dependencies};
+use crate::target::Isa;
 
 fn address(offset: u64) -> Expr {
     Expr::bin(BinOp::Add, Expr::reg(0, 64), Expr::Const(offset))

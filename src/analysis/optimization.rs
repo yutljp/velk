@@ -29,7 +29,7 @@ pub(super) fn optimize(
         has_jump_tables,
         types,
     } = lifted;
-    if ir.isa == crate::loader::Isa::I386 {
+    if ir.isa == crate::target::Isa::I386 {
         passes::checked("analysis::com::recover_i386", &mut ir, |ir| {
             super::com::recover_i386(ir, image, types.as_ref())
         });
@@ -37,7 +37,7 @@ pub(super) fn optimize(
             crate::ssa::count_variadic_arguments(ir, image)
         });
         passes::frame_slots::settle_i386(&mut ir);
-    } else if ir.isa == crate::loader::Isa::Arm32 {
+    } else if ir.isa == crate::target::Isa::Arm32 {
         passes::frame_slots::settle(&mut ir);
     }
     let declared_return = types.as_ref().is_some_and(|types| types.ret.is_some())
@@ -55,7 +55,7 @@ pub(super) fn optimize(
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
-    if ir.isa != crate::loader::Isa::I386 {
+    if ir.isa != crate::target::Isa::I386 {
         passes::checked("ssa::count_variadic_arguments", &mut ir, |ir| {
             crate::ssa::count_variadic_arguments(ir, image)
         });
@@ -140,16 +140,16 @@ pub(super) fn optimize(
         });
     let word_temporaries: &[u16] = if matches!(
         ir.isa,
-        crate::loader::Isa::I386 | crate::loader::Isa::Arm32 | crate::loader::Isa::Mips32
+        crate::target::Isa::I386 | crate::target::Isa::Arm32 | crate::target::Isa::Mips32
     ) {
         &crate::lift::pairs32::TEMPORARIES
     } else {
         &[]
     };
     let general: Vec<u16> = match ir.isa {
-        crate::loader::Isa::AArch64 | crate::loader::Isa::RiscV64 => (0..=30).collect::<Vec<u16>>(),
+        crate::target::Isa::AArch64 | crate::target::Isa::RiscV64 => (0..=30).collect::<Vec<u16>>(),
         // The general registers, then HI and LO, and the condition flags.
-        crate::loader::Isa::Mips32 => (0..=32)
+        crate::target::Isa::Mips32 => (0..=32)
             .chain(crate::arch::mips32::FLAG0..crate::arch::mips32::FLAG0 + 8)
             .collect(),
         _ => (0..16).collect(),
@@ -307,7 +307,7 @@ pub(super) fn optimize(
     passes::checked("lift::fold_literals", &mut ir, |ir| {
         crate::lift::fold_literals(ir, image)
     });
-    if ir.isa == crate::loader::Isa::Mips32 {
+    if ir.isa == crate::target::Isa::Mips32 {
         passes::checked("lift::mips32::fold_fixed_entries", &mut ir, |ir| {
             crate::lift::mips32::fold_fixed_entries(ir, image)
         });

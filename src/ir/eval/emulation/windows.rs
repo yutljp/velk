@@ -13,8 +13,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::emulation::ApiCall;
 use crate::ir::{CallKind, Convention, Expr, RegRef};
-use crate::loader::Isa;
 use crate::ssa::ranges::Fact;
+use crate::target::Isa;
 
 use super::{Runner, Stop};
 

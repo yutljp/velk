@@ -2,7 +2,8 @@
 
 use std::collections::HashMap;
 
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
+use crate::target::Isa;
 
 pub(super) fn ranges(image: &Image) -> HashMap<u64, (i64, i64)> {
     let mut ranges = HashMap::new();
@@ -159,7 +160,7 @@ mod tests {
                 0 => image.bytes[offset] = 0xf0,
                 1 => image.bytes[offset + 7] = 4,
                 2 => section.size = 4,
-                _ => image.isa = crate::loader::Isa::Arm32,
+                _ => image.isa = crate::target::Isa::Arm32,
             }
             assert!(super::ranges(&image).is_empty(), "mutation {mutation}");
         }

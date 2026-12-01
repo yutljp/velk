@@ -6,7 +6,7 @@ use std::process::Command;
 
 use super::{lifted, value};
 use crate::ir::eval;
-use crate::loader::Isa;
+use crate::target::Isa;
 
 #[test]
 fn integer_instructions_match_linux_i386() {

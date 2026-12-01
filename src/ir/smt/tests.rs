@@ -1,6 +1,6 @@
 use super::*;
 use crate::ir::{FunctionIr, RegRef, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 fn select(cond: Cond, lhs: Expr, rhs: Expr, then: Expr, els: Expr) -> Expr {
     Expr::Select {

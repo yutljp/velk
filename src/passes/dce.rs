@@ -160,7 +160,7 @@ fn drop_dead_assignments(
 mod tests {
     use super::{dce, dce_flow};
     use crate::ir::{Convention, Expr, FunctionIr, RegRef, Stmt};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     #[test]
     fn keeps_the_arguments_a_call_reads() {

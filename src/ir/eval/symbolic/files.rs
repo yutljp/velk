@@ -31,7 +31,7 @@ impl State {
                 Ok(flags) => flags as u32,
                 Err(error) => return Err(error),
             };
-            if binary.image().format != crate::loader::Format::Elf
+            if binary.image().format != crate::target::Format::Elf
                 || !crate::ir::eval::stdio::read_only_open_flags(self.isa, flags)
             {
                 return Err(invalid(format!(

@@ -16,9 +16,10 @@ use crate::error::{Error, Result};
 use crate::ir::semantics;
 use crate::ir::smt;
 use crate::ir::{Block, CallKind, CallOutput, Cond, Expr, Stmt};
-use crate::loader::{Image, Isa};
+use crate::loader::Image;
 use crate::service::Binary;
 use crate::symbolic::{Inputs, Options, Report, Solver, invalid};
+use crate::target::Isa;
 
 /// An opaque 64-bit bit-vector value, optionally known without a solver query.
 #[derive(Clone)]

@@ -756,7 +756,7 @@ mod tests {
         BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Operation, Param, Precision,
         RegRef, Stmt, VARIABLE_BASE,
     };
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn run(ir: &FunctionIr, address: u64, word: u64) -> Outcome {
         let registers = [(7, 0x3000_0000_2000)];

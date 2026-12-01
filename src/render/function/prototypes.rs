@@ -125,7 +125,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
         }
         let Some(prototype) = crate::analysis::prototypes::of(
             callee,
-            symbols.target_format == Some(crate::loader::Format::MachO),
+            symbols.target_format == Some(crate::target::Format::MachO),
         ) else {
             continue;
         };

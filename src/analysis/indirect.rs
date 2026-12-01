@@ -244,7 +244,7 @@ impl Tracker<'_> {
                 rhs,
                 then,
                 els,
-            } if self.image.isa == crate::loader::Isa::Arm32 => {
+            } if self.image.isa == crate::target::Isa::Arm32 => {
                 match (
                     self.eval(state, lhs, site, loads),
                     self.eval(state, rhs, site, loads),
@@ -545,7 +545,7 @@ fn read_only_word(image: &Image, addr: u64) -> Option<u64> {
         return None;
     };
     if !section.read_only {
-        if image.isa == crate::loader::Isa::Arm32
+        if image.isa == crate::target::Isa::Arm32
             && let Some(Expr::Const(value)) =
                 crate::lift::arm32_literal(image, &Expr::Const(addr), 4, false)
         {
@@ -943,7 +943,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
         match decision {
             Decision::Direct(target, found) => {
                 let mut call = crate::lift::call(kind, image, &summaries, Some(target));
-                if image.isa == crate::loader::Isa::Mips32 && kind == crate::ir::CallKind::Invoke {
+                if image.isa == crate::target::Isa::Mips32 && kind == crate::ir::CallKind::Invoke {
                     crate::lift::mips32::count_from_block_format(
                         image,
                         &summaries,

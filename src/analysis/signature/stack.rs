@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 
 use crate::ir::{Block, Convention, Expr, Stmt};
-use crate::loader::Isa;
+use crate::target::Isa;
 
 /// What the body uses of the caller's frame past the register arguments.
 #[derive(Default)]

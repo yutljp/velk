@@ -80,10 +80,10 @@ impl<'a> Memory<'a> {
         allow_protected_writes: bool,
         write_limit: Option<usize>,
     ) -> Result<Self, String> {
-        let tls_size = if image.format == crate::loader::Format::Pe
+        let tls_size = if image.format == crate::target::Format::Pe
             && matches!(
                 image.isa,
-                crate::loader::Isa::X86_64 | crate::loader::Isa::I386
+                crate::target::Isa::X86_64 | crate::target::Isa::I386
             ) {
             0x2000
         } else {
@@ -587,7 +587,7 @@ mod tests {
     #[test]
     fn section_bytes_after_file_data_are_zero_filled() {
         let mut image =
-            Image::from_code(crate::loader::Isa::X86_64, 0x1000, vec![1, 2, 3, 4, 99, 88]);
+            Image::from_code(crate::target::Isa::X86_64, 0x1000, vec![1, 2, 3, 4, 99, 88]);
         image.sections[0].size = 8;
         image.sections[0].file_size = 4;
         let memory = Memory::new(&image).expect("image outside stack and heap");
@@ -601,7 +601,7 @@ mod tests {
 
     #[test]
     fn rejected_store_does_not_add_addresses_to_the_written_set() {
-        let image = Image::from_code(crate::loader::Isa::X86_64, 0x1000, vec![0xc3; 8]);
+        let image = Image::from_code(crate::target::Isa::X86_64, 0x1000, vec![0xc3; 8]);
         let memory = Memory::for_unpack(&image, None, 2).expect("mapped image");
         assert!(memory.record_write(0x1000, 2));
         assert!(!memory.record_write(0x1001, 2));
@@ -618,7 +618,7 @@ mod tests {
     #[test]
     fn heap_avoids_images_at_the_default_heap_address() {
         let address = DEFAULT_HEAP_BASE + 0x1000;
-        let image = Image::from_code(crate::loader::Isa::I386, address, vec![0xc3]);
+        let image = Image::from_code(crate::target::Isa::I386, address, vec![0xc3]);
         let memory = Memory::new(&image).expect("a free range follows the image");
         assert!(memory.heap_base > address);
         assert_eq!(memory.byte(address), 0xc3);
@@ -629,7 +629,7 @@ mod tests {
 
     #[test]
     fn page_protections_check_every_page_and_unmap_the_reservation() {
-        let image = Image::from_code(crate::loader::Isa::I386, 0x1000, vec![0xc3]);
+        let image = Image::from_code(crate::target::Isa::I386, 0x1000, vec![0xc3]);
         let mut memory = Memory::new(&image).expect("image outside stack and heap");
         let base = memory
             .map_zeroed(0x3000, false)
@@ -666,9 +666,9 @@ mod tls_tests {
     #[test]
     fn thread_local_storage_avoids_sections_and_checks_both_boundaries() {
         for isa in [
-            crate::loader::Isa::X86_64,
-            crate::loader::Isa::I386,
-            crate::loader::Isa::AArch64,
+            crate::target::Isa::X86_64,
+            crate::target::Isa::I386,
+            crate::target::Isa::AArch64,
         ] {
             let image = Image::from_code(isa, 0x2000_0000, vec![0xc3]);
             let memory = Memory::new(&image).expect("TLS follows the section");
@@ -680,7 +680,7 @@ mod tls_tests {
             assert!(Memory::with_tls(&image, Some(DEFAULT_HEAP_BASE)).is_err());
             assert!(Memory::with_tls(&image, Some(crate::ir::eval::stack_top(isa))).is_err());
             assert!(Memory::with_tls(&image, Some(u64::MAX)).is_err());
-            if isa == crate::loader::Isa::I386 {
+            if isa == crate::target::Isa::I386 {
                 assert!(Memory::with_tls(&image, Some((1u64 << 32) - TLS_SIZE + 1)).is_err());
             }
         }

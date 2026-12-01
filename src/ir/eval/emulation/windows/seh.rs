@@ -5,8 +5,8 @@ mod unwind;
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::{Convention, RegRef};
-use crate::loader::Isa;
 use crate::ssa::ranges::Fact;
+use crate::target::Isa;
 
 use super::{Runner, Stop};
 

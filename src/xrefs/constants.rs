@@ -1,7 +1,8 @@
 //! Decoded instruction immediates, excluding data and branch displacements.
 use crate::deadline::passed;
 use crate::error::Result;
-use crate::loader::{ArmMode, Image, Isa};
+use crate::loader::{ArmMode, Image};
+use crate::target::Isa;
 use iced_x86::{Decoder, DecoderOptions, OpKind};
 use serde::Serialize;
 use std::time::Instant;

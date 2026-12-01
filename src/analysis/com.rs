@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 
 use crate::ir::{BinOp, CType, Convention, Expr, FunctionIr, RegRef, Stmt};
-use crate::loader::{Format, Image, Isa};
+use crate::loader::Image;
+use crate::target::{Format, Isa};
 
 use super::prototypes;
 

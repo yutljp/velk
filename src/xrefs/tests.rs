@@ -1,5 +1,6 @@
 use super::*;
-use crate::loader::{Function, Isa};
+use crate::loader::Function;
+use crate::target::Isa;
 use std::collections::HashMap;
 
 fn image(code: Vec<u8>) -> Image {

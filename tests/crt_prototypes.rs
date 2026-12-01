@@ -4,8 +4,9 @@ use object::Object;
 
 use velk::analysis::prototypes;
 use velk::ir::Stmt;
-use velk::loader::{Format, NameSource};
+use velk::loader::NameSource;
 use velk::service::Binary;
+use velk::target::Format;
 
 #[test]
 fn pe_import_and_call_coverage() {

@@ -1,5 +1,5 @@
 use super::*;
-use crate::loader::Isa;
+use crate::target::Isa;
 
 #[test]
 fn complete_signatures_match_in_both_orders_and_reject_corruption() {

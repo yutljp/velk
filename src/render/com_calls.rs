@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
-use crate::loader::Format;
+use crate::target::Format;
 
 use super::expr::Ctx;
 

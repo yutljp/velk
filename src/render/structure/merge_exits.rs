@@ -197,7 +197,7 @@ pub(in crate::render) fn merged(ir: &FunctionIr) -> Option<FunctionIr> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn exits() -> FunctionIr {
         let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());

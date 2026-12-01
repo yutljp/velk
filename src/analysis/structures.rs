@@ -1318,7 +1318,7 @@ mod tests {
 
     use super::recover;
     use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE};
-    use crate::loader::Isa;
+    use crate::target::Isa;
 
     fn store(offset: u64, width: u8) -> Stmt {
         Stmt::Store {

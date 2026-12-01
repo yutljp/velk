@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn arm32_names_apply_but_64_bit_type_layouts_are_rejected() {
-        let mut ir = crate::ir::FunctionIr::single_block(crate::loader::Isa::Arm32, Vec::new());
+        let mut ir = crate::ir::FunctionIr::single_block(crate::target::Isa::Arm32, Vec::new());
         let mut symbols = crate::render::Symbols::default();
         let mut project = Project {
             version: 1,
@@ -296,7 +296,7 @@ mod tests {
     #[test]
     fn naming_an_unnamed_function_keeps_numeric_constants_numeric() {
         let ir = crate::ir::FunctionIr::single_block(
-            crate::loader::Isa::X86_64,
+            crate::target::Isa::X86_64,
             vec![crate::ir::Stmt::Ret {
                 value: crate::ir::Expr::Const(0x1234),
                 at: None,
@@ -325,7 +325,7 @@ mod tests {
     }
     #[test]
     fn declared_layouts_cannot_be_hidden_by_inferred_layouts() {
-        let mut ir = crate::ir::FunctionIr::single_block(crate::loader::Isa::X86_64, Vec::new());
+        let mut ir = crate::ir::FunctionIr::single_block(crate::target::Isa::X86_64, Vec::new());
         ir.structures.push(crate::ir::Structure {
             name: "record".to_owned(),
             fields: vec![(0, crate::ir::CType::I32)],

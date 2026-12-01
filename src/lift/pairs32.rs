@@ -4,7 +4,8 @@ mod callers;
 pub(crate) mod inference;
 
 use crate::ir::{BinOp, CType, Expr, Stmt};
-use crate::loader::{Image, Isa, NameSource};
+use crate::loader::{Image, NameSource};
+use crate::target::Isa;
 
 pub(crate) const PARAMETER_BASE: u16 = crate::ir::TEMP_BASE + 0x60;
 

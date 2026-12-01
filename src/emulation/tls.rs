@@ -1,7 +1,8 @@
 //! Deterministic thread-local state for bounded execution, without a runtime loader.
 
 use crate::emulation::{Memory, Word};
-use crate::loader::{Format, Image, Isa};
+use crate::loader::Image;
+use crate::target::{Format, Isa};
 
 pub(crate) fn register(image: &Image) -> Option<u16> {
     if image.format == Format::Pe {
