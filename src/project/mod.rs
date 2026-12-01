@@ -10,7 +10,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, Result};
+use crate::error::{Error, ProjectError, Result};
 
 pub use storage::{load, path, update};
 pub(crate) use storage::{load_at, update_cached};
@@ -96,14 +96,6 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw: Option<crate::loader::RawOptions>,
     pub annotations: Vec<Annotation>,
-}
-
-#[derive(Debug, thiserror::Error, Serialize)]
-#[error("{}", serde_json::json!({"code": code, "message": message}))]
-/// A machine-readable project failure.
-pub struct ProjectError {
-    pub code: String,
-    pub message: String,
 }
 
 pub(crate) fn error(code: &str, message: impl Into<String>) -> Error {

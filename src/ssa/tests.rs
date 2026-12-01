@@ -890,7 +890,7 @@ fn entry_demands_keep_load_addresses_observable_in_unread_private_stores() {
 
 #[test]
 fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
-    let span = crate::eval::STACK_SPAN as i64;
+    let span = crate::arch::STACK_SPAN as i64;
     for (offset, width, expected) in [
         (-span, 4, 0xff),
         (-span - 4, 4, 0xffff_ffff),
