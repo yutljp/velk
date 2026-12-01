@@ -76,5 +76,5 @@ undocumented_unsafe_blocks = "deny"
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
 
-[profile.test]
+[profile.dev]
 opt-level = 2
