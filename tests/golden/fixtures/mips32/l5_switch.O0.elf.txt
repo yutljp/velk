@@ -47,65 +47,63 @@ void c9();
 int dense(int x) {
     uint32_t local_0; /* [sp-10] */
 
-    uint32_t v3 = (uint32_t)x - 10;
-    local_0 = v3;
-    if (v3 >= 16) {
-        g_sink = 0;
-        return g_sink;
+    local_0 = (uint32_t)x - 10;
+    if (local_0 < 16) {
+        int32_t v7 = *(uint32_t *)((local_0 << 2) + 0x10000 + 0x148);
+        switch (local_0 + 10) {
+        case 10:
+            c0();
+            return g_sink;
+        case 11:
+            c1();
+            return g_sink;
+        case 12:
+            c2();
+            return g_sink;
+        case 13:
+            c3();
+            return g_sink;
+        case 14:
+            c4();
+            return g_sink;
+        case 15:
+            c5();
+            return g_sink;
+        case 16:
+            c6();
+            return g_sink;
+        case 17:
+            c7();
+            return g_sink;
+        case 18:
+            c8();
+            return g_sink;
+        case 19:
+            c9();
+            return g_sink;
+        case 20:
+            c10();
+            return g_sink;
+        case 21:
+            c11();
+            return g_sink;
+        case 22:
+            c12();
+            return g_sink;
+        case 23:
+            c13();
+            return g_sink;
+        case 24:
+            c14();
+            return g_sink;
+        case 25:
+            c15();
+            return g_sink;
+        default:
+            break;
+        }
     }
-    int32_t v7 = *(uint32_t *)((local_0 << 2) + 0x10000 + 0x148);
-    switch (local_0) {
-    case 0:
-        c0();
-        return g_sink;
-    case 1:
-        c1();
-        return g_sink;
-    case 2:
-        c2();
-        return g_sink;
-    case 3:
-        c3();
-        return g_sink;
-    case 4:
-        c4();
-        return g_sink;
-    case 5:
-        c5();
-        return g_sink;
-    case 6:
-        c6();
-        return g_sink;
-    case 7:
-        c7();
-        return g_sink;
-    case 8:
-        c8();
-        return g_sink;
-    case 9:
-        c9();
-        return g_sink;
-    case 10:
-        c10();
-        return g_sink;
-    case 11:
-        c11();
-        return g_sink;
-    case 12:
-        c12();
-        return g_sink;
-    case 13:
-        c13();
-        return g_sink;
-    case 14:
-        c14();
-        return g_sink;
-    case 15:
-        c15();
-        return g_sink;
-    default:
-        __builtin_unreachable();
-    }
+    g_sink = 0;
     return g_sink;
 }
 -- signature
@@ -121,7 +119,7 @@ fn dense @ 0x20190 (size 596)
     brif eq select cc v3, #0x10 ? #0x1, #0x0, #0x0 -> 0x203b0
   blk1 @ 0x201cc:
     v7 = load32(((((load32((sp + #0xfffffffffffffff0)) << #0x2) + #0x10000) + #0x148) & #0xffffffff))
-    switch load32((sp + #0xfffffffffffffff0)) [0->0x201f0, 1->0x2020c, 2->0x20228, 3->0x20244, 4->0x20260, 5->0x2027c, 6->0x20298, 7->0x202b4, 8->0x202d0, 9->0x202ec, 10->0x20308, 11->0x20324, 12->0x20340, 13->0x2035c, 14->0x20378, 15->0x20394] default <none>
+    switch (load32((sp + #0xfffffffffffffff0)) + #0xa) [10->0x201f0, 11->0x2020c, 12->0x20228, 13->0x20244, 14->0x20260, 15->0x2027c, 16->0x20298, 17->0x202b4, 18->0x202d0, 19->0x202ec, 20->0x20308, 21->0x20324, 22->0x20340, 23->0x2035c, 24->0x20378, 25->0x20394] default 0x203b0
   blk2 @ 0x201f0:
     v0, v1 = call 0x203e4()
     br 0x203c0
