@@ -13,7 +13,8 @@ use std::collections::{HashMap, HashSet};
 
 use super::{ENTRY, Ssa};
 use crate::ir::semantics::{mask, operand_width, sign_extend, width};
-use crate::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Precision, Stmt, VALUE_BASE};
+use crate::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt, VALUE_BASE};
+use crate::types::Precision;
 
 /// What is known of a 64-bit value: the bits known clear, the bits known
 /// set, and unsigned bounds `lo..=hi`. Every operation keeps both views

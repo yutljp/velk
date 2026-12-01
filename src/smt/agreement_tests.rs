@@ -6,7 +6,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
 use super::{constant, memory_value};
-use crate::ir::{BinOp, Expr, LaneOp, Operation, Precision, Rounding};
+use crate::ir::{BinOp, Expr, LaneOp, Operation, Rounding};
+use crate::types::Precision;
 
 struct Random(u64);
 

@@ -174,7 +174,7 @@ pub struct Summary {
     /// How many floating-point argument registers it reads, when known.
     pub floats: Option<usize>,
     /// The incoming registers the body uses, excluding unused argument positions.
-    pub inputs: Option<crate::ir::Registers>,
+    pub inputs: Option<crate::types::Registers>,
     /// The integer arguments it takes as pointers, one bit for each.
     pub pointers: u32,
     /// How many 8-byte arguments it reads past the registers.
@@ -198,7 +198,7 @@ pub struct Summary {
     pub float_return: u8,
     /// The registers it may return with changed, when every way out of it
     /// is known; the ones it saves and restores are not among them.
-    pub clobbers: Option<crate::ir::Registers>,
+    pub clobbers: Option<crate::types::Registers>,
     /// How many integer arguments it names before the further ones it
     /// takes, when its code shows that it takes further ones; else zero.
     #[serde(default)]
@@ -281,7 +281,7 @@ pub struct Image {
     pub(crate) further_results: std::sync::Mutex<HashMap<(u64, u8), usize>>,
     /// What each function returns as its own analysis decides, for the
     /// callers that return its result; filled on demand.
-    pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::ir::CType>>>,
+    pub(crate) returned_types: std::sync::Mutex<HashMap<u64, Option<crate::types::CType>>>,
     /// The lifts made so far, shared by everything that lifts the same.
     pub lifts: crate::lift::Lifts,
     pub(crate) word_pairs: crate::lift::pairs32::inference::Cache,
@@ -393,7 +393,7 @@ impl Image {
     }
 
     /// The calling convention the function at `addr` follows.
-    pub fn convention_of(&self, addr: u64) -> crate::ir::Convention {
+    pub fn convention_of(&self, addr: u64) -> crate::types::Convention {
         if self.isa == Isa::I386 {
             return i386::properties(self, addr).0;
         }
@@ -405,12 +405,12 @@ impl Image {
                 .contains(&addr)
         {
             return if self.isa == Isa::AArch64 {
-                crate::ir::Convention::GoAbi0Arm64
+                crate::types::Convention::GoAbi0Arm64
             } else {
-                crate::ir::Convention::GoAbi0
+                crate::types::Convention::GoAbi0
             };
         }
-        crate::ir::Convention::of(self.isa, self.format, self.go)
+        crate::types::Convention::of(self.isa, self.format, self.go)
     }
 
     pub(crate) fn callee_cleanup(&self, addr: u64) -> Option<u16> {

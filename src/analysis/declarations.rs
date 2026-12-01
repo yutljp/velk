@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::Analysis;
-use crate::ir::{CType, Expr, Stmt};
+use crate::ir::{Expr, Stmt};
 use crate::loader::Image;
+use crate::types::CType;
 
 pub(crate) fn recover(image: &Image, functions: &mut [Analysis]) {
     if image.go {

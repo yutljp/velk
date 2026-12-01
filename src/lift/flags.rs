@@ -7,8 +7,9 @@
 //! decides it exactly, preferring one that reads as the source would.
 
 use crate::ir::semantics::{mask, operand_width};
-use crate::ir::{BinOp, Cond, Expr, Operation, Precision, Stmt};
+use crate::ir::{BinOp, Cond, Expr, Operation, Stmt};
 use crate::target::Isa;
+use crate::types::Precision;
 
 #[cfg(test)]
 mod smt_tests;

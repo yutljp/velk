@@ -217,7 +217,8 @@ mod tests {
         use std::fs;
         use std::process::Command;
 
-        use crate::ir::{BinOp, Block, CType, Cond, Param, RegRef};
+        use crate::ir::{BinOp, Block, Cond, RegRef};
+        use crate::types::{CType, Param};
 
         let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
         ir.addr = 0x1000;

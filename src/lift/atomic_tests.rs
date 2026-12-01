@@ -2,9 +2,10 @@ use std::collections::HashSet;
 use std::process::Command;
 
 use crate::eval::{self, Outcome};
-use crate::ir::{CType, Expr, FunctionIr, Param, Stmt};
+use crate::ir::{Expr, FunctionIr, Stmt};
 use crate::loader::Image;
 use crate::target::Isa;
+use crate::types::{CType, Param};
 
 fn lifted(isa: Isa, bytes: &[u8], result: Expr) -> FunctionIr {
     let image = Image::from_code(isa, 0, bytes.to_vec());

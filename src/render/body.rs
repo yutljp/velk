@@ -350,7 +350,7 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
                     if matches!(
                         call,
                         Stmt::Call {
-                            kind: crate::ir::CallKind::Tail,
+                            kind: crate::types::CallKind::Tail,
                             ..
                         }
                     ) =>

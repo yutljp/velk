@@ -121,7 +121,7 @@ fn nested_debug_types_leave_later_members_with_their_parent() {
         let next = member("outer", "next");
         assert_eq!(next.offset, 8, "{fixture}");
         assert_eq!(next.width, 8, "{fixture}");
-        let velk::ir::CType::Pointer(target) = &next.ty else {
+        let velk::types::CType::Pointer(target) = &next.ty else {
             panic!("{fixture}: next is not a pointer: {:?}", next.ty);
         };
         assert_eq!(target.integer(), Some((32, true)), "{fixture}");

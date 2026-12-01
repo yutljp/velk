@@ -1,8 +1,7 @@
 use std::collections::HashSet;
 
-use crate::ir::{
-    AbiLocation, AbiPiece, CType, FunctionIr, Param, Passing, RegisterClass, Stmt, ValueAbi,
-};
+use crate::ir::{FunctionIr, Stmt};
+use crate::types::{AbiLocation, AbiPiece, CType, Param, Passing, RegisterClass, ValueAbi};
 
 use super::{Symbols, abi_objects, declaration, sanitize, vacant_name};
 
@@ -15,7 +14,7 @@ pub(super) struct Capture {
     pub piece: AbiPiece,
     parameter: usize,
     field: Option<String>,
-    parts: Vec<crate::ir::Member>,
+    parts: Vec<crate::types::Member>,
     pub direct: Option<String>,
 }
 
@@ -25,7 +24,7 @@ pub(super) struct ResultObject {
     pub pieces: Vec<(AbiPiece, String)>,
     pub indirect: bool,
     pub fields: Vec<String>,
-    pub parts: Vec<Vec<crate::ir::Member>>,
+    pub parts: Vec<Vec<crate::types::Member>>,
 }
 
 pub(super) struct Plan {
@@ -119,7 +118,7 @@ fn logical_type(ty: &CType, value: &ValueAbi, returned: bool) -> Option<CType> {
 }
 
 struct ValidatedAbi<'ir> {
-    signature: &'ir crate::ir::DeclaredSignature,
+    signature: &'ir crate::types::DeclaredSignature,
     params: Vec<(String, CType)>,
     ret: CType,
     demanded: std::collections::HashMap<u16, u64>,
@@ -635,10 +634,9 @@ impl Plan {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{
-        AbiProfile, DeclaredSignature, Definition, Expr, Operation, RegisterClass, SignatureAbi,
-    };
+    use crate::ir::{Expr, Operation};
     use crate::target::Isa;
+    use crate::types::{AbiProfile, DeclaredSignature, Definition, RegisterClass, SignatureAbi};
 
     fn value(size: u64, register: u16, aggregate: bool) -> ValueAbi {
         ValueAbi {
@@ -650,7 +648,7 @@ mod tests {
                 location: AbiLocation::Register(register),
                 object_offset: 0,
                 bytes: size,
-                class: Some(crate::ir::RegisterClass::Integer),
+                class: Some(crate::types::RegisterClass::Integer),
             }]),
         }
     }
@@ -785,7 +783,8 @@ mod tests {
 
     #[test]
     fn a_partial_float_register_read_reinterprets_only_the_read_bits() {
-        use crate::ir::{Precision, RegRef, VARIABLE_BASE};
+        use crate::ir::{RegRef, VARIABLE_BASE};
+        use crate::types::Precision;
         let pattern = 0x3ff0_0000_3ff0_0001;
         let low = 0x3ff0_0001;
         for (floating_consumer, masked) in [(false, false), (true, false), (true, true)] {

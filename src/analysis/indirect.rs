@@ -9,8 +9,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use crate::ir::{BinOp, Block, Convention, Expr, Stmt, Table, Via};
+use crate::ir::{BinOp, Block, Expr, Stmt, Table, Via};
 use crate::loader::Image;
+use crate::types::Convention;
 
 /// Where an unknown value comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -943,7 +944,8 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
         match decision {
             Decision::Direct(target, found) => {
                 let mut call = crate::lift::call(kind, image, &summaries, Some(target));
-                if image.isa == crate::target::Isa::Mips32 && kind == crate::ir::CallKind::Invoke {
+                if image.isa == crate::target::Isa::Mips32 && kind == crate::types::CallKind::Invoke
+                {
                     crate::lift::mips32::count_from_block_format(
                         image,
                         &summaries,
@@ -956,7 +958,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], ima
                 }
                 stmts[position] = call;
                 // A tail call's results go to this function's caller.
-                if kind == crate::ir::CallKind::Invoke {
+                if kind == crate::types::CallKind::Invoke {
                     let results = crate::lift::stack_results(image, &summaries, target);
                     stmts.splice(position + 1..position + 1, results);
                     // What follows a call that does not return is not run.
@@ -1096,7 +1098,7 @@ fn decide(
                 && types.ret.as_ref().is_some_and(|ty| {
                     ty.is_pointer()
                         || ty.integer().is_some_and(|(bits, _)| bits <= 64)
-                        || *ty == crate::ir::CType::Void
+                        || *ty == crate::types::CType::Void
                 })
                 && types.params.iter().all(|(_, ty)| {
                     ty.as_ref().is_some_and(|ty| {

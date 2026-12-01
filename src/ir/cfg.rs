@@ -374,8 +374,9 @@ pub(crate) fn own_return(blocks: &[Block]) -> Option<&Expr> {
 #[cfg(test)]
 mod tests {
     use super::{block_successors_with_exceptions, successors};
-    use crate::ir::{Block, Convention, Expr, FunctionIr, Stmt};
+    use crate::ir::{Block, Expr, FunctionIr, Stmt};
     use crate::target::Isa;
+    use crate::types::Convention;
 
     #[test]
     fn cyclic_edges_match_start_map_dispatch() {
@@ -577,7 +578,7 @@ mod tests {
 
     fn call() -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::Aapcs64,

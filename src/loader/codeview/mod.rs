@@ -24,7 +24,7 @@ pub(crate) struct CodeViewData {
     types: types::Types,
     ids: types::Types,
     procedures: Vec<Procedure>,
-    definitions: std::sync::OnceLock<(Vec<crate::ir::Definition>, Vec<crate::ir::Member>)>,
+    definitions: std::sync::OnceLock<(Vec<crate::types::Definition>, Vec<crate::types::Member>)>,
 }
 
 #[derive(Debug)]
@@ -71,14 +71,14 @@ impl CodeViewData {
             .chain(signature.ret.iter_mut())
         {
             let mut target = ty;
-            while let crate::ir::CType::Pointer(inner) = target {
-                if let crate::ir::CType::Named(name) = inner.as_ref()
+            while let crate::types::CType::Pointer(inner) = target {
+                if let crate::types::CType::Named(name) = inner.as_ref()
                     && name.starts_with("struct ")
                     && !definitions
                         .iter()
                         .any(|definition| definition.name == *name)
                 {
-                    **inner = crate::ir::CType::Void;
+                    **inner = crate::types::CType::Void;
                     break;
                 }
                 target = inner;

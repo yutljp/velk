@@ -250,12 +250,12 @@ impl Prelude {
     }
 }
 
-pub(crate) fn promoted_parameter(ty: &crate::ir::CType) -> bool {
+pub(crate) fn promoted_parameter(ty: &crate::types::CType) -> bool {
     if ty.is_pointer() {
         return false;
     }
     ty.integer().is_some_and(|(bits, _)| bits < 32)
-        || matches!(ty, crate::ir::CType::Named(name) if ty.is_sse_float() && name.split_whitespace().any(|word| word == "float"))
+        || matches!(ty, crate::types::CType::Named(name) if ty.is_sse_float() && name.split_whitespace().any(|word| word == "float"))
 }
 
 fn definition_order(definition: &str) -> u8 {

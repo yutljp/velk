@@ -16,9 +16,10 @@ use serde::Deserialize;
 use serde_json::value::RawValue;
 
 use super::Prototype;
-use crate::ir::{AbiProfile, CType, Definition, FunctionIr, Member};
+use crate::ir::FunctionIr;
 use crate::loader::Image;
 use crate::target::{Format, Isa};
+use crate::types::{AbiProfile, CType, Definition, Member};
 
 #[derive(Deserialize)]
 struct Source<'a> {
@@ -188,10 +189,10 @@ pub(super) fn record(name: &str, image: &Image) -> Option<super::LibraryRecord> 
                     variadic,
                 } => {
                     let convention = match convention {
-                        crate::ir::Convention::Stdcall => "stdcall",
-                        crate::ir::Convention::Fastcall => "fastcall",
-                        crate::ir::Convention::Thiscall => "thiscall",
-                        crate::ir::Convention::Win64 => "win64",
+                        crate::types::Convention::Stdcall => "stdcall",
+                        crate::types::Convention::Fastcall => "fastcall",
+                        crate::types::Convention::Thiscall => "thiscall",
+                        crate::types::Convention::Win64 => "win64",
                         _ => "c",
                     };
                     Some(super::LibraryFunction {
@@ -510,7 +511,7 @@ pub(crate) fn library_functions(image: &Image, dll: &str) -> Vec<&'static str> {
         .collect()
 }
 
-pub(crate) fn i386_import(image: &Image, name: &str) -> Option<(crate::ir::Convention, u16)> {
+pub(crate) fn i386_import(image: &Image, name: &str) -> Option<(crate::types::Convention, u16)> {
     if image.isa != Isa::I386 {
         return None;
     }
@@ -524,11 +525,11 @@ pub(crate) fn i386_import(image: &Image, name: &str) -> Option<(crate::ir::Conve
         return None;
     };
     let convention = match target.conventions.get(name).copied() {
-        Some("c") => crate::ir::Convention::Cdecl,
-        Some("stdcall") => crate::ir::Convention::Stdcall,
+        Some("c") => crate::types::Convention::Cdecl,
+        Some("stdcall") => crate::types::Convention::Stdcall,
         _ => return None,
     };
-    if convention == crate::ir::Convention::Cdecl {
+    if convention == crate::types::Convention::Cdecl {
         return Some((convention, 0));
     }
     let mut bytes = 0u16;

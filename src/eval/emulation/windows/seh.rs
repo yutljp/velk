@@ -4,9 +4,10 @@ mod unwind;
 
 use std::collections::{HashMap, HashSet};
 
-use crate::ir::{Convention, RegRef};
+use crate::ir::RegRef;
 use crate::ssa::ranges::Fact;
 use crate::target::Isa;
+use crate::types::Convention;
 
 use super::{Runner, Stop};
 

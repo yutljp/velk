@@ -382,9 +382,9 @@ fn walk_table(
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::Convention;
     use crate::loader::{Image, Section};
     use crate::target::Isa;
+    use crate::types::Convention;
 
     #[test]
     fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi() {

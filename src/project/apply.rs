@@ -4,9 +4,10 @@ mod signatures;
 use std::collections::HashSet;
 
 use crate::error::Result;
-use crate::ir::{CType, DebugLocal, FunctionIr};
+use crate::ir::{DebugLocal, FunctionIr};
 use crate::loader::{Function, Image};
 use crate::render::Symbols;
+use crate::types::CType;
 
 use super::types::Types;
 use super::{Project, Storage, Target, error};
@@ -516,10 +517,10 @@ pub(crate) fn scalar_parameters(ir: &FunctionIr) -> Result<Vec<(String, CType)>>
     if ir.variadic
         || !matches!(
             ir.convention,
-            crate::ir::Convention::SysV
-                | crate::ir::Convention::Win64
-                | crate::ir::Convention::Aapcs64
-                | crate::ir::Convention::Lp64
+            crate::types::Convention::SysV
+                | crate::types::Convention::Win64
+                | crate::types::Convention::Aapcs64
+                | crate::types::Convention::Lp64
         )
     {
         return Err(error(

@@ -179,7 +179,8 @@ fn malformed_layouts_are_refused() {
 
 #[test]
 fn standalone_shapes_require_valid_runtime_types() {
-    use crate::ir::{BinOp, Expr, FunctionIr, Param, Stmt};
+    use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+    use crate::types::Param;
 
     let image = sample();
     let types = Types {
@@ -276,7 +277,8 @@ fn standalone_shapes_require_valid_runtime_types() {
 
 #[test]
 fn printed_shapes_and_record_layout_compile_with_exact_offsets() {
-    use crate::ir::{BinOp, Expr, FunctionIr, Param, Stmt};
+    use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+    use crate::types::Param;
     let image = sample();
     let reader = Reader {
         image: &image,

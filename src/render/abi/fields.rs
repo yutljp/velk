@@ -1,5 +1,6 @@
 use super::{Capture, Plan};
-use crate::ir::{BinOp, Expr, FunctionIr, Operation, Param, RegisterClass, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use crate::types::{Param, RegisterClass};
 
 pub(super) fn captures(ir: &FunctionIr, plan: &mut Plan) {
     for capture in &mut plan.captures {
@@ -24,8 +25,8 @@ pub(super) fn captures(ir: &FunctionIr, plan: &mut Plan) {
 fn integer_members(
     ir: &FunctionIr,
     ty: &str,
-    piece: &crate::ir::AbiPiece,
-) -> Vec<crate::ir::Member> {
+    piece: &crate::types::AbiPiece,
+) -> Vec<crate::types::Member> {
     if piece.bytes > 8 {
         return Vec::new();
     }
@@ -69,7 +70,7 @@ fn integer_members(
     let mut offset = piece.object_offset;
     let complete = members.iter().all(|member| {
         if member.offset as u64 != offset
-            || matches!(&member.ty, crate::ir::CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
+            || matches!(&member.ty, crate::types::CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
             || !member
                 .ty
                 .integer()
@@ -379,7 +380,7 @@ pub(super) fn project(
         .map(|capture| Param {
             index: capture.register,
             name: capture.name.clone(),
-            ty: crate::ir::CType::U32,
+            ty: crate::types::CType::U32,
         })
         .collect();
     plan.captures = captures;

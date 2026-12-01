@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+use crate::types::{CType, Param};
 
 #[derive(Clone, Copy)]
 pub(super) enum Source {
@@ -555,7 +556,7 @@ fn record_store(
         };
         let ranges = &mut written[index];
         ranges.push((start, end - start));
-        crate::ir::abi::merge_ranges(ranges);
+        crate::types::abi::merge_ranges(ranges);
     }
     Some(())
 }

@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::ir::{CType, Precision};
+use crate::types::{CType, Precision};
 
 mod combined;
 

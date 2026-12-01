@@ -1,5 +1,6 @@
 use crate::arch;
-use crate::ir::{CType, FunctionIr, Param};
+use crate::ir::FunctionIr;
+use crate::types::{CType, Param};
 
 pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collections::HashSet<u16>) {
     let outputs = live_call_outputs(ir);
@@ -935,7 +936,7 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
         || (carries_argument
             && (matches!(
                 ir.convention,
-                crate::ir::Convention::Aapcs64 | crate::ir::Convention::Lp64
+                crate::types::Convention::Aapcs64 | crate::types::Convention::Lp64
             ) || !side_effect))
         || used_elsewhere
     {
@@ -1105,7 +1106,7 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
 
 /// Places a scalar declaration without changing aggregate physical inputs.
 fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut FunctionIr) {
-    use crate::ir::{Convention, StackParam};
+    use crate::types::{Convention, StackParam};
     let convention = ir.convention;
     if ir.isa == crate::target::Isa::I386
         && matches!(convention, Convention::Cdecl | Convention::Stdcall)
@@ -1174,7 +1175,7 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
         let mut size = slot_bytes;
         let register = match convention {
             Convention::O32 => {
-                let double = ty.precision() == Some(crate::ir::Precision::Double);
+                let double = ty.precision() == Some(crate::types::Precision::Double);
                 let pair = double || crate::lift::pairs32::wide(&ty);
                 if pair {
                     words = (words + 1) & !1;
@@ -1263,7 +1264,7 @@ pub(crate) fn apply_dwarf_types(
     ir.members = types.members.clone();
     ir.debug_globals = types.globals.clone();
     ir.definitions = types.definitions.clone();
-    if ir.convention == crate::ir::Convention::Aapcs32 && !super::abi::aapcs32_words(&types) {
+    if ir.convention == crate::types::Convention::Aapcs32 && !super::abi::aapcs32_words(&types) {
         return;
     }
     if super::abi::has_aggregate(&types) {

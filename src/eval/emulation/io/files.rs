@@ -2,7 +2,7 @@
 
 use super::{Arguments, Operation, error};
 use crate::eval::emulation::{HEAP_SIZE, Runner, Stop};
-use crate::ir::{CallKind, Convention};
+use crate::types::{CallKind, Convention};
 
 impl Runner<'_> {
     fn descriptor_hook(

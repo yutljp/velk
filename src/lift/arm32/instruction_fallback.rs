@@ -5,8 +5,9 @@ use std::fmt;
 use yaxpeax_arm::armv7::ConditionCode;
 
 use super::Lifter;
-use crate::ir::{BinOp, Cond, Expr, Operation, Precision, RegRef, Rounding, Stmt};
+use crate::ir::{BinOp, Cond, Expr, Operation, RegRef, Rounding, Stmt};
 use crate::loader::ArmMode;
+use crate::types::Precision;
 
 const COMPARE_LEFT: u16 = crate::ir::TEMP_BASE + 0x4c;
 const COMPARE_RIGHT: u16 = crate::ir::TEMP_BASE + 0x4d;

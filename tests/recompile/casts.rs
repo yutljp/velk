@@ -1319,7 +1319,7 @@ fn printed_byte_buffer_accesses_keep_signedness_and_wider_accesses() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -2215,7 +2215,8 @@ fn double_arithmetic_keeps_one_double_operand_and_integer_signedness() {
 
 #[test]
 fn floating_assignments_supply_conversions_and_keep_arithmetic_precision() {
-    use velk::ir::{Operation, Precision, RegRef, VARIABLE_BASE};
+    use velk::ir::{Operation, RegRef, VARIABLE_BASE};
+    use velk::types::Precision;
 
     for (from, to) in [
         (Precision::Single, Precision::Double),
@@ -2275,7 +2276,8 @@ fn floating_assignments_supply_conversions_and_keep_arithmetic_precision() {
 
 #[test]
 fn derived_structure_pointers_keep_validated_field_types() {
-    use velk::ir::{AbiProfile, Definition, Member, RegRef, VARIABLE_BASE};
+    use velk::ir::{RegRef, VARIABLE_BASE};
+    use velk::types::{AbiProfile, Definition, Member};
 
     let mut candidates = Vec::new();
     for offset in [0, 2] {

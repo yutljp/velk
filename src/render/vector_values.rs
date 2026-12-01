@@ -2,7 +2,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Operation, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use crate::types::CType;
 
 pub(super) struct Group {
     pub(super) name: String,

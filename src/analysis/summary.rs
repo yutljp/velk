@@ -11,9 +11,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use super::{UNKNOWN_SIZE, signature};
-use crate::ir::{Block, Registers, Stmt};
+use crate::ir::{Block, Stmt};
 use crate::lift::{call_summary, lift_shared};
 use crate::loader::{Image, NameSource, Summary};
+use crate::types::Registers;
 
 /// Library functions that never return, known by name because their code
 /// lies in another module.
@@ -150,7 +151,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     };
     let convention = image.convention_of(addr);
     let (arity, floats, noreturn, narrow_return, stack) = if name == "runtime.morestack_noctxt" {
-        let stack = if convention == crate::ir::Convention::GoAbi0 {
+        let stack = if convention == crate::types::Convention::GoAbi0 {
             let Some(arg_size) = image
                 .go_argument_sizes
                 .get()
@@ -996,9 +997,9 @@ fn compute(
             let mut signature_blocks;
             let signature_body = if matches!(
                 convention,
-                crate::ir::Convention::Aapcs64
-                    | crate::ir::Convention::Lp64
-                    | crate::ir::Convention::GoArm64
+                crate::types::Convention::Aapcs64
+                    | crate::types::Convention::Lp64
+                    | crate::types::Convention::GoArm64
             ) && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 crate::ir::visit::statement_registers(stmt)
                     .0
@@ -1046,7 +1047,7 @@ fn compute(
     let count = |registers: &[u16]| {
         // Under o32 a float argument takes the place of general registers,
         // so the registers a call reads run up to the last one named.
-        if convention == crate::ir::Convention::O32 {
+        if convention == crate::types::Convention::O32 {
             return registers
                 .iter()
                 .rposition(|register| {
@@ -1065,11 +1066,11 @@ fn compute(
     };
     let declared_no_arguments = matches!(
         convention,
-        crate::ir::Convention::Aapcs64 | crate::ir::Convention::Lp64
+        crate::types::Convention::Aapcs64 | crate::types::Convention::Lp64
     ) && count(convention.arguments()) == 1
         && signature.params[0].index == crate::arch::RETURN
         && matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
-            if declaration.signature.ret == crate::ir::CType::Void
+            if declaration.signature.ret == crate::types::CType::Void
                 && declaration.signature.params.is_empty()
                 && !declaration.signature.variadic);
     let wide_return = matches!(
@@ -1455,7 +1456,8 @@ mod tests {
 
     #[test]
     fn raw_stack_summary_agrees_with_callee_and_caller_inputs() {
-        use crate::ir::{BinOp, Convention, Expr, Stmt};
+        use crate::ir::{BinOp, Expr, Stmt};
+        use crate::types::Convention;
 
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
@@ -1560,7 +1562,7 @@ mod tests {
             })
             .expect("runtime.printlock");
         let summary = super::summary(&image, printlock);
-        let clobbers: crate::ir::Registers = image
+        let clobbers: crate::types::Registers = image
             .convention_of(printlock)
             .clobbered()
             .iter()
@@ -1611,7 +1613,7 @@ mod tests {
             .expect("runtime.unlock2");
         let summary = super::summary(&image, unlock);
         let prototype = crate::analysis::prototypes::runtime("runtime.unlock2").expect("prototype");
-        let clobbers: crate::ir::Registers = image
+        let clobbers: crate::types::Registers = image
             .convention_of(unlock)
             .clobbered()
             .iter()
@@ -1638,7 +1640,7 @@ mod tests {
             .expect("runtime.mcall");
         let summary = super::summary(&image, mcall);
         let prototype = crate::analysis::prototypes::runtime("runtime.mcall").expect("prototype");
-        let clobbers: crate::ir::Registers = image
+        let clobbers: crate::types::Registers = image
             .convention_of(mcall)
             .clobbered()
             .iter()

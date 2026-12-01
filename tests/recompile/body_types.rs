@@ -316,7 +316,7 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
         let convention = Convention::of(isa, velk::target::Format::Elf, false);
         let pointer = CType::pointer_to(CType::Named("char".into()));
         let call = |target, index| Stmt::Call {
-            kind: velk::ir::CallKind::Invoke,
+            kind: velk::types::CallKind::Invoke,
             target: Some(target),
             through: None,
             convention,
@@ -364,7 +364,7 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
         );
         ir.isa = isa;
         ir.name = Some("forward_pointer".into());
-        ir.params.push(velk::ir::Param {
+        ir.params.push(velk::types::Param {
             index: 0,
             name: "input".into(),
             ty: CType::pointer_to(pointer.clone()),
@@ -377,7 +377,7 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
                 params: vec![("value".into(), pointer)],
                 ret: CType::Void,
                 variadic: false,
-                abi: Err(velk::ir::AbiIssue::UnknownLayout),
+                abi: Err(velk::types::AbiIssue::UnknownLayout),
             },
         );
         symbols.function_returns.insert(0x1000, CType::Void);
@@ -388,7 +388,7 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
                 params: vec![("value".into(), CType::pointer_to(CType::Void))],
                 ret: CType::Void,
                 variadic: false,
-                abi: Err(velk::ir::AbiIssue::UnknownLayout),
+                abi: Err(velk::types::AbiIssue::UnknownLayout),
             },
         );
         symbols.function_returns.insert(0x2000, CType::Void);
@@ -497,7 +497,7 @@ fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
                 CType::U64,
                 vec![
                     Stmt::Call {
-                        kind: velk::ir::CallKind::Invoke,
+                        kind: velk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -525,7 +525,7 @@ fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
                     params: vec![("value".into(), pointer)],
                     ret: CType::Void,
                     variadic: false,
-                    abi: Err(velk::ir::AbiIssue::UnknownLayout),
+                    abi: Err(velk::types::AbiIssue::UnknownLayout),
                 },
             );
             symbols.function_returns.insert(0x1000, CType::Void);

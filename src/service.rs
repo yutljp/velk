@@ -1203,7 +1203,7 @@ impl Binary {
     fn render_analysis(
         &self,
         analysis: &Analysis,
-        overrides: &std::collections::BTreeMap<u64, crate::ir::DeclaredSignature>,
+        overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
         identified: Option<&str>,
         decoded_strings: &[crate::string_decoding::DecodedString],
         deadline: Option<Instant>,
@@ -1310,7 +1310,7 @@ impl Binary {
     fn project_signatures(
         &mut self,
         deadline: Option<Instant>,
-    ) -> Result<std::collections::BTreeMap<u64, crate::ir::DeclaredSignature>> {
+    ) -> Result<std::collections::BTreeMap<u64, crate::types::DeclaredSignature>> {
         let Some(project) = self.project.clone() else {
             return Ok(Default::default());
         };
@@ -1342,11 +1342,11 @@ impl Binary {
             };
             signatures.insert(
                 target,
-                crate::ir::DeclaredSignature {
+                crate::types::DeclaredSignature {
                     params: parameters,
                     ret: ir.ret_type.clone(),
                     variadic: false,
-                    abi: Err(crate::ir::AbiIssue::UnsupportedType),
+                    abi: Err(crate::types::AbiIssue::UnsupportedType),
                 },
             );
         }
@@ -1693,8 +1693,9 @@ impl Drop for Binary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CType, Expr, FunctionIr, Stmt};
+    use crate::ir::{Expr, FunctionIr, Stmt};
     use crate::target::Isa;
+    use crate::types::CType;
 
     fn fixture(name: &str) -> Binary {
         Binary::open_input(

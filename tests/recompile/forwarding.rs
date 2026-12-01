@@ -8,7 +8,7 @@ fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
         CType::U64,
         vec![
             Stmt::Call {
-                kind: velk::ir::CallKind::Tail,
+                kind: velk::types::CallKind::Tail,
                 target: None,
                 through: Some(Expr::Load {
                     addr: Box::new(Expr::Const(0x2000)),

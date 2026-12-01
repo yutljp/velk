@@ -2,8 +2,8 @@
 
 use super::SOURCE;
 use super::types::Types;
-use crate::ir::calls::{CallMember, CallType, TypeGraph, TypeSource};
-use crate::ir::{AbiIssue, CType};
+use crate::types::calls::{CallMember, CallType, TypeGraph, TypeSource};
+use crate::types::{AbiIssue, CType};
 
 fn source(index: u32) -> TypeSource {
     TypeSource {
@@ -96,7 +96,7 @@ pub(super) fn read(types: &Types) -> TypeGraph {
                         references.push(source(inner));
                     }
                     if let Ok(layout) = &layout
-                        && let crate::ir::abi::LayoutKind::Array { count, .. } = layout.kind
+                        && let crate::types::abi::LayoutKind::Array { count, .. } = layout.kind
                     {
                         dimensions.push(count);
                     }

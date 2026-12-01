@@ -3,7 +3,8 @@
 //! comparisons act at the wider of their operands' widths, as the
 //! instruction they came from did.
 
-use super::{BinOp, Cond, Expr, LaneOp, Operation, Precision, Rounding};
+use super::{BinOp, Cond, Expr, LaneOp, Operation, Rounding};
+use crate::types::Precision;
 
 pub(crate) fn mask(bits: u32) -> u64 {
     if bits >= 64 {

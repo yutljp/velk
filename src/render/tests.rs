@@ -1,10 +1,9 @@
 use super::{
     SegmentBase, SegmentBaseRead, Symbols, callee_names, render, render_with_dependencies,
 };
-use crate::ir::{
-    BinOp, CType, Expr, FunctionIr, Operation, Param, Precision, RegRef, Stmt, VARIABLE_BASE,
-};
+use crate::ir::{BinOp, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
 use crate::target::Isa;
+use crate::types::{CType, Param, Precision};
 use std::collections::HashMap;
 
 fn rendered(ir: &FunctionIr) -> String {
@@ -28,7 +27,7 @@ fn load(addr: Expr, width: u8) -> Expr {
 }
 
 fn object_access_ir(stmts: Vec<Stmt>) -> FunctionIr {
-    use crate::ir::{
+    use crate::types::{
         AbiLocation, AbiPiece, AbiProfile, DeclaredSignature, Definition, Passing, RegisterClass,
         SignatureAbi, ValueAbi,
     };
@@ -222,7 +221,7 @@ fn scalar_stack_ir(stmts: Vec<Stmt>) -> FunctionIr {
         })
         .collect();
     ir.stack_params = (0..3)
-        .map(|index| crate::ir::StackParam {
+        .map(|index| crate::types::StackParam {
             offset: 8 * (index + 1),
             size: 8,
             name: format!("a{}", index + 6),
@@ -1144,7 +1143,7 @@ fn an_integer_compare_exchange_takes_a_pointer_as_its_address() {
         "{text}"
     );
     ir.params[0].ty = CType::pointer_to(CType::Named("struct record".to_owned()));
-    ir.members.push(crate::ir::Member {
+    ir.members.push(crate::types::Member {
         structure: "record".to_owned(),
         offset: 0,
         name: "pointer".to_owned(),
@@ -1279,14 +1278,14 @@ fn compare_exchange_does_not_truncate_a_wider_comparison() {
 #[test]
 fn a_trap_after_a_call_is_left_out_and_one_alone_is_kept() {
     let call = Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: crate::ir::Convention::SysV,
+        convention: crate::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+        outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -1393,12 +1392,12 @@ fn a_pointer_to_scalars_is_indexed_by_elements() {
 fn a_further_result_in_a_parameter_register_is_no_parameter() {
     // v1 = f(a0, a1); v2 = rbx; return results(v1, v2);
     let (first, second) = (VARIABLE_BASE, VARIABLE_BASE + 1);
-    let convention = crate::ir::Convention::GoAmd64;
+    let convention = crate::types::Convention::GoAmd64;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention,
@@ -1449,9 +1448,9 @@ fn a_further_result_in_a_parameter_register_is_no_parameter() {
 
 /// `sub_1000()` called under Go's register convention, then `rest`.
 fn after_go_call(rest: Vec<Stmt>) -> FunctionIr {
-    let convention = crate::ir::Convention::GoAmd64;
+    let convention = crate::types::Convention::GoAmd64;
     let mut stmts = vec![Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention,
@@ -1582,13 +1581,13 @@ fn a_call_through_a_pointer_returns_as_many_values_as_are_read_after_it() {
 
 #[test]
 fn a_go_callee_takes_its_float_arguments_as_numbers() {
-    let convention = crate::ir::Convention::GoAmd64;
+    let convention = crate::types::Convention::GoAmd64;
     let negated = Expr::apply(
-        Operation::FloatNegate(crate::ir::Precision::Double),
+        Operation::FloatNegate(crate::types::Precision::Double),
         vec![Expr::reg(1, 64)],
     );
     let call = |floats_named| Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention,
@@ -1640,7 +1639,7 @@ fn results_passed_on_whole_return_the_call() {
 
 #[test]
 fn returns_of_different_counts_keep_the_further_values_in_a_comment() {
-    let convention = crate::ir::Convention::GoAmd64;
+    let convention = crate::types::Convention::GoAmd64;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Brif {
@@ -1668,7 +1667,7 @@ fn returns_of_different_counts_keep_the_further_values_in_a_comment() {
         Isa::X86_64,
         vec![results(&[Expr::Const(1), Expr::Const(2)])],
     );
-    ir.convention = crate::ir::Convention::Win64;
+    ir.convention = crate::types::Convention::Win64;
     let text = rendered(&ir);
     assert!(text.contains("return 1; /* also returns 2 */"), "{text}");
     ir.convention = convention;
@@ -1771,7 +1770,7 @@ fn an_array_of_structures_is_indexed_by_elements() {
             ty: CType::I64,
         },
     ];
-    ir.structures = vec![crate::ir::Structure {
+    ir.structures = vec![crate::types::Structure {
         name,
         fields: vec![(0, CType::I64), (8, CType::I32)],
         size: Some(0x10),
@@ -2151,7 +2150,7 @@ fn a_member_name_does_not_retain_an_unused_segment_snapshot() {
         name: "p".to_owned(),
         ty: CType::pointer_to(CType::Named("struct holder".to_owned())),
     }];
-    ir.members.push(crate::ir::Member {
+    ir.members.push(crate::types::Member {
         structure: "holder".to_owned(),
         offset: 0,
         name: "fs_base".to_owned(),
@@ -2175,14 +2174,14 @@ fn a_member_name_does_not_retain_an_unused_segment_snapshot() {
 #[test]
 fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
     let call = |target, through| Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(target),
         through,
-        convention: crate::ir::Convention::SysV,
+        convention: crate::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+        outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -2433,14 +2432,14 @@ fn symbol_kinds_keep_names_at_the_same_address() {
 #[test]
 fn calls_distinguish_functions_from_import_slots() {
     let call = |through| Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x40),
         through,
-        convention: crate::ir::Convention::SysV,
+        convention: crate::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+        outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -2495,10 +2494,10 @@ fn a_round_data_address_argument_stays_hexadecimal() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x40),
                 through: None,
-                convention: crate::ir::Convention::Aapcs64,
+                convention: crate::types::Convention::Aapcs64,
                 args: Some(vec![Expr::Const(4_295_030_300), Expr::Const(300)]),
                 floats_named: false,
                 outputs: Vec::new(),
@@ -2523,14 +2522,14 @@ fn global_views_do_not_shadow_unnamed_functions() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x40),
                 through: None,
-                convention: crate::ir::Convention::SysV,
+                convention: crate::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
-                outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+                outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -2600,14 +2599,14 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
             Isa::X86_64,
             vec![
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
-                    convention: crate::ir::Convention::SysV,
+                    convention: crate::types::Convention::SysV,
                     args: Some(vec![argument]),
                     floats_named: true,
                     abi: None,
-                    outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+                    outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
                     clobbers: None,
                     via: None,
                     at: None,
@@ -2973,10 +2972,10 @@ fn readonly_floating_views_reject_written_and_call_clobbered_formals() {
         }];
         if clobber {
             stmts.push(Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: crate::ir::Convention::Aapcs64,
+                convention: crate::types::Convention::Aapcs64,
                 args: Some(Vec::new()),
                 floats_named: true,
                 abi: None,
@@ -3048,7 +3047,7 @@ fn go_return_address_and_argument_frame_have_explicit_meanings() {
             at: None,
         }],
     );
-    ir.convention = crate::ir::Convention::GoAmd64;
+    ir.convention = crate::types::Convention::GoAmd64;
     let code = rendered(&ir);
     assert!(
         code.contains("return *velk_return_address_slot();"),
@@ -3132,7 +3131,7 @@ fn an_indexed_sum_from_a_local_address_stays_an_integer() {
         ],
     );
     ir.ret_type = CType::U32;
-    ir.params = vec![crate::ir::Param {
+    ir.params = vec![crate::types::Param {
         index: 0,
         name: "index".into(),
         ty: CType::I64,
@@ -3186,7 +3185,7 @@ fn a_structure_field_that_only_holds_pointers_is_a_pointer() {
             ty: CType::pointer_to(CType::int(1, false)),
         },
     ];
-    ir.structures = vec![crate::ir::Structure {
+    ir.structures = vec![crate::types::Structure {
         name,
         fields: vec![(0, CType::I64), (8, CType::I64)],
         size: None,
@@ -3286,10 +3285,10 @@ fn imported_pointer_addends_do_not_become_calls_to_the_unadjusted_symbol() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: None,
                 through: Some(load(Expr::Const(0x1000), 8)),
-                convention: crate::ir::Convention::SysV,
+                convention: crate::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,

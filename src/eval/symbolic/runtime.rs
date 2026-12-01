@@ -2,9 +2,9 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::hooks::Hook;
-use crate::ir::Convention;
 use crate::service::Binary;
 use crate::smt;
+use crate::types::Convention;
 
 #[derive(Clone)]
 pub(super) enum Random {

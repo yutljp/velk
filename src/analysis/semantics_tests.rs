@@ -11,8 +11,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use super::{lift_function, optimize};
 use crate::eval::trials::{TRIALS, initial_memory, registers, return_bits, setup};
 use crate::eval::{self, Outcome};
-use crate::ir::CType;
 use crate::loader::{self, Function, Image};
+use crate::types::CType;
 
 #[test]
 fn passes_preserve_behavior() {

@@ -1,7 +1,8 @@
 use std::collections::BTreeMap;
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::render::structure::Node;
+use crate::types::CType;
 
 pub(in crate::render) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>) {
     fold_register_returns(ir, nodes);

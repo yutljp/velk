@@ -264,7 +264,8 @@ fn caller_memory_stores_use_named_stack_arguments() {
 
 #[test]
 fn abi_spills_and_stack_outputs_compile_and_match_memory() {
-    use velk::ir::{BinOp, Block, CType, Convention, Expr, Param};
+    use velk::ir::{BinOp, Block, Expr};
+    use velk::types::{CType, Convention, Param};
 
     for (architecture, convention, spills, spill, output) in [
         ("x86_64", Convention::Win64, None, 8_i64, 40_i64),
@@ -488,7 +489,8 @@ fn executable_memory_loads_and_stores_remain() {
 
 #[test]
 fn stores_crossing_the_frame_boundary_keep_caller_bytes() {
-    use velk::ir::{BinOp, Block, CType, Expr, Param};
+    use velk::ir::{BinOp, Block, Expr};
+    use velk::types::{CType, Param};
 
     let mut code = String::new();
     let mut checks = String::new();

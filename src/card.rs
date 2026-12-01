@@ -2,8 +2,9 @@ use serde::Serialize;
 
 use crate::analysis::{Analysis, refs};
 use crate::error::LiftError;
-use crate::ir::{CType, Stmt, Structure};
+use crate::ir::Stmt;
 use crate::loader::{Function, Image, NameSource};
+use crate::types::{CType, Structure};
 use crate::{addr, disasm};
 
 const PREVIEW_MAX_BYTES: u64 = 256;

@@ -12,9 +12,9 @@ use super::flags::Flags;
 use super::{Decoded, Machine, call, tail_call};
 use crate::arch::riscv64::{F0, GP, RA, slot};
 use crate::ir::{
-    AtomicOp, BinOp, CallKind, Cond, Convention, Expr, MachineInstruction, Operation, Ordering,
-    Precision, RegRef, Rounding, Stmt,
+    AtomicOp, BinOp, Cond, Expr, MachineInstruction, Operation, Ordering, RegRef, Rounding, Stmt,
 };
+use crate::types::{CallKind, Convention, Precision};
 
 const WORD: u64 = 0xffff_ffff;
 /// The high half of a float register that holds a single.

@@ -473,7 +473,7 @@ fn promote_slots(
             {
                 ir.value_types.insert(
                     *variable,
-                    crate::ir::CType::Int {
+                    crate::types::CType::Int {
                         bytes: *width,
                         signed: false,
                     },
@@ -485,7 +485,7 @@ fn promote_slots(
 }
 
 fn call_preserves_slot(ir: &FunctionIr, stmt: &Stmt, frame: i64, offset: i64, sp: u16) -> bool {
-    use crate::ir::{CallKind, Convention};
+    use crate::types::{CallKind, Convention};
     let Stmt::Call {
         kind,
         convention,

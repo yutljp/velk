@@ -186,7 +186,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
 pub(super) struct Tables {
     views: BTreeMap<Method, (String, String)>,
     bases: BTreeMap<String, Vec<(String, String, i64)>>,
-    signatures: BTreeMap<Method, crate::ir::DeclaredSignature>,
+    signatures: BTreeMap<Method, crate::types::DeclaredSignature>,
 }
 
 impl Tables {
@@ -319,7 +319,7 @@ impl Tables {
         &'a self,
         call: &Stmt,
         ctx: &Ctx<'_>,
-    ) -> Option<&'a crate::ir::DeclaredSignature> {
+    ) -> Option<&'a crate::types::DeclaredSignature> {
         if self.callee(call, ctx).is_none() {
             return None;
         }
@@ -370,7 +370,7 @@ impl Tables {
     }
 }
 
-fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::ir::DeclaredSignature> {
+fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::types::DeclaredSignature> {
     let Stmt::Call {
         via: Some(via),
         args: Some(args),
@@ -379,7 +379,7 @@ fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::ir::Dec
     else {
         return None;
     };
-    let mut known: Option<&crate::ir::DeclaredSignature> = None;
+    let mut known: Option<&crate::types::DeclaredSignature> = None;
     for candidate in &via.candidates {
         let Some(signature) = symbols.cpp_signatures.get(candidate) else {
             return None;

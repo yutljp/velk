@@ -27,9 +27,10 @@ use std::sync::{Arc, Mutex};
 
 use crate::error::LiftError;
 use crate::ir::visit::{expr_reads, reads_memory};
-use crate::ir::{Block, CallKind, Convention, Expr, FLAG_OPERANDS, RegRef, Stmt};
+use crate::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
 use crate::loader::{Image, Summary};
 use crate::target::Isa;
+use crate::types::{CallKind, Convention};
 
 struct Decoded<I> {
     pc: u64,
@@ -3073,7 +3074,7 @@ mod tests {
         bytes: Vec<u8>,
         format: crate::target::Format,
         summary: crate::loader::Summary,
-    ) -> (crate::ir::CallKind, Option<Vec<Expr>>) {
+    ) -> (crate::types::CallKind, Option<Vec<Expr>>) {
         let len = bytes.len() as u64;
         let mut image = Image::from_code(Isa::X86_64, 0, bytes);
         image.format = format;
@@ -3102,7 +3103,7 @@ mod tests {
 
     #[test]
     fn x86_calls_jumps_and_syscalls_keep_their_kind() {
-        use crate::ir::CallKind;
+        use crate::types::CallKind;
         for (bytes, expected) in [
             (vec![0xe8, 0x1b, 0, 0, 0, 0xc3], CallKind::Invoke),
             (vec![0xe9, 0x1b, 0, 0, 0], CallKind::Tail),

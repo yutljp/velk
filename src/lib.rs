@@ -36,6 +36,7 @@ pub mod symbolic;
 mod tables;
 pub mod target;
 mod timing;
+pub mod types;
 pub mod unpack;
 #[cfg(feature = "validate")]
 pub use ir::smt::validate;

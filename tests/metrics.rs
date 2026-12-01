@@ -13,8 +13,8 @@ use std::path::Path;
 
 use gimli::{AttributeValue, EndianSlice, LittleEndian};
 use object::{Object, ObjectSection, ObjectSymbol};
-use velk::ir::CType;
 use velk::service::Binary;
+use velk::types::CType;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Kind {

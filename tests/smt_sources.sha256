@@ -50,7 +50,7 @@ d0029ec024391cd1ddd3e71a84caa88c09bd9b79f709d5c7aeca8a451d17d0d2  src/lift/mod.r
 c1910e73cbfd43756aaa4cd69e93d15044c36f13cee1bad12044db8a5157af59  src/lift/mod.rs	fn reverse_bytes(
 9eefe353c18520471179f93993db35b8c116c950a4df037d34eb20ce362689c0  src/lift/mod.rs	fn rotate(
 ed337801dcded318477c5a60211a0cbd068d7aa254a08dd78fcd0b30bcf21ea0  src/lift/pairs32.rs	pub(crate) fn join(
-f6d2a7a60c536775c13422d3652e9907389e664d3586347f42349214d3efcaeb  src/lift/pairs32.rs	pub(super) fn call(
+bb3df3b1b1efcecab0d07224566101d42a4ad96965f2536bb7041c9c846ac606  src/lift/pairs32.rs	pub(super) fn call(
 741ab007a1a79528afdc94ebd8a4b43e3c400c55500052ace4736266be2fca01  src/lift/pairs32.rs	pub(super) fn remainder_value(
 eac5524ed846a8717e267adc2d0720600e8433eeed4c2d1f19353bc24d110a11  src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  src/lift/x86_64.rs	fn return_address_register(
@@ -114,8 +114,8 @@ fa42ab7a72b796809389efb5368cc58dad8ffedf02a1df2c4d6596e81f81c60a  src/passes/sim
 0cd047fc33a7fbaefa4319c8486f8396b0545e88cf1fc20f10bc9c49dcf8fd93  src/passes/widths.rs	pub fn narrow_extended_words(
 bb6579a5fa30168d61c0fdf0fef1f7f5c0fd8f4db6bf2107387abfd890647fdc  src/passes/widths.rs	pub fn specialize_widths(
 cf000670e99aed0861b79b3b5ca9a8baec01ef2a7f1fced76d08f1af1ee2b06a  src/render/abi_objects.rs	fn rewrite_value(
-233a7821f0be443464d4fe338ffdf68e15209ce9dd8a355d8bc1b9f56c8769c4  src/render/calls.rs	fn return_type<'a>(
-3dce6246c9ef69a3913604c14c1a1e98e1f4f92ad8f66b8c266c4a22a6ff20df  src/render/calls/outputs.rs	fn returned(call: &Stmt, ctx: &Ctx<'_>) -> Self
+ac585a38262e5d6c5164f895f5441b6c2b8eca120844fb73b6d6141184082d36  src/render/calls.rs	fn return_type<'a>(
+b8928f4b7e9d5eff31d09660df332b92d83dd3b92c8002a250308065927c21f0  src/render/calls/outputs.rs	fn returned(call: &Stmt, ctx: &Ctx<'_>) -> Self
 798ef6e453d9cd68735c5b8bf85876e5af02540ff60c16ab4fd13f8a53af88c5  src/render/com_calls.rs	pub(super) fn prepare(
 05d0feb7a50dc3bee4c032dcec12a89472d6afaaf1925511cda5a19d473666c3  src/render/expr.rs	fn arithmetic(
 1a7cd9cb6ff797e5d675c881fd0395bd98ec79d4bd70a9bbd4563e74e906ebb8  src/render/expr.rs	fn binary(
@@ -131,7 +131,7 @@ b00ae40caccfac18642500d008cbf19aafb732f15dcbc9c72d41ee9af1fb935b  src/render/exp
 9db083575b24487b5ff4a5f77e8a4a0acf30520df8fa2d8dd3d9f394326101db  src/render/expr/condition.rs	pub(crate) fn condition(
 8ff487a64264bf0ce20c673a63e787dc912ca994daa50850e7264c2d77e4376f  src/render/expr/condition.rs	pub(super) fn logic(
 5f132c9a8f51d39925b03107e0a61d4ebbeb876297aac718672f209e6338f0fc  src/render/expr/memory.rs	pub(super) fn byte_sum(
-b0091cdf38df79b16172f7e8ea2a6eb01cc82212bfa7d7856019f8cf4f94e8b2  src/render/expr/memory.rs	pub(super) fn load(
+b1c1a28167a581b93e33948b599dacd68e804e6b9d6859563e6071a6e3afd7a9  src/render/expr/memory.rs	pub(super) fn load(
 9f248fb1ed75b0f579c24ab2ea326e9e91e19548437e39082446cac406327927  src/render/expr/operation.rs	fn implicit_conversion(
 684ddef656914168032d3dd77cfd4346c26bbeda59af34a408f0a08dc8a43d89  src/render/expr/operation.rs	fn zero_count(
 d1f44b5f551f47752db50cff2a0942fc53721352bc5a78e27f5679e6933472b1  src/render/expr/operation.rs	pub(super) fn unmasked_float(
@@ -146,7 +146,7 @@ efd49598d2f2a58dbde8597563ca3459d92dc41221597e7c853928187e640d99  src/render/loc
 384408574e799baa7becbf1adbc451411a8a91216564a79138825b6770c32c0c  src/render/locals/returns.rs	fn replace_returns(
 b3edc629dd38eecbf0efeb78b0c444e93b264dab40a97bfe06e942fd9d5ecfe1  src/render/locals/values.rs	pub(in crate::render) fn fold(
 f9e7d043201a52f00a838e7fcd85b84fcccf5c9c5597f08b820ecc28a83fd6f7  src/render/params.rs	fn drop_unused_parameter_outputs(
-9799d726329fe02e2799764a899a6883547131980c21e0268de1521baaa82d7e  src/render/params.rs	fn fold_parameter_copies(
+08623d79a152e869b285cb5e2063da51f29df152026f0a72bd8c57066b83f4fc  src/render/params.rs	fn fold_parameter_copies(
 ccdb48908c504c913982c58b95184f13cc89a5f75486f71ad1ab25c1d48217b9  src/render/params.rs	fn replace_loads(
 182f2eacfa71c80f250e364996f076db86356694220eacfd5d826fa765ff74df  src/render/prelude/calls.rs	fn conversions<'code>(
 f6d2b0045015ba544bb52366dfc3e54acfc9c37a44a54824e871799ca1145187  src/render/stack_bytes.rs	fn rewrite_address(

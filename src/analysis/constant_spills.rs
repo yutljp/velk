@@ -131,7 +131,7 @@ pub(super) fn forward(ir: &mut FunctionIr, image: &Image) {
                 }
                 Stmt::Call {
                     target: Some(target),
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     ..
                 } => {
                     // Prove preservation only if a later load needs a stored value.

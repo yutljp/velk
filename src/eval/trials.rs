@@ -3,9 +3,9 @@
 //! image's code, and the state Go code expects on entry.
 
 use super::{Convention, Setup, hash};
-use crate::ir::CType;
 use crate::loader::Image;
 use crate::target::{Format, Isa};
+use crate::types::CType;
 
 pub const TRIALS: u64 = 12;
 pub const STEP_LIMIT: usize = 20_000;
@@ -162,7 +162,7 @@ pub fn entry_state(image: &Image) -> Vec<(u16, u64)> {
 /// The first core register of a logical integer parameter held in two
 /// registers: on ARM32 one of r0 to r3, on MIPS one of a0 to a3.
 #[must_use]
-pub fn register_pair(ir: &crate::ir::FunctionIr, param: &crate::ir::Param) -> Option<u16> {
+pub fn register_pair(ir: &crate::ir::FunctionIr, param: &crate::types::Param) -> Option<u16> {
     let first = crate::lift::pairs32::PARAMETER_BASE;
     let registers = match ir.isa {
         Isa::Arm32 => first..first + 4,

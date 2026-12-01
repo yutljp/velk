@@ -1,6 +1,7 @@
 use super::*;
-use crate::ir::{Block, CType, FunctionIr, Param, RegRef};
+use crate::ir::{Block, FunctionIr, RegRef};
 use crate::target::Isa;
+use crate::types::{CType, Param};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {

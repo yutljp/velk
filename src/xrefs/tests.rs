@@ -281,7 +281,8 @@ fn address_constants_must_agree_on_all_predecessors() {
 
 #[test]
 fn tail_calls_do_not_propagate_addresses_to_the_next_block() {
-    use crate::ir::{Block, Convention, RegRef};
+    use crate::ir::{Block, RegRef};
+    use crate::types::Convention;
     let image = image(vec![0xc3]);
     let blocks = vec![
         Block {

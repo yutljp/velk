@@ -579,17 +579,17 @@ fn debug_structure_fields_preserve_signed_values() {
             },
         ],
     );
-    ir.definitions.push(velk::ir::Definition {
+    ir.definitions.push(velk::types::Definition {
         name: "struct pair".into(),
         members: vec!["int left;".into(), "int right;".into()],
         fields: vec!["left".into(), "right".into()],
         contains: vec![],
         size: 8,
         alignment: None,
-        compatible_profiles: vec![velk::ir::AbiProfile::SysV],
+        compatible_profiles: vec![velk::types::AbiProfile::SysV],
     });
     for (offset, name) in [(0, "left"), (4, "right")] {
-        ir.members.push(velk::ir::Member {
+        ir.members.push(velk::types::Member {
             structure: "struct pair".into(),
             offset,
             name: name.into(),

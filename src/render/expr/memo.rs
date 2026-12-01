@@ -1,9 +1,10 @@
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
-use crate::ir::{CType, Expr};
+use crate::ir::Expr;
 use crate::render::int::Printed;
 use crate::render::naming::Place;
+use crate::types::CType;
 
 /// What printing an expression gave, kept while a body is rendered.
 ///

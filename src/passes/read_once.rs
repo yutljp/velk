@@ -7,12 +7,12 @@ use crate::ir::visit::{
     statement_registers,
 };
 use crate::ir::{
-    BinOp, CType, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, TEMP_BASE, VALUE_BASE,
-    VARIABLE_BASE,
+    BinOp, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, TEMP_BASE, VALUE_BASE, VARIABLE_BASE,
 };
 use crate::passes::copies::{
     comparison_preserved, left_by_call, substitute_register_in_expression, truncated,
 };
+use crate::types::CType;
 
 /// The most expression nodes a value may have to move into its reader.
 const VALUE_NODES: usize = 10;
@@ -557,10 +557,9 @@ fn slot(expr: &Expr, sp: u16) -> bool {
 mod tests {
     use super::fold_values_read_once;
     use crate::eval::{self, Outcome, Setup};
-    use crate::ir::{
-        BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE,
-    };
+    use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{CType, Convention, Param};
 
     const V1: u16 = VARIABLE_BASE;
     const V2: u16 = VARIABLE_BASE + 1;
@@ -583,7 +582,7 @@ mod tests {
 
     fn call(args: Vec<Expr>) -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::SysV,
@@ -1116,7 +1115,7 @@ mod tests {
     fn declared_reads_cannot_receive_an_inlined_load() {
         let mut attached = call(vec![Expr::reg(7, 64)]);
         if let Stmt::Call { abi, .. } = &mut attached {
-            *abi = Some(crate::ir::calls::test_call_abi(vec![7], false));
+            *abi = Some(crate::types::calls::test_call_abi(vec![7], false));
         }
         let original = attached.clone();
         let register = RegRef {

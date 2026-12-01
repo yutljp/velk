@@ -809,7 +809,7 @@ mod tests {
 
     #[test]
     fn printed_return_continuations_execute_the_shared_stores_once() {
-        use crate::ir::{CType, Param};
+        use crate::types::{CType, Param};
         use std::fs;
         use std::process::Command;
 
@@ -869,7 +869,7 @@ mod tests {
             ir.name = Some(format!("unwind_cleanup_{index}"));
             let call = |target, args| {
                 Node::Stmt(Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(target),
                     through: None,
                     convention: ir.convention,

@@ -1,10 +1,11 @@
 use super::{cse, safe_to_speculate};
 use crate::eval::{self, Outcome, Setup};
 use crate::ir::{
-    BinOp, Block, CType, Cond, Expr, FunctionIr, Operation, Param, Precision, RegRef, Rounding,
-    Stmt, TEMP_BASE, VARIABLE_BASE,
+    BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Rounding, Stmt, TEMP_BASE,
+    VARIABLE_BASE,
 };
 use crate::target::Isa;
+use crate::types::{CType, Param, Precision};
 
 const ANSWER: u64 = 0xfedc_ba98_7654_3210;
 
@@ -751,7 +752,8 @@ fn cse_keeps_proven_narrow_bindings_at_their_operand_width() {
 
 #[test]
 fn temporary_slots_exclude_function_annotations_and_call_registers() {
-    use crate::ir::{Access, CallKind, CallOutput, Convention, Structure};
+    use crate::ir::CallOutput;
+    use crate::types::{Access, CallKind, Convention, Structure};
     let temporary_register = |offset| TEMP_BASE + offset;
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![]);
     ir.params.push(Param {

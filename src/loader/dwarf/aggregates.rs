@@ -4,8 +4,8 @@ use super::{
     attribute, attribute_offset, attribute_string, byte_count, layout, plausible_type, source_id,
     type_name, type_size,
 };
-use crate::ir::calls::CallMember;
-use crate::ir::{AbiProfile, CType, Definition, Member};
+use crate::types::calls::CallMember;
+use crate::types::{AbiProfile, CType, Definition, Member};
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
 /// The C definition of each named structure and union in the unit whose
@@ -186,7 +186,7 @@ pub(super) fn definitions_with_sources(
                 let (Ok(original), Ok(generated)) = (&original, &generated) else {
                     return false;
                 };
-                crate::ir::abi::compatible(*profile, original, generated).is_ok()
+                crate::types::abi::compatible(*profile, original, generated).is_ok()
             })
             .into_iter()
             .collect();

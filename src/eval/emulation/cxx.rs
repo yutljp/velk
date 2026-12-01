@@ -2,7 +2,7 @@
 
 use super::{Runner, Stop};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
-use crate::ir::{CallKind, Convention};
+use crate::types::{CallKind, Convention};
 
 struct Adapter<'runner, 'image> {
     runner: &'runner mut Runner<'image>,

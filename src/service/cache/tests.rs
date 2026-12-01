@@ -292,8 +292,8 @@ fn summaries_round_trip_full_register_masks_and_lazy_navigation() {
     binary.image.summaries.write().unwrap().insert(
         address,
         Summary {
-            inputs: Some(crate::ir::Registers(u128::MAX)),
-            clobbers: Some(crate::ir::Registers(u128::MAX)),
+            inputs: Some(crate::types::Registers(u128::MAX)),
+            clobbers: Some(crate::types::Registers(u128::MAX)),
             ..Summary::default()
         },
     );
@@ -302,7 +302,7 @@ fn summaries_round_trip_full_register_masks_and_lazy_navigation() {
     let saved = cache.read().expect("saved analysis is accepted");
     assert_eq!(
         saved.summaries[&address].inputs,
-        Some(crate::ir::Registers(u128::MAX))
+        Some(crate::types::Registers(u128::MAX))
     );
     assert!(cache.navigation.is_some());
     assert_eq!(

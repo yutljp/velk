@@ -1,5 +1,6 @@
 use super::*;
-use velk::ir::{CallKind, CallOutput, RegRef, VARIABLE_BASE};
+use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use velk::types::CallKind;
 
 #[test]
 fn renderer_coalesces_copy_values() {

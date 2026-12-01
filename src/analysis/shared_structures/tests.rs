@@ -1,9 +1,7 @@
 use super::share;
-use crate::ir::{
-    BinOp, CType, CallKind, CallOutput, Convention, Expr, FunctionIr, Param, RegRef, Stmt,
-    VARIABLE_BASE,
-};
+use crate::ir::{BinOp, CallOutput, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
 use crate::target::Isa;
+use crate::types::{CType, CallKind, Convention, Param};
 
 fn put(register: u16, offset: u64, width: u8) -> Stmt {
     Stmt::Store {
@@ -638,7 +636,7 @@ fn numbering_follows_addresses_and_skips_declared_tags() {
     assert_eq!(render(&second), render(&reversed_second));
     for name in ["struct S1", "union S1"] {
         let mut declared = function(3, &[(0, 4), (8, 4)]);
-        declared.definitions.push(crate::ir::Definition {
+        declared.definitions.push(crate::types::Definition {
             name: name.into(),
             members: vec!["int value;".into()],
             fields: vec!["value".into()],

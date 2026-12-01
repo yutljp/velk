@@ -231,7 +231,7 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::Win64,

@@ -3,7 +3,8 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::ir::visit;
-use crate::ir::{CType, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use crate::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use crate::types::CType;
 
 pub(crate) fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
     if ir.blocks.is_empty()
@@ -141,8 +142,9 @@ fn transfer(stmt: &Stmt, copies: &HashMap<u16, u16>, available: &mut HashSet<u16
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{BinOp, Block, Cond, Param, RegRef};
+    use crate::ir::{BinOp, Block, Cond, RegRef};
     use crate::target::Isa;
+    use crate::types::Param;
 
     fn redundant_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
         let Some(renamed) = redundant_copy_renames(ir) else {

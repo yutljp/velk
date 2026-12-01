@@ -1,6 +1,6 @@
 //! Linux system calls with deterministic standard stream models.
 
-use crate::ir::Convention;
+use crate::types::Convention;
 
 #[derive(Clone, Copy)]
 pub(super) enum Operation {

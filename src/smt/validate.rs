@@ -121,7 +121,7 @@ pub fn revisit(tag: &str, wanted: BTreeSet<usize>) {
 /// width, which is the pass's choice of that type; none for `void`.
 fn returned(ir: &FunctionIr) -> Option<u32> {
     let typed = match &ir.ret_type {
-        crate::ir::CType::Void => return None,
+        crate::types::CType::Void => return None,
         other => other.integer().map_or(64, |(bits, _)| bits.min(64)),
     };
     let mut widths = ir

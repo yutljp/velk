@@ -444,13 +444,14 @@ pub(crate) fn faults(expr: &Expr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{BinOp, Cond, Operation, Precision};
+    use crate::ir::{BinOp, Cond, Operation};
+    use crate::types::Precision;
     use std::collections::HashSet;
 
     #[test]
     fn asking_about_one_register_agrees_with_the_set_of_writes() {
-        let call = |convention: crate::ir::Convention, clobbers| Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+        let call = |convention: crate::types::Convention, clobbers| Stmt::Call {
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention,
@@ -462,12 +463,12 @@ mod tests {
             via: None,
             at: None,
         };
-        let mut few = crate::ir::Registers::default();
+        let mut few = crate::types::Registers::default();
         for index in [0, 3, 19, 127] {
             few.insert(index);
         }
         let renamed = {
-            let mut stmt = call(crate::ir::Convention::Aapcs64, None);
+            let mut stmt = call(crate::types::Convention::Aapcs64, None);
             if let Stmt::Call { outputs, .. } = &mut stmt {
                 for output in outputs {
                     output.dest.index = crate::ir::VALUE_BASE + output.register;
@@ -476,12 +477,12 @@ mod tests {
             stmt
         };
         let statements = [
-            call(crate::ir::Convention::Aapcs64, None),
-            call(crate::ir::Convention::SysV, None),
-            call(crate::ir::Convention::Aapcs64, Some(few)),
+            call(crate::types::Convention::Aapcs64, None),
+            call(crate::types::Convention::SysV, None),
+            call(crate::types::Convention::Aapcs64, Some(few)),
             call(
-                crate::ir::Convention::GoAmd64,
-                Some(crate::ir::Registers::default()),
+                crate::types::Convention::GoAmd64,
+                Some(crate::types::Registers::default()),
             ),
             renamed,
             Stmt::Assign {

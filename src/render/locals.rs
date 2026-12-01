@@ -13,11 +13,11 @@ use super::unions::MemberIndex;
 use crate::arch::stack_pointer;
 use std::collections::HashMap;
 
-use crate::ir::CType;
 use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::passes::frame_slots::{Stack, Step, frame_slot};
 use crate::render::expr::render_expr;
 use crate::render::expr::{Ctx, type_of};
+use crate::types::CType;
 
 /// A named frame slot with its access type and byte-array extent.
 pub(super) struct Local {
@@ -1432,11 +1432,11 @@ fn ty_width(ty: &CType) -> Option<u8> {
 }
 
 /// `float` or `double`.
-fn float_type(precision: crate::ir::Precision) -> CType {
+fn float_type(precision: crate::types::Precision) -> CType {
     CType::Named(
         match precision {
-            crate::ir::Precision::Single => "float",
-            crate::ir::Precision::Double => "double",
+            crate::types::Precision::Single => "float",
+            crate::types::Precision::Double => "double",
         }
         .to_owned(),
     )
@@ -2091,7 +2091,7 @@ fn frame_accesses(
     let mut elements: HashMap<i64, Option<u8>> = HashMap::new();
     // The bytes above the return address the callee may use as its own.
     let home = match ir.convention {
-        crate::ir::Convention::Win64 | crate::ir::Convention::O32 => {
+        crate::types::Convention::Win64 | crate::types::Convention::O32 => {
             crate::passes::memory::spill_range(ir)
         }
         _ => None,
@@ -2317,7 +2317,7 @@ fn comparison_addresses(
 pub(super) fn bind_return_slot(ir: &FunctionIr, provider: &str, ctx: &mut Ctx<'_>) {
     let sp = stack_pointer(ir.isa);
     let frames = crate::passes::frame_slots::block_entry_frame_offsets(ir, sp);
-    let home = ir.convention == crate::ir::Convention::Win64
+    let home = ir.convention == crate::types::Convention::Win64
         && ir.stack_params.is_empty()
         && frame_accesses(ir, sp, &frames)
             .0
@@ -2363,7 +2363,7 @@ pub(super) fn bind_return_slot(ir: &FunctionIr, provider: &str, ctx: &mut Ctx<'_
                     .entry(key.clone())
                     .or_insert_with(|| format!("{provider}()"));
             }
-            (Some(0), 0) if ir.convention == crate::ir::Convention::Win64 => {
+            (Some(0), 0) if ir.convention == crate::types::Convention::Win64 => {
                 ctx.frame_addresses
                     .push((address.clone(), format!("{provider}()")));
             }
@@ -2397,10 +2397,9 @@ pub(super) fn bind_return_slot(ir: &FunctionIr, provider: &str, ctx: &mut Ctx<'_
 #[cfg(test)]
 mod tests {
     use super::stack_locals;
-    use crate::ir::{
-        BinOp, CType, Convention, Expr, FunctionIr, Param, RegRef, StackParam, Stmt, VARIABLE_BASE,
-    };
+    use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{CType, Convention, Param, StackParam};
 
     #[test]
     fn spilled_pointer_evidence_requires_the_native_width() {
@@ -2409,7 +2408,7 @@ mod tests {
             let ir = FunctionIr::single_block(
                 isa,
                 vec![Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::of(isa, crate::target::Format::Elf, false),
@@ -2453,7 +2452,7 @@ mod tests {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::GoAmd64,
@@ -2789,9 +2788,9 @@ mod tests {
         ir
     }
 
-    fn binding_call(clobbers: Option<crate::ir::Registers>) -> Stmt {
+    fn binding_call(clobbers: Option<crate::types::Registers>) -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::Aapcs64,

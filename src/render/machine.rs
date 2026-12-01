@@ -424,7 +424,7 @@ fn render_atomic(
     };
     let ptr = if super::expr::print(&inputs[0], ctx, 64).is_pointer()
         && crate::render::naming::pointer_target(&inputs[0], ctx)
-            == Some(crate::ir::CType::int(width, false))
+            == Some(crate::types::CType::int(width, false))
     {
         input(0)
     } else if let Some(member) = crate::render::naming::member_access(&inputs[0], width, ctx)
@@ -433,7 +433,7 @@ fn render_atomic(
             .integer()
             .is_some_and(|(bits, _)| bits == u32::from(width) * 8)
     {
-        if member.ty == crate::ir::CType::int(width, false) {
+        if member.ty == crate::types::CType::int(width, false) {
             format!("&{}", member.text)
         } else {
             format!("({ty} *)&{}", member.text)

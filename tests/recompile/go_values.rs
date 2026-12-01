@@ -84,7 +84,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
             };
             if stack {
                 ir.stack_params = (0..count)
-                    .map(|i| velk::ir::StackParam {
+                    .map(|i| velk::types::StackParam {
                         offset: 8 + i as i64 * 8,
                         size: 8,
                         name: format!("a{i}"),
@@ -146,7 +146,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
             CType::U64,
             vec![
                 Stmt::Call {
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(10),
                     through: None,
                     convention: Convention::GoAmd64,

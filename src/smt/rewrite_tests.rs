@@ -636,7 +636,8 @@ fn full_width_power_of_two_reciprocals_are_equivalent() {
 
 #[test]
 fn ieee_constant_folding_matches_the_solver() {
-    use crate::ir::{Precision, Rounding};
+    use crate::ir::Rounding;
+    use crate::types::Precision;
     if !Proofs::available() {
         return;
     }
@@ -1191,7 +1192,7 @@ fn caller_frame_stores_preserve_memory() {
 
 #[test]
 fn abi_spill_removal_preserves_results_and_caller_memory() {
-    use crate::ir::Convention;
+    use crate::types::Convention;
 
     if !Proofs::available() {
         return;

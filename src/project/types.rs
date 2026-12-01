@@ -2,7 +2,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::error::Result;
-use crate::ir::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition, Member};
+use crate::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition, Member};
 
 use super::{Project, Target, error};
 

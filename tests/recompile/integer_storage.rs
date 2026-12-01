@@ -62,7 +62,7 @@ fn folded_calls_keep_the_temporary_integer_conversion() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::ir::CallKind::Invoke,
+                        kind: velk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,

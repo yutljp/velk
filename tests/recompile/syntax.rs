@@ -419,7 +419,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
             at: None,
         }],
     );
-    ir.definitions = vec![velk::ir::Definition {
+    ir.definitions = vec![velk::types::Definition {
         name: "struct item".into(),
         members: vec![
             "uint64_t tag;".into(),
@@ -435,7 +435,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
     ir.members = ["tag", "value", "count"]
         .iter()
         .enumerate()
-        .map(|(i, name)| velk::ir::Member {
+        .map(|(i, name)| velk::types::Member {
             structure: "item".into(),
             offset: i as i64 * 8,
             name: (*name).into(),
@@ -634,7 +634,7 @@ fn pointer_values_used_as_stack_indices_are_integer_offsets() {
         .collect();
     statements.push(Stmt::Call {
         abi: None,
-        kind: velk::ir::CallKind::Invoke,
+        kind: velk::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,
@@ -779,7 +779,7 @@ fn syscall_numbers_do_not_depend_on_host_macros() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Syscall,
+                kind: velk::types::CallKind::Syscall,
                 target: None,
                 through: None,
                 convention: Convention::SyscallX86,
@@ -869,7 +869,7 @@ fn taken_callees_accept_arguments_and_return_values() {
             },
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1234_5678_9abc_def0),
                 through: None,
                 convention: Convention::SysV,
@@ -912,7 +912,7 @@ fn unknown_call_targets_have_explicit_bindings() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: None,
                 through: None,
                 convention: Convention::SysV,
@@ -1043,7 +1043,7 @@ fn library_pointer_arguments_preserve_address_bits() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -1423,7 +1423,7 @@ fn declared_calls_convert_arguments_and_zero_extend_integer_results() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention,
@@ -1450,11 +1450,11 @@ fn declared_calls_convert_arguments_and_zero_extend_integer_results() {
         ir.convention = convention;
         ir.callee_signatures.insert(
             0x1000,
-            velk::ir::DeclaredSignature {
+            velk::types::DeclaredSignature {
                 params: vec![("x".into(), CType::I32)],
                 ret: CType::I32,
                 variadic: false,
-                abi: Err(velk::ir::AbiIssue::UnknownLayout),
+                abi: Err(velk::types::AbiIssue::UnknownLayout),
             },
         );
         let symbols = velk::render::Symbols {
@@ -1581,7 +1581,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
             };
             let convention = Convention::of(isa, velk::target::Format::Elf, false);
             stmts.push(Stmt::Call {
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention,
@@ -1676,7 +1676,7 @@ fn standalone_loops_declare_imports_and_boolean_types() {
     for target in [0x1000, 0x2000] {
         ir.blocks[0].stmts.push(Stmt::Call {
             abi: None,
-            kind: velk::ir::CallKind::Invoke,
+            kind: velk::types::CallKind::Invoke,
             target: Some(target),
             through: None,
             convention: Convention::SysV,
@@ -1755,7 +1755,7 @@ fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() 
             },
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0),
                 through: None,
                 convention: Convention::SysV,
@@ -1843,7 +1843,7 @@ fn standalone_recursive_narrow_returns_zero_extend_before_wide_uses() {
         stmts: vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0),
                 through: None,
                 convention: Convention::SysV,
@@ -1915,7 +1915,7 @@ fn unnamed_callees_keep_recorded_floating_returns() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,

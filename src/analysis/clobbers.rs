@@ -6,7 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::ir::{BinOp, Block, Convention, Expr, Registers, Stmt};
+use crate::ir::{BinOp, Block, Expr, Stmt};
+use crate::types::{Convention, Registers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Value {
@@ -836,7 +837,7 @@ mod tests {
 
     fn call() -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
             convention: Convention::SysV,
@@ -880,7 +881,7 @@ mod tests {
             signed: false,
         };
         let call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
             convention: Convention::O32,
@@ -1451,7 +1452,7 @@ mod tests {
         assert!(changed.contains(0) && changed.contains(11));
         // A callee known to change only rbx changes only rbx.
         stmts[2] = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
             convention: Convention::SysV,

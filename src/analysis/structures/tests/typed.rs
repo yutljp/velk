@@ -185,7 +185,8 @@ fn inconsistent_copy_accesses_and_unaligned_fields_keep_casts() {
 
 #[test]
 fn call_result_and_copy_use_fixed_fields() {
-    use crate::ir::{CallKind, CallOutput, Convention};
+    use crate::ir::CallOutput;
+    use crate::types::{CallKind, Convention};
     let (result, copy) = (VARIABLE_BASE, VARIABLE_BASE + 1);
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -519,8 +520,9 @@ int main(void) {
 
 #[test]
 fn indirect_accesses_do_not_conflict_with_the_outer_pointer_layout() {
-    use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
+    use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
     use crate::target::Isa;
+    use crate::types::{CType, Param};
 
     let load = |addr, width| Expr::Load {
         addr: Box::new(addr),
@@ -702,9 +704,9 @@ fn addresses_of_stack_objects_keep_their_fixed_fields() {
         ]);
         ir.isa = isa;
         ir.convention = if isa == Isa::AArch64 {
-            crate::ir::Convention::Aapcs64
+            crate::types::Convention::Aapcs64
         } else {
-            crate::ir::Convention::SysV
+            crate::types::Convention::SysV
         };
         ir.params[0].ty = CType::U64;
         ir.ret_type = CType::U64;

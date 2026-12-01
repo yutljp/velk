@@ -208,7 +208,8 @@ fn memory_outside_stack(memory: &HashMap<u64, u8>, isa: crate::target::Isa) -> B
 /// tests would give its own: the first NaN operand made quiet, or with none
 /// the negative quiet NaN x86 calls indefinite.
 fn x86_nan(op: crate::ir::Operation, args: &[u64], result: u64) -> u64 {
-    use crate::ir::{Operation, Precision};
+    use crate::ir::Operation;
+    use crate::types::Precision;
     let (Operation::FloatAdd(precision)
     | Operation::FloatSub(precision)
     | Operation::FloatMul(precision)

@@ -80,8 +80,8 @@ fn generated_member_recipes_preserve_existing_field_and_gap_choices() {
 }
 
 use super::*;
-use crate::ir::calls::CallMember;
 use crate::loader::dwarf::functions;
+use crate::types::calls::CallMember;
 
 fn abbreviations() -> Vec<u8> {
     let mut bytes = Vec::new();

@@ -87,7 +87,7 @@ pub struct Application {
     /// frame.
     pub private_frame: Option<u16>,
     /// The stack pointer and what the function knows of it on entry.
-    pub entry_alignment: Option<(u16, crate::ir::EntryAlignment)>,
+    pub entry_alignment: Option<(u16, crate::types::EntryAlignment)>,
     /// The low bits of a returned value the function's return type keeps,
     /// as the pass leaves the type; none when it returns nothing.
     pub returned: Option<u32>,
@@ -1474,7 +1474,7 @@ fn run(
                     target: Some(target),
                     args: Some(_),
                     abi: None,
-                    convention: crate::ir::Convention::Aapcs64,
+                    convention: crate::types::Convention::Aapcs64,
                     ..
                 } = old_stmt
                     && application.without_result_address.contains(target)
@@ -2202,8 +2202,9 @@ impl Drop for Solver {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{BinOp, Convention};
+    use crate::ir::BinOp;
     use crate::smt::raw_bin;
+    use crate::types::Convention;
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {
@@ -2247,7 +2248,7 @@ mod tests {
 
     fn call() -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
             convention: Convention::SysV,
@@ -2319,7 +2320,7 @@ mod tests {
     fn aligned(
         before: Vec<Block>,
         after: Vec<Block>,
-        alignment: Option<crate::ir::EntryAlignment>,
+        alignment: Option<crate::types::EntryAlignment>,
     ) -> Verdict {
         check(
             &Application {
@@ -2446,7 +2447,7 @@ mod tests {
             } = &mut changing
             {
                 *taken = outputs;
-                let mut changed = crate::ir::Registers::default();
+                let mut changed = crate::types::Registers::default();
                 changed.insert(0);
                 *clobbers = Some(changed);
             }
@@ -2716,13 +2717,13 @@ mod tests {
                 alignment,
             )
         };
-        let called = crate::ir::EntryAlignment {
+        let called = crate::types::EntryAlignment {
             residue: 8,
             modulus: 16,
         };
         assert_eq!(rounded(Some(called)), Verdict::Proved);
         assert!(not_proved(&rounded(None)));
-        assert!(not_proved(&rounded(Some(crate::ir::EntryAlignment {
+        assert!(not_proved(&rounded(Some(crate::types::EntryAlignment {
             residue: 0,
             modulus: 16
         }))));

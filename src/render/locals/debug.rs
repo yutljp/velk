@@ -1,5 +1,6 @@
 use super::{Local, scalar_storage_size};
-use crate::ir::{CType, DebugLocal, Expr, FunctionIr};
+use crate::ir::{DebugLocal, Expr, FunctionIr};
+use crate::types::CType;
 use std::collections::{HashMap, HashSet};
 
 fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
@@ -14,15 +15,15 @@ fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
                     && def.alignment.is_none_or(|alignment| alignment <= 16)
                     && def.size == var.size
                     && match ir.convention {
-                        crate::ir::Convention::SysV => def
+                        crate::types::Convention::SysV => def
                             .compatible_profiles
-                            .contains(&crate::ir::AbiProfile::SysV),
-                        crate::ir::Convention::Win64 => def
+                            .contains(&crate::types::AbiProfile::SysV),
+                        crate::types::Convention::Win64 => def
                             .compatible_profiles
-                            .contains(&crate::ir::AbiProfile::Win64),
-                        crate::ir::Convention::Aapcs64 => def
+                            .contains(&crate::types::AbiProfile::Win64),
+                        crate::types::Convention::Aapcs64 => def
                             .compatible_profiles
-                            .contains(&crate::ir::AbiProfile::Aapcs64),
+                            .contains(&crate::types::AbiProfile::Aapcs64),
                         _ => false,
                     }
             })

@@ -1,8 +1,8 @@
 use super::{
-    AesRound, BinOp, CallOutput, Expr, FunctionIr, LaneOp, Operation, Precision, Rounding, Stmt,
-    reg_name,
+    AesRound, BinOp, CallOutput, Expr, FunctionIr, LaneOp, Operation, Rounding, Stmt, reg_name,
 };
 use crate::target::Isa;
+use crate::types::Precision;
 
 /// The name of a lane operation.
 pub(crate) fn lane_op_name(op: LaneOp) -> &'static str {

@@ -1,7 +1,8 @@
 //! IEEE operations on the bit patterns held by scalar IR values.
 
 use super::{Value, constant, low};
-use crate::ir::{Operation, Precision, Rounding};
+use crate::ir::{Operation, Rounding};
+use crate::types::Precision;
 
 fn format_widths(precision: Precision) -> (u32, u32) {
     match precision {

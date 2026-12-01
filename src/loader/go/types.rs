@@ -2,9 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ir::{CType, Definition, Member};
 use crate::loader::Image;
 use crate::target::Isa;
+use crate::types::{CType, Definition, Member};
 
 #[derive(Debug, Default)]
 pub(crate) struct Types {

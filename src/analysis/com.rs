@@ -2,9 +2,10 @@
 
 use std::collections::HashMap;
 
-use crate::ir::{BinOp, CType, Convention, Expr, FunctionIr, RegRef, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
 use crate::loader::Image;
 use crate::target::{Format, Isa};
+use crate::types::{CType, Convention};
 
 use super::prototypes;
 
@@ -125,11 +126,11 @@ pub(super) fn recover_i386(
             return;
         }
         let valid = if ty.is_pointer() {
-            layout.kind == crate::ir::abi::LayoutKind::Pointer && layout.size == 4
+            layout.kind == crate::types::abi::LayoutKind::Pointer && layout.size == 4
         } else {
             matches!(
                 layout.kind,
-                crate::ir::abi::LayoutKind::Integer | crate::ir::abi::LayoutKind::Boolean
+                crate::types::abi::LayoutKind::Integer | crate::types::abi::LayoutKind::Boolean
             ) && ty
                 .integer()
                 .is_some_and(|(bits, _)| u64::from(bits).div_ceil(8) == layout.size)
@@ -244,7 +245,7 @@ pub(super) fn recover_i386(
     else {
         return;
     };
-    let tail = *kind == crate::ir::CallKind::Tail;
+    let tail = *kind == crate::types::CallKind::Tail;
     *convention = Convention::Stdcall;
     *args = crate::lift::arguments(*kind, *convention, image.isa, Some(count), 0);
     if !tail && cleanup != 0 {

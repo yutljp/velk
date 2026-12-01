@@ -1,6 +1,6 @@
 use super::{attribute, plausible_type, type_name, type_size};
-use crate::ir::CType;
 use crate::loader::Image;
+use crate::types::CType;
 use gimli::{AttributeValue, Dwarf, EndianSlice, Operation, RunTimeEndian, Unit};
 
 pub(super) fn read(

@@ -1,6 +1,6 @@
 use super::{attribute, attribute_string, byte_count, plausible_type, type_name, type_size};
-use crate::ir::abi::{LayoutField, LayoutKind, TypeLayout};
-use crate::ir::{AbiIssue, Precision};
+use crate::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use crate::types::{AbiIssue, Precision};
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
 type Reader<'a> = EndianSlice<'a, RunTimeEndian>;
@@ -477,7 +477,7 @@ pub(super) fn generated(
         Ok(value) => value,
         Err(error) => return Err(error),
     };
-    let original = match crate::ir::abi::canonical(&member_layout) {
+    let original = match crate::types::abi::canonical(&member_layout) {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
@@ -720,7 +720,7 @@ pub(super) fn generated(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{AbiProfile, RegisterClass};
+    use crate::types::{AbiProfile, RegisterClass};
 
     #[test]
     fn aggregate_debug_layouts_preserve_fields_and_bit_ranges() {
@@ -767,10 +767,10 @@ mod tests {
                 let flags = types("flags_level");
                 let layout = flags.param_layouts[0].as_ref().expect("flags layout");
                 assert_eq!((layout.size, layout.alignment), (4, None));
-                let canonical = crate::ir::abi::canonical(layout).expect("canonical flags");
+                let canonical = crate::types::abi::canonical(layout).expect("canonical flags");
                 assert_eq!(canonical.alignment, Some(4));
                 let classified =
-                    crate::ir::abi::classify(profile, &canonical).expect("flags classification");
+                    crate::types::abi::classify(profile, &canonical).expect("flags classification");
                 assert_eq!(classified.defined_bits, [(0, 8)]);
                 let definition = flags
                     .definitions
@@ -801,10 +801,10 @@ mod tests {
                         LayoutKind::Array { count: 4, .. }
                     ))
                 );
-                let canonical = crate::ir::abi::canonical(layout).expect("canonical union");
+                let canonical = crate::types::abi::canonical(layout).expect("canonical union");
                 let classified =
-                    crate::ir::abi::classify(profile, &canonical).expect("union classification");
-                let crate::ir::abi::ValueClass::Registers(pieces) = classified.passing else {
+                    crate::types::abi::classify(profile, &canonical).expect("union classification");
+                let crate::types::abi::ValueClass::Registers(pieces) = classified.passing else {
                     panic!("union register");
                 };
                 assert_eq!(pieces.len(), 1);

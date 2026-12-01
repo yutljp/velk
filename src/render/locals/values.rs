@@ -3,9 +3,10 @@
 use std::collections::HashSet;
 
 use crate::ir::visit;
-use crate::ir::{BinOp, CType, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
+use crate::types::CType;
 
 pub(in crate::render) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>, ctx: &Ctx<'_>) -> bool {
     if ir.blocks.iter().any(crate::ir::cfg::opaque)

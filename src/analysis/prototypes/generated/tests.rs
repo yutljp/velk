@@ -168,9 +168,9 @@ fn windows_vtables_retain_typed_methods_and_target_layouts() {
     for (target, data) in libraries {
         let width = if target.starts_with("i686") { 4 } else { 8 };
         let convention = if width == 4 {
-            crate::ir::Convention::Stdcall
+            crate::types::Convention::Stdcall
         } else {
-            crate::ir::Convention::Win64
+            crate::types::Convention::Win64
         };
         for interface in ["IUnknown", "IDispatch", "IStream"] {
             let name = format!("struct {interface}Vtbl");
@@ -305,19 +305,19 @@ fn i386_import_conventions_and_cleanup_use_the_target_library() {
     image.format = Format::Pe;
     assert_eq!(
         i386_import(&image, "kernel32.dll!GetFileType"),
-        Some((crate::ir::Convention::Stdcall, 4))
+        Some((crate::types::Convention::Stdcall, 4))
     );
     assert_eq!(
         i386_import(&image, "kernel32.dll!GetLastError"),
-        Some((crate::ir::Convention::Stdcall, 0))
+        Some((crate::types::Convention::Stdcall, 0))
     );
     assert_eq!(
         i386_import(&image, "msvcrt.dll!calloc"),
-        Some((crate::ir::Convention::Cdecl, 0))
+        Some((crate::types::Convention::Cdecl, 0))
     );
     assert_eq!(
         i386_import(&image, "kernel32.dll!VirtualAlloc"),
-        Some((crate::ir::Convention::Stdcall, 16))
+        Some((crate::types::Convention::Stdcall, 16))
     );
     assert_eq!(i386_import(&image, "other.dll!GetFileType"), None);
     assert_eq!(

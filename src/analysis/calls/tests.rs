@@ -1,8 +1,9 @@
 use super::*;
-use crate::ir::abi::{LayoutField, LayoutKind, TypeLayout};
-use crate::ir::calls::{CallAbi, CallFallback, CallInput, CallInputPiece, CallTransport};
-use crate::ir::{CallKind, Convention, Expr, FunctionIr, Precision, RegRef, Stmt};
+use crate::ir::{Expr, FunctionIr, RegRef, Stmt};
 use crate::target::Isa;
+use crate::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use crate::types::calls::{CallAbi, CallFallback, CallInput, CallInputPiece, CallTransport};
+use crate::types::{CallKind, Convention, Precision};
 
 fn physical_outputs(outputs: &[crate::ir::CallOutput]) -> bool {
     !outputs.iter().enumerate().any(|(at, output)| {
@@ -19,7 +20,7 @@ fn attach_outputs(image: &Image, blocks: &mut [crate::ir::Block]) {
     if image.go {
         return;
     }
-    let Ok(profile) = crate::ir::abi::profile(image.isa, image.format) else {
+    let Ok(profile) = crate::types::abi::profile(image.isa, image.format) else {
         return;
     };
     let convention = crate::analysis::abi::convention(profile);
@@ -74,7 +75,7 @@ fn attach_inputs(image: &Image, blocks: &mut [crate::ir::Block]) {
     if image.go {
         return;
     }
-    let Ok(profile) = crate::ir::abi::profile(image.isa, image.format) else {
+    let Ok(profile) = crate::types::abi::profile(image.isa, image.format) else {
         return;
     };
     let expected = crate::analysis::abi::convention(profile);
@@ -141,20 +142,20 @@ fn attach_inputs(image: &Image, blocks: &mut [crate::ir::Block]) {
 fn input_binding(
     declaration: Arc<CallDeclaration>,
     target: u64,
-    kind: crate::ir::CallKind,
+    kind: crate::types::CallKind,
     isa: crate::target::Isa,
-    convention: crate::ir::Convention,
+    convention: crate::types::Convention,
     sp: u16,
     fallback: CallFallback,
 ) -> Result<CallAbi, AbiIssue> {
-    use crate::ir::{AbiLocation, Passing};
+    use crate::types::{AbiLocation, Passing};
     let binding = declaration.signature.abi.as_ref().map_err(|issue| *issue)?;
     if crate::analysis::abi::convention(binding.profile) != convention
         || declaration.signature.variadic
         || binding.arguments.len() != declaration.signature.params.len()
         || !crate::arch::machine_registers().contains(&sp)
         || sp != crate::arch::stack_pointer(isa)
-        || kind == crate::ir::CallKind::Syscall
+        || kind == crate::types::CallKind::Syscall
         || kind.push_bytes(isa, convention).is_none()
     {
         return Err(AbiIssue::UnknownLayout);
@@ -293,17 +294,17 @@ fn input_binding(
     })
 }
 
-fn result_registers(value: &crate::ir::ValueAbi) -> Option<Vec<u16>> {
+fn result_registers(value: &crate::types::ValueAbi) -> Option<Vec<u16>> {
     value.validate().ok()?;
     let candidates = match &value.passing {
-        crate::ir::Passing::Direct(pieces) => pieces
+        crate::types::Passing::Direct(pieces) => pieces
             .iter()
             .map(|piece| match piece.location {
-                crate::ir::AbiLocation::Register(register) => Some(register),
-                crate::ir::AbiLocation::Stack(_) => None,
+                crate::types::AbiLocation::Register(register) => Some(register),
+                crate::types::AbiLocation::Stack(_) => None,
             })
             .collect::<Option<Vec<_>>>()?,
-        crate::ir::Passing::Indirect {
+        crate::types::Passing::Indirect {
             returned_pointer, ..
         } => returned_pointer.iter().copied().collect(),
     };
@@ -318,10 +319,10 @@ fn result_registers(value: &crate::ir::ValueAbi) -> Option<Vec<u16>> {
 }
 
 fn declaration_for(profile: AbiProfile, count: usize) -> Arc<CallDeclaration> {
-    let layout = crate::ir::abi::TypeLayout {
+    let layout = crate::types::abi::TypeLayout {
         size: 8,
         alignment: Some(8),
-        kind: crate::ir::abi::LayoutKind::Integer,
+        kind: crate::types::abi::LayoutKind::Integer,
         trivial: true,
     };
     Arc::new(CallDeclaration {
@@ -366,7 +367,7 @@ fn printable_signatures_require_whole_scalars_in_argument_order() {
         signature.params[0].1 = CType::pointer_to(CType::Void);
         assert!(printable(&signature, convention));
         let abi = signature.abi.as_mut().unwrap();
-        let crate::ir::Passing::Direct(pieces) = &mut abi.arguments[0].passing else {
+        let crate::types::Passing::Direct(pieces) = &mut abi.arguments[0].passing else {
             panic!("direct scalar");
         };
         pieces[0].bytes = 4;
@@ -419,7 +420,7 @@ fn a_declared_32_bit_result_requires_a_proven_32_bit_machine_result() {
     result.size = 4;
     result.alignment = 4;
     result.defined_bits = vec![(0, 32)];
-    if let crate::ir::Passing::Direct(pieces) = &mut result.passing {
+    if let crate::types::Passing::Direct(pieces) = &mut result.passing {
         pieces[0].bytes = 4;
     }
     let cell = Arc::new(OnceLock::new());
@@ -463,7 +464,7 @@ fn call(dependencies: Vec<u16>, memory: bool) -> Stmt {
         outputs: Vec::new(),
         clobbers: Some(Default::default()),
         via: None,
-        abi: Some(crate::ir::calls::test_call_abi(dependencies, memory)),
+        abi: Some(crate::types::calls::test_call_abi(dependencies, memory)),
         at: None,
     }
 }
@@ -669,10 +670,10 @@ fn attachment_skips_unknown_callee_without_changing_call() {
 
 mod declarations {
     use super::*;
-    use crate::ir::CType;
-    use crate::ir::calls::{CallType, TypeGraph};
     use crate::loader::dwarf::FunctionTypes;
     use crate::target::Isa;
+    use crate::types::CType;
+    use crate::types::calls::{CallType, TypeGraph};
 
     fn source(unit: u64, die: usize) -> TypeSource {
         TypeSource { unit, die }
@@ -1183,7 +1184,7 @@ mod declarations {
         expected: &CType,
         profile: AbiProfile,
     ) {
-        use crate::ir::Precision;
+        use crate::types::Precision;
         let node = &graph.types[&id];
         assert!(node.complete && !node.pointer);
         assert_eq!(node.spelling.as_ref(), Some(expected));
@@ -1290,7 +1291,7 @@ mod declarations {
         signature: &DeclaredSignature,
         profile: AbiProfile,
     ) -> Vec<u16> {
-        use crate::ir::{AbiLocation, AbiPiece, Passing, RegisterClass};
+        use crate::types::{AbiLocation, AbiPiece, Passing, RegisterClass};
         let x86 = profile == AbiProfile::SysV;
         let integers: &[u16] = if x86 {
             &[7, 6, 2, 1, 8, 9]
@@ -1471,7 +1472,7 @@ mod declarations {
                         let mut blocks = vec![crate::ir::Block {
                             start: 0,
                             stmts: vec![crate::ir::Stmt::Call {
-                                kind: crate::ir::CallKind::Invoke,
+                                kind: crate::types::CallKind::Invoke,
                                 target: Some(address),
                                 through: None,
                                 convention,
@@ -1512,14 +1513,14 @@ mod declarations {
                     let mut blocks = vec![crate::ir::Block {
                         start: 0,
                         stmts: vec![crate::ir::Stmt::Call {
-                            kind: crate::ir::CallKind::Invoke,
+                            kind: crate::types::CallKind::Invoke,
                             target: Some(address),
                             through: None,
                             convention: crate::analysis::abi::convention(profile),
                             args: Some(Vec::new()),
                             floats_named: true,
                             outputs: Vec::new(),
-                            clobbers: Some(crate::ir::Registers(0)),
+                            clobbers: Some(crate::types::Registers(0)),
                             via: None,
                             abi: None,
                             at: None,
@@ -1683,11 +1684,9 @@ mod declarations {
 
 mod input_tests {
     use super::*;
-    use crate::ir::{
-        AbiLocation, AbiPiece, Block, Convention, Expr, FunctionIr, Passing, SignatureAbi, Stmt,
-        ValueAbi,
-    };
+    use crate::ir::{Block, Expr, FunctionIr, Stmt};
     use crate::target::{Format, Isa};
+    use crate::types::{AbiLocation, AbiPiece, Convention, Passing, SignatureAbi, ValueAbi};
 
     fn record(binding: SignatureAbi) -> Arc<CallDeclaration> {
         Arc::new(CallDeclaration {
@@ -1743,7 +1742,7 @@ mod input_tests {
     fn call(profile: AbiProfile, args: Option<Vec<Expr>>) -> Stmt {
         let convention = crate::analysis::abi::convention(profile);
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention,
@@ -1785,7 +1784,7 @@ mod input_tests {
         input_binding(
             record(signature),
             0x1000,
-            crate::ir::CallKind::Invoke,
+            crate::types::CallKind::Invoke,
             if profile == AbiProfile::Aapcs64 {
                 crate::target::Isa::AArch64
             } else {
@@ -2079,7 +2078,7 @@ mod input_tests {
         let value = input_binding(
             record(signature),
             0x1000,
-            crate::ir::CallKind::Invoke,
+            crate::types::CallKind::Invoke,
             crate::target::Isa::X86_64,
             Convention::SysV,
             4,
@@ -2239,7 +2238,7 @@ mod input_tests {
                         at: None,
                     },
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -2306,7 +2305,7 @@ mod input_tests {
                     },
                     assignment(fp, Expr::reg(sp, 64)),
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -2465,7 +2464,7 @@ mod input_tests {
             let layouts = vec![integer(); count];
             let signature = crate::analysis::abi::allocate(profile, &layouts, None).unwrap();
             let image = seeded_image(signature);
-            for kind in [crate::ir::CallKind::Invoke, crate::ir::CallKind::Tail] {
+            for kind in [crate::types::CallKind::Invoke, crate::types::CallKind::Tail] {
                 let mut stmt = call(profile, None);
                 let Stmt::Call { kind: actual, .. } = &mut stmt else {
                     unreachable!()
@@ -2477,7 +2476,7 @@ mod input_tests {
                 assert!(
                     matches!(binding.arguments.last(), Some(CallInput::Direct(pieces))
                     if matches!(&pieces[..], [CallInputPiece { source: CallTransport::Stack { offset, bytes: 8 }, .. }]
-                        if *offset == if kind == crate::ir::CallKind::Tail { expected } else { expected - 8 }))
+                        if *offset == if kind == crate::types::CallKind::Tail { expected } else { expected - 8 }))
                 );
                 assert!(matches!(stmt, Stmt::Call { args: None, .. }));
             }
@@ -2488,9 +2487,9 @@ mod input_tests {
     fn passive_bindings_refuse_syscall_kind_and_architecture_mismatch() {
         let signature = crate::analysis::abi::allocate(AbiProfile::SysV, &[], None).unwrap();
         for (kind, isa, sp) in [
-            (crate::ir::CallKind::Syscall, Isa::X86_64, 4),
-            (crate::ir::CallKind::Invoke, Isa::AArch64, 31),
-            (crate::ir::CallKind::Invoke, Isa::X86_64, 31),
+            (crate::types::CallKind::Syscall, Isa::X86_64, 4),
+            (crate::types::CallKind::Invoke, Isa::AArch64, 31),
+            (crate::types::CallKind::Invoke, Isa::X86_64, 31),
         ] {
             assert!(matches!(
                 input_binding(
@@ -2512,11 +2511,12 @@ mod input_tests {
 
 mod output_tests {
     use super::*;
-    use crate::ir::{
-        AbiLocation, AbiPiece, BinOp, Block, CallOutput, Convention, Expr, FunctionIr, Passing,
-        RegRef, RegisterClass, Registers, SignatureAbi, Stmt, ValueAbi,
-    };
+    use crate::ir::{BinOp, Block, CallOutput, Expr, FunctionIr, RegRef, Stmt};
     use crate::target::{Format, Isa};
+    use crate::types::{
+        AbiLocation, AbiPiece, Convention, Passing, RegisterClass, Registers, SignatureAbi,
+        ValueAbi,
+    };
 
     fn binding(profile: AbiProfile, result: Option<&TypeLayout>) -> SignatureAbi {
         crate::analysis::abi::allocate(profile, &[], result).unwrap()
@@ -2583,7 +2583,7 @@ mod output_tests {
 
     fn call(convention: Convention, clobbers: Option<Registers>) -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention,

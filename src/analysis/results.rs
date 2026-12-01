@@ -88,7 +88,7 @@ fn further(image: &Image, addr: u64, passes: u8) -> usize {
 pub(crate) fn callee_float_returns(
     image: &Image,
     ir: &crate::ir::FunctionIr,
-) -> std::collections::BTreeMap<u64, crate::ir::CType> {
+) -> std::collections::BTreeMap<u64, crate::types::CType> {
     let mut found = std::collections::BTreeMap::new();
     if image.go {
         return found;
@@ -110,7 +110,7 @@ pub(crate) fn callee_float_returns(
             8 => "double",
             _ => continue,
         };
-        found.insert(*target, crate::ir::CType::Named(name.to_owned()));
+        found.insert(*target, crate::types::CType::Named(name.to_owned()));
     }
     found
 }
@@ -120,7 +120,7 @@ pub(crate) fn callee_results(
     ir: &crate::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, usize> {
     let mut found = std::collections::BTreeMap::new();
-    if !crate::ir::Convention::of(image.isa, image.format, image.go).several_results() {
+    if !crate::types::Convention::of(image.isa, image.format, image.go).several_results() {
         return found;
     }
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -154,7 +154,7 @@ fn set_before_returning(blocks: &[Block], results: &[u16], taken: usize) -> usiz
                 break;
             }
             if matches!(stmt, Stmt::Call { convention, .. }
-                if *convention != crate::ir::Convention::GoWriteBarrier)
+                if *convention != crate::types::Convention::GoWriteBarrier)
             {
                 written[index] = all;
                 continue;
@@ -229,7 +229,7 @@ fn declared(image: &Image, addr: u64) -> bool {
 
 /// The count, and whether some caller returns with results still unread.
 fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
-    let convention = crate::ir::Convention::of(image.isa, image.format, image.go);
+    let convention = crate::types::Convention::of(image.isa, image.format, image.go);
     if !convention.several_results() {
         return (0, false);
     }
@@ -312,7 +312,7 @@ fn read_further_results(image: &Image, addr: u64, passes: u8) -> (usize, bool) {
                         let barrier = matches!(
                             stmt,
                             Stmt::Call {
-                                convention: crate::ir::Convention::GoWriteBarrier,
+                                convention: crate::types::Convention::GoWriteBarrier,
                                 ..
                             }
                         );
@@ -475,7 +475,7 @@ fn partial_write_of(value: &Expr, register: u16) -> bool {
 /// Whether some path returns with the return register as the caller left
 /// it, as a function that returns nothing does when no call or assignment
 /// on the way sets it. Only for conventions that pass no argument there.
-pub(crate) fn returns_unset(blocks: &[Block], convention: crate::ir::Convention) -> bool {
+pub(crate) fn returns_unset(blocks: &[Block], convention: crate::types::Convention) -> bool {
     if convention.arguments().contains(&RETURN) || blocks.is_empty() {
         return false;
     }
@@ -1018,13 +1018,13 @@ mod tests {
         assert!(!super::returns_value(&block(vec![ret.clone()])));
         let call = Stmt::Call {
             abi: None,
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: true,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::Aapcs64, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::Aapcs64, None),
             clobbers: None,
             via: None,
             at: None,
@@ -1057,15 +1057,15 @@ mod tests {
     #[test]
     fn result_liveness_distinguishes_preserving_calls_and_named_destinations() {
         let mut call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,
             outputs: crate::ir::fallback_call_outputs(
-                crate::ir::Convention::SysV,
+                crate::types::Convention::SysV,
                 Some(Default::default()),
             ),
             clobbers: Some(Default::default()),

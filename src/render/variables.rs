@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::analysis::typing::SignEvidence;
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Operation, Precision, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 use crate::render::widths::Narrow;
+use crate::types::{CType, Precision};
 
 /// Keep layout inference untyped; choose byte pointers only for the final expressions.
 #[derive(Clone, Copy)]

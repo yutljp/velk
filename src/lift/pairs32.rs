@@ -3,9 +3,10 @@
 mod callers;
 pub(crate) mod inference;
 
-use crate::ir::{BinOp, CType, Expr, Stmt};
+use crate::ir::{BinOp, Expr, Stmt};
 use crate::loader::{Image, NameSource};
 use crate::target::Isa;
+use crate::types::CType;
 
 pub(crate) const PARAMETER_BASE: u16 = crate::ir::TEMP_BASE + 0x60;
 
@@ -219,7 +220,9 @@ pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool 
     };
     if !matches!(
         *convention,
-        crate::ir::Convention::Cdecl | crate::ir::Convention::Aapcs32 | crate::ir::Convention::O32
+        crate::types::Convention::Cdecl
+            | crate::types::Convention::Aapcs32
+            | crate::types::Convention::O32
     ) {
         return false;
     }

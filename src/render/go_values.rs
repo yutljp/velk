@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use super::Symbols;
 use super::function::vacant_name;
-use crate::ir::{CType, Convention, Expr, FunctionIr, Stmt};
+use crate::ir::{Expr, FunctionIr, Stmt};
+use crate::types::{CType, Convention};
 
 pub(super) struct Group {
     pub(super) name: String,
@@ -305,8 +306,8 @@ fn initializer(field: &str, ty: &CType, source: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CallKind, Param};
     use crate::target::Isa;
+    use crate::types::{CallKind, Param};
 
     #[test]
     fn unrelated_repeated_or_narrow_words_keep_scalar_storage() {

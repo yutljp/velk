@@ -36,7 +36,7 @@ fn coalesce_copies_unchecked(ir: &mut FunctionIr) {
 /// positions still identify the structured nodes that came from them.
 pub(crate) fn coalesce_render_copies(
     ir: &mut FunctionIr,
-    types: &std::collections::BTreeMap<u16, crate::ir::CType>,
+    types: &std::collections::BTreeMap<u16, crate::types::CType>,
 ) -> Option<Vec<Vec<bool>>> {
     if ir.blocks.iter().any(opaque) || !has_compatible_copy_candidate(ir, types) {
         return None;
@@ -50,7 +50,7 @@ pub(crate) fn coalesce_render_copies(
 
 fn has_compatible_copy_candidate(
     ir: &FunctionIr,
-    types: &std::collections::BTreeMap<u16, crate::ir::CType>,
+    types: &std::collections::BTreeMap<u16, crate::types::CType>,
 ) -> bool {
     let mut count = 0;
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -95,7 +95,7 @@ fn has_compatible_copy_candidate(
 fn coalesce(
     ir: &mut FunctionIr,
     mode: CoalesceMode,
-    types: Option<&std::collections::BTreeMap<u16, crate::ir::CType>>,
+    types: Option<&std::collections::BTreeMap<u16, crate::types::CType>>,
 ) -> Vec<Vec<bool>> {
     if ir.blocks.iter().any(opaque) {
         return no_copies(ir);
@@ -421,8 +421,9 @@ fn load_free(expr: &Expr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{coalesce_copies, coalesce_render_copies};
-    use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+    use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::CType;
     use std::collections::BTreeMap;
 
     fn assign(index: u16, value: Expr) -> Stmt {
@@ -758,7 +759,7 @@ mod tests {
     #[test]
     fn coalesces_every_call_output_without_renaming_physical_sources() {
         let output_registers = [32, 34, 36, 38];
-        let mut outputs = crate::ir::fallback_call_outputs(crate::ir::Convention::Aapcs64, None);
+        let mut outputs = crate::ir::fallback_call_outputs(crate::types::Convention::Aapcs64, None);
         outputs.retain(|output| matches!(output.register, 32 | 34));
         outputs.extend([36, 38].into_iter().map(|register| crate::ir::CallOutput {
             register,
@@ -771,10 +772,10 @@ mod tests {
             output.dest.index = VARIABLE_BASE + 4 + index as u16;
         }
         let mut stmts = vec![Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,

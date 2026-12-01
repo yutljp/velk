@@ -326,9 +326,9 @@ mod tests {
     #[test]
     fn declared_layouts_cannot_be_hidden_by_inferred_layouts() {
         let mut ir = crate::ir::FunctionIr::single_block(crate::target::Isa::X86_64, Vec::new());
-        ir.structures.push(crate::ir::Structure {
+        ir.structures.push(crate::types::Structure {
             name: "record".to_owned(),
-            fields: vec![(0, crate::ir::CType::I32)],
+            fields: vec![(0, crate::types::CType::I32)],
             size: Some(4),
             elements: vec![0],
         });

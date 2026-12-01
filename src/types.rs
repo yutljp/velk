@@ -1,4 +1,17 @@
+//! C types and what a call passes: the types the printed code declares,
+//! how a calling convention places a value, and what debug information
+//! declares of a callee.
+
+pub(crate) mod abi;
+pub(crate) mod calls;
+mod convention;
+mod registers;
+
 use std::fmt;
+
+pub use calls::CallAbi;
+pub use convention::{CallKind, Convention, EntryAlignment};
+pub use registers::Registers;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AbiProfile {
@@ -148,7 +161,7 @@ pub enum CType {
         params: Vec<CType>,
         ret: Box<CType>,
         variadic: bool,
-        convention: super::Convention,
+        convention: Convention,
     },
     /// A type named by the debug info, kept as written (`struct pair`, `unsigned int`).
     Named(String),
@@ -201,15 +214,15 @@ impl CType {
 
     /// Whether the type is `float` or `double`, None for any other type.
     #[must_use]
-    pub fn precision(&self) -> Option<super::Precision> {
+    pub fn precision(&self) -> Option<Precision> {
         let CType::Named(name) = self else {
             return None;
         };
         self.is_sse_float().then(|| {
             if name.split_whitespace().any(|word| word == "float") {
-                super::Precision::Single
+                Precision::Single
             } else {
-                super::Precision::Double
+                Precision::Double
             }
         })
     }
@@ -332,10 +345,10 @@ impl CType {
                     params.push("void".to_owned());
                 }
                 let attribute = match convention {
-                    super::Convention::Stdcall => "__attribute__((stdcall)) ",
-                    super::Convention::Fastcall => "__attribute__((fastcall)) ",
-                    super::Convention::Thiscall => "__attribute__((thiscall)) ",
-                    super::Convention::Win64 => "__attribute__((ms_abi)) ",
+                    Convention::Stdcall => "__attribute__((stdcall)) ",
+                    Convention::Fastcall => "__attribute__((fastcall)) ",
+                    Convention::Thiscall => "__attribute__((thiscall)) ",
+                    Convention::Win64 => "__attribute__((ms_abi)) ",
                     _ => "",
                 };
                 ret.declaration(&format!("{attribute}{name}({})", params.join(", ")))
@@ -512,10 +525,28 @@ pub struct Member {
     pub width: u64,
 }
 
+/// The width of a floating-point value, held as its bit pattern in the low
+/// 32 or 64 bits of a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Precision {
+    Single,
+    Double,
+}
+
+impl Precision {
+    #[must_use]
+    pub fn bits(self) -> u8 {
+        match self {
+            Precision::Single => 32,
+            Precision::Double => 64,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::CType;
-    use crate::ir::Precision;
+    use crate::types::Precision;
 
     #[test]
     fn precision_is_known_only_for_float_and_double() {

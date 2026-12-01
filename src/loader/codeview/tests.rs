@@ -19,9 +19,9 @@ fn debug_fixtures_supply_names_signatures_and_fixed_locals() {
                 .expect("signature");
             assert_eq!(
                 types.params,
-                [(Some("x".into()), Some(crate::ir::CType::U32))]
+                [(Some("x".into()), Some(crate::types::CType::U32))]
             );
-            assert_eq!(types.ret, Some(crate::ir::CType::I32));
+            assert_eq!(types.ret, Some(crate::types::CType::I32));
             if level == 0 {
                 assert!(
                     types
@@ -265,11 +265,13 @@ fn arrays_preserve_element_counts_and_reject_fractional_sizes() {
     let layout = data.layout(0x1002, 16).expect("array layout");
     assert!(matches!(
         layout.kind,
-        crate::ir::abi::LayoutKind::Array { count: 3, .. }
+        crate::types::abi::LayoutKind::Array { count: 3, .. }
     ));
     assert_eq!(
         data.spelling(0x1002, 16),
-        Some(crate::ir::CType::Array(Box::new(crate::ir::CType::I32)))
+        Some(crate::types::CType::Array(Box::new(
+            crate::types::CType::I32
+        )))
     );
     array[8..10].copy_from_slice(&11u16.to_le_bytes());
     data.0.insert(0x1003, (0x1503, array));

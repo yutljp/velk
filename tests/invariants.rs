@@ -8,11 +8,12 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use velk::ir::visit;
-use velk::ir::{CType, FunctionIr, Stmt};
+use velk::ir::{FunctionIr, Stmt};
 use velk::loader::Function;
 use velk::render::structure::{Node, structure_best};
 use velk::service::Binary;
 use velk::target::Isa;
+use velk::types::CType;
 
 const BUDGETS: [usize; 4] = [0, 96, 240, 2000];
 

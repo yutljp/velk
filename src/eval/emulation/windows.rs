@@ -12,9 +12,10 @@ mod threads;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::emulation::ApiCall;
-use crate::ir::{CallKind, Convention, Expr, RegRef};
+use crate::ir::{Expr, RegRef};
 use crate::ssa::ranges::Fact;
 use crate::target::Isa;
+use crate::types::{CallKind, Convention};
 
 use super::{Runner, Stop};
 

@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::render::Symbols;
 use crate::render::structure::Node;
+use crate::types::CType;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(in crate::render) enum NamedPlace {
@@ -518,11 +519,9 @@ pub(in crate::render) fn name_parameters(ir: &mut FunctionIr, symbols: &Symbols)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{
-        AbiIssue, BinOp, CType, CallKind, CallOutput, DeclaredSignature, Param, RegRef,
-        VARIABLE_BASE,
-    };
+    use crate::ir::{BinOp, CallOutput, RegRef, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{AbiIssue, CType, CallKind, DeclaredSignature, Param};
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {

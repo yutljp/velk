@@ -1,5 +1,6 @@
 use super::*;
-use velk::ir::{CallKind, CallOutput, RegRef, VARIABLE_BASE};
+use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use velk::types::CallKind;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {

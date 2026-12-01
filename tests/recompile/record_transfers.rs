@@ -55,7 +55,7 @@ fn printed_partial_record_transfers_keep_members_without_extra_casts() {
             },
         ],
     );
-    ir.structures.push(velk::ir::Structure {
+    ir.structures.push(velk::types::Structure {
         name: "record".into(),
         fields: (0..4).map(|part| (part * 8, CType::U64)).collect(),
         size: Some(32),
@@ -364,7 +364,7 @@ fn printed_record_transfers_snapshot_overlapping_ranges() {
                 stmts,
             );
             if typed {
-                ir.structures.push(velk::ir::Structure {
+                ir.structures.push(velk::types::Structure {
                     name: format!("record_{size}"),
                     fields: (0..size / 8).map(|part| (part * 8, CType::I64)).collect(),
                     size: Some(size),
@@ -486,7 +486,7 @@ fn printed_indexed_and_vector_record_moves_preserve_bytes() {
                 statements,
             );
             if !global {
-                ir.structures.push(velk::ir::Structure {
+                ir.structures.push(velk::types::Structure {
                     name: "item".into(),
                     fields: vec![
                         (0, CType::U64),
@@ -666,7 +666,7 @@ fn raw_memory_calls_preserve_bytes_past_a_string_terminator() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,

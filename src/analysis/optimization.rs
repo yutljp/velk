@@ -83,7 +83,7 @@ pub(super) fn optimize(
         else {
             return true;
         };
-        if *kind == crate::ir::CallKind::Syscall {
+        if *kind == crate::types::CallKind::Syscall {
             return true;
         }
         if args.is_none() {

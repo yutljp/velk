@@ -1,6 +1,7 @@
 use super::{build, entry_demands, lower, verify};
-use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, Precision, RegRef, Stmt};
+use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
 use crate::target::Isa;
+use crate::types::Precision;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -12,10 +13,10 @@ fn assign(index: u16, value: Expr) -> Stmt {
 
 fn output_call(output_registers: &[u16], changed: &[u16]) -> Stmt {
     Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: crate::ir::Convention::Aapcs64,
+        convention: crate::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
@@ -64,7 +65,7 @@ fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
                 },
             ],
         );
-        ir.convention = crate::ir::Convention::Aapcs64;
+        ir.convention = crate::types::Convention::Aapcs64;
         for seed in [0, 1, u64::MAX] {
             let setup = Setup {
                 seed,
@@ -165,7 +166,7 @@ fn canonical_call_aliases_preserve_both_readers_and_unnamed_inputs() {
                             assign(named, Expr::reg(0, 64)),
                         ],
                     );
-                    ir.convention = crate::ir::Convention::Aapcs64;
+                    ir.convention = crate::types::Convention::Aapcs64;
                     if unnamed {
                         let mut call = output_call(&[], &[]);
                         let Stmt::Call {
@@ -323,7 +324,7 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
                 },
             ],
         );
-        ir.convention = crate::ir::Convention::Aapcs64;
+        ir.convention = crate::types::Convention::Aapcs64;
         let demand = entry_demands(&ir, &[u64::MAX]).unwrap();
         assert_eq!(demand[&38], needed);
         assert_eq!(demand[&32], 0);
@@ -355,7 +356,7 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
             },
         ],
     );
-    ir.convention = crate::ir::Convention::Aapcs64;
+    ir.convention = crate::types::Convention::Aapcs64;
     assert_eq!(entry_demands(&ir, &[u64::MAX]).unwrap()[&38], 0xffff_ffff);
 }
 
@@ -377,7 +378,7 @@ fn preserved_call_output_keeps_its_producer_and_snapshots_crossed_destinations()
             },
         ],
     );
-    ir.convention = crate::ir::Convention::Aapcs64;
+    ir.convention = crate::types::Convention::Aapcs64;
     let setup = Setup {
         seed: 1,
         convention: eval::Convention {
@@ -971,14 +972,14 @@ fn entry_demands_keep_private_spills_whole_across_calls() {
     ir.blocks[0].stmts.insert(
         1,
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(1),
             through: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
             clobbers: None,
             via: None,
             at: None,
@@ -989,20 +990,20 @@ fn entry_demands_keep_private_spills_whole_across_calls() {
 
 /// `call; mov cl, 1; mov eax, ecx; ret` with the callee changing what
 /// `clobbers` says.
-fn byte_after_call(clobbers: Option<crate::ir::Registers>) -> FunctionIr {
+fn byte_after_call(clobbers: Option<crate::types::Registers>) -> FunctionIr {
     const RCX: u16 = 1;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
-                convention: crate::ir::Convention::SysV,
+                convention: crate::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
-                outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, clobbers),
+                outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, clobbers),
                 clobbers,
                 via: None,
                 at: None,
@@ -1040,7 +1041,7 @@ fn a_partial_write_over_a_register_a_call_destroyed_is_the_new_bits() {
 
 #[test]
 fn a_register_the_callee_keeps_holds_its_earlier_value() {
-    let ir = byte_after_call(Some(crate::ir::Registers::default()));
+    let ir = byte_after_call(Some(crate::types::Registers::default()));
     let Stmt::Assign { value, .. } = &ir.blocks[0].stmts[1] else {
         panic!("an assignment");
     };
@@ -1080,15 +1081,15 @@ fn a_result_only_moved_on_goes_to_its_variable() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: crate::ir::Convention::GoAbi0,
+                convention: crate::types::Convention::GoAbi0,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::GoAbi0, None),
+                outputs: crate::ir::fallback_call_outputs(crate::types::Convention::GoAbi0, None),
                 via: None,
                 at: None,
             },
@@ -1121,15 +1122,15 @@ fn further_results_moved_on_go_to_their_variables() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: crate::ir::Convention::GoAmd64,
+                convention: crate::types::Convention::GoAmd64,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::GoAmd64, None),
+                outputs: crate::ir::fallback_call_outputs(crate::types::Convention::GoAmd64, None),
                 via: None,
                 at: None,
             },
@@ -1309,8 +1310,8 @@ fn variadic_stack_arguments_follow_the_call_kind() {
     // lies just above the stack pointer; at a jump, past the return
     // address the caller pushed.
     for (kind, expected) in [
-        (crate::ir::CallKind::Invoke, 0),
-        (crate::ir::CallKind::Tail, 8),
+        (crate::types::CallKind::Invoke, 0),
+        (crate::types::CallKind::Tail, 8),
     ] {
         let mut ir = FunctionIr::single_block(
             Isa::X86_64,
@@ -1320,12 +1321,12 @@ fn variadic_stack_arguments_follow_the_call_kind() {
                     kind,
                     target: Some(0x1000),
                     through: None,
-                    convention: crate::ir::Convention::SysV,
+                    convention: crate::types::Convention::SysV,
                     args: None,
                     floats_named: false,
                     abi: None,
                     clobbers: None,
-                    outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+                    outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
                     via: None,
                     at: None,
                 },
@@ -1357,7 +1358,7 @@ fn declared_call(dependencies: &[u16], deferred_memory: bool) -> Stmt {
     let Stmt::Call { abi, .. } = &mut call else {
         unreachable!()
     };
-    *abi = Some(crate::ir::calls::test_call_abi(
+    *abi = Some(crate::types::calls::test_call_abi(
         dependencies.to_vec(),
         deferred_memory,
     ));
@@ -1370,7 +1371,7 @@ fn declared_inputs_are_strong_roots_without_new_operands() {
     let Stmt::Call { abi, .. } = &mut call else {
         unreachable!()
     };
-    *abi = Some(crate::ir::calls::test_call_abi(vec![31, 38], true));
+    *abi = Some(crate::types::calls::test_call_abi(vec![31, 38], true));
     assert!(call.has_declared_call());
     assert!(call.has_deferred_call_memory());
     assert_eq!(call.declared_call_reads(), &[31, 38]);
@@ -1694,7 +1695,7 @@ fn declared_calls_do_not_reconstruct_variadic_fallback_arguments() {
 
 /// A function that returns `rax` and `rdx`, having written the low byte of
 /// `rdx` alone; `rdx` is a parameter when `taken`.
-fn byte_in_a_second_result(taken: bool, convention: crate::ir::Convention) -> FunctionIr {
+fn byte_in_a_second_result(taken: bool, convention: crate::types::Convention) -> FunctionIr {
     const RDX: u16 = 2;
     let mut ir = FunctionIr::single_block(
         crate::target::Isa::X86_64,
@@ -1718,10 +1719,10 @@ fn byte_in_a_second_result(taken: bool, convention: crate::ir::Convention) -> Fu
     );
     ir.convention = convention;
     if taken {
-        ir.params.push(crate::ir::Param {
+        ir.params.push(crate::types::Param {
             index: RDX,
             name: "a2".to_owned(),
-            ty: crate::ir::CType::U64,
+            ty: crate::types::CType::U64,
         });
     }
     super::undefine_clobbered_reads(&mut ir);
@@ -1731,7 +1732,7 @@ fn byte_in_a_second_result(taken: bool, convention: crate::ir::Convention) -> Fu
 
 #[test]
 fn a_partial_write_of_a_second_result_that_is_no_parameter_is_the_new_bits() {
-    let ir = byte_in_a_second_result(false, crate::ir::Convention::SysV);
+    let ir = byte_in_a_second_result(false, crate::types::Convention::SysV);
     assert!(matches!(
         &ir.blocks[0].stmts[0],
         Stmt::Assign {
@@ -1742,8 +1743,8 @@ fn a_partial_write_of_a_second_result_that_is_no_parameter_is_the_new_bits() {
     // A parameter holds what the caller passed, and Go returns in the
     // registers of its arguments: both keep the read.
     for ir in [
-        byte_in_a_second_result(true, crate::ir::Convention::SysV),
-        byte_in_a_second_result(false, crate::ir::Convention::GoAmd64),
+        byte_in_a_second_result(true, crate::types::Convention::SysV),
+        byte_in_a_second_result(false, crate::types::Convention::GoAmd64),
     ] {
         let Stmt::Assign { value, .. } = &ir.blocks[0].stmts[0] else {
             panic!("an assignment");

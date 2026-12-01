@@ -4,9 +4,10 @@ use std::collections::{HashMap, HashSet};
 use std::fmt;
 use std::sync::{Mutex, OnceLock};
 
-use crate::ir::{BinOp, CType, Cond, Expr, Stmt};
+use crate::ir::{BinOp, Cond, Expr, Stmt};
 use crate::loader::Image;
 use crate::target::Isa;
+use crate::types::CType;
 
 #[derive(Clone)]
 pub(super) struct Declaration {
@@ -58,9 +59,9 @@ pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Decl
     if size > 0x20000
         || !matches!(
             image.convention_of(address),
-            crate::ir::Convention::Cdecl
-                | crate::ir::Convention::Aapcs32
-                | crate::ir::Convention::O32
+            crate::types::Convention::Cdecl
+                | crate::types::Convention::Aapcs32
+                | crate::types::Convention::O32
         )
     {
         return None;
@@ -167,7 +168,7 @@ struct State {
 }
 
 impl State {
-    fn invalidate_call_registers(&mut self, convention: crate::ir::Convention) {
+    fn invalidate_call_registers(&mut self, convention: crate::types::Convention) {
         for register in convention.clobbered() {
             self.registers.remove(register);
         }

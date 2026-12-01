@@ -5,9 +5,9 @@ use std::collections::{HashMap, HashSet};
 pub(crate) struct FunctionSymbols<'symbols> {
     symbols: &'symbols Symbols,
     pub(crate) addresses: bool,
-    pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<crate::ir::CType>>>,
+    pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<crate::types::CType>>>,
     pub(super) function_orders: Cow<'symbols, HashMap<u64, Vec<usize>>>,
-    pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<crate::ir::CType>>>,
+    pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<crate::types::CType>>>,
     pub(super) unused_parameters:
         Cow<'symbols, HashMap<u64, crate::analysis::prototypes::Prototype>>,
 }
@@ -64,26 +64,26 @@ impl std::ops::Deref for FunctionSymbols<'_> {
 #[derive(Default, Clone)]
 pub struct Symbols {
     /// Value-preserving parameter types recovered for direct calls to imports.
-    pub import_parameters: HashMap<u64, Vec<crate::ir::CType>>,
+    pub import_parameters: HashMap<u64, Vec<crate::types::CType>>,
     /// Linkage stubs call imports rather than defining another C function.
     pub import_thunks: HashSet<u64>,
     /// Parameters unused by the body, including positions omitted by some callers.
     pub unused_parameters: HashMap<u64, crate::analysis::prototypes::Prototype>,
     /// Recovered parameters that require a prototype under default promotions.
-    pub function_parameters: HashMap<u64, Vec<crate::ir::CType>>,
+    pub function_parameters: HashMap<u64, Vec<crate::types::CType>>,
     /// Where a call passes those in another order than the function
     /// declares them: the argument of each parameter.
     pub function_orders: HashMap<u64, Vec<usize>>,
     /// Go runtime parameter types used to infer pointer values stored on the stack.
-    pub runtime_parameters: HashMap<u64, Vec<crate::ir::CType>>,
+    pub runtime_parameters: HashMap<u64, Vec<crate::types::CType>>,
     /// Candidate export names attached to an indirect call expression.
     pub api_hash_comments: HashMap<(u64, crate::ir::Expr), String>,
     pub user_definitions: HashSet<String>,
     pub unnamed_functions: HashSet<u64>,
     pub original_functions: HashMap<u64, String>,
     pub variable_names: HashMap<(u64, u16), String>,
-    pub variable_types: HashMap<(u64, u16), crate::ir::CType>,
-    pub stack_types: HashMap<(u64, i64), crate::ir::CType>,
+    pub variable_types: HashMap<(u64, u16), crate::types::CType>,
+    pub stack_types: HashMap<(u64, i64), crate::types::CType>,
     pub stack_names: HashMap<(u64, i64), String>,
     /// Named parameter counts for functions declared variadic in debug information.
     pub variadic_functions: HashMap<u64, usize>,
@@ -95,7 +95,7 @@ pub struct Symbols {
     /// C++ method signatures without their owning class.
     pub cpp_methods: HashMap<u64, String>,
     /// ABI-checked scalar prototypes for recovered virtual methods.
-    pub cpp_signatures: HashMap<u64, crate::ir::DeclaredSignature>,
+    pub cpp_signatures: HashMap<u64, crate::types::DeclaredSignature>,
     /// Class names and table ownership supplied by runtime descriptors.
     pub cpp_classes: Vec<crate::loader::classes::Class>,
     /// Original runtime helper names that establish Go value shapes.
@@ -108,8 +108,8 @@ pub struct Symbols {
     pub import_slots: HashMap<u64, String>,
     /// Byte addends retained from imported pointer relocations.
     pub import_addends: HashMap<u64, i64>,
-    pub function_returns: HashMap<u64, crate::ir::CType>,
-    pub import_returns: HashMap<u64, crate::ir::CType>,
+    pub function_returns: HashMap<u64, crate::types::CType>,
+    pub import_returns: HashMap<u64, crate::types::CType>,
     pub data: HashMap<u64, String>,
     /// Exact constant-table names used only for already identified global accesses.
     pub constant_names: HashMap<u64, String>,
@@ -323,7 +323,7 @@ mod tests {
                 }],
             );
             ir.addr = address;
-            ir.ret_type = crate::ir::CType::I32;
+            ir.ret_type = crate::types::CType::I32;
             let code = super::super::render(&ir, &[], &symbols, &[]);
             assert!(
                 code.contains(&format!("int32_t {expected}(void)")),
@@ -345,7 +345,7 @@ mod tests {
                 at: None,
             }],
         );
-        ir.ret_type = crate::ir::CType::I32;
+        ir.ret_type = crate::types::CType::I32;
         let code = super::super::render(&ir, &[], &symbols, &[(8, 4)]);
         assert!(code.contains("extern int64_t object;"), "{code}");
         assert!(code.contains("return object;"), "{code}");

@@ -98,7 +98,7 @@ use expr::condition;
 use std::collections::HashMap;
 
 use crate::analysis::refs::Reference;
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::passes::frame_slots::block_entry_frame_offsets;
 use crate::render::expr::Ctx;
 use crate::render::expr::render_at;
@@ -112,6 +112,7 @@ use crate::render::locals::stack_locals;
 use crate::render::naming::member_access;
 use crate::render::naming::narrow_registers;
 use crate::render::structure::{Node, structure_best};
+use crate::types::CType;
 
 /// The loaded, non-executable ranges, where a constant address names data.
 pub fn data_ranges(image: &crate::loader::Image) -> Vec<(u64, u64)> {
@@ -502,7 +503,7 @@ mod tests;
 /// Inspect frame storage using the same layout that the renderer uses.
 pub(crate) fn project_locals(
     ir: &crate::ir::FunctionIr,
-) -> Vec<(i64, String, crate::ir::CType, u64)> {
+) -> Vec<(i64, String, crate::types::CType, u64)> {
     let types = variable_types(ir);
     let frames = crate::passes::frame_slots::block_entry_frame_offsets(
         ir,
@@ -524,7 +525,7 @@ pub(crate) fn project_locals(
                 local
                     .ty
                     .clone()
-                    .unwrap_or_else(|| crate::ir::CType::int(local.width, local.signed)),
+                    .unwrap_or_else(|| crate::types::CType::int(local.width, local.signed)),
                 if local.views.is_empty() {
                     u64::try_from(local.size)
                         .unwrap_or(0)

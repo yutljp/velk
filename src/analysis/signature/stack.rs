@@ -2,8 +2,9 @@
 
 use std::collections::HashMap;
 
-use crate::ir::{Block, Convention, Expr, Stmt};
+use crate::ir::{Block, Expr, Stmt};
 use crate::target::Isa;
+use crate::types::Convention;
 
 /// What the body uses of the caller's frame past the register arguments.
 #[derive(Default)]

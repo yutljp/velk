@@ -6,8 +6,9 @@ pub(crate) use i386::settle_i386;
 use crate::arch::stack_pointer;
 use std::collections::HashMap;
 
-use crate::ir::{BinOp, EntryAlignment, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::passes::{copies, frame};
+use crate::types::EntryAlignment;
 
 /// What a frame displacement is followed with: the stack pointer, what is
 /// known of it on entry, and whether addresses are 32 bits wide.
@@ -804,7 +805,7 @@ mod tests {
     #[test]
     fn rounding_the_stack_pointer_moves_it_by_what_the_entry_alignment_fixes() {
         use super::{Stack, Step};
-        use crate::ir::EntryAlignment;
+        use crate::types::EntryAlignment;
         let stack = |isa, alignment: Option<(u64, u64)>| {
             let mut ir = FunctionIr::single_block(isa, Vec::new());
             ir.entry_alignment =
@@ -996,14 +997,14 @@ mod tests {
             at: None,
         };
         let call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: Some(Vec::new()),
             floats_named: false,
             abi: None,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
             clobbers: None,
             via: None,
             at: None,
@@ -1081,15 +1082,15 @@ mod tests {
             vec![
                 adjustment(-16),
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
-                    convention: crate::ir::Convention::SysV,
+                    convention: crate::types::Convention::SysV,
                     args: Some(Vec::new()),
                     floats_named: true,
                     clobbers: Some(Default::default()),
                     outputs: Vec::new(),
-                    abi: Some(crate::ir::calls::test_call_abi(vec![4], true)),
+                    abi: Some(crate::types::calls::test_call_abi(vec![4], true)),
                     via: None,
                     at: None,
                 },
@@ -1127,15 +1128,16 @@ mod tests {
                         at: None,
                     },
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
-                        convention: crate::ir::Convention::Aapcs64,
+                        convention: crate::types::Convention::Aapcs64,
                         args: Some(Vec::new()),
                         floats_named: true,
                         clobbers: Some(Default::default()),
                         outputs: Vec::new(),
-                        abi: declared.then(|| crate::ir::calls::test_call_abi(Vec::new(), false)),
+                        abi: declared
+                            .then(|| crate::types::calls::test_call_abi(Vec::new(), false)),
                         via: None,
                         at: None,
                     },
@@ -1170,13 +1172,13 @@ mod tests {
             at: None,
         };
         let call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: Some(Vec::new()),
             floats_named: false,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
             clobbers: None,
             abi: None,
             via: None,

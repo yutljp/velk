@@ -1,18 +1,19 @@
 use super::{apply_partial_return, apply_void_return, apply_width_types};
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::target::Isa;
+use crate::types::CType;
 
 fn call_width_case() -> FunctionIr {
-    let mut outputs = crate::ir::fallback_call_outputs(crate::ir::Convention::Aapcs64, None);
+    let mut outputs = crate::ir::fallback_call_outputs(crate::types::Convention::Aapcs64, None);
     outputs[0].dest.index = crate::ir::VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: crate::ir::Convention::Aapcs64,
+                convention: crate::types::Convention::Aapcs64,
                 args: Some(vec![Expr::bin(
                     BinOp::And,
                     Expr::reg(1, 64),
@@ -35,7 +36,7 @@ fn call_width_case() -> FunctionIr {
             },
         ],
     );
-    ir.params = vec![crate::ir::Param {
+    ir.params = vec![crate::types::Param {
         index: 1,
         name: "a1".to_owned(),
         ty: CType::U64,
@@ -98,10 +99,10 @@ fn call_output_width_keeps_a_live_wide_store_and_unnamed_argument() {
     unnamed.blocks[0].stmts.insert(
         1,
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: None,
             floats_named: true,
             abi: None,
@@ -338,10 +339,10 @@ fn call_output_width_entry_proof_includes_unnamed_bare_and_preserved_call_reads(
         ir.blocks[0].stmts.insert(
             0,
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
-                convention: crate::ir::Convention::Aapcs64,
+                convention: crate::types::Convention::Aapcs64,
                 args,
                 floats_named: true,
                 abi: None,
@@ -374,10 +375,10 @@ fn call_output_width_entry_proof_includes_unnamed_bare_and_preserved_call_reads(
     ir.blocks[0].stmts.insert(
         0,
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,
@@ -446,7 +447,7 @@ fn call_output_width_avoids_entry_solves_without_dead_wide_outputs() {
             },
         ],
     );
-    ordinary.params = vec![crate::ir::Param {
+    ordinary.params = vec![crate::types::Param {
         index: 1,
         name: "a1".to_owned(),
         ty: CType::U64,
@@ -608,22 +609,22 @@ fn pointer_case(stmts: Vec<Stmt>) -> FunctionIr {
     let mut ir = FunctionIr::single_block(Isa::AArch64, stmts);
     ir.ret_type = CType::I64;
     ir.params = vec![
-        crate::ir::Param {
+        crate::types::Param {
             index: 0,
             name: "dst".to_owned(),
             ty: CType::pointer_to(CType::Void),
         },
-        crate::ir::Param {
+        crate::types::Param {
             index: 1,
             name: "src".to_owned(),
             ty: CType::pointer_to(CType::Void),
         },
-        crate::ir::Param {
+        crate::types::Param {
             index: 2,
             name: "n".to_owned(),
             ty: CType::U64,
         },
-        crate::ir::Param {
+        crate::types::Param {
             index: 3,
             name: "count".to_owned(),
             ty: CType::pointer_to(CType::U64),
@@ -645,14 +646,14 @@ fn pointer_copy(dest: u16, index: u16) -> Stmt {
 
 fn pointer_import(dest: u16) -> Stmt {
     Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: None,
         through: Some(Expr::Load {
             addr: Box::new(Expr::Const(0x1000)),
             width: 8,
             signed: false,
         }),
-        convention: crate::ir::Convention::Aapcs64,
+        convention: crate::types::Convention::Aapcs64,
         args: Some(vec![Expr::reg(0, 64), Expr::reg(1, 64), Expr::reg(2, 64)]),
         floats_named: true,
         abi: None,
@@ -959,11 +960,11 @@ fn pointer_return_inference_respects_declarations_and_pointee_identity() {
         at: None,
     };
     let mut declared = pointer_case(vec![returned.clone()]);
-    declared.declared_signature = Some(crate::ir::DeclaredSignature {
+    declared.declared_signature = Some(crate::types::DeclaredSignature {
         params: Vec::new(),
         ret: CType::U64,
         variadic: false,
-        abi: Err(crate::ir::AbiIssue::UnknownLayout),
+        abi: Err(crate::types::AbiIssue::UnknownLayout),
     });
     check_pointer_return(declared, CType::I64);
     let mut typed = pointer_case(vec![returned.clone()]);
@@ -1087,7 +1088,7 @@ fn parameter_through(op: BinOp) -> CType {
             at: None,
         }],
     );
-    ir.params = vec![crate::ir::Param {
+    ir.params = vec![crate::types::Param {
         index: 7,
         name: "a0".to_owned(),
         ty: CType::U32,
@@ -1212,7 +1213,8 @@ fn a_return_register_that_carries_the_first_argument_may_return_it() {
 
 #[test]
 fn scalar_float_prototypes_type_only_the_matching_fp_output() {
-    use crate::ir::{Convention, VARIABLE_BASE};
+    use crate::ir::VARIABLE_BASE;
+    use crate::types::Convention;
     for (isa, convention, output_register) in [
         (Isa::X86_64, Convention::SysV, crate::arch::x86::XMM0),
         (Isa::X86_64, Convention::Win64, crate::arch::x86::XMM0),
@@ -1231,7 +1233,7 @@ fn scalar_float_prototypes_type_only_the_matching_fp_output() {
                 let mut ir = FunctionIr::single_block(
                     isa,
                     vec![Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: None,
                         through: Some(Expr::Load {
                             addr: Box::new(Expr::Const(0x1000)),
@@ -1266,15 +1268,15 @@ fn a_defined_call_output_keeps_an_integer_return_nonvoid() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: crate::ir::Convention::SysV,
+                convention: crate::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: true,
                 abi: None,
                 outputs: crate::ir::fallback_call_outputs(
-                    crate::ir::Convention::SysV,
+                    crate::types::Convention::SysV,
                     Some([0].into_iter().collect()),
                 ),
                 clobbers: Some([0].into_iter().collect()),
@@ -1337,7 +1339,7 @@ fn wrapping_parameters_use_unsigned_types_without_signed_evidence() {
                 },
             ],
         );
-        ir.params.push(crate::ir::Param {
+        ir.params.push(crate::types::Param {
             index: 7,
             name: "input".to_owned(),
             ty: ty.clone(),
@@ -1371,7 +1373,7 @@ fn wrapping_parameters_keep_signed_types_when_signed_operations_read_them() {
             },
         ],
     );
-    ir.params.push(crate::ir::Param {
+    ir.params.push(crate::types::Param {
         index: 7,
         name: "input".to_owned(),
         ty: CType::I64,
@@ -1444,12 +1446,13 @@ fn unsigned_parameter_arithmetic_matches_machine_bits_smt() {
 
 #[test]
 fn declared_calls_do_not_offer_positional_library_argument_types() {
-    use crate::ir::{Convention, VARIABLE_BASE};
+    use crate::ir::VARIABLE_BASE;
+    use crate::types::Convention;
     let mut image = crate::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     image.imports.insert(0x1000, "free".to_owned());
     for attached in [false, true] {
         let mut call = crate::lift::call_through(
-            crate::ir::CallKind::Invoke,
+            crate::types::CallKind::Invoke,
             &image,
             Expr::Load {
                 addr: Box::new(Expr::Const(0x1000)),
@@ -1461,7 +1464,7 @@ fn declared_calls_do_not_offer_positional_library_argument_types() {
             unreachable!()
         };
         *args = Some(vec![Expr::reg(VARIABLE_BASE, 64)]);
-        *abi = attached.then(|| crate::ir::calls::test_call_abi(vec![0], false));
+        *abi = attached.then(|| crate::types::calls::test_call_abi(vec![0], false));
         let mut ir = FunctionIr::single_block(Isa::AArch64, vec![call]);
         ir.convention = Convention::Aapcs64;
         let before = format!("{:?}", ir.blocks);
@@ -1480,7 +1483,7 @@ fn format_argument_written_by_body_is_mutable() {
     image.imports.insert(0x1000, "printf".into());
     for writes in [false, true] {
         let mut call = crate::lift::call_through(
-            crate::ir::CallKind::Invoke,
+            crate::types::CallKind::Invoke,
             &image,
             Expr::Load {
                 addr: Box::new(Expr::Const(0x1000)),
@@ -1501,7 +1504,7 @@ fn format_argument_written_by_body_is_mutable() {
             });
         }
         let mut ir = FunctionIr::single_block(Isa::X86_64, statements);
-        ir.params.push(crate::ir::Param {
+        ir.params.push(crate::types::Param {
             index: 7,
             name: "a0".into(),
             ty: CType::U64,

@@ -22,10 +22,10 @@ pub(super) fn apply(
             || ir.params.iter().any(|p| p.ty.is_sse_float())
             || !matches!(
                 ir.convention,
-                crate::ir::Convention::SysV
-                    | crate::ir::Convention::Win64
-                    | crate::ir::Convention::Aapcs64
-                    | crate::ir::Convention::Lp64
+                crate::types::Convention::SysV
+                    | crate::types::Convention::Win64
+                    | crate::types::Convention::Aapcs64
+                    | crate::types::Convention::Lp64
             )
         {
             return Err(error(

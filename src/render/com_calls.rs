@@ -2,8 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::target::Format;
+use crate::types::CType;
 
 use super::expr::Ctx;
 
@@ -95,7 +96,7 @@ fn method<'ir>(
     ir: &'ir FunctionIr,
     receiver: &Expr,
     offset: u64,
-) -> Option<&'ir crate::ir::Member> {
+) -> Option<&'ir crate::types::Member> {
     let ty = receiver_type(ir, receiver, 8);
     let Some(interface) = ty.and_then(CType::pointee_struct) else {
         return None;

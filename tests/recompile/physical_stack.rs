@@ -183,7 +183,7 @@ pub(super) fn physical_scalar_stack_calls_require_complete_bounded_slots() {
             9 => invalid.convention = Convention::Win64,
             10 => {
                 invalid.stack_params = (0..10)
-                    .map(|slot| velk::ir::StackParam {
+                    .map(|slot| velk::types::StackParam {
                         offset: slot as i64 * 8,
                         size: 8,
                         name: format!("s{slot}"),
@@ -317,7 +317,7 @@ fn recovered_stack_test_ir(name: &str, stmts: Vec<Stmt>) -> FunctionIr {
     ir.isa = Isa::AArch64;
     ir.convention = Convention::Aapcs64;
     ir.stack_params = (0..3)
-        .map(|slot| velk::ir::StackParam {
+        .map(|slot| velk::types::StackParam {
             offset: slot as i64 * 8,
             size: 8,
             name: format!("s{slot}"),

@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::RegisterClass::{Integer, Simd};
+use crate::types::RegisterClass::{Integer, Simd};
 
 fn integer(size: u64) -> TypeLayout {
     TypeLayout {
@@ -50,7 +50,7 @@ fn array(element: TypeLayout, count: u64) -> TypeLayout {
     }
 }
 
-fn piece(object_offset: u64, bytes: u64, class: crate::ir::RegisterClass) -> ClassPiece {
+fn piece(object_offset: u64, bytes: u64, class: crate::types::RegisterClass) -> ClassPiece {
     ClassPiece {
         object_offset,
         bytes,

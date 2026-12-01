@@ -9,10 +9,10 @@ use super::{
     FunctionTypes, aggregate_size, attribute, attribute_offset, attribute_string, byte_count,
     definitions_with_sources, layout, plausible_type, section, source_id, type_name,
 };
-use crate::ir::abi::TypeLayout;
-use crate::ir::calls::{CallType, FunctionSource, TypeGraph, TypeSource};
-use crate::ir::{AbiIssue, AbiProfile, CType};
 use crate::loader::Image;
+use crate::types::abi::TypeLayout;
+use crate::types::calls::{CallType, FunctionSource, TypeGraph, TypeSource};
+use crate::types::{AbiIssue, AbiProfile, CType};
 
 #[derive(Debug, Default)]
 pub(crate) struct CallIndex {
@@ -399,7 +399,7 @@ fn call_dimensions(
     entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
     source: &TypeLayout,
 ) -> Result<Vec<u64>, AbiIssue> {
-    let crate::ir::abi::LayoutKind::Array { element, count } = &source.kind else {
+    let crate::types::abi::LayoutKind::Array { element, count } = &source.kind else {
         return Err(AbiIssue::UnknownLayout);
     };
     if !matches!(
@@ -611,7 +611,7 @@ fn dwarf_call_unit(image: &Image, source: u64) -> Result<CallUnit, AbiIssue> {
             let Some(id) = source_id(&unit, entry.offset()) else {
                 continue;
             };
-            let profile = crate::ir::abi::profile(image.isa, image.format)
+            let profile = crate::types::abi::profile(image.isa, image.format)
                 .and_then(|profile| layout::function_profile(&unit, entry).map(|()| profile));
             let types =
                 profile.and_then(|profile| call_function_types(&dwarf, &unit, entry, profile));
@@ -628,7 +628,7 @@ fn dwarf_call_unit(image: &Image, source: u64) -> Result<CallUnit, AbiIssue> {
             return Ok(found);
         }
         let mut graph = TypeGraph::default();
-        let profile = crate::ir::abi::profile(image.isa, image.format).ok();
+        let profile = crate::types::abi::profile(image.isa, image.format).ok();
         for (offset, definition, members) in definitions_with_sources(&dwarf, &unit, profile) {
             let id = match source_id(&unit, offset).ok_or(AbiIssue::UnknownLayout) {
                 Ok(value) => value,

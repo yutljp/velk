@@ -28,9 +28,10 @@ use std::time::Instant;
 
 use crate::deadline::passed;
 use crate::error::{Error, LiftError};
-use crate::ir::{CType, FunctionIr, Stmt};
+use crate::ir::{FunctionIr, Stmt};
 use crate::lift;
 use crate::loader::{Function, Image};
+use crate::types::CType;
 use optimization::optimize;
 use refs::Reference;
 pub use summary::summary;
@@ -110,7 +111,7 @@ pub(super) fn float_result(
     blocks: &[crate::ir::Block],
     image: &Image,
     callee_float: &dyn Fn(u64) -> u8,
-) -> Option<crate::ir::Precision> {
+) -> Option<crate::types::Precision> {
     float_result_read(blocks, image, callee_float, false)
 }
 
@@ -127,7 +128,7 @@ pub(super) fn float_result_of(
     image: &Image,
     addr: u64,
     callee_float: &dyn Fn(u64) -> u8,
-) -> Option<crate::ir::Precision> {
+) -> Option<crate::types::Precision> {
     let read = image.isa == crate::target::Isa::Mips32
         && image
             .float_readers
@@ -166,8 +167,8 @@ fn float_readers(image: &Image) -> HashSet<u64> {
                 } = stmt
                 {
                     match (kind, target) {
-                        (crate::ir::CallKind::Invoke, Some(target)) => called = Some(*target),
-                        (crate::ir::CallKind::Tail, Some(target)) => {
+                        (crate::types::CallKind::Invoke, Some(target)) => called = Some(*target),
+                        (crate::types::CallKind::Tail, Some(target)) => {
                             forwards.push((function.addr, *target));
                             called = None;
                         }
@@ -215,8 +216,9 @@ fn float_result_read(
     image: &Image,
     callee_float: &dyn Fn(u64) -> u8,
     read_by_callers: bool,
-) -> Option<crate::ir::Precision> {
-    use crate::ir::{Expr, Precision, Stmt};
+) -> Option<crate::types::Precision> {
+    use crate::ir::{Expr, Stmt};
+    use crate::types::Precision;
     let Some(slot) = float_return_slot(image.isa) else {
         return None;
     };
@@ -359,8 +361,9 @@ fn float_result_read(
 /// The precision of the float a write to the vector register `slot` puts
 /// in its low half: what an operation computes or a load reads. x86 merges
 /// a single into the register's other bits, and `AArch64` clears them.
-fn written_precision(value: &crate::ir::Expr, slot: u16) -> Option<crate::ir::Precision> {
-    use crate::ir::{BinOp, Expr, Precision};
+fn written_precision(value: &crate::ir::Expr, slot: u16) -> Option<crate::types::Precision> {
+    use crate::ir::{BinOp, Expr};
+    use crate::types::Precision;
     match value {
         Expr::Apply { op, .. } => op.result_precision(),
         Expr::Load { width: 4, .. } => Some(Precision::Single),
@@ -444,16 +447,16 @@ fn tail_calls_through_pointers(
         let through = target.clone();
         let at = block.stmts.pop().and_then(|stmt| stmt.origin());
         block.stmts.push(Stmt::Call {
-            kind: crate::ir::CallKind::Tail,
+            kind: crate::types::CallKind::Tail,
             target: None,
             through: Some(through),
-            convention: crate::ir::Convention::of(image.isa, image.format, image.go),
+            convention: crate::types::Convention::of(image.isa, image.format, image.go),
             args: None,
             floats_named: false,
             abi: None,
             clobbers: None,
             outputs: crate::ir::fallback_call_outputs(
-                crate::ir::Convention::of(image.isa, image.format, image.go),
+                crate::types::Convention::of(image.isa, image.format, image.go),
                 None,
             ),
             via: None,
@@ -674,7 +677,8 @@ fn drop_stack_growth_check(blocks: &mut Vec<crate::ir::Block>, image: &Image) {
 /// a library function's result, or one a constant moves, is of the type
 /// its prototype gives it.
 fn apply_call_return(ir: &mut FunctionIr, image: &Image) {
-    use crate::ir::{BinOp, CType, Expr};
+    use crate::ir::{BinOp, Expr};
+    use crate::types::CType;
     if ir.ret_type == CType::Void || crate::ir::cfg::own_return(&ir.blocks).is_some() {
         return;
     }
@@ -751,7 +755,7 @@ fn apply_call_return(ir: &mut FunctionIr, image: &Image) {
 /// What the function at `addr` returns, as its own analysis decides: an
 /// integer, or nothing; `None` for anything else, or for a function already
 /// being analysed further up, as mutual tail calls are.
-fn returned_type(image: &Image, addr: u64) -> Option<crate::ir::CType> {
+fn returned_type(image: &Image, addr: u64) -> Option<crate::types::CType> {
     thread_local! {
         static UNDER_WAY: std::cell::RefCell<HashSet<u64>> = Default::default();
         /// How many times a function already under way was asked for.
@@ -774,8 +778,8 @@ fn returned_type(image: &Image, addr: u64) -> Option<crate::ir::CType> {
     let analysis = analyze(image, function, None);
     UNDER_WAY.with(|under_way| under_way.borrow_mut().remove(&addr));
     let returned = match analysis.map(|analysis| analysis.ir.ret_type) {
-        Ok(crate::ir::CType::Int { bytes, .. }) => Some(crate::ir::CType::int(bytes, false)),
-        Ok(crate::ir::CType::Void) => Some(crate::ir::CType::Void),
+        Ok(crate::types::CType::Int { bytes, .. }) => Some(crate::types::CType::int(bytes, false)),
+        Ok(crate::types::CType::Void) => Some(crate::types::CType::Void),
         _ => None,
     };
     // An answer made while a function under way was left out holds only
@@ -803,7 +807,7 @@ fn returned_type(image: &Image, addr: u64) -> Option<crate::ir::CType> {
 /// what the block set its second argument to, when that is a constant:
 /// some calls take fewer arguments for some operations.
 pub(crate) fn system_call_arguments(
-    convention: crate::ir::Convention,
+    convention: crate::types::Convention,
     number: u64,
     operation: Option<u64>,
 ) -> Option<&'static [u16]> {
@@ -816,12 +820,12 @@ pub(crate) fn system_call_arguments(
         Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(0) => 4,
         // The MIPS kernel takes no address for pipe: it returns the two
         // descriptors in v0 and v1.
-        _ if convention == crate::ir::Convention::SyscallMips && name == Some("pipe") => 0,
+        _ if convention == crate::types::Convention::SyscallMips && name == Some("pipe") => 0,
         Some(arity) => arity,
         // A MIPS system call takes four arguments in registers at most:
         // one whose count is not known is given them all, so that a
         // function that only makes the call keeps its parameters.
-        None if convention == crate::ir::Convention::SyscallMips => registers.len() - 1,
+        None if convention == crate::types::Convention::SyscallMips => registers.len() - 1,
         None => return None,
     };
     registers.get(1..(arity + 1).min(registers.len()))
@@ -853,7 +857,7 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
         }
     }
     let mut incoming: HashSet<u16> = ir.params.iter().map(|param| param.index).collect();
-    if ir.convention == crate::ir::Convention::Win64
+    if ir.convention == crate::types::Convention::Win64
         && let Some(types) = types.filter(|types| !abi::has_aggregate(types))
     {
         for (register, layout) in ir.convention.arguments().iter().zip(&types.param_layouts) {
@@ -861,9 +865,9 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
                 matches!(layout.size, 1 | 2 | 4 | 8)
                     && matches!(
                         layout.kind,
-                        crate::ir::abi::LayoutKind::Integer
-                            | crate::ir::abi::LayoutKind::Boolean
-                            | crate::ir::abi::LayoutKind::Pointer
+                        crate::types::abi::LayoutKind::Integer
+                            | crate::types::abi::LayoutKind::Boolean
+                            | crate::types::abi::LayoutKind::Pointer
                     )
             }) {
                 incoming.insert(*register);
@@ -920,7 +924,7 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
             .then_some(value)
     };
     for (position, block) in ir.blocks.iter_mut().enumerate() {
-        let mut written = if position == 0 && ir.convention == crate::ir::Convention::Win64 {
+        let mut written = if position == 0 && ir.convention == crate::types::Convention::Win64 {
             incoming.clone()
         } else {
             HashSet::new()
@@ -978,9 +982,9 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
             let registers = convention.arguments();
             let width = if matches!(
                 convention,
-                crate::ir::Convention::Aapcs32
-                    | crate::ir::Convention::O32
-                    | crate::ir::Convention::SyscallMips
+                crate::types::Convention::Aapcs32
+                    | crate::types::Convention::O32
+                    | crate::types::Convention::SyscallMips
             ) {
                 32
             } else {
@@ -988,7 +992,7 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
             };
             // A system call of a known number reads the arguments it
             // takes, whether or not the block set them.
-            if *kind == crate::ir::CallKind::Syscall
+            if *kind == crate::types::CallKind::Syscall
                 && args.is_none()
                 && let Some(number) = registers.first().and_then(|first| constants.get(first))
                 && let Some(read) = system_call_arguments(
@@ -1025,7 +1029,8 @@ fn set_up_arguments(ir: &mut FunctionIr, types: Option<&crate::loader::dwarf::Fu
                                 *register,
                                 if matches!(
                                     convention,
-                                    crate::ir::Convention::Aapcs32 | crate::ir::Convention::O32
+                                    crate::types::Convention::Aapcs32
+                                        | crate::types::Convention::O32
                                 ) {
                                     32
                                 } else {
@@ -1216,7 +1221,8 @@ fn drop_dead_constant_reads(ir: &mut FunctionIr, image: &Image) {
 /// through a pointer its caller passes first and returns that pointer: the
 /// first parameter is the result, no parameter of the source.
 fn name_indirect_result(ir: &mut FunctionIr) {
-    use crate::ir::{Convention, Expr};
+    use crate::ir::Expr;
+    use crate::types::Convention;
     if ir.declared_signature.is_some() {
         return;
     }
@@ -1432,7 +1438,8 @@ fn exception_starts(
 /// may say more than the compiler found, as when it calls through a
 /// pointer itself; the read says what the compiler knew.
 fn keep_registers_read_after_calls(blocks: &mut [crate::ir::Block]) {
-    use crate::ir::{CallKind, Convention, Registers, Stmt};
+    use crate::ir::Stmt;
+    use crate::types::{CallKind, Convention, Registers};
     // a0 to a3, t0 to t9 and at.
     let candidates: Registers = (2..=15).chain([24]).collect();
     let unknown = |stmt: &Stmt| {
@@ -1676,7 +1683,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
             }
         };
     // A function the debug info says returns nothing returns no register.
-    if declared == Some(&crate::ir::CType::Void) || ignored {
+    if declared == Some(&crate::types::CType::Void) || ignored {
         for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if let crate::ir::Stmt::Ret { value, .. } = stmt {
                 *value = crate::ir::Expr::constant(0);
@@ -1691,7 +1698,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         }
     }
     if further > 0 {
-        let convention = crate::ir::Convention::of(image.isa, image.format, image.go);
+        let convention = crate::types::Convention::of(image.isa, image.format, image.go);
         let returned: Vec<crate::ir::Expr> = convention.results()[..=further]
             .iter()
             .map(|register| crate::ir::Expr::reg(*register, 64))
@@ -1709,14 +1716,14 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
     }
     if let Some(Ok(binding)) = declared_signature.as_ref().map(|signature| &signature.abi) {
         let returned = match binding.result.as_ref().map(|value| &value.passing) {
-            Some(crate::ir::Passing::Direct(pieces)) => {
+            Some(crate::types::Passing::Direct(pieces)) => {
                 let values: Option<Vec<_>> = pieces
                     .iter()
                     .map(|piece| match piece.location {
-                        crate::ir::AbiLocation::Register(register) => {
+                        crate::types::AbiLocation::Register(register) => {
                             Some(crate::ir::Expr::reg(register, 64))
                         }
-                        crate::ir::AbiLocation::Stack(_) => None,
+                        crate::types::AbiLocation::Stack(_) => None,
                     })
                     .collect();
                 values.map(|args| crate::ir::Expr::Apply {
@@ -1724,7 +1731,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
                     args,
                 })
             }
-            Some(crate::ir::Passing::Indirect {
+            Some(crate::types::Passing::Indirect {
                 returned_pointer, ..
             }) => Some(returned_pointer.map_or_else(
                 || crate::ir::Expr::constant(0),
@@ -1801,7 +1808,7 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         }
         // Go's wider results are mostly `int` and `int32`, a byte one a `bool`.
         if let crate::ir::Expr::Load { width, .. } = first {
-            signature.ret = crate::ir::CType::int(*width, *width > 1);
+            signature.ret = crate::types::CType::int(*width, *width > 1);
         }
     }
     // The arguments past the registers follow the register ones; with
@@ -1814,21 +1821,21 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
                 "{}_a{position}",
                 crate::render::structure_prefix(function.name.as_deref(), function.addr)
             );
-            structures.push(crate::ir::Structure {
+            structures.push(crate::types::Structure {
                 name: name.clone(),
                 fields: signature
                     .stack
                     .iter()
-                    .map(|offset| ((offset - first) as u64, crate::ir::CType::I64))
+                    .map(|offset| ((offset - first) as u64, crate::types::CType::I64))
                     .collect(),
                 size: None,
                 elements: Vec::new(),
             });
-            vec![crate::ir::StackParam {
+            vec![crate::types::StackParam {
                 offset: *first,
                 size: 8 * signature.stack.len() as u64,
                 name: format!("a{position}"),
-                ty: crate::ir::CType::Named(format!("struct {name}")),
+                ty: crate::types::CType::Named(format!("struct {name}")),
                 position,
             }]
         }
@@ -1840,10 +1847,10 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
                 let position = signature.params.len() + slot;
                 // Only the low bytes of a packed argument are read, as they are.
                 let ty = match signature.stack_widths.get(slot) {
-                    Some(width) if *width < 8 => crate::ir::CType::int(*width, false),
-                    _ => crate::ir::CType::I64,
+                    Some(width) if *width < 8 => crate::types::CType::int(*width, false),
+                    _ => crate::types::CType::I64,
                 };
-                crate::ir::StackParam {
+                crate::types::StackParam {
                     offset: *offset,
                     size: u64::from(crate::arch::pointer_bytes(image.isa)),
                     name: format!("a{position}"),
@@ -1874,11 +1881,11 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
             .unwrap_or_default(),
         variadic: false,
         ret_type: match float_return {
-            _ if ignored => crate::ir::CType::Void,
-            Some(precision) => crate::ir::CType::Named(
+            _ if ignored => crate::types::CType::Void,
+            Some(precision) => crate::types::CType::Named(
                 match precision {
-                    crate::ir::Precision::Single => "float",
-                    crate::ir::Precision::Double => "double",
+                    crate::types::Precision::Single => "float",
+                    crate::types::Precision::Double => "double",
                 }
                 .to_owned(),
             ),
@@ -1911,10 +1918,10 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
         .declared_signature
         .as_ref()
         .map(|signature| &signature.abi)
-        && let Some(crate::ir::ValueAbi {
+        && let Some(crate::types::ValueAbi {
             passing:
-                crate::ir::Passing::Indirect {
-                    pointer: crate::ir::AbiLocation::Register(register),
+                crate::types::Passing::Indirect {
+                    pointer: crate::types::AbiLocation::Register(register),
                     returned_pointer,
                 },
             ..
@@ -1929,14 +1936,14 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
             {
                 position += 1;
             }
-            ir.params.push(crate::ir::Param {
+            ir.params.push(crate::types::Param {
                 index: *register,
                 name: format!("a{position}"),
-                ty: crate::ir::CType::U64,
+                ty: crate::types::CType::U64,
             });
         }
         if returned_pointer.is_none() {
-            ir.ret_type = crate::ir::CType::Void;
+            ir.ret_type = crate::types::CType::Void;
         }
     }
     go_types::apply_runtime_signature(&mut ir, image);
@@ -1952,13 +1959,16 @@ fn lift_function(image: &Image, function: &Function) -> Result<Lifted, LiftError
 /// at the argument count, which the x86-64 ABI aligns to 16 bytes; a raw
 /// image's entry point is entered however its loader chose. Every other
 /// function is called as its convention says.
-fn entry_alignment(image: &crate::loader::Image, addr: u64) -> Option<crate::ir::EntryAlignment> {
+fn entry_alignment(
+    image: &crate::loader::Image,
+    addr: u64,
+) -> Option<crate::types::EntryAlignment> {
     use crate::target::{Format, Isa};
     if image.entry == Some(addr) {
         match image.format {
             Format::Raw => return None,
             Format::Elf if image.isa == Isa::X86_64 => {
-                return Some(crate::ir::EntryAlignment {
+                return Some(crate::types::EntryAlignment {
                     residue: 0,
                     modulus: 16,
                 });
@@ -1979,7 +1989,8 @@ mod tests {
 
     #[test]
     fn a_register_read_after_a_call_is_one_the_call_keeps() {
-        use crate::ir::{BinOp, Block, CallKind, Convention, Expr, RegRef};
+        use crate::ir::{BinOp, Block, Expr, RegRef};
+        use crate::types::{CallKind, Convention};
         let call = |args: Option<Vec<Expr>>| Stmt::Call {
             kind: CallKind::Invoke,
             target: None,
@@ -2058,7 +2069,8 @@ mod tests {
 
     #[test]
     fn a_system_call_takes_its_operation_from_the_blocks_before() {
-        use crate::ir::{Block, CallKind, Cond, Convention, Expr, FunctionIr, RegRef};
+        use crate::ir::{Block, Cond, Expr, FunctionIr, RegRef};
+        use crate::types::{CallKind, Convention};
         let assign = |register: u16, value: u64| Stmt::Assign {
             dest: RegRef {
                 index: register,
@@ -2135,7 +2147,7 @@ mod tests {
 
     #[test]
     fn mips_system_calls_take_the_registers_their_number_asks_for() {
-        use crate::ir::Convention;
+        use crate::types::Convention;
         let registers = |number: u64| {
             super::system_call_arguments(Convention::SyscallMips, number, None).map(<[u16]>::to_vec)
         };
@@ -2226,10 +2238,8 @@ mod tests {
 
     #[test]
     fn explicit_scalar_return_types_take_precedence_over_pointer_producer_inference() {
-        use crate::ir::{
-            AbiProfile, CType, CallOutput, Convention, Expr, FunctionIr, Param, RegRef,
-            VARIABLE_BASE,
-        };
+        use crate::ir::{CallOutput, Expr, FunctionIr, RegRef, VARIABLE_BASE};
+        use crate::types::{AbiProfile, CType, Convention, Param};
         for ret in [Some(CType::U64), None] {
             let mut image = Image::from_code(Isa::AArch64, 0, Vec::new());
             image.imports.insert(0x1000, "memcpy".to_owned());
@@ -2237,7 +2247,7 @@ mod tests {
                 Isa::AArch64,
                 vec![
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: None,
                         through: Some(Expr::Load {
                             addr: Box::new(Expr::Const(0x1000)),
@@ -2309,8 +2319,8 @@ mod tests {
                 param_layouts: Vec::new(),
                 ret_layout: Ok(None),
                 abi_profile: Ok(AbiProfile::Aapcs64),
-                source: crate::ir::calls::FunctionSource {
-                    function: crate::ir::calls::TypeSource { unit: 0, die: 0 },
+                source: crate::types::calls::FunctionSource {
+                    function: crate::types::calls::TypeSource { unit: 0, die: 0 },
                     parameters: Vec::new(),
                     result: None,
                 },
@@ -2377,7 +2387,8 @@ mod tests {
 
     #[test]
     fn scalar_void_return_preserves_output_register_definitions() {
-        use crate::ir::{CType, Convention, Expr, FunctionIr};
+        use crate::ir::{Expr, FunctionIr};
+        use crate::types::{CType, Convention};
         let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
         image.imports.insert(0x1000, "free".to_owned());
         let mut outputs = crate::ir::fallback_call_outputs(Convention::SysV, None);
@@ -2387,7 +2398,7 @@ mod tests {
             Isa::X86_64,
             vec![
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: None,
                     through: Some(Expr::Load {
                         addr: Box::new(Expr::Const(0x1000)),
@@ -2424,7 +2435,8 @@ mod tests {
 
     #[test]
     fn floating_return_evidence_survives_only_preserving_calls() {
-        use crate::ir::{Convention, Expr, Precision, RegRef};
+        use crate::ir::{Expr, RegRef};
+        use crate::types::{Convention, Precision};
         for (isa, convention, slot) in [
             (Isa::X86_64, Convention::SysV, crate::arch::x86::XMM0),
             (Isa::AArch64, Convention::Aapcs64, crate::arch::aarch64::V0),
@@ -2451,7 +2463,7 @@ mod tests {
                             at: None,
                         },
                         Stmt::Call {
-                            kind: crate::ir::CallKind::Invoke,
+                            kind: crate::types::CallKind::Invoke,
                             target: Some(0x2000),
                             through: None,
                             convention,
@@ -2489,7 +2501,8 @@ mod tests {
 
     #[test]
     fn a_pop_that_undoes_an_aligning_push_is_no_integer_result() {
-        use crate::ir::{BinOp, Expr, Precision, RegRef};
+        use crate::ir::{BinOp, Expr, RegRef};
+        use crate::types::Precision;
         let slot = crate::arch::x86::XMM0;
         let sp = crate::arch::stack_pointer(Isa::X86_64);
         let assign = |index, value| Stmt::Assign {
@@ -2548,7 +2561,8 @@ mod tests {
 
     #[test]
     fn known_float_forwarding_requires_the_fp_output_register() {
-        use crate::ir::{CType, Convention, Expr, FunctionIr, VARIABLE_BASE};
+        use crate::ir::{Expr, FunctionIr, VARIABLE_BASE};
+        use crate::types::{CType, Convention};
         for present in [false, true] {
             let mut image = Image::from_code(Isa::X86_64, 0, Vec::new());
             image.imports.insert(0x1000, "strtod".to_owned());
@@ -2563,7 +2577,7 @@ mod tests {
                 Isa::X86_64,
                 vec![
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: None,
                         through: Some(Expr::Load {
                             addr: Box::new(Expr::Const(0x1000)),

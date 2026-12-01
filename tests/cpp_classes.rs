@@ -322,7 +322,8 @@ fn rtti_discovers_pe_virtual_methods_without_symbols_or_unwind_frames() {
 
 #[test]
 fn msvc_virtual_base_thunks_forward_the_adjusted_object_in_printed_c() {
-    use velk::ir::{CallKind, Stmt};
+    use velk::ir::Stmt;
+    use velk::types::CallKind;
 
     let mut binary = Binary::open(&common::fixtures_dir().join("cpp/rtti.stripped.dll")).unwrap();
     let class = binary
@@ -486,7 +487,8 @@ fn classes_and_offsets_use_the_32_bit_abi_in_debug_and_stripped_images() {
 
 #[test]
 fn recovered_virtual_prototypes_preserve_full_register_results() {
-    use velk::ir::{CType, Stmt};
+    use velk::ir::Stmt;
+    use velk::types::CType;
 
     for format in ["elf", "dll"] {
         let mut binary =

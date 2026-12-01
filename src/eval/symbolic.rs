@@ -14,12 +14,13 @@ use std::rc::Rc;
 use crate::emulation::Memory;
 use crate::error::{Error, Result};
 use crate::ir::semantics;
-use crate::ir::{Block, CallKind, CallOutput, Cond, Expr, Stmt};
+use crate::ir::{Block, CallOutput, Cond, Expr, Stmt};
 use crate::loader::Image;
 use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::{Inputs, Options, Report, Solver, invalid};
 use crate::target::Isa;
+use crate::types::CallKind;
 
 /// An opaque 64-bit bit-vector value, optionally known without a solver query.
 #[derive(Clone)]
@@ -96,7 +97,7 @@ pub struct State {
     solver: Rc<RefCell<Solver>>,
     source_digest: [u8; 32],
     isa: Isa,
-    convention: crate::ir::Convention,
+    convention: crate::types::Convention,
     registers: BTreeMap<u16, Term>,
     memory: BTreeMap<u64, Term>,
     constraints: Vec<String>,
@@ -2182,7 +2183,7 @@ impl State {
         &mut self,
         binary: &Binary,
         target: u64,
-        convention: crate::ir::Convention,
+        convention: crate::types::Convention,
         kind: CallKind,
         outputs: &[CallOutput],
         until: &[u64],
@@ -2533,13 +2534,13 @@ impl State {
         }
         if !matches!(
             self.convention,
-            crate::ir::Convention::SysV
-                | crate::ir::Convention::Aapcs64
-                | crate::ir::Convention::Lp64
-                | crate::ir::Convention::Cdecl
-                | crate::ir::Convention::Stdcall
-                | crate::ir::Convention::Fastcall
-                | crate::ir::Convention::Thiscall
+            crate::types::Convention::SysV
+                | crate::types::Convention::Aapcs64
+                | crate::types::Convention::Lp64
+                | crate::types::Convention::Cdecl
+                | crate::types::Convention::Stdcall
+                | crate::types::Convention::Fastcall
+                | crate::types::Convention::Thiscall
         ) {
             return Err(invalid("unsupported stack argument convention"));
         }

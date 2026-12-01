@@ -2,10 +2,10 @@
 
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, SectionId, Unit};
 
-use crate::ir::abi::TypeLayout;
-use crate::ir::calls::{FunctionSource, TypeSource};
-use crate::ir::{AbiIssue, AbiProfile, CType, Definition, Member};
 use crate::loader::Image;
+use crate::types::abi::TypeLayout;
+use crate::types::calls::{FunctionSource, TypeSource};
+use crate::types::{AbiIssue, AbiProfile, CType, Definition, Member};
 
 mod aggregates;
 mod globals;
@@ -275,11 +275,11 @@ fn read_function_types(image: &Image, addr: u64, details: TypeDetails) -> Option
                 Some(AttributeValue::UnitRef(offset)) => layout::read(&unit, offset, 16).map(Some),
                 _ => Err(AbiIssue::UnknownLayout),
             };
-            let abi_profile = crate::ir::abi::profile(image.isa, image.format)
+            let abi_profile = crate::types::abi::profile(image.isa, image.format)
                 .and_then(|profile| layout::function_profile(&unit, entry).map(|()| profile));
             // A subprogram without a type returns nothing.
             let ret = match attribute(entry, gimli::DW_AT_type) {
-                None => Some(crate::ir::CType::Void),
+                None => Some(crate::types::CType::Void),
                 Some(value) => match value {
                     AttributeValue::UnitRef(offset) => type_name(&dwarf, &unit, offset, 8),
                     _ => None,

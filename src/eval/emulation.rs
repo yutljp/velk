@@ -15,10 +15,11 @@ use std::time::{Duration, Instant};
 
 use crate::emulation::{HEAP_SIZE, Memory, Options, Report, invalid};
 use crate::error::Result;
-use crate::ir::{Block, CallKind, CallOutput, Convention, Expr, RegRef, Stmt};
+use crate::ir::{Block, CallOutput, Expr, RegRef, Stmt};
 use crate::loader::Image;
 use crate::ssa::ranges::Fact;
 use crate::target::Isa;
+use crate::types::{CallKind, Convention};
 
 use super::Machine;
 

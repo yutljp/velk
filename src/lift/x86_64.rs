@@ -31,11 +31,9 @@ use super::{
     Decoded, Machine, Write, call, call_through, flags, preserve_compare, reverse_bytes, rotate,
     tail_call,
 };
-use crate::ir::{
-    BinOp, Block, CallKind, Cond, EXCHANGE, Expr, LaneOp, Operation, Precision, RegRef, Rounding,
-    Stmt,
-};
+use crate::ir::{BinOp, Block, Cond, EXCHANGE, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
 use crate::loader::Image;
+use crate::types::{CallKind, Precision};
 
 /// The flags conditions read; the direction flag is none of them.
 const CONDITION_FLAGS: u32 = RflagsBits::CF
@@ -841,13 +839,13 @@ fn lift_instruction(
                 target: None,
                 through: None,
                 convention: if ins.mnemonic() == Mnemonic::Int {
-                    crate::ir::Convention::SyscallI386
+                    crate::types::Convention::SyscallI386
                 } else {
-                    crate::ir::Convention::SyscallX86
+                    crate::types::Convention::SyscallX86
                 },
                 args: if ins.mnemonic() == Mnemonic::Int {
                     Some(
-                        crate::ir::Convention::SyscallI386
+                        crate::types::Convention::SyscallI386
                             .arguments()
                             .iter()
                             .map(|register| Lifter::read_reg(*register, 32))
@@ -862,9 +860,9 @@ fn lift_instruction(
                 clobbers: None,
                 outputs: crate::ir::fallback_call_outputs(
                     if ins.mnemonic() == Mnemonic::Int {
-                        crate::ir::Convention::SyscallI386
+                        crate::types::Convention::SyscallI386
                     } else {
-                        crate::ir::Convention::SyscallX86
+                        crate::types::Convention::SyscallX86
                     },
                     None,
                 ),

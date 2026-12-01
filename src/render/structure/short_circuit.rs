@@ -407,12 +407,10 @@ fn comparison_count(expr: &Expr) -> usize {
 mod tests {
     use super::fold_conditions;
     use crate::eval::{self, Outcome};
-    use crate::ir::{
-        BinOp, Block, CType, Cond, Expr, FunctionIr, Operation, Param, Precision, RegRef,
-        Registers, Stmt,
-    };
+    use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
     use crate::render::structure::{Node, lower};
     use crate::target::Isa;
+    use crate::types::{CType, Param, Precision, Registers};
 
     const REGISTERS: [u16; 6] = [7, 6, 2, 1, 8, 9];
     const COUNTER: u64 = 0x1000;
@@ -465,15 +463,15 @@ mod tests {
 
     fn call(target: u64) -> Node {
         Node::Stmt(Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(target),
             through: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: Some(vec![reg(0), reg(1)]),
             floats_named: true,
             abi: None,
             outputs: crate::ir::fallback_call_outputs(
-                crate::ir::Convention::SysV,
+                crate::types::Convention::SysV,
                 Some(Registers(0)),
             ),
             clobbers: Some(Registers(0)),

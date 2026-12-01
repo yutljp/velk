@@ -1,6 +1,7 @@
 //! Variadic import thunks preserve all arguments through a library counterpart.
 
-use crate::ir::{CType, CallKind, Expr, FunctionIr, Stmt};
+use crate::ir::{Expr, FunctionIr, Stmt};
+use crate::types::{CType, CallKind};
 
 use super::{Symbols, declaration, sanitize};
 

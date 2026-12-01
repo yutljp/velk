@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt, Structure};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+use crate::types::{CType, Structure};
 
 mod pointers;
 
@@ -1317,8 +1318,9 @@ mod tests {
     mod typed;
 
     use super::recover;
-    use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE};
+    use crate::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{CType, Param};
 
     fn store(offset: u64, width: u8) -> Stmt {
         Stmt::Store {
