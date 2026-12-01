@@ -73,6 +73,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   had left the caller's doubles in those registers undefined.
 - MIPS: a function that writes v0 after setting its float result is still seen to return the
   float when a caller reads the float return register after the call.
+- MIPS: a switch is recovered where the table's address plus the index is computed some blocks
+  before the jump, as before a loop that jumps through the same entry each time round.
 - MIPS: a switch whose table address the code keeps in a slot of its frame, stored once and
   loaded before each jump, is recovered. So is one in a function that closes its frame just
   before a block that only returns.

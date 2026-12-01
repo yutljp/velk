@@ -50,7 +50,18 @@ fn recover_once(
     known: &[Recovered],
 ) -> Vec<Recovered> {
     let starts = image.addressed.get_or_init(|| referenced_addresses(image));
-    let held = held_constants(blocks, known);
+    // On MIPS a table's address plus the index may be set some blocks
+    // before the jump through it.
+    let read_only = |address: u64| {
+        image
+            .section_at(address)
+            .is_some_and(|section| section.read_only && !section.executable)
+    };
+    let held = held_constants(
+        blocks,
+        known,
+        (image.isa == crate::loader::Isa::Mips32).then_some(&read_only),
+    );
     let mut recovered = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
         let Some(Stmt::BrIndirect { target, .. }) = block.stmts.last() else {
@@ -355,8 +366,44 @@ struct Limits<'a> {
 fn held_constants(
     blocks: &[Block],
     known: &[Recovered],
+    table: Option<&dyn Fn(u64) -> bool>,
 ) -> Vec<std::collections::HashMap<u16, Expr>> {
     type Held = std::collections::HashMap<u16, Expr>;
+    // Whether `expr` reads `register`.
+    fn reads(expr: &Expr, register: u16) -> bool {
+        let mut read = std::collections::HashSet::new();
+        crate::ir::visit::collect_reads(expr, &mut read);
+        read.contains(&register)
+    }
+    // A value computed from registers and a table's address alone, as the
+    // address plus an index: it holds while none of the registers is
+    // written. Whether it is small enough to keep, and names a table.
+    fn computed(
+        expr: &Expr,
+        table: &dyn Fn(u64) -> bool,
+        budget: &mut u32,
+        named: &mut bool,
+    ) -> bool {
+        if *budget == 0 {
+            return false;
+        }
+        *budget -= 1;
+        match expr {
+            Expr::Load { .. } => false,
+            Expr::Const(value) => {
+                *named |= table(*value);
+                true
+            }
+            other => crate::ir::visit::children(other)
+                .into_iter()
+                .all(|child| computed(child, table, budget, named)),
+        }
+    }
+    // A write of `register` ends what was computed from it.
+    fn written(held: &mut Held, register: u16) {
+        held.remove(&register);
+        held.retain(|_, value| !reads(value, register));
+    }
     let index: std::collections::HashMap<u64, usize> = blocks
         .iter()
         .enumerate()
@@ -400,22 +447,63 @@ fn held_constants(
         let Some(mut held) = entry[at].clone() else {
             continue;
         };
+        // What the block itself computed from registers alone, as an
+        // index scaled before it is added to a table's address: when such
+        // a register is written again, what was computed from it is
+        // written out in what the register was computed from.
+        let mut local = Held::new();
+        let rewrite = |held: &mut Held, local: &Held, register: u16| {
+            let Some(was) = local.get(&register) else {
+                return;
+            };
+            let one = Held::from([(register, was.clone())]);
+            for (other, value) in held.iter_mut() {
+                if *other != register && reads(value, register) {
+                    *value = resolve(value, &one);
+                }
+            }
+        };
         for stmt in &blocks[at].stmts {
             match stmt {
                 Stmt::Assign { dest, value, .. } => {
                     let resolved = resolve(value, &held);
+                    if table.is_some() {
+                        rewrite(&mut held, &local, dest.index);
+                        let kept = dest.width == 64
+                            && !reads(value, dest.index)
+                            && computed(value, &|_| false, &mut 16, &mut false);
+                        written(&mut local, dest.index);
+                        if kept {
+                            local.insert(dest.index, value.clone());
+                        }
+                    }
                     match constant(&resolved) {
                         Some(value) if dest.width == 64 => {
+                            written(&mut held, dest.index);
                             held.insert(dest.index, Expr::Const(value));
                         }
-                        _ => {
-                            held.remove(&dest.index);
+                        // The sum of a table's address and an index, set
+                        // some blocks before the jump through it.
+                        None if dest.width == 64
+                            && !reads(&resolved, dest.index)
+                            && table.is_some_and(|table| {
+                                let mut named = false;
+                                computed(&resolved, table, &mut 16, &mut named) && named
+                            }) =>
+                        {
+                            written(&mut held, dest.index);
+                            held.insert(dest.index, resolved);
                         }
+                        _ => written(&mut held, dest.index),
                     }
                 }
                 other => {
-                    for written in crate::ir::visit::statement_registers(other).0 {
-                        held.remove(&written);
+                    for register in crate::ir::visit::statement_registers(other).0 {
+                        if table.is_some() {
+                            rewrite(&mut held, &local, register);
+                        }
+                        written(&mut held, register);
+                        written(&mut local, register);
                     }
                 }
             }
@@ -1260,6 +1348,72 @@ fn unscale(expr: Expr) -> Expr {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {
+        const WORD: u64 = 0xffff_ffff;
+        let assign = |register: u16, value: Expr| Stmt::Assign {
+            dest: crate::ir::RegRef {
+                index: register,
+                width: 64,
+            },
+            value,
+            at: None,
+        };
+        // s5 = table; v0 = s6 << 2; s5 = s5 + v0; v0 = 7; then `after`,
+        // and a second block that the first falls into.
+        let held = |after: Vec<Stmt>, table: Option<&dyn Fn(u64) -> bool>| {
+            let mut stmts = vec![
+                assign(21, Expr::Const(0x2000)),
+                assign(
+                    0,
+                    Expr::bin(
+                        BinOp::And,
+                        Expr::bin(BinOp::Shl, Expr::reg(22, 32), Expr::Const(2)),
+                        Expr::Const(WORD),
+                    ),
+                ),
+                assign(
+                    21,
+                    Expr::bin(
+                        BinOp::And,
+                        Expr::bin(BinOp::Add, Expr::reg(21, 32), Expr::reg(0, 32)),
+                        Expr::Const(WORD),
+                    ),
+                ),
+                assign(0, Expr::Const(7)),
+            ];
+            stmts.extend(after);
+            let blocks = [
+                Block {
+                    start: 0x1000,
+                    stmts,
+                },
+                Block {
+                    start: 0x1010,
+                    stmts: vec![Stmt::Ret {
+                        value: Expr::reg(0, 32),
+                        at: None,
+                    }],
+                },
+            ];
+            held_constants(&blocks, &[], table).remove(1)
+        };
+        let table = |address: u64| address == 0x2000;
+        // The sum is held in what v0 was computed from, which v0 no
+        // longer is.
+        let kept = held(Vec::new(), Some(&table));
+        let sum = kept.get(&21).expect("the sum");
+        let mut read = std::collections::HashSet::new();
+        crate::ir::visit::collect_reads(sum, &mut read);
+        assert_eq!(read, std::collections::HashSet::from([22]));
+        // A write of the index ends it.
+        assert!(!held(vec![assign(22, Expr::Const(1))], Some(&table)).contains_key(&21));
+        // An address that is no table's is not held, nor is any sum
+        // where sums are not looked for.
+        assert!(!held(Vec::new(), Some(&|_| false)).contains_key(&21));
+        assert!(!held(Vec::new(), None).contains_key(&21));
+    }
 
     #[test]
     fn absolute32_entries_are_unsigned_and_checked() {
