@@ -96,7 +96,9 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
     let Some((name, _)) = signature.split_once('(') else {
         return None;
     };
-    if name.is_empty() || super::sanitize(name) != name || super::globals::reserved_identifier(name)
+    if name.is_empty()
+        || crate::types::sanitize(name) != name
+        || crate::types::reserved_identifier(name)
     {
         return None;
     }
@@ -186,7 +188,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
 pub(super) struct Tables {
     views: BTreeMap<Method, (String, String)>,
     bases: BTreeMap<String, Vec<(String, String, i64)>>,
-    signatures: BTreeMap<Method, crate::ir::DeclaredSignature>,
+    signatures: BTreeMap<Method, crate::types::DeclaredSignature>,
 }
 
 impl Tables {
@@ -198,12 +200,12 @@ impl Tables {
         reserved.extend(
             ir.structures
                 .iter()
-                .map(|structure| super::sanitize(&structure.name)),
+                .map(|structure| crate::types::sanitize(&structure.name)),
         );
         reserved.extend(
             ir.definitions
                 .iter()
-                .map(|definition| super::sanitize(&definition.name)),
+                .map(|definition| crate::types::sanitize(&definition.name)),
         );
         reserved.extend(symbols.user_definitions.iter().cloned());
         let mut tables = Self::default();
@@ -238,7 +240,7 @@ impl Tables {
                     if offset < 0 || offset % 8 != 0 || offset > 0x100_0000 {
                         continue;
                     }
-                    let name = super::sanitize(&base.name);
+                    let name = crate::types::sanitize(&base.name);
                     let field = super::vacant_name(&format!("base_{name}"), &mut fields);
                     let tag = super::vacant_name(&format!("{name}_base"), reserved);
                     bases.push((field, tag, offset));
@@ -319,7 +321,7 @@ impl Tables {
         &'a self,
         call: &Stmt,
         ctx: &Ctx<'_>,
-    ) -> Option<&'a crate::ir::DeclaredSignature> {
+    ) -> Option<&'a crate::types::DeclaredSignature> {
         if self.callee(call, ctx).is_none() {
             return None;
         }
@@ -370,7 +372,7 @@ impl Tables {
     }
 }
 
-fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::ir::DeclaredSignature> {
+fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::types::DeclaredSignature> {
     let Stmt::Call {
         via: Some(via),
         args: Some(args),
@@ -379,7 +381,7 @@ fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::ir::Dec
     else {
         return None;
     };
-    let mut known: Option<&crate::ir::DeclaredSignature> = None;
+    let mut known: Option<&crate::types::DeclaredSignature> = None;
     for candidate in &via.candidates {
         let Some(signature) = symbols.cpp_signatures.get(candidate) else {
             return None;

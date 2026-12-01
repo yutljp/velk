@@ -11,7 +11,8 @@ mod objects;
 use std::collections::HashSet;
 
 use super::stack_bytes::{Origins, origin, origins, transfer};
-use crate::ir::{BinOp, Convention, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+use crate::types::Convention;
 
 /// Rewrites each value that a register holding the address of a local, plus
 /// or minus constants, computes into the stack pointer plus an offset.

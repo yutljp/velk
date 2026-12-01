@@ -400,7 +400,7 @@ def main():
     parser.add_argument("--platform", choices=["macos", "windows", "linux"], default="macos")
     parser.add_argument("--sdk", type=Path)
     parser.add_argument("--clang", default="clang")
-    parser.add_argument("--output", type=Path, default=Path("src/analysis/prototypes/macos.json"))
+    parser.add_argument("--output", type=Path, default=Path("src/prototypes/macos.json"))
     args = parser.parse_args()
     if args.platform != "macos":
         generate_platform(args)
@@ -620,7 +620,7 @@ def generate_platform(args):
         print(target, {kind: len(data[kind]) for kind in ["functions", "records", "typedefs"]})
     result = {"version": 2, "source": {"compiler": run([args.clang, "--version"]).splitlines()[0],
               "headers": headers, "guid_header": "initguid.h" if windows else None, "header_sha256": header_hashes}, "targets": datasets}
-    output = args.output if args.output != Path("src/analysis/prototypes/macos.json") else Path(f"src/analysis/prototypes/{args.platform}.json")
+    output = args.output if args.output != Path("src/prototypes/macos.json") else Path(f"src/prototypes/{args.platform}.json")
     write_targets(output, result)
 
 

@@ -240,7 +240,7 @@ fn implicit_pointer_qualification(target: &CType, parameter: &str) -> bool {
         .eq(parameter.split_whitespace().filter(unqualified))
 }
 
-pub(super) fn value_precision(value: &Expr, ctx: &Ctx<'_>) -> Option<crate::ir::Precision> {
+pub(super) fn value_precision(value: &Expr, ctx: &Ctx<'_>) -> Option<crate::types::Precision> {
     match value {
         Expr::Apply { op, .. } => op.result_precision(),
         Expr::Reg { index, .. } => ctx.floats.get(index).copied(),
@@ -394,7 +394,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
     if let (Stmt::Ret { value, .. }, Some(plan)) = (stmt, ctx.variadic) {
         let (ty, value) = match ctx.float_return {
             Some(precision) => (
-                if precision == crate::ir::Precision::Double {
+                if precision == crate::types::Precision::Double {
                     "double"
                 } else {
                     "float"

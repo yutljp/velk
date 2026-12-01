@@ -99,7 +99,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
                     .ir
                     .value_types
                     .get(&origin)
-                    .is_some_and(crate::ir::CType::is_pointer)
+                    .is_some_and(crate::types::CType::is_pointer)
                 || ssa.ir.pointer_values.contains(&origin)
                 || ssa
                     .ir
@@ -701,8 +701,9 @@ fn held_across_calls(
 mod split_tests {
     use super::split_variables;
     use crate::ir::VARIABLE_BASE;
-    use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, Param, RegRef, Stmt};
+    use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
     use crate::target::Isa;
+    use crate::types::{CType, Param};
 
     const RSI: u16 = 6;
 
@@ -870,15 +871,15 @@ mod split_tests {
             stmts.push(store(Expr::reg(XMM0 + 1, 64), at(RSI, 8)));
         }
         stmts.push(Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: None,
             through: Some(Expr::reg(0, 64)),
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: None,
             floats_named: false,
             abi: None,
             clobbers: None,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
             via: None,
             at: None,
         });

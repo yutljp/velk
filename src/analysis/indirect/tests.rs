@@ -115,7 +115,7 @@ fn stored_code_addresses_use_the_target_pointer_width() {
                     });
                 }
                 stmts.push(crate::lift::call_through(
-                    crate::ir::CallKind::Invoke,
+                    crate::types::CallKind::Invoke,
                     &image,
                     Expr::Load {
                         addr: Box::new(slot),
@@ -287,7 +287,7 @@ fn a_resolved_tail_call_stays_a_tail_call() {
     else {
         panic!("an indirect call");
     };
-    *kind = crate::ir::CallKind::Tail;
+    *kind = crate::types::CallKind::Tail;
     resolve(&mut blocks, &[], &image);
     let resolved = blocks
         .iter()
@@ -300,7 +300,7 @@ fn a_resolved_tail_call_stays_a_tail_call() {
             } => Some(*kind),
             _ => None,
         });
-    assert_eq!(resolved, Some(crate::ir::CallKind::Tail));
+    assert_eq!(resolved, Some(crate::types::CallKind::Tail));
 }
 
 #[test]
@@ -653,7 +653,7 @@ fn constant_return_outputs_use_provenance_and_simultaneous_sources() {
     };
     let changed = Some([0, 2].into_iter().collect());
     let mut call = Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x40),
         through: None,
         convention: Convention::SysV,
@@ -756,7 +756,7 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
         returns: Some(Default::default()),
     };
     let factory = crate::lift::call(
-        crate::ir::CallKind::Invoke,
+        crate::types::CallKind::Invoke,
         &image,
         &|_| Default::default(),
         Some(0x40),
@@ -799,7 +799,7 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
         (0, 1),
     );
     let unknown = crate::lift::call(
-        crate::ir::CallKind::Invoke,
+        crate::types::CallKind::Invoke,
         &image,
         &|_| Default::default(),
         None,
@@ -817,12 +817,13 @@ fn returned_pointer_facts_require_a_closed_caller_cfg() {
     use crate::ir::Cond;
     let (image, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let factory = crate::lift::call(
-        crate::ir::CallKind::Invoke,
+        crate::types::CallKind::Invoke,
         &image,
         &|_| Default::default(),
         Some(0x40),
     );
-    let indirect = crate::lift::call_through(crate::ir::CallKind::Invoke, &image, Expr::reg(0, 64));
+    let indirect =
+        crate::lift::call_through(crate::types::CallKind::Invoke, &image, Expr::reg(0, 64));
     let ret = Stmt::Ret {
         value: Expr::reg(0, 64),
         at: None,
@@ -988,7 +989,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
             start: 0,
             stmts: vec![
                 crate::lift::call(
-                    crate::ir::CallKind::Invoke,
+                    crate::types::CallKind::Invoke,
                     &image,
                     &|_| Default::default(),
                     Some(0x40),
@@ -1002,7 +1003,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
         Block {
             start: 8,
             stmts: vec![
-                crate::lift::call_through(crate::ir::CallKind::Invoke, &image, Expr::reg(0, 64)),
+                crate::lift::call_through(crate::types::CallKind::Invoke, &image, Expr::reg(0, 64)),
                 ret.clone(),
             ],
         },
@@ -1023,7 +1024,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
         }
     ));
     blocks[1].stmts[0] =
-        crate::lift::call_through(crate::ir::CallKind::Invoke, &image, Expr::Const(0x80));
+        crate::lift::call_through(crate::types::CallKind::Invoke, &image, Expr::Const(0x80));
     resolve(&mut blocks, &pads, &image);
     assert!(matches!(
         blocks[1].stmts[0],
@@ -1046,7 +1047,7 @@ fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
     };
     let changed = Some([2].into_iter().collect());
     let mut call = Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,
@@ -1168,7 +1169,7 @@ fn declared_calls_are_not_replaced_by_indirect_resolution() {
             })
             .expect("indirect call");
         if let Stmt::Call { abi, .. } = call {
-            *abi = attached.then(|| crate::ir::calls::test_call_abi(vec![7], false));
+            *abi = attached.then(|| crate::types::calls::test_call_abi(vec![7], false));
         }
         let before = format!("{blocks:?}");
         resolve(&mut blocks, &[], &image);

@@ -6,11 +6,11 @@ use super::{expression, identity_output, only_word, return_type, scalar_fusion, 
 use crate::ir::{CallOutput, Expr, Stmt, VARIABLE_BASE};
 use crate::render::expr::Ctx;
 
-pub(super) fn precision(ty: Option<&crate::ir::CType>) -> Option<crate::ir::Precision> {
+pub(super) fn precision(ty: Option<&crate::types::CType>) -> Option<crate::types::Precision> {
     let Some(ty) = ty else { return None };
     match ty.to_string().as_str() {
-        "float" => Some(crate::ir::Precision::Single),
-        "double" => Some(crate::ir::Precision::Double),
+        "float" => Some(crate::types::Precision::Single),
+        "double" => Some(crate::types::Precision::Double),
         _ => None,
     }
 }
@@ -22,7 +22,7 @@ enum ValueType {
         zero_extended: bool,
     },
     Pointer(String),
-    Float(crate::ir::Precision),
+    Float(crate::types::Precision),
 }
 
 impl ValueType {
@@ -41,7 +41,7 @@ impl ValueType {
             Self::Pointer(ty.to_string().trim_end().to_owned())
         } else {
             let (bits, signed) = ty
-                .and_then(crate::ir::CType::integer)
+                .and_then(crate::types::CType::integer)
                 .unwrap_or((64, false));
             Self::Integer {
                 bits,
@@ -148,7 +148,7 @@ fn assigned_value(output: &CallOutput, value: String, ty: &ValueType, ctx: &Ctx<
     } else if let Some(target) = ctx.pointer_types.get(&output.dest.index) {
         if matches!(output.dest.width, 8 | 16 | 32)
             || matches!(ty, ValueType::Integer { bits, .. } if *bits < 64)
-            || matches!(ty, ValueType::Float(crate::ir::Precision::Single))
+            || matches!(ty, ValueType::Float(crate::types::Precision::Single))
         {
             format!("({target})(uintptr_t)({value})")
         } else {
@@ -321,7 +321,7 @@ pub(in crate::render) fn captured(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> 
         && declared.integer
         && declared.bits == 64
         && return_type(call, ctx)
-            .and_then(crate::ir::CType::integer)
+            .and_then(crate::types::CType::integer)
             .is_none_or(|(bits, signed)| bits != declared.bits || signed != declared.signed)
     {
         return Some(format!(
@@ -451,7 +451,7 @@ pub(in crate::render) fn render(call: &Stmt, ctx: &Ctx<'_>) -> String {
             ctx.call_outputs.used(call, output) && !identity_output(call, output, ctx)
         })
         .collect();
-    let void = return_type(call, ctx) == Some(&crate::ir::CType::Void);
+    let void = return_type(call, ctx) == Some(&crate::types::CType::Void);
     let undefined =
         crate::render::render_value(&Expr::apply(crate::ir::Operation::Undefined, vec![]), ctx);
     let text = expression(call, ctx);

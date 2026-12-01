@@ -548,8 +548,9 @@ fn map_stmt(stmt: &mut Stmt, map: &mut dyn FnMut(&Expr) -> Expr) {
 #[cfg(test)]
 mod tests {
     use super::{register_writes, returns_32, specialize_widths};
-    use crate::ir::{Block, Convention, Expr, FunctionIr, Operation, Stmt, VARIABLE_BASE};
+    use crate::ir::{Block, Expr, FunctionIr, Operation, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::Convention;
 
     fn two_outputs() -> Stmt {
         let mut outputs = crate::ir::fallback_call_outputs(
@@ -561,7 +562,7 @@ mod tests {
         }
         outputs.reverse();
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::Aapcs64,
@@ -645,7 +646,7 @@ mod tests {
     fn pending_call_boundary_keeps_full_physical_output_width() {
         let mut call = two_outputs();
         if let Stmt::Call { abi, .. } = &mut call {
-            *abi = Some(crate::ir::calls::test_call_abi(Vec::new(), false));
+            *abi = Some(crate::types::calls::test_call_abi(Vec::new(), false));
         }
         let register = call.primary_call_output().unwrap().dest.index;
         let mut ir = FunctionIr::single_block(

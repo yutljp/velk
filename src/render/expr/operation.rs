@@ -1,9 +1,10 @@
 use super::memory::copied_load;
 use super::{Ctx, binary, integral, operand, precedence, print, render_expr, type_of};
-use crate::ir::{BinOp, Expr, Operation, Precision, Rounding};
+use crate::ir::{BinOp, Expr, Operation, Rounding};
 use crate::render::globals::View;
 use crate::render::int::{ALL, Int, Printed, Range};
 use crate::render::naming::{global_pointer, member_access};
+use crate::types::Precision;
 
 pub(super) fn unmasked_float(expr: &Expr, precision: Precision) -> Option<&Expr> {
     let Expr::Bin {

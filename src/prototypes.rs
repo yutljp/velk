@@ -14,8 +14,9 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::ir::{CType, Stmt};
+use crate::ir::Stmt;
 use crate::loader::{Image, NameSource};
+use crate::types::CType;
 
 pub(crate) mod effects;
 mod generated;
@@ -974,15 +975,15 @@ pub(crate) fn parse_type(text: &str) -> CType {
         {
             let (result, convention) =
                 if let Some(result) = head.strip_suffix("__attribute__((stdcall))") {
-                    (result, crate::ir::Convention::Stdcall)
+                    (result, crate::types::Convention::Stdcall)
                 } else if let Some(result) = head.strip_suffix("__attribute__((ms_abi))") {
-                    (result, crate::ir::Convention::Win64)
+                    (result, crate::types::Convention::Win64)
                 } else if let Some(result) = head.strip_suffix("__attribute__((fastcall))") {
-                    (result, crate::ir::Convention::Fastcall)
+                    (result, crate::types::Convention::Fastcall)
                 } else if let Some(result) = head.strip_suffix("__attribute__((thiscall))") {
-                    (result, crate::ir::Convention::Thiscall)
+                    (result, crate::types::Convention::Thiscall)
                 } else {
-                    (head, crate::ir::Convention::Cdecl)
+                    (head, crate::types::Convention::Cdecl)
                 };
             let mut params = Vec::new();
             let mut variadic = false;
@@ -1119,10 +1120,12 @@ pub(crate) fn scalar_call_output<'a>(
             return None;
         };
         let register = match convention {
-            crate::ir::Convention::SysV | crate::ir::Convention::Win64 => crate::arch::x86::XMM0,
-            crate::ir::Convention::Aapcs64 => crate::arch::aarch64::V0,
-            crate::ir::Convention::Lp64 => crate::arch::riscv64::FA0,
-            crate::ir::Convention::O32 => crate::arch::mips32::F0,
+            crate::types::Convention::SysV | crate::types::Convention::Win64 => {
+                crate::arch::x86::XMM0
+            }
+            crate::types::Convention::Aapcs64 => crate::arch::aarch64::V0,
+            crate::types::Convention::Lp64 => crate::arch::riscv64::FA0,
+            crate::types::Convention::O32 => crate::arch::mips32::F0,
             _ => return None,
         };
         stmt.call_outputs()
@@ -1285,28 +1288,31 @@ pub(crate) fn all_conversion_types(format: &str, scans: bool) -> Vec<CType> {
 #[cfg(test)]
 mod tests {
     use super::{LIBRARY, RUNTIME, conversion_types, layout, of, parse, parse_type, runtime};
-    use crate::ir::CType;
+    use crate::types::CType;
 
     #[test]
     fn function_pointer_types_retain_signatures_and_conventions() {
         for (text, convention) in [
             (
                 "int (*)(const void *, const void *)",
-                crate::ir::Convention::Cdecl,
+                crate::types::Convention::Cdecl,
             ),
             (
                 "int __attribute__((stdcall)) (*)(struct IUnknown *, const int *, void **)",
-                crate::ir::Convention::Stdcall,
+                crate::types::Convention::Stdcall,
             ),
             (
                 "void * __attribute__((ms_abi)) (*)(unsigned int)",
-                crate::ir::Convention::Win64,
+                crate::types::Convention::Win64,
             ),
-            ("void (*)(void)", crate::ir::Convention::Cdecl),
-            ("int (*)(const char *, ...)", crate::ir::Convention::Cdecl),
+            ("void (*)(void)", crate::types::Convention::Cdecl),
+            (
+                "int (*)(const char *, ...)",
+                crate::types::Convention::Cdecl,
+            ),
             (
                 "int (*)(void (*)(int), void *)",
-                crate::ir::Convention::Cdecl,
+                crate::types::Convention::Cdecl,
             ),
         ] {
             let ty = parse_type(text);
@@ -1321,15 +1327,12 @@ mod tests {
             };
             assert_eq!(*actual, convention, "{text}");
             assert_eq!(parse_type(&ty.to_string()), ty, "{text}");
-            let declaration = crate::render::declaration(&ty, "Method");
+            let declaration = ty.declaration("Method");
             assert!(declaration.contains("(*Method)("), "{declaration}");
         }
         let ty = parse_type("void (**)(int)");
         assert_eq!(ty.to_string(), "void (**)(int)");
-        assert_eq!(
-            crate::render::declaration(&ty, "methods"),
-            "void (**methods)(int)"
-        );
+        assert_eq!(ty.declaration("methods"), "void (**methods)(int)");
     }
 
     #[test]

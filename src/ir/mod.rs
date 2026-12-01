@@ -1,27 +1,21 @@
-mod convention;
 mod print;
 #[cfg(kani)]
 mod proofs;
 mod registers;
 
-pub use calls::CallAbi;
-pub use convention::{CallKind, Convention, EntryAlignment};
 pub(crate) use print::*;
 pub use registers::{
-    EXCEPTION, EXCHANGE, FLAG_CARRIED, FLAG_OPERANDS, Registers, SELECTOR, SWITCH_INDEX, TEMP_BASE,
+    EXCEPTION, EXCHANGE, FLAG_CARRIED, FLAG_OPERANDS, SELECTOR, SWITCH_INDEX, TEMP_BASE,
     VALUE_BASE, VARIABLE_BASE, is_temp, reg_name, temp_id,
 };
 
-pub(crate) mod abi;
-pub(crate) mod calls;
 pub mod cfg;
 pub(crate) mod semantics;
-mod types;
 pub mod visit;
 
-pub use types::{
-    AbiIssue, AbiLocation, AbiPiece, AbiProfile, Access, CType, DeclaredSignature, Definition,
-    Member, Param, Passing, RegisterClass, SignatureAbi, StackParam, Structure, ValueAbi,
+use crate::types::{
+    Access, CType, CallAbi, CallKind, Convention, DebugLocal, DeclaredSignature, Definition,
+    EntryAlignment, Member, Param, Precision, Registers, StackParam, Structure,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -126,24 +120,6 @@ impl Cond {
             Cond::Lt => "lt",
             Cond::Gt => "gt",
             Cond::Le => "le",
-        }
-    }
-}
-
-/// The width of a floating-point value, held as its bit pattern in the low
-/// 32 or 64 bits of a value.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Precision {
-    Single,
-    Double,
-}
-
-impl Precision {
-    #[must_use]
-    pub fn bits(self) -> u8 {
-        match self {
-            Precision::Single => 32,
-            Precision::Double => 64,
         }
     }
 }
@@ -960,7 +936,13 @@ impl Stmt {
                 through,
                 floats_named,
                 ..
-            } => convention.call_reads_through(through.as_ref(), *floats_named),
+            } => {
+                let mut addressing = rustc_hash::FxHashSet::default();
+                if let Some(through) = through {
+                    visit::collect_reads(through, &mut addressing);
+                }
+                convention.call_reads_through(&addressing, *floats_named)
+            }
             _ => Vec::new(),
         }
     }
@@ -1018,15 +1000,6 @@ impl Stmt {
 pub struct Block {
     pub start: u64,
     pub stmts: Vec<Stmt>,
-}
-
-/// A source variable whose storage has a fixed entry-stack offset.
-#[derive(Debug, Clone)]
-pub struct DebugLocal {
-    pub name: String,
-    pub ty: CType,
-    pub slot: i64,
-    pub size: u64,
 }
 
 #[derive(Debug, Clone)]
@@ -1149,7 +1122,7 @@ mod tests {
     fn fallback_outputs_use_precise_clobbers_and_primary_provenance() {
         use super::{Convention, Registers, Stmt, fallback_call_outputs};
         let mut call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::SysV,

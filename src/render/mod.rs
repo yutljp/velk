@@ -42,6 +42,7 @@ mod vector_values;
 mod virtual_calls;
 mod widths;
 
+use crate::types::sanitize;
 pub use addresses::instruction_addresses;
 use body::{indent, render_node, render_nodes, via_comment};
 pub(crate) use calls::{system_call_arity, system_call_name};
@@ -53,9 +54,8 @@ pub(crate) use function::structure_definition;
 pub(crate) use function::variable_types;
 pub use function::{render, render_with_dependencies};
 use function::{vacant_name, variable_name};
-pub(crate) use globals::reserved_identifier;
+pub(crate) use prelude::project_section;
 pub use prelude::{Prelude, combine, combine_owned};
-pub(crate) use prelude::{project_section, promoted_parameter};
 pub(crate) use stmt::render_stmt;
 use stmt::{argument, conformed, narrow_write, returned};
 pub(crate) use symbols::FunctionSymbols;
@@ -98,7 +98,7 @@ use expr::condition;
 use std::collections::HashMap;
 
 use crate::analysis::refs::Reference;
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::passes::frame_slots::block_entry_frame_offsets;
 use crate::render::expr::Ctx;
 use crate::render::expr::render_at;
@@ -112,6 +112,7 @@ use crate::render::locals::stack_locals;
 use crate::render::naming::member_access;
 use crate::render::naming::narrow_registers;
 use crate::render::structure::{Node, structure_best};
+use crate::types::CType;
 
 /// The loaded, non-executable ranges, where a constant address names data.
 pub fn data_ranges(image: &crate::loader::Image) -> Vec<(u64, u64)> {
@@ -138,8 +139,8 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
         if import_wrappers && function.sources.contains(&crate::loader::NameSource::Plt) {
             format!("{base}_plt")
         } else if !function.sources.contains(&crate::loader::NameSource::Plt)
-            && crate::analysis::prototypes::runtime(name).is_none()
-            && crate::analysis::prototypes::for_image(name, image).is_some()
+            && crate::prototypes::runtime(name).is_none()
+            && crate::prototypes::for_image(name, image).is_some()
         {
             // A defined body may implement a stub with a different signature.
             // Keep its recovered types without redeclaring a header's identifier.
@@ -212,7 +213,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .imports
             .values()
             .filter_map(|name| {
-                crate::analysis::prototypes::for_image(name, image)
+                crate::prototypes::for_image(name, image)
                     .map(|prototype| (sanitize(name), prototype.clone()))
             })
             .collect(),
@@ -248,7 +249,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
                     && let Some((method, _)) = decorated.split_once('@')
                     && !method.is_empty()
                     && sanitize(method) == method
-                    && !globals::reserved_identifier(method)
+                    && !crate::types::reserved_identifier(method)
                 {
                     return Some((*addr, format!("{method}()")));
                 }
@@ -297,9 +298,9 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
                     return None;
                 };
                 let prototype = if function.sources.contains(&crate::loader::NameSource::Plt) {
-                    crate::analysis::prototypes::for_image(name, image)
+                    crate::prototypes::for_image(name, image)
                 } else {
-                    crate::analysis::prototypes::runtime(name)
+                    crate::prototypes::runtime(name)
                 };
                 let Some(prototype) = prototype else {
                     return None;
@@ -311,7 +312,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .imports
             .iter()
             .filter_map(|(address, name)| {
-                let prototype = crate::analysis::prototypes::for_image(name, image);
+                let prototype = crate::prototypes::for_image(name, image);
                 let Some(prototype) = prototype else {
                     return None;
                 };
@@ -322,7 +323,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .imports
             .iter()
             .map(|(address, name)| {
-                let name = match crate::analysis::prototypes::variable(name, image) {
+                let name = match crate::prototypes::variable(name, image) {
                     Some(variable) => format!("data_{}", variable.name),
                     None => name.clone(),
                 };
@@ -338,8 +339,7 @@ pub fn callee_names(image: &crate::loader::Image) -> Symbols {
             .data_symbols
             .iter()
             .filter_map(|(address, name)| {
-                crate::analysis::prototypes::variable(name, image)
-                    .map(|variable| (*address, variable))
+                crate::prototypes::variable(name, image).map(|variable| (*address, variable))
             })
             .collect(),
         data: image
@@ -484,25 +484,13 @@ fn without_parameters(name: &str) -> &str {
     name
 }
 
-pub(crate) fn sanitize(name: &str) -> String {
-    let mut sanitized = String::with_capacity(name.len());
-    for c in name.chars() {
-        sanitized.push(if c.is_ascii_alphanumeric() || c == '_' {
-            c
-        } else {
-            '_'
-        });
-    }
-    sanitized
-}
-
 #[cfg(test)]
 mod tests;
 
 /// Inspect frame storage using the same layout that the renderer uses.
 pub(crate) fn project_locals(
     ir: &crate::ir::FunctionIr,
-) -> Vec<(i64, String, crate::ir::CType, u64)> {
+) -> Vec<(i64, String, crate::types::CType, u64)> {
     let types = variable_types(ir);
     let frames = crate::passes::frame_slots::block_entry_frame_offsets(
         ir,
@@ -524,7 +512,7 @@ pub(crate) fn project_locals(
                 local
                     .ty
                     .clone()
-                    .unwrap_or_else(|| crate::ir::CType::int(local.width, local.signed)),
+                    .unwrap_or_else(|| crate::types::CType::int(local.width, local.signed)),
                 if local.views.is_empty() {
                     u64::try_from(local.size)
                         .unwrap_or(0)

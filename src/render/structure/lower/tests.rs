@@ -14,10 +14,10 @@ use velk::service::Binary;
 fn instruction_origins_do_not_change_exception_site_matching() {
     let call = Stmt::Call {
         at: Some(0x10),
-        kind: velk::ir::CallKind::Invoke,
+        kind: velk::types::CallKind::Invoke,
         target: Some(0x30),
         through: None,
-        convention: velk::ir::Convention::SysV,
+        convention: velk::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
@@ -229,7 +229,7 @@ fn webs(ir: &FunctionIr) -> Webs {
                 || ir
                     .value_types
                     .get(&origin)
-                    .is_some_and(velk::ir::CType::is_pointer)
+                    .is_some_and(velk::types::CType::is_pointer)
                 || ir.pointer_values.contains(&origin)
                 || ir
                     .structures
@@ -271,7 +271,7 @@ fn webs(ir: &FunctionIr) -> Webs {
             if ssa.register_of(*index) == origin
                 && (printed_types
                     .get(&origin)
-                    .is_some_and(velk::ir::CType::is_pointer)
+                    .is_some_and(velk::types::CType::is_pointer)
                     || ir
                         .params
                         .iter()
@@ -476,10 +476,10 @@ fn fixture_variables_keep_unrelated_webs_separate() {
 fn a_formal_register_does_not_hide_storage_reuse() {
     let mut binary = Binary::open(&common::fixtures_dir().join("alt.o")).unwrap();
     let mut ir = binary.analysis(0, None).unwrap().ir.clone();
-    ir.params = vec![velk::ir::Param {
+    ir.params = vec![velk::types::Param {
         index: 6,
         name: "input".into(),
-        ty: velk::ir::CType::U64,
+        ty: velk::types::CType::U64,
     }];
     let assign = |value| Stmt::Assign {
         dest: velk::ir::RegRef {
@@ -638,7 +638,8 @@ fn distinguishes_storage_reuse_from_phi_and_loop_values() {
 
 #[test]
 fn implicit_call_operands_keep_their_register_binding() {
-    use velk::ir::{CallKind, Convention, RegRef};
+    use velk::ir::RegRef;
+    use velk::types::{CallKind, Convention};
 
     let mut binary = Binary::open(&common::fixtures_dir().join("alt.o")).unwrap();
     let mut ir = binary.analysis(0, None).unwrap().ir.clone();

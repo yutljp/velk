@@ -1,6 +1,6 @@
 use super::allocate;
-use crate::ir::abi::{LayoutField, LayoutKind, TypeLayout};
-use crate::ir::{AbiIssue, AbiLocation, AbiProfile, Passing, Precision, RegisterClass};
+use crate::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use crate::types::{AbiIssue, AbiLocation, AbiProfile, Passing, Precision, RegisterClass};
 
 fn integer() -> TypeLayout {
     TypeLayout {

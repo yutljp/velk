@@ -268,9 +268,9 @@ pub(crate) fn private_address(addr: &Expr, width: u8, sp: u16) -> bool {
 
 pub(crate) fn spill_range(ir: &FunctionIr) -> Option<(i64, i64)> {
     match ir.convention {
-        crate::ir::Convention::Win64 => Some((8, 40)),
+        crate::types::Convention::Win64 => Some((8, 40)),
         // The sixteen bytes the caller keeps for a0 to a3.
-        crate::ir::Convention::O32 if ir.stack_params.is_empty() => Some((0, 16)),
+        crate::types::Convention::O32 if ir.stack_params.is_empty() => Some((0, 16)),
         _ => ir.stack_spills,
     }
 }
@@ -1290,14 +1290,14 @@ mod tests {
         // v1 = *x0; *(sp - 8) = v1; f(); if (x2 != 0) { return *(sp - 8) }.
         let v1 = crate::ir::VARIABLE_BASE;
         let call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: false,
             abi: None,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::Aapcs64, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::Aapcs64, None),
             clobbers: None,
             via: None,
             at: None,
@@ -1384,7 +1384,7 @@ mod tests {
     fn call_forwarding_uses_all_semantic_outputs_not_renamed_physical_output_registers() {
         let variable = crate::ir::VARIABLE_BASE;
         let mut outputs = crate::ir::fallback_call_outputs(
-            crate::ir::Convention::Aapcs64,
+            crate::types::Convention::Aapcs64,
             Some([1].into_iter().collect()),
         );
         outputs[0].dest.index = variable;
@@ -1394,10 +1394,10 @@ mod tests {
                 store(16, Expr::reg(variable, 64), 8),
                 store(24, Expr::reg(1, 64), 8),
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
-                    convention: crate::ir::Convention::Aapcs64,
+                    convention: crate::types::Convention::Aapcs64,
                     args: Some(Vec::new()),
                     floats_named: true,
                     abi: None,
@@ -1422,10 +1422,10 @@ mod tests {
     #[test]
     fn a_stored_load_is_not_forwarded_past_a_call_that_may_change_what_it_loads() {
         let call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,
@@ -1456,10 +1456,10 @@ mod tests {
     #[test]
     fn a_slot_is_not_forwarded_past_a_call_that_may_write_its_results_there() {
         let call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::GoAbi0,
+            convention: crate::types::Convention::GoAbi0,
             args: Some(vec![Expr::Const(2)]),
             floats_named: true,
             abi: None,
@@ -1479,7 +1479,7 @@ mod tests {
                 },
             ],
         );
-        ir.convention = crate::ir::Convention::GoAmd64;
+        ir.convention = crate::types::Convention::GoAmd64;
         forward_stored_values(&mut ir);
         assert!(
             matches!(ir.blocks[0].stmts.last(), Some(Stmt::Ret { value, .. }) if *value == load(32, 8)),
@@ -1490,15 +1490,15 @@ mod tests {
 
     fn deferred_call(args: Vec<Expr>) -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(args),
             floats_named: true,
             clobbers: Some(Default::default()),
             outputs: Vec::new(),
-            abi: Some(crate::ir::calls::test_call_abi(vec![31], true)),
+            abi: Some(crate::types::calls::test_call_abi(vec![31], true)),
             via: None,
             at: None,
         }

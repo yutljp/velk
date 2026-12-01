@@ -233,11 +233,9 @@ impl Facts {
 
 pub(super) fn allocation_is_reallocated(name: &str) -> Option<bool> {
     let name = name.strip_prefix("__rustc::").unwrap_or(name);
-    crate::analysis::prototypes::effects::lookup(name.trim_start_matches('_'))
+    crate::prototypes::effects::lookup(name.trim_start_matches('_'))
         .and_then(|effects| effects.allocation)
-        .map(|allocation| {
-            allocation == crate::analysis::prototypes::effects::Allocation::Reallocated
-        })
+        .map(|allocation| allocation == crate::prototypes::effects::Allocation::Reallocated)
 }
 
 pub(super) fn frame_origins(ir: &crate::ir::FunctionIr) -> HashMap<u16, i64> {
@@ -295,7 +293,7 @@ fn allocation_size(name: &str, args: Option<&[Expr]>, facts: &Facts) -> Option<u
         .strip_prefix("__rustc::")
         .unwrap_or(name)
         .trim_start_matches('_');
-    use crate::analysis::prototypes::effects::{self, SizeRule};
+    use crate::prototypes::effects::{self, SizeRule};
     let rule = effects::lookup(name).map_or(SizeRule::Argument(0), |effects| effects.result_size);
     match rule {
         SizeRule::Product(first, second) => match (constant(first), constant(second)) {

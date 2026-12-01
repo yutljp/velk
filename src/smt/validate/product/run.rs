@@ -5,11 +5,9 @@ use std::rc::Rc;
 
 use super::side::{Facts, Kept, Layer, Side, undefined_count};
 use super::{Application, Candidate, NARROW_STACK};
-use crate::smt::validate::{
-    BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled,
-};
-use crate::smt::{Value, condition, constant, low};
 use crate::ir::{Cond, Expr, RegRef, Stmt};
+use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled};
+use crate::smt::{Value, condition, constant, low};
 
 /// A way out of a block into another, with both sides' states there.
 pub(super) struct Edge {
@@ -486,7 +484,7 @@ pub(super) fn run(
                     target: Some(target),
                     args: Some(_),
                     abi: None,
-                    convention: crate::ir::Convention::Aapcs64,
+                    convention: crate::types::Convention::Aapcs64,
                     ..
                 } = old_stmt
                     && application.without_result_address.contains(target)
@@ -559,9 +557,9 @@ pub(super) fn run(
                     }
                 }
                 let memory = script.havoc(MEMORY);
-                let standard = |convention: crate::ir::Convention| {
-                    application.convention == crate::ir::Convention::Aapcs64
-                        && convention == crate::ir::Convention::Aapcs64
+                let standard = |convention: crate::types::Convention| {
+                    application.convention == crate::types::Convention::Aapcs64
+                        && convention == crate::types::Convention::Aapcs64
                 };
                 // The stack pointer, how far below where it was on entry
                 // each side has it, and how far past that the frame is kept.

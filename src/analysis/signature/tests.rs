@@ -1,6 +1,7 @@
 use super::recover;
-use crate::ir::{BinOp, Block, Convention, Expr, RegRef, Stmt};
+use crate::ir::{BinOp, Block, Expr, RegRef, Stmt};
 use crate::target::{Format, Isa};
+use crate::types::Convention;
 
 #[test]
 fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {
@@ -13,12 +14,12 @@ fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {
     ] {
         let register = convention.arguments()[1];
         for preserved in [false, true] {
-            let clobbers = preserved.then_some(crate::ir::Registers::default());
+            let clobbers = preserved.then_some(crate::types::Registers::default());
             let blocks = [Block {
                 start: 0,
                 stmts: vec![
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -349,7 +350,7 @@ fn go_assembly_results_follow_the_arguments_read() {
                 Expr::bin(crate::ir::BinOp::Add, Expr::reg(4, 64), Expr::Const(0x20)),
             ),
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
                 convention: Convention::GoAmd64,
@@ -432,7 +433,8 @@ fn incoming_reads_follow_live_values_across_blocks() {
             .collect::<Vec<_>>(),
         vec![7]
     );
-    let mut expected: crate::ir::Registers = Convention::SysV.results().iter().copied().collect();
+    let mut expected: crate::types::Registers =
+        Convention::SysV.results().iter().copied().collect();
     expected.insert(7);
     assert_eq!(signature.inputs, Some(expected));
     let mut unknown = blocks;
@@ -509,7 +511,8 @@ fn go_runtime_result_registers_keep_input_reads() {
 
 #[test]
 fn preserved_tail_call_outputs_are_inputs_only_when_read() {
-    use crate::ir::{CallKind, CallOutput, Registers};
+    use crate::ir::CallOutput;
+    use crate::types::{CallKind, Registers};
     for read in [None, Some(3)] {
         let mut stmts = vec![
             Stmt::Call {
@@ -902,7 +905,7 @@ fn only_surviving_stack_address_aliases_are_followed_across_calls() {
         let signature = recover_aapcs_stack(vec![
             stack_assign(index, stack_address(31, 0)),
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
                 convention: Convention::Aapcs64,
@@ -1055,7 +1058,7 @@ fn unsupported_stack_widths_do_not_establish_input_or_overwrite_proofs() {
 
 fn test_call() -> Stmt {
     Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,
@@ -1639,7 +1642,7 @@ fn declared_calls_do_not_offer_positional_parameter_types() {
     let image = crate::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     for attached in [false, true] {
         let mut call = crate::lift::call(
-            crate::ir::CallKind::Invoke,
+            crate::types::CallKind::Invoke,
             &image,
             &|_| Default::default(),
             Some(0x1000),
@@ -1655,7 +1658,7 @@ fn declared_calls_do_not_offer_positional_parameter_types() {
         };
         *args = Some(vec![Expr::reg(0, 64)]);
         *floats_named = true;
-        *abi = attached.then(|| crate::ir::calls::test_call_abi(vec![0], false));
+        *abi = attached.then(|| crate::types::calls::test_call_abi(vec![0], false));
         let signature = super::recover_with(
             &[Block {
                 start: 0,
@@ -1665,7 +1668,7 @@ fn declared_calls_do_not_offer_positional_parameter_types() {
             Isa::AArch64,
             Convention::Aapcs64,
             false,
-            &|_| crate::analysis::prototypes::of("free", false),
+            &|_| crate::prototypes::of("free", false),
         );
         let param = signature
             .params
@@ -1714,7 +1717,8 @@ fn a_bit_scan_does_not_read_the_register_it_leaves_unchanged() {
 
 #[test]
 fn a_system_call_reads_the_arguments_its_number_takes() {
-    use crate::ir::{CallKind, Convention, Expr, RegRef, Stmt};
+    use crate::ir::{Expr, RegRef, Stmt};
+    use crate::types::{CallKind, Convention};
     let call = Stmt::Call {
         kind: CallKind::Syscall,
         target: None,
@@ -1775,7 +1779,8 @@ fn a_system_call_reads_the_arguments_its_number_takes() {
 
 #[test]
 fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
-    use crate::ir::{CallKind, Convention, Expr, RegRef, Stmt};
+    use crate::ir::{Expr, RegRef, Stmt};
+    use crate::types::{CallKind, Convention};
     let through = Expr::Load {
         addr: Box::new(Expr::Const(0x4000)),
         width: 8,

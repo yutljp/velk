@@ -1,7 +1,7 @@
 //! Searches x64 exception tables using version-one unwind codes.
 
-use crate::ir::Convention;
 use crate::loader::{Image, image_reads};
+use crate::types::Convention;
 
 use super::{Runner, Stop};
 

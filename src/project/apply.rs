@@ -4,9 +4,11 @@ mod signatures;
 use std::collections::HashSet;
 
 use crate::error::Result;
-use crate::ir::{CType, DebugLocal, FunctionIr};
+use crate::ir::FunctionIr;
 use crate::loader::{Function, Image};
 use crate::render::Symbols;
+use crate::types::CType;
+use crate::types::DebugLocal;
 
 use super::types::Types;
 use super::{Project, Storage, Target, error};
@@ -65,7 +67,7 @@ impl Project {
                 .values()
                 .chain(symbols.data.values())
                 .chain(symbols.import_slots.values())
-                .any(|symbol| crate::render::sanitize(symbol) == *name)
+                .any(|symbol| crate::types::sanitize(symbol) == *name)
             {
                 return Err(error(
                     "name_collision",
@@ -111,8 +113,8 @@ impl Project {
                 Target::Function { address } => {
                     if let Some(name) = &entry.name {
                         let existing = symbols.functions.get(address).map(String::as_str);
-                        if (crate::analysis::prototypes::of(name, false).is_some()
-                            || crate::analysis::prototypes::runtime(name).is_some())
+                        if (crate::prototypes::of(name, false).is_some()
+                            || crate::prototypes::runtime(name).is_some())
                             && existing != Some(name.as_str())
                         {
                             return Err(error(
@@ -125,14 +127,14 @@ impl Project {
                                 && symbols
                                     .import_slots
                                     .values()
-                                    .any(|symbol| crate::render::sanitize(symbol) == *name))
+                                    .any(|symbol| crate::types::sanitize(symbol) == *name))
                             || symbols.functions.iter().any(|(other, existing)| {
-                                other != address && crate::render::sanitize(existing) == *name
+                                other != address && crate::types::sanitize(existing) == *name
                             })
                             || symbols
                                 .data
                                 .values()
-                                .any(|existing| crate::render::sanitize(existing) == *name)
+                                .any(|existing| crate::types::sanitize(existing) == *name)
                         {
                             return Err(error(
                                 "name_collision",
@@ -161,14 +163,14 @@ impl Project {
                             || symbols
                                 .import_slots
                                 .values()
-                                .any(|symbol| crate::render::sanitize(symbol) == *name)
+                                .any(|symbol| crate::types::sanitize(symbol) == *name)
                             || symbols.data.iter().any(|(other, existing)| {
-                                other != address && crate::render::sanitize(existing) == *name
+                                other != address && crate::types::sanitize(existing) == *name
                             })
                             || symbols
                                 .functions
                                 .values()
-                                .any(|existing| crate::render::sanitize(existing) == *name)
+                                .any(|existing| crate::types::sanitize(existing) == *name)
                         {
                             return Err(error(
                                 "name_collision",
@@ -516,10 +518,10 @@ pub(crate) fn scalar_parameters(ir: &FunctionIr) -> Result<Vec<(String, CType)>>
     if ir.variadic
         || !matches!(
             ir.convention,
-            crate::ir::Convention::SysV
-                | crate::ir::Convention::Win64
-                | crate::ir::Convention::Aapcs64
-                | crate::ir::Convention::Lp64
+            crate::types::Convention::SysV
+                | crate::types::Convention::Win64
+                | crate::types::Convention::Aapcs64
+                | crate::types::Convention::Lp64
         )
     {
         return Err(error(

@@ -159,8 +159,9 @@ fn drop_dead_assignments(
 #[cfg(test)]
 mod tests {
     use super::{dce, dce_flow};
-    use crate::ir::{Convention, Expr, FunctionIr, RegRef, Stmt};
+    use crate::ir::{Expr, FunctionIr, RegRef, Stmt};
     use crate::target::Isa;
+    use crate::types::Convention;
 
     #[test]
     fn keeps_the_arguments_a_call_reads() {
@@ -174,7 +175,7 @@ mod tests {
                 at: None,
             },
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x100),
                 through: None,
                 convention: Convention::Aapcs64,

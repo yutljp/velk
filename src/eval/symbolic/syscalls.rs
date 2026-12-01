@@ -2,9 +2,9 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
-use crate::ir::Convention;
 use crate::service::Binary;
 use crate::symbolic::invalid;
+use crate::types::Convention;
 
 impl State {
     pub(super) fn syscall(

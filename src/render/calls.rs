@@ -25,10 +25,10 @@ type Bindings = Vec<(u16, u16, u8)>;
 struct CallKey {
     target: Option<u64>,
     through: Option<Expr>,
-    convention: std::mem::Discriminant<crate::ir::Convention>,
+    convention: std::mem::Discriminant<crate::types::Convention>,
     args: Option<Vec<Expr>>,
     floats_named: bool,
-    clobbers: Option<crate::ir::Registers>,
+    clobbers: Option<crate::types::Registers>,
     outputs: Bindings,
 }
 
@@ -334,12 +334,12 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
 
 pub(super) fn scalar_output<'a>(call: &'a Stmt, ctx: &Ctx<'_>) -> Option<&'a CallOutput> {
     match return_type(call, ctx) {
-        Some(ty) => crate::analysis::prototypes::scalar_call_output(call, ty),
+        Some(ty) => crate::prototypes::scalar_call_output(call, ty),
         None => call.primary_call_output(),
     }
 }
 
-fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::ir::CType> {
+fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::types::CType> {
     let Stmt::Call {
         target, through, ..
     } = call
@@ -374,7 +374,7 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a crate::ir::CType
                             return None;
                         };
                         if !prototype.params.is_empty()
-                            || (prototype.ret == crate::ir::CType::Void
+                            || (prototype.ret == crate::types::CType::Void
                                 && call
                                     .call_outputs()
                                     .iter()
@@ -450,7 +450,7 @@ fn identity_output(call: &Stmt, output: &CallOutput, ctx: &Ctx<'_>) -> bool {
         return false;
     }
     let preserved = call.preserved_output_sources();
-    let void_clobber = return_type(call, ctx) == Some(&crate::ir::CType::Void)
+    let void_clobber = return_type(call, ctx) == Some(&crate::types::CType::Void)
         && !preserved
             .iter()
             .any(|(index, _)| call.call_outputs()[*index] == *output);
@@ -539,11 +539,11 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         match (through, target) {
             _ if matches!(
                 convention,
-                crate::ir::Convention::SyscallI386
-                    | crate::ir::Convention::SyscallX86
-                    | crate::ir::Convention::SyscallArm
-                    | crate::ir::Convention::SyscallRiscv
-                    | crate::ir::Convention::SyscallMips
+                crate::types::Convention::SyscallI386
+                    | crate::types::Convention::SyscallX86
+                    | crate::types::Convention::SyscallArm
+                    | crate::types::Convention::SyscallRiscv
+                    | crate::types::Convention::SyscallMips
             ) =>
             {
                 named_syscall
@@ -554,7 +554,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
                     && let Expr::Const(slot) = addr.as_ref()
                     && let Some(name) = ctx.symbols.import_name(slot) =>
             {
-                super::sanitize(name)
+                crate::types::sanitize(name)
             }
             (Some(through), _) => {
                 let text = super::render_value(through, ctx);
@@ -566,11 +566,10 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
                     format!("(({returned} (*)()){text})")
                 }
             }
-            (None, Some(target)) => ctx
-                .symbols
-                .functions
-                .get(target)
-                .map_or_else(|| format!("sub_{target:x}"), |name| super::sanitize(name)),
+            (None, Some(target)) => ctx.symbols.functions.get(target).map_or_else(
+                || format!("sub_{target:x}"),
+                |name| crate::types::sanitize(name),
+            ),
             (None, None) => format!(
                 "(({} (*)())(uintptr_t){}())",
                 results(call, ctx).map_or_else(|| word_type.to_owned(), super::results::type_name),
@@ -593,7 +592,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     let semantic_name = if through.is_none() {
         target
             .and_then(|target| ctx.symbols.original_functions.get(&target))
-            .map(|name| super::sanitize(name))
+            .map(|name| crate::types::sanitize(name))
     } else {
         None
     };
@@ -606,17 +605,17 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         while args.len() < types.params.len() {
             args.push("0".into());
         }
-        if !types.params.iter().any(super::prelude::promoted_parameter) {
+        if !types.params.iter().any(crate::types::promoted_parameter) {
             return format!("{callee}({})", args.join(", "));
         }
     }
     let recovered_parameters = target
         .and_then(|address| ctx.symbols.unused_parameters.get(&address))
-        .filter(|types| types.params.iter().any(super::prelude::promoted_parameter));
+        .filter(|types| types.params.iter().any(crate::types::promoted_parameter));
     let promoted_parameters =
         target.and_then(|address| ctx.symbols.function_parameters.get(&address));
     let virtual_signature = ctx.virtual_tables.signature(call, ctx);
-    let parameters: Option<Vec<&crate::ir::CType>> = if let Some(signature) = virtual_signature {
+    let parameters: Option<Vec<&crate::types::CType>> = if let Some(signature) = virtual_signature {
         Some(signature.params.iter().map(|(_, ty)| ty).collect())
     } else if own {
         if let Some(plan) = ctx.abi {
@@ -670,7 +669,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             if recovered
                 && ty.integer().is_some()
                 && !matches!(value, Expr::Reg { index, .. } if ctx.go_word_types.contains_key(index))
-                && (matches!(ty, crate::ir::CType::Named(name) if matches!(name.as_str(), "_Bool" | "bool"))
+                && (matches!(ty, crate::types::CType::Named(name) if matches!(name.as_str(), "_Bool" | "bool"))
                     || !super::expr::print_value_at(value, ctx, 64, false).is_pointer())
             {
                 continue;
@@ -722,12 +721,12 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             };
         }
     } else if let Some(prototype) = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
-        crate::analysis::prototypes::of(
+        crate::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
             ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
     }) {
-        let fallback = crate::analysis::prototypes::of(
+        let fallback = crate::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
             ctx.symbols.target_format == Some(crate::target::Format::MachO),
         );
@@ -763,13 +762,13 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             .library_prototypes
             .get(&callee)
             .is_some_and(|prototype| {
-                matches!(prototype.params.get(1), Some(crate::ir::CType::Pointer(target))
-                if target.as_ref() == &crate::ir::CType::Void)
+                matches!(prototype.params.get(1), Some(crate::types::CType::Pointer(target))
+                if target.as_ref() == &crate::types::CType::Void)
             })
         && let Some((text, value)) = args
             .get_mut(1)
             .zip(values.as_ref().and_then(|values| values.get(1)))
-        && super::naming::pointer_target(value, ctx) != Some(crate::ir::CType::Void)
+        && super::naming::pointer_target(value, ctx) != Some(crate::types::CType::Void)
         && !text.starts_with("(void *)")
     {
         *text = format!("(void *)({text})");
@@ -789,7 +788,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         *text = format!("{text} /* @selector({selector}) */");
     }
     let prototype = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
-        crate::analysis::prototypes::of(
+        crate::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
             ctx.symbols.target_format == Some(crate::target::Format::MachO),
         )
@@ -799,7 +798,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         })
     });
     let unmatched = if unknown_arguments {
-        Some(return_type(call, ctx).unwrap_or(&crate::ir::CType::U64))
+        Some(return_type(call, ctx).unwrap_or(&crate::types::CType::U64))
     } else if own
         && parameters
             .as_ref()
@@ -1219,7 +1218,7 @@ pub(crate) fn system_call_arity(name: &str) -> Option<usize> {
 }
 
 pub(crate) fn system_call_name(
-    convention: crate::ir::Convention,
+    convention: crate::types::Convention,
     number: u64,
 ) -> Option<&'static str> {
     const X86: &[(u64, &str)] = &[
@@ -1312,13 +1311,13 @@ pub(crate) fn system_call_name(
         (278, "getrandom"),
     ];
     let table = match convention {
-        crate::ir::Convention::SyscallI386 => {
+        crate::types::Convention::SyscallI386 => {
             &[(1, "exit"), (3, "read"), (4, "write"), (252, "exit_group")]
         }
-        crate::ir::Convention::SyscallX86 => X86,
+        crate::types::Convention::SyscallX86 => X86,
         // RISC-V Linux numbers its system calls as AArch64 Linux does.
-        crate::ir::Convention::SyscallArm | crate::ir::Convention::SyscallRiscv => ARM,
-        crate::ir::Convention::SyscallMips => mips_syscalls::O32,
+        crate::types::Convention::SyscallArm | crate::types::Convention::SyscallRiscv => ARM,
+        crate::types::Convention::SyscallMips => mips_syscalls::O32,
         _ => return None,
     };
     table
@@ -1331,8 +1330,9 @@ pub(crate) fn system_call_name(
 mod tests {
     use std::collections::HashMap;
 
-    use crate::ir::{CType, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE};
+    use crate::ir::{Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{CType, Convention, Param};
 
     #[test]
     fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
@@ -1346,7 +1346,7 @@ mod tests {
                     {
                         *outputs = vec![output(0, dest, width)];
                         if preserved {
-                            *clobbers = Some(crate::ir::Registers(0));
+                            *clobbers = Some(crate::types::Registers(0));
                         }
                     }
                     let ir = FunctionIr::single_block(
@@ -1406,7 +1406,7 @@ mod tests {
 
     fn call(target: u64, args: Vec<Expr>) -> Stmt {
         Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(target),
             through: None,
             convention: Convention::SysV,
@@ -1547,7 +1547,7 @@ mod tests {
         } = &mut call
         {
             *outputs = vec![output(7, 6, 64), output(6, 7, 64)];
-            *clobbers = Some(crate::ir::Registers(0));
+            *clobbers = Some(crate::types::Registers(0));
         }
         let mut ir = FunctionIr::single_block(
             Isa::X86_64,
@@ -1726,7 +1726,7 @@ mod tests {
         } = &mut call
         {
             *outputs = vec![output(2, VARIABLE_BASE, 64)];
-            *clobbers = Some(crate::ir::Registers(0));
+            *clobbers = Some(crate::types::Registers(0));
         }
         let mut ir = FunctionIr::single_block(
             Isa::X86_64,

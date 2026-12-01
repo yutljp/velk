@@ -115,7 +115,7 @@ pub(crate) fn constants(blocks: &[Block], image: &Image) -> Vec<HashMap<u16, Exp
         if matches!(
             blocks[at].stmts.last(),
             Some(crate::ir::Stmt::Call {
-                kind: crate::ir::CallKind::Tail,
+                kind: crate::types::CallKind::Tail,
                 ..
             })
         ) {

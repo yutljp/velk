@@ -10,7 +10,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, Result};
+use crate::error::{Error, ProjectError, Result};
 
 pub use storage::{load, path, update};
 pub(crate) use storage::{load_at, update_cached};
@@ -96,14 +96,6 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raw: Option<crate::loader::RawOptions>,
     pub annotations: Vec<Annotation>,
-}
-
-#[derive(Debug, thiserror::Error, Serialize)]
-#[error("{}", serde_json::json!({"code": code, "message": message}))]
-/// A machine-readable project failure.
-pub struct ProjectError {
-    pub code: String,
-    pub message: String,
 }
 
 pub(crate) fn error(code: &str, message: impl Into<String>) -> Error {
@@ -326,9 +318,9 @@ mod tests {
     #[test]
     fn declared_layouts_cannot_be_hidden_by_inferred_layouts() {
         let mut ir = crate::ir::FunctionIr::single_block(crate::target::Isa::X86_64, Vec::new());
-        ir.structures.push(crate::ir::Structure {
+        ir.structures.push(crate::types::Structure {
             name: "record".to_owned(),
-            fields: vec![(0, crate::ir::CType::I32)],
+            fields: vec![(0, crate::types::CType::I32)],
             size: Some(4),
             elements: vec![0],
         });

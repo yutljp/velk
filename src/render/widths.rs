@@ -185,7 +185,7 @@ pub(crate) fn read_bits(
             .collect(),
     };
     let returned = match ir.ret_type {
-        crate::ir::CType::Void => 0,
+        crate::types::CType::Void => 0,
         ref ty => ty.integer().map_or(64, |(bits, _)| bits),
     };
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -430,7 +430,8 @@ impl Reads<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CType, RegRef, VARIABLE_BASE};
+    use crate::ir::{RegRef, VARIABLE_BASE};
+    use crate::types::CType;
 
     const V1: u16 = VARIABLE_BASE + 1;
     const V2: u16 = VARIABLE_BASE + 2;

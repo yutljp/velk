@@ -2,7 +2,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use crate::error::Result;
-use crate::ir::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition, Member};
+use crate::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition, Member};
 
 use super::{Project, Target, error};
 
@@ -10,7 +10,7 @@ pub(super) fn identifier(name: &str) -> bool {
     !name.is_empty()
         && !name.starts_with(|c: char| c.is_ascii_digit())
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !crate::render::reserved_identifier(name)
+        && !crate::types::reserved_identifier(name)
         && !name.starts_with('_')
         && !name.starts_with("velk_")
         && !name.starts_with("VELK_")

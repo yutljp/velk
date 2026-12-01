@@ -3,10 +3,10 @@
 use super::super::{Evaluation, State, Term};
 use super::{IntegerKind, IntegerModel, PredicatePreference, ScanIntegerType};
 use crate::eval::emulation::io::{self, Operation};
-use crate::ir::Convention;
 use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
+use crate::types::Convention;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ScanSource {

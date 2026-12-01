@@ -15,8 +15,9 @@ use crate::analysis::{self, Analysis};
 use crate::card::{self, Card};
 use crate::deadline::passed;
 use crate::error::{Error, LiftError, Result};
+use crate::loader::library::Certainty;
 use crate::loader::{self, Architecture, Function, Image};
-use crate::sigs::{self, Certainty, Database, MatchScope};
+use crate::sigs::{self, Database, MatchScope};
 use crate::{disasm, render};
 
 pub(crate) fn function_signature(ir: &crate::ir::FunctionIr) -> serde_json::Value {
@@ -215,7 +216,7 @@ pub struct Binary {
     options: loader::OpenOptions,
     signature_options: SignatureOptions,
     signature_database: Cow<'static, Database>,
-    symbolic_identifications: OnceLock<BTreeMap<u64, sigs::Evidence>>,
+    symbolic_identifications: OnceLock<BTreeMap<u64, crate::loader::library::Evidence>>,
     symbols: render::Symbols,
     data_ranges: Vec<(u64, u64)>,
     analyses: HashMap<u64, Result<Analysis, LiftError>>,
@@ -235,7 +236,7 @@ pub struct SignatureBuild {
 pub struct Identification {
     pub matches: Vec<Match>,
     pub failures: Vec<Failure>,
-    pub candidates: Vec<(u64, sigs::Evidence)>,
+    pub candidates: Vec<(u64, crate::loader::library::Evidence)>,
 }
 
 pub struct Match {
@@ -243,7 +244,7 @@ pub struct Match {
     pub size: Option<u64>,
     pub current: Option<String>,
     pub matched: String,
-    pub evidence: sigs::Evidence,
+    pub evidence: crate::loader::library::Evidence,
 }
 
 fn ioc_api_kind(name: &str) -> Option<&'static str> {
@@ -1203,7 +1204,7 @@ impl Binary {
     fn render_analysis(
         &self,
         analysis: &Analysis,
-        overrides: &std::collections::BTreeMap<u64, crate::ir::DeclaredSignature>,
+        overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
         identified: Option<&str>,
         decoded_strings: &[crate::string_decoding::DecodedString],
         deadline: Option<Instant>,
@@ -1310,7 +1311,7 @@ impl Binary {
     fn project_signatures(
         &mut self,
         deadline: Option<Instant>,
-    ) -> Result<std::collections::BTreeMap<u64, crate::ir::DeclaredSignature>> {
+    ) -> Result<std::collections::BTreeMap<u64, crate::types::DeclaredSignature>> {
         let Some(project) = self.project.clone() else {
             return Ok(Default::default());
         };
@@ -1342,11 +1343,11 @@ impl Binary {
             };
             signatures.insert(
                 target,
-                crate::ir::DeclaredSignature {
+                crate::types::DeclaredSignature {
                     params: parameters,
                     ret: ir.ret_type.clone(),
                     variadic: false,
-                    abi: Err(crate::ir::AbiIssue::UnsupportedType),
+                    abi: Err(crate::types::AbiIssue::UnsupportedType),
                 },
             );
         }
@@ -1500,7 +1501,9 @@ impl Binary {
         })
     }
 
-    pub(crate) fn symbolic_identifications(&self) -> Result<&BTreeMap<u64, sigs::Evidence>> {
+    pub(crate) fn symbolic_identifications(
+        &self,
+    ) -> Result<&BTreeMap<u64, crate::loader::library::Evidence>> {
         if let Some(matches) = self.symbolic_identifications.get() {
             return Ok(matches);
         }
@@ -1510,7 +1513,7 @@ impl Binary {
             } else {
                 self.signature_database.as_ref()
             };
-        let matches: BTreeMap<u64, sigs::Evidence> =
+        let matches: BTreeMap<u64, crate::loader::library::Evidence> =
             match sigs::identify(&self.image, database, None, MatchScope::All) {
                 Ok(matches) => matches.into_iter().collect(),
                 Err(error) => return Err(error),
@@ -1693,8 +1696,9 @@ impl Drop for Binary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CType, Expr, FunctionIr, Stmt};
+    use crate::ir::{Expr, FunctionIr, Stmt};
     use crate::target::Isa;
+    use crate::types::CType;
 
     fn fixture(name: &str) -> Binary {
         Binary::open_input(

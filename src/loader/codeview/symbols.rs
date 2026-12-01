@@ -5,10 +5,11 @@ use super::{
     records::{Reader, records, u32_at},
     types::{Types, valid_identifier},
 };
-use crate::ir::calls::{FunctionSource, TypeSource};
-use crate::ir::{AbiIssue, CType, DebugLocal};
 use crate::loader::Image;
 use crate::loader::dwarf::FunctionTypes;
+use crate::types::DebugLocal;
+use crate::types::calls::{FunctionSource, TypeSource};
+use crate::types::{AbiIssue, CType};
 
 #[derive(Debug)]
 struct Variable {
@@ -393,7 +394,7 @@ fn finish(data: &mut CodeViewData, function: PendingProcedure, budget: &mut usiz
                         .map(Some)
                         .ok_or(AbiIssue::UnknownLayout)
                 },
-                abi_profile: Ok(crate::ir::AbiProfile::Win64),
+                abi_profile: Ok(crate::types::AbiProfile::Win64),
                 source: FunctionSource {
                     function: TypeSource {
                         unit: super::SOURCE,

@@ -9,8 +9,8 @@ use std::process::Command;
 use flate2::read::GzDecoder;
 use object::{Object, ObjectSymbol};
 use serde_json::json;
+use velk::loader::library::Certainty;
 use velk::service::{Binary, SignatureOptions};
-use velk::sigs::Certainty;
 
 fn fixture(name: &str, directory: &str) -> PathBuf {
     let checked_in = Path::new("tests/library_signatures").join(format!("{name}.gz"));

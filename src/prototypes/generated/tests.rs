@@ -6,7 +6,7 @@ fn unknown_generic_prototypes_leave_linux_library_unloaded() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
-                "analysis::prototypes::generated::tests::unknown_generic_prototypes_leave_linux_library_unloaded",
+                "prototypes::generated::tests::unknown_generic_prototypes_leave_linux_library_unloaded",
             ])
             .env("VELK_GENERIC_LOOKUP_CHILD", "1")
             .output()
@@ -15,9 +15,9 @@ fn unknown_generic_prototypes_leave_linux_library_unloaded() {
         return;
     }
     assert!(LINUX.get().is_none());
-    assert!(crate::analysis::prototypes::of("unknown_function", false).is_none());
+    assert!(crate::prototypes::of("unknown_function", false).is_none());
     assert!(LINUX.get().is_none());
-    let prototype = crate::analysis::prototypes::of("memcpy", false).unwrap();
+    let prototype = crate::prototypes::of("memcpy", false).unwrap();
     assert_eq!(prototype.parameter_names, ["__dest", "__src", "__n"]);
     assert!(LINUX.get().is_some());
 }
@@ -73,7 +73,7 @@ fn unqualified_windows_names_leave_type_library_unloaded() {
             .args([
                 "--exact",
                 concat!(
-                    "analysis::prototypes::generated::tests::",
+                    "prototypes::generated::tests::",
                     "unqualified_windows_names_leave_type_library_unloaded",
                 ),
                 "--nocapture",
@@ -168,9 +168,9 @@ fn windows_vtables_retain_typed_methods_and_target_layouts() {
     for (target, data) in libraries {
         let width = if target.starts_with("i686") { 4 } else { 8 };
         let convention = if width == 4 {
-            crate::ir::Convention::Stdcall
+            crate::types::Convention::Stdcall
         } else {
-            crate::ir::Convention::Win64
+            crate::types::Convention::Win64
         };
         for interface in ["IUnknown", "IDispatch", "IStream"] {
             let name = format!("struct {interface}Vtbl");
@@ -226,10 +226,7 @@ fn rendered_windows_function_pointer_declarations_compile_for_both_targets() {
                 }
                 record_dependencies(&ty, &mut pending);
                 let name = format!("callback_{}", declarations.len());
-                declarations.push(format!(
-                    "typedef {};\n",
-                    crate::render::declaration(&ty, &name)
-                ));
+                declarations.push(format!("typedef {};\n", ty.declaration(&name)));
             }
         }
         assert!(
@@ -305,19 +302,19 @@ fn i386_import_conventions_and_cleanup_use_the_target_library() {
     image.format = Format::Pe;
     assert_eq!(
         i386_import(&image, "kernel32.dll!GetFileType"),
-        Some((crate::ir::Convention::Stdcall, 4))
+        Some((crate::types::Convention::Stdcall, 4))
     );
     assert_eq!(
         i386_import(&image, "kernel32.dll!GetLastError"),
-        Some((crate::ir::Convention::Stdcall, 0))
+        Some((crate::types::Convention::Stdcall, 0))
     );
     assert_eq!(
         i386_import(&image, "msvcrt.dll!calloc"),
-        Some((crate::ir::Convention::Cdecl, 0))
+        Some((crate::types::Convention::Cdecl, 0))
     );
     assert_eq!(
         i386_import(&image, "kernel32.dll!VirtualAlloc"),
-        Some((crate::ir::Convention::Stdcall, 16))
+        Some((crate::types::Convention::Stdcall, 16))
     );
     assert_eq!(i386_import(&image, "other.dll!GetFileType"), None);
     assert_eq!(
@@ -471,7 +468,7 @@ fn generated_signatures_have_supported_scalar_abi_types() {
     let mask = of("umask").unwrap();
     assert_eq!(mask.ret.integer(), Some((16, false)));
     assert_eq!(
-        crate::analysis::prototypes::of("memcpy", false)
+        crate::prototypes::of("memcpy", false)
             .unwrap()
             .parameter_names,
         ["__dest", "__src", "__n"]

@@ -219,16 +219,15 @@ fn pe32_import_uses_windows_header_types() {
     let mut slots: Vec<_> = image.imports.keys().copied().collect();
     slots.sort_unstable();
     assert_eq!(slots[1] - slots[0], 4);
-    let prototype = velk::analysis::prototypes::for_image("GetFileType", &image).unwrap();
+    let prototype = velk::prototypes::for_image("GetFileType", &image).unwrap();
     assert_eq!(prototype.params.len(), 1);
     assert!(prototype.params[0].is_pointer());
     assert_eq!(prototype.ret.integer(), Some((32, false)));
-    let error = velk::analysis::prototypes::for_image("GetLastError", &image).unwrap();
+    let error = velk::prototypes::for_image("GetLastError", &image).unwrap();
     assert!(error.params.is_empty());
     assert_eq!(error.ret.integer(), Some((32, false)));
-    assert!(velk::analysis::prototypes::for_image("arithmetic.dll!GetFileType", &image).is_none());
-    let allocation =
-        velk::analysis::prototypes::for_image("kernel32.dll!VirtualAlloc", &image).unwrap();
+    assert!(velk::prototypes::for_image("arithmetic.dll!GetFileType", &image).is_none());
+    let allocation = velk::prototypes::for_image("kernel32.dll!VirtualAlloc", &image).unwrap();
     assert_eq!(allocation.params[1].integer(), Some((32, false)));
     let mut binary =
         velk::service::Binary::open(&common::fixtures_dir().join("windows_types.pe32.dll"))

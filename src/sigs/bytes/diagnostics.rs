@@ -9,7 +9,7 @@ use flate2::read::GzDecoder;
 use serde_json::json;
 
 use super::*;
-use crate::sigs::Certainty;
+use crate::loader::library::Certainty;
 
 fn fixture(name: &str) -> PathBuf {
     let compressed_bytes =
@@ -94,7 +94,7 @@ fn classify(
     address: u64,
     names: &[String],
     database: &Database,
-    evidence: Option<&crate::sigs::Evidence>,
+    evidence: Option<&crate::loader::library::Evidence>,
 ) -> &'static str {
     let Some(function) = image.functions.get(&address) else {
         return "function start not discovered";

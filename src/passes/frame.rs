@@ -506,7 +506,7 @@ pub fn drop_alignment_pushes(ir: &mut FunctionIr) {
 }
 
 fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
-    use crate::ir::Convention;
+    use crate::types::Convention;
     if ir
         .blocks
         .iter()
@@ -877,15 +877,16 @@ fn reads_through_stack_pointer_copy(ir: &FunctionIr, sp: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{drop_dead_frame_stores, elide_callee_saves};
-    use crate::ir::{BinOp, Block, Cond, Convention, Expr, FunctionIr, RegRef, Stmt};
+    use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
     use crate::target::Isa;
+    use crate::types::Convention;
 
     const RSP: u16 = 4;
     const RBP: u16 = 5;
 
     #[test]
     fn stores_crossing_abi_spill_bounds_remain() {
-        use crate::ir::Convention;
+        use crate::types::Convention;
 
         for (isa, convention, spills, start, end) in [
             (Isa::X86_64, Convention::Win64, None, 8_i64, 40_i64),
@@ -945,7 +946,7 @@ mod tests {
 
     #[test]
     fn abi_spills_are_private_but_stack_outputs_remain() {
-        use crate::ir::Convention;
+        use crate::types::Convention;
 
         for (isa, convention, spills, spill, output) in [
             (Isa::X86_64, Convention::Win64, None, 8, 40),
@@ -1167,7 +1168,7 @@ mod tests {
                 },
                 assign(RBX, Expr::reg(7, 64)),
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x100),
                     through: None,
                     convention: Convention::SysV,
@@ -1253,7 +1254,7 @@ mod tests {
             start: 0x18,
             stmts: vec![
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x100),
                     through: None,
                     convention: Convention::SysV,
@@ -1294,7 +1295,7 @@ mod tests {
         let mut ir = frame_pointer_function(vec![
             assign(7, Expr::reg(RBP, 64)),
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x100),
                 through: None,
                 convention: Convention::SysV,
@@ -1405,7 +1406,7 @@ mod tests {
             vec![
                 store(0, Expr::Const(9), 8),
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x100),
                     through: None,
                     convention: Convention::Aapcs64,
@@ -1440,7 +1441,7 @@ mod tests {
                         at: None,
                     },
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Invoke,
+                        kind: crate::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,
@@ -1448,7 +1449,7 @@ mod tests {
                         floats_named: true,
                         clobbers: Some(Default::default()),
                         outputs: Vec::new(),
-                        abi: declared.then(|| crate::ir::calls::test_call_abi(vec![RSP], false)),
+                        abi: declared.then(|| crate::types::calls::test_call_abi(vec![RSP], false)),
                         via: None,
                         at: None,
                     },
@@ -1495,7 +1496,7 @@ mod tests {
             vec![
                 store(-8, Expr::Const(9), 8),
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::Aapcs64,
@@ -1503,7 +1504,7 @@ mod tests {
                     floats_named: true,
                     clobbers: Some(Default::default()),
                     outputs: Vec::new(),
-                    abi: Some(crate::ir::calls::test_call_abi(vec![31], true)),
+                    abi: Some(crate::types::calls::test_call_abi(vec![31], true)),
                     via: None,
                     at: None,
                 },

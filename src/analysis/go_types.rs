@@ -2,18 +2,24 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::ir::{CType, Expr, FunctionIr, Stmt};
+use crate::ir::{Expr, FunctionIr, Stmt};
 use crate::loader::Image;
+use crate::types::CType;
 
 pub(crate) fn runtime(
     image: &Image,
     address: u64,
-) -> Option<&'static super::prototypes::Prototype> {
+) -> Option<&'static crate::prototypes::Prototype> {
     if !image.go
         || !matches!(
             (image.isa, image.convention_of(address)),
-            (crate::target::Isa::X86_64, crate::ir::Convention::GoAmd64)
-                | (crate::target::Isa::AArch64, crate::ir::Convention::GoArm64)
+            (
+                crate::target::Isa::X86_64,
+                crate::types::Convention::GoAmd64
+            ) | (
+                crate::target::Isa::AArch64,
+                crate::types::Convention::GoArm64
+            )
         )
     {
         return None;
@@ -38,7 +44,7 @@ pub(crate) fn runtime(
     ) {
         return None;
     }
-    super::prototypes::runtime(name)
+    crate::prototypes::runtime(name)
 }
 
 pub(super) fn apply_runtime_signature(ir: &mut FunctionIr, image: &Image) {
@@ -58,12 +64,12 @@ pub(super) fn apply_runtime_signature(ir: &mut FunctionIr, image: &Image) {
             .iter()
             .find(|param| param.index == *register)
             .cloned()
-            .unwrap_or_else(|| crate::ir::Param {
+            .unwrap_or_else(|| crate::types::Param {
                 index: *register,
                 name: format!("a{position}"),
                 ty: ty.clone(),
             });
-        if !param.ty.is_pointer() || !super::prototypes::void_pointer(ty) {
+        if !param.ty.is_pointer() || !crate::prototypes::void_pointer(ty) {
             param.ty = ty.clone();
         }
         params.push(param);
@@ -278,8 +284,9 @@ fn shape_access(stmt: &Stmt, register: u16, size: u64) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CallKind, CallOutput, Convention, RegRef, VARIABLE_BASE};
+    use crate::ir::{CallOutput, RegRef, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{CallKind, Convention};
 
     #[test]
     fn runtime_pointer_summaries_preserve_all_return_bits() {

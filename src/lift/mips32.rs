@@ -13,9 +13,8 @@ use decode::{Alu, Branch, FloatFormat, FloatOp, FloatTest, Instruction, Op, Roun
 use super::flags::Flags;
 use super::{Decoded, Machine, call};
 use crate::arch::mips32::{F0, FLAG0, FP, GP, HI, LO, RA, SP, THREAD, slot};
-use crate::ir::{
-    BinOp, CallKind, Cond, Convention, Expr, MachineInstruction, Operation, Precision, RegRef, Stmt,
-};
+use crate::ir::{BinOp, Cond, Expr, MachineInstruction, Operation, RegRef, Stmt};
+use crate::types::{CallKind, Convention, Precision};
 
 const WORD: u64 = 0xffff_ffff;
 /// The registers that hold a branch's operands while its delay slot,
@@ -3162,7 +3161,7 @@ mod tests {
             matches!(
                 stmts[stmts.len() - 2],
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Tail,
+                    kind: crate::types::CallKind::Tail,
                     ..
                 }
             ),
@@ -3178,7 +3177,7 @@ mod tests {
             matches!(
                 stmts[stmts.len() - 2],
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Tail,
+                    kind: crate::types::CallKind::Tail,
                     target: Some(0x4046a4),
                     ..
                 }
@@ -4087,7 +4086,7 @@ mod tests {
                 .flat_map(|block| &block.stmts)
                 .find_map(|stmt| match stmt {
                     Stmt::Call {
-                        kind: crate::ir::CallKind::Tail,
+                        kind: crate::types::CallKind::Tail,
                         target: Some(0x1040),
                         args: Some(args),
                         ..

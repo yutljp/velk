@@ -150,7 +150,7 @@ impl std::hash::Hash for CallAbi {
 #[cfg(test)]
 pub(crate) fn test_call_abi(dependencies: Vec<u16>, deferred_memory: bool) -> Arc<CallAbi> {
     Arc::new(CallAbi {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         declaration: Arc::new(CallDeclaration {
             signature: DeclaredSignature {
                 params: Vec::new(),

@@ -73,7 +73,7 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::ir::CallKind::Invoke,
+                        kind: velk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -99,7 +99,7 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
                         params: vec![("bytes".into(), CType::pointer_to(CType::int(1, false)))],
                         ret: CType::U64,
                         variadic: false,
-                        abi: Err(velk::ir::AbiIssue::UnknownLayout),
+                        abi: Err(velk::types::AbiIssue::UnknownLayout),
                     },
                 );
             }
@@ -185,7 +185,7 @@ fn compatible_pointer_arguments_keep_their_types() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::ir::CallKind::Invoke,
+                        kind: velk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -205,7 +205,7 @@ fn compatible_pointer_arguments_keep_their_types() {
             ir.isa = isa;
             ir.convention = convention;
             if let Some(name) = name {
-                ir.structures.push(velk::ir::Structure {
+                ir.structures.push(velk::types::Structure {
                     name: name.into(),
                     fields: vec![(0, CType::int(1, false))],
                     size: Some(1),
@@ -256,7 +256,7 @@ fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention,
@@ -309,7 +309,7 @@ fn pointer_arguments_to_recovered_integer_parameters_keep_their_values() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention,

@@ -13,7 +13,7 @@ pub(crate) fn function_types(image: &Image, address: u64) -> Option<FunctionType
     if types.abi_profile.is_ok() {
         return Some(types);
     }
-    let Ok(profile) = crate::ir::abi::profile(image.isa, image.format) else {
+    let Ok(profile) = crate::types::abi::profile(image.isa, image.format) else {
         return None;
     };
     let Ok(dwarf) = Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, ()> {

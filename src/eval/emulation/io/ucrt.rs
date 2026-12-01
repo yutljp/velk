@@ -1,7 +1,7 @@
 //! UCRT integer formatting and scanning through its exported stdio entry points.
 
-use crate::ir::{CallKind, Convention};
 use crate::target::Isa;
+use crate::types::{CallKind, Convention};
 
 use super::{Arguments, Runner, Stop, address, error};
 

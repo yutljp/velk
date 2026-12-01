@@ -15,7 +15,7 @@ pub enum Error {
     #[error("emulation: {0}")]
     Emulation(String),
     #[error("{0}")]
-    Project(crate::project::ProjectError),
+    Project(ProjectError),
     #[error("{}: {source}", path.display())]
     Io {
         path: PathBuf,
@@ -80,3 +80,11 @@ pub enum LiftError {
 }
 
 pub type Result<T, E = Error> = std::result::Result<T, E>;
+
+#[derive(Debug, thiserror::Error, serde::Serialize)]
+#[error("{}", serde_json::json!({"code": code, "message": message}))]
+/// A machine-readable project failure.
+pub struct ProjectError {
+    pub code: String,
+    pub message: String,
+}

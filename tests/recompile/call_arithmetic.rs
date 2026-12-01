@@ -1,5 +1,6 @@
 use super::*;
-use velk::ir::{CallOutput, RegRef, Registers, VARIABLE_BASE};
+use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use velk::types::Registers;
 
 #[test]
 fn call_results_stay_before_memory_and_conditional_reads() {
@@ -34,7 +35,7 @@ fn call_results_stay_before_memory_and_conditional_reads() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -207,7 +208,7 @@ fn printed_single_use_call_arithmetic_keeps_width_and_effects() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::ir::CallKind::Invoke,
+                        kind: velk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,

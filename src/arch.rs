@@ -2,6 +2,10 @@ use crate::target::Isa;
 
 pub const RETURN: u16 = 0;
 
+/// How far on either side of the stack pointer a function starts with an
+/// address is taken to be in the stack.
+pub(crate) const STACK_SPAN: u64 = 1 << 24;
+
 pub mod x86 {
     pub const RAX: u16 = 0;
     pub const RDX: u16 = 2;

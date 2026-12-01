@@ -1,5 +1,7 @@
 use super::{Local, scalar_storage_size};
-use crate::ir::{CType, DebugLocal, Expr, FunctionIr};
+use crate::ir::{Expr, FunctionIr};
+use crate::types::CType;
+use crate::types::DebugLocal;
 use std::collections::{HashMap, HashSet};
 
 fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
@@ -14,15 +16,15 @@ fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
                     && def.alignment.is_none_or(|alignment| alignment <= 16)
                     && def.size == var.size
                     && match ir.convention {
-                        crate::ir::Convention::SysV => def
+                        crate::types::Convention::SysV => def
                             .compatible_profiles
-                            .contains(&crate::ir::AbiProfile::SysV),
-                        crate::ir::Convention::Win64 => def
+                            .contains(&crate::types::AbiProfile::SysV),
+                        crate::types::Convention::Win64 => def
                             .compatible_profiles
-                            .contains(&crate::ir::AbiProfile::Win64),
-                        crate::ir::Convention::Aapcs64 => def
+                            .contains(&crate::types::AbiProfile::Win64),
+                        crate::types::Convention::Aapcs64 => def
                             .compatible_profiles
-                            .contains(&crate::ir::AbiProfile::Aapcs64),
+                            .contains(&crate::types::AbiProfile::Aapcs64),
                         _ => false,
                     }
             })
@@ -125,7 +127,7 @@ pub(super) fn apply(
         }
     }
     if let Some(name) = &ir.name {
-        reserved.insert(crate::render::sanitize(name));
+        reserved.insert(crate::types::sanitize(name));
     }
     for var in candidates(ir) {
         let Some(local) = slots.get_mut(&var.slot) else {
@@ -149,7 +151,7 @@ pub(super) fn apply(
         }
         let mut name = var.name.clone();
         let mut suffix = 2u64;
-        while reserved.contains(&name) || crate::render::globals::reserved_identifier(&name) {
+        while reserved.contains(&name) || crate::types::reserved_identifier(&name) {
             name = format!("{}_{suffix}", var.name);
             suffix = suffix.saturating_add(1);
         }

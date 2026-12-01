@@ -1,24 +1,13 @@
 //! Resolving a callee's declaration for printing. Binding a declaration to
 //! a call's registers and stack slots runs in the tests only and lives there.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
-use crate::ir::calls::{CallDeclaration, CallMember, CallSource, FunctionSource, TypeSource};
-use crate::ir::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition};
 use crate::loader::Image;
-use crate::loader::dwarf::calls::{self as dwarf, CallIndex, CallUnit};
-
-type Answer = Result<Option<Arc<CallDeclaration>>, AbiIssue>;
-type AddressCell = Arc<OnceLock<Answer>>;
-type UnitCell = Arc<OnceLock<Result<Arc<CallUnit>, AbiIssue>>>;
-
-#[derive(Debug, Default)]
-pub(crate) struct Declarations {
-    index: OnceLock<Result<CallIndex, AbiIssue>>,
-    units: Mutex<HashMap<u64, UnitCell>>,
-    addresses: Mutex<HashMap<u64, AddressCell>>,
-}
+use crate::loader::dwarf::calls::{self as dwarf, Answer, CallUnit};
+use crate::types::calls::{CallDeclaration, CallMember, CallSource, FunctionSource, TypeSource};
+use crate::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition};
 
 pub(crate) fn declaration(image: &Image, address: u64) -> Answer {
     let cell = {
@@ -140,8 +129,8 @@ pub(crate) fn virtual_signature(image: &Image, address: u64) -> Option<DeclaredS
     Some(signature)
 }
 
-fn printable(signature: &DeclaredSignature, convention: crate::ir::Convention) -> bool {
-    use crate::ir::{AbiLocation, Passing, RegisterClass};
+fn printable(signature: &DeclaredSignature, convention: crate::types::Convention) -> bool {
+    use crate::types::{AbiLocation, Passing, RegisterClass};
     let Ok(abi) = &signature.abi else {
         return false;
     };
@@ -162,7 +151,7 @@ fn printable(signature: &DeclaredSignature, convention: crate::ir::Convention) -
                 .integer()
                 .is_some_and(|(bits, _)| matches!(bits, 8 | 16 | 32 | 64))
     };
-    let size_matches = |ty: &CType, value: &crate::ir::ValueAbi| {
+    let size_matches = |ty: &CType, value: &crate::types::ValueAbi| {
         let bytes = if ty.is_pointer() {
             Some(8)
         } else {
@@ -171,7 +160,7 @@ fn printable(signature: &DeclaredSignature, convention: crate::ir::Convention) -
         bytes == Some(value.size)
             && !matches!(ty, CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
     };
-    let location = |value: &crate::ir::ValueAbi| match &value.passing {
+    let location = |value: &crate::types::ValueAbi| match &value.passing {
         Passing::Direct(pieces) if !value.aggregate => match pieces.as_slice() {
             [piece]
                 if value.validate().is_ok()
@@ -244,7 +233,7 @@ fn resolve(image: &Image, address: u64) -> Answer {
     if image.go {
         return Err(AbiIssue::UnsupportedProfile);
     }
-    crate::ir::abi::profile(image.isa, image.format)?;
+    crate::types::abi::profile(image.isa, image.format)?;
     let index = image
         .call_declarations
         .index

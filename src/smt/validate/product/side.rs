@@ -4,9 +4,9 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+use crate::ir::{Expr, RegRef};
 use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
 use crate::smt::{Value, constant, low, memory_value, memory_value_resolved};
-use crate::ir::{Expr, RegRef};
 
 /// One side's symbolic state within a block.
 #[derive(Clone)]

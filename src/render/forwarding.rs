@@ -1,8 +1,10 @@
 //! Variadic import thunks preserve all arguments through a library counterpart.
 
-use crate::ir::{CType, CallKind, Expr, FunctionIr, Stmt};
+use crate::ir::{Expr, FunctionIr, Stmt};
+use crate::types::{CType, CallKind};
 
-use super::{Symbols, declaration, sanitize};
+use super::{Symbols, declaration};
+use crate::types::sanitize;
 
 pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
     let [block] = ir.blocks.as_slice() else {
@@ -53,7 +55,7 @@ pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
     }
     params.push("...".to_owned());
     let signature = declaration(&prototype.ret, &format!("{name}({})", params.join(", ")));
-    let counterpart = crate::analysis::prototypes::va_list_counterpart(&target);
+    let counterpart = crate::prototypes::va_list_counterpart(&target);
     let (Some((counterpart, header)), Some(last)) = (counterpart, names.last()) else {
         return Some(format!(
             "{signature}; /* Forwards all arguments to {target}. */\n"

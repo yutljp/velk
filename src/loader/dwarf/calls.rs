@@ -1,7 +1,8 @@
 //! Callee declarations from DWARF: which subprogram starts at each
 //! address, and the types its parameters and result name.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
 
@@ -9,10 +10,24 @@ use super::{
     FunctionTypes, aggregate_size, attribute, attribute_offset, attribute_string, byte_count,
     definitions_with_sources, layout, plausible_type, section, source_id, type_name,
 };
-use crate::ir::abi::TypeLayout;
-use crate::ir::calls::{CallType, FunctionSource, TypeGraph, TypeSource};
-use crate::ir::{AbiIssue, AbiProfile, CType};
 use crate::loader::Image;
+use crate::types::abi::TypeLayout;
+use crate::types::calls::{CallDeclaration, CallType, FunctionSource, TypeGraph, TypeSource};
+use crate::types::{AbiIssue, AbiProfile, CType};
+
+/// What a call's callee is declared as, or why it cannot be told.
+pub(crate) type Answer = Result<Option<Arc<CallDeclaration>>, AbiIssue>;
+
+type UnitCell = Arc<OnceLock<Result<Arc<CallUnit>, AbiIssue>>>;
+
+/// The declarations of callees found so far: the index of the debug
+/// information, the units parsed, and the answer for each call address.
+#[derive(Debug, Default)]
+pub(crate) struct Declarations {
+    pub(crate) index: OnceLock<Result<CallIndex, AbiIssue>>,
+    pub(crate) units: Mutex<HashMap<u64, UnitCell>>,
+    pub(crate) addresses: Mutex<HashMap<u64, Arc<OnceLock<Answer>>>>,
+}
 
 #[derive(Debug, Default)]
 pub(crate) struct CallIndex {
@@ -399,7 +414,7 @@ fn call_dimensions(
     entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
     source: &TypeLayout,
 ) -> Result<Vec<u64>, AbiIssue> {
-    let crate::ir::abi::LayoutKind::Array { element, count } = &source.kind else {
+    let crate::types::abi::LayoutKind::Array { element, count } = &source.kind else {
         return Err(AbiIssue::UnknownLayout);
     };
     if !matches!(
@@ -611,7 +626,7 @@ fn dwarf_call_unit(image: &Image, source: u64) -> Result<CallUnit, AbiIssue> {
             let Some(id) = source_id(&unit, entry.offset()) else {
                 continue;
             };
-            let profile = crate::ir::abi::profile(image.isa, image.format)
+            let profile = crate::types::abi::profile(image.isa, image.format)
                 .and_then(|profile| layout::function_profile(&unit, entry).map(|()| profile));
             let types =
                 profile.and_then(|profile| call_function_types(&dwarf, &unit, entry, profile));
@@ -628,7 +643,7 @@ fn dwarf_call_unit(image: &Image, source: u64) -> Result<CallUnit, AbiIssue> {
             return Ok(found);
         }
         let mut graph = TypeGraph::default();
-        let profile = crate::ir::abi::profile(image.isa, image.format).ok();
+        let profile = crate::types::abi::profile(image.isa, image.format).ok();
         for (offset, definition, members) in definitions_with_sources(&dwarf, &unit, profile) {
             let id = match source_id(&unit, offset).ok_or(AbiIssue::UnknownLayout) {
                 Ok(value) => value,

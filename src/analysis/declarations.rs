@@ -3,8 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::Analysis;
-use crate::ir::{CType, Expr, Stmt};
+use crate::ir::{Expr, Stmt};
 use crate::loader::Image;
+use crate::types::CType;
 
 pub(crate) fn recover(image: &Image, functions: &mut [Analysis]) {
     if image.go {
@@ -67,7 +68,7 @@ pub(crate) fn recover(image: &Image, functions: &mut [Analysis]) {
             };
             analysis.unused_parameters.insert(
                 target,
-                crate::analysis::prototypes::Prototype {
+                crate::prototypes::Prototype {
                     params: types.clone(),
                     parameter_names: Vec::new(),
                     ret: callee.clone(),
@@ -96,7 +97,7 @@ pub(crate) fn unknown_import(image: &Image, target: u64) -> bool {
         && function
             .name
             .as_ref()
-            .is_some_and(|name| crate::analysis::prototypes::for_image(name, image).is_none())
+            .is_some_and(|name| crate::prototypes::for_image(name, image).is_none())
 }
 
 fn import_parameters(

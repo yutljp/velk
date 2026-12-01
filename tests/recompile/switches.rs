@@ -176,7 +176,7 @@ fn printed_switch_default_traps() {
             stmts: vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x200),
                     through: None,
                     convention: Convention::SysV,
@@ -877,7 +877,7 @@ fn printed_nested_cases_preserve_call_arguments_and_effects() {
                 start: start + 20,
                 stmts: vec![
                     Stmt::Call {
-                        kind: velk::ir::CallKind::Invoke,
+                        kind: velk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,

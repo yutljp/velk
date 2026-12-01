@@ -3,9 +3,10 @@
 mod callers;
 pub(crate) mod inference;
 
-use crate::ir::{BinOp, CType, Expr, Stmt};
+use crate::ir::{BinOp, Expr, Stmt};
 use crate::loader::{Image, NameSource};
 use crate::target::Isa;
+use crate::types::CType;
 
 pub(crate) const PARAMETER_BASE: u16 = crate::ir::TEMP_BASE + 0x60;
 
@@ -59,10 +60,9 @@ fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
         return None;
     };
     let prototype = if function.sources.contains(&NameSource::Plt) {
-        crate::analysis::prototypes::for_image(name, image)
-            .or_else(|| crate::analysis::prototypes::runtime(name))
+        crate::prototypes::for_image(name, image).or_else(|| crate::prototypes::runtime(name))
     } else {
-        crate::analysis::prototypes::runtime(name)
+        crate::prototypes::runtime(name)
     };
     if let Some(prototype) = prototype
         && !prototype.variadic
@@ -219,7 +219,9 @@ pub(super) fn call(image: &Image, target: Option<u64>, stmt: &mut Stmt) -> bool 
     };
     if !matches!(
         *convention,
-        crate::ir::Convention::Cdecl | crate::ir::Convention::Aapcs32 | crate::ir::Convention::O32
+        crate::types::Convention::Cdecl
+            | crate::types::Convention::Aapcs32
+            | crate::types::Convention::O32
     ) {
         return false;
     }

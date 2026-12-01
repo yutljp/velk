@@ -2,10 +2,10 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
-use crate::ir::Convention;
 use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
+use crate::types::Convention;
 
 impl State {
     fn descriptor_hook(
@@ -15,7 +15,7 @@ impl State {
         operation: Operation,
     ) -> Evaluation<Option<Term>> {
         use Operation::*;
-        if self.model_call_kind == crate::ir::CallKind::Syscall {
+        if self.model_call_kind == crate::types::CallKind::Syscall {
             return Ok(None);
         }
         let first = match self.number(binary, convention, 0) {

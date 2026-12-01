@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-use crate::ir::{CType, Definition, FunctionIr};
+use crate::ir::FunctionIr;
+use crate::types::{CType, Definition};
 
 use super::declaration;
 use super::naming::Layout;

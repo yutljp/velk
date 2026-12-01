@@ -310,7 +310,7 @@ pub(crate) fn coalesce_render_variables(
     lowered: &mut FunctionIr,
     nodes: &mut Vec<Node>,
     locations: &[(usize, usize)],
-    types: &std::collections::BTreeMap<u16, crate::ir::CType>,
+    types: &std::collections::BTreeMap<u16, crate::types::CType>,
 ) {
     let removable = crate::passes::coalesce::coalesce_render_copies(lowered, types);
     let Some(removable) = removable else {

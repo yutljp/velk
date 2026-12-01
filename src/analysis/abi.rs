@@ -1,11 +1,11 @@
-use crate::ir::abi::{
+use crate::loader::dwarf::FunctionTypes;
+use crate::types::abi::{
     ClassifiedValue, LayoutKind, TypeLayout, ValueClass, alternatives, canonical, classify,
 };
-use crate::ir::{
+use crate::types::{
     AbiIssue, AbiLocation, AbiPiece, AbiProfile, CType, Convention, DeclaredSignature, Passing,
     RegisterClass, SignatureAbi, ValueAbi,
 };
-use crate::loader::dwarf::FunctionTypes;
 
 pub(crate) fn aapcs32_words(types: &FunctionTypes) -> bool {
     let word = |ty: &CType| {

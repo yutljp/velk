@@ -54,7 +54,7 @@ pub(crate) fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
             let (addr, width) = (addr.clone(), *width);
             let slot = crate::passes::frame_slots::frame_slot(&addr, 0, sp);
             let integer = (ir.debug_locals.is_empty()
-                && matches!(types.get(&dest.index), Some(crate::ir::CType::Int { .. }))
+                && matches!(types.get(&dest.index), Some(crate::types::CType::Int { .. }))
                 && !crate::passes::read_once::floats(&value))
                 || ir.debug_locals.iter().any(|local| {
                 Some(local.slot) == slot
@@ -63,7 +63,7 @@ pub(crate) fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
                         .ty
                         .integer()
                         .is_some_and(|(bits, _)| bits == u32::from(width) * 8)
-                    && !matches!(&local.ty, crate::ir::CType::Named(name)
+                    && !matches!(&local.ty, crate::types::CType::Named(name)
                         if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool" | "volatile")))
                     && !ir.debug_locals.iter().any(|other| {
                         !std::ptr::eq(local, other)

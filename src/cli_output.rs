@@ -332,11 +332,11 @@ pub(crate) fn print_identification(
     report_failures(&identification.failures);
 }
 
-fn evidence_text(evidence: &velk::sigs::Evidence) -> String {
+fn evidence_text(evidence: &velk::loader::library::Evidence) -> String {
     let certainty = match evidence.certainty {
-        velk::sigs::Certainty::Exact => "exact",
-        velk::sigs::Certainty::Ambiguous => "ambiguous",
-        velk::sigs::Certainty::Unconfirmed => "unconfirmed",
+        velk::loader::library::Certainty::Exact => "exact",
+        velk::loader::library::Certainty::Ambiguous => "ambiguous",
+        velk::loader::library::Certainty::Unconfirmed => "unconfirmed",
     };
     let candidates: Vec<_> = evidence
         .candidates

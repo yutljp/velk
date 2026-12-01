@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, OpAccess, Register};
 
 use super::Image;
-use crate::ir::Convention;
+use crate::types::Convention;
 
 pub(super) fn properties(image: &Image, addr: u64) -> (Convention, Option<u16>) {
     let Some(function) = image.functions.get(&addr) else {
@@ -13,7 +13,7 @@ pub(super) fn properties(image: &Image, addr: u64) -> (Convention, Option<u16>) 
         && let Some(properties) = function
             .name
             .as_deref()
-            .and_then(|name| crate::analysis::prototypes::i386_import(image, name))
+            .and_then(|name| crate::prototypes::i386_import(image, name))
     {
         return (properties.0, Some(properties.1));
     }

@@ -1,7 +1,8 @@
 //! Functions that return several values at once, as Go's do: each returns
 //! a structure with one member for every value.
 
-use crate::ir::{CType, Expr, FunctionIr, Operation, Stmt};
+use crate::ir::{Expr, FunctionIr, Operation, Stmt};
+use crate::types::CType;
 
 /// How many values the function returns in a structure: what every return
 /// of it holds, when each holds the same number and more than one. Only

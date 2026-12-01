@@ -1,8 +1,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::render::Symbols;
 use crate::render::structure::Node;
+use crate::types::CType;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(in crate::render) enum NamedPlace {
@@ -308,16 +309,16 @@ pub(in crate::render) fn infer_with_nodes(
                 callee.and_then(|name| {
                     symbols
                         .library_prototypes
-                        .get(&crate::render::sanitize(name))
+                        .get(&crate::types::sanitize(name))
                         .or_else(|| {
-                            crate::analysis::prototypes::of(
+                            crate::prototypes::of(
                                 name,
                                 symbols.target_format == Some(crate::target::Format::MachO),
                             )
                         })
                 })
             });
-        let hints = callee.and_then(crate::analysis::prototypes::effects::lookup);
+        let hints = callee.and_then(crate::prototypes::effects::lookup);
         let naming = hints.and_then(|effects| effects.naming.as_ref());
         if let Some(args) = args {
             for (position, arg) in args.iter().enumerate() {
@@ -433,7 +434,7 @@ pub(in crate::render) fn reserved<'symbols>(
             .chain(ir.stack_params.iter().map(|param| param.name.clone())),
     );
     if let Some(name) = &ir.name {
-        names.insert(crate::render::sanitize(name));
+        names.insert(crate::types::sanitize(name));
     }
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         let (writes, reads) = crate::ir::visit::statement_registers(stmt);
@@ -518,11 +519,9 @@ pub(in crate::render) fn name_parameters(ir: &mut FunctionIr, symbols: &Symbols)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{
-        AbiIssue, BinOp, CType, CallKind, CallOutput, DeclaredSignature, Param, RegRef,
-        VARIABLE_BASE,
-    };
+    use crate::ir::{BinOp, CallOutput, RegRef, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{AbiIssue, CType, CallKind, DeclaredSignature, Param};
 
     fn assign(index: u16, value: Expr) -> Stmt {
         Stmt::Assign {
@@ -637,7 +636,7 @@ mod tests {
         symbols.functions.insert(43, "ReadBuffer".into());
         symbols.library_prototypes.insert(
             "ReadBuffer".into(),
-            crate::analysis::prototypes::Prototype {
+            crate::prototypes::Prototype {
                 params: vec![CType::U64],
                 parameter_names: vec!["buffer".into()],
                 ret: CType::U64,
@@ -682,7 +681,7 @@ mod tests {
         symbols.cpp_signatures.insert(42, signature("cppCount"));
         symbols.unused_parameters.insert(
             43,
-            crate::analysis::prototypes::Prototype {
+            crate::prototypes::Prototype {
                 params: vec![CType::U64],
                 parameter_names: vec!["unusedPath".into()],
                 ret: CType::U64,

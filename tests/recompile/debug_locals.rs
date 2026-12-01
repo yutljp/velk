@@ -268,7 +268,7 @@ fn stack_local_copies_use_the_slot_only_while_values_agree() {
                         ],
                     );
                     if named {
-                        ir.debug_locals.push(velk::ir::DebugLocal {
+                        ir.debug_locals.push(velk::types::DebugLocal {
                             name: "sample".into(),
                             ty: CType::int(width / 8, false),
                             slot: -16,
@@ -360,7 +360,7 @@ fn debug_local_types_preserve_signed_and_partial_loads() {
                         },
                     ],
                 );
-                ir.debug_locals.push(velk::ir::DebugLocal {
+                ir.debug_locals.push(velk::types::DebugLocal {
                     name: "value".into(),
                     ty: if width == 4 && declared_signed {
                         CType::Named("int".into())
@@ -516,7 +516,7 @@ fn debug_array_slots_share_typed_storage() {
             },
         ],
     );
-    ir.debug_locals.push(velk::ir::DebugLocal {
+    ir.debug_locals.push(velk::types::DebugLocal {
         name: "values".into(),
         ty: CType::Array(Box::new(CType::U32)),
         slot: -16,
@@ -579,17 +579,17 @@ fn debug_structure_fields_preserve_signed_values() {
             },
         ],
     );
-    ir.definitions.push(velk::ir::Definition {
+    ir.definitions.push(velk::types::Definition {
         name: "struct pair".into(),
         members: vec!["int left;".into(), "int right;".into()],
         fields: vec!["left".into(), "right".into()],
         contains: vec![],
         size: 8,
         alignment: None,
-        compatible_profiles: vec![velk::ir::AbiProfile::SysV],
+        compatible_profiles: vec![velk::types::AbiProfile::SysV],
     });
     for (offset, name) in [(0, "left"), (4, "right")] {
-        ir.members.push(velk::ir::Member {
+        ir.members.push(velk::types::Member {
             structure: "struct pair".into(),
             offset,
             name: name.into(),
@@ -597,7 +597,7 @@ fn debug_structure_fields_preserve_signed_values() {
             width: 4,
         });
     }
-    ir.debug_locals.push(velk::ir::DebugLocal {
+    ir.debug_locals.push(velk::types::DebugLocal {
         name: "pair".into(),
         ty: CType::Named("struct pair".into()),
         slot: -16,

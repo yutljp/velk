@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
+use crate::types::CType;
 
 const MAX_FRAME_BYTES: usize = 64 * 8;
 pub(super) type Origins = BTreeMap<u16, Option<i64>>;
@@ -261,11 +262,11 @@ pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
     let mut reserved: std::collections::HashSet<_> = ir
         .params
         .iter()
-        .map(|param| super::sanitize(&param.name))
+        .map(|param| crate::types::sanitize(&param.name))
         .chain(
             ir.stack_params
                 .iter()
-                .map(|param| super::sanitize(&param.name)),
+                .map(|param| crate::types::sanitize(&param.name)),
         )
         .collect();
     for name in ir
@@ -274,7 +275,7 @@ pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
         .map(|param| &mut param.name)
         .chain(ir.stack_params.iter_mut().map(|param| &mut param.name))
     {
-        if super::globals::reserved_identifier(name) {
+        if crate::types::reserved_identifier(name) {
             *name = super::vacant_name(name, &mut reserved);
         }
     }
@@ -518,8 +519,9 @@ fn validate_initialized_reads(
 mod tests {
     use super::*;
     use crate::eval;
-    use crate::ir::{Block, Convention, RegRef, StackParam};
+    use crate::ir::{Block, RegRef};
     use crate::target::Isa;
+    use crate::types::{Convention, StackParam};
 
     fn at(register: u16, offset: i64) -> Expr {
         address(register, offset)
@@ -1074,7 +1076,7 @@ mod tests {
     #[test]
     fn known_value_only_calls_survive_but_frame_arguments_do_not() {
         let call = |argument| Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x4000),
             through: None,
             convention: Convention::Aapcs64,
@@ -1129,7 +1131,7 @@ mod tests {
     #[test]
     fn hidden_call_reads_reject_frame_addresses_and_unknown_origins() {
         let call = |floats_named| Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x4000),
             through: None,
             convention: Convention::Aapcs64,
@@ -1214,7 +1216,7 @@ mod tests {
     fn hidden_call_reads_also_reject_mapped_frame_origins() {
         let variable = crate::ir::VARIABLE_BASE;
         let call = |floats_named| Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x4000),
             through: None,
             convention: Convention::Aapcs64,

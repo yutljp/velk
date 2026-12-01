@@ -11,9 +11,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use super::{UNKNOWN_SIZE, signature};
-use crate::ir::{Block, Registers, Stmt};
+use crate::ir::{Block, Stmt};
 use crate::lift::{call_summary, lift_shared};
 use crate::loader::{Image, NameSource, Summary};
+use crate::types::Registers;
 
 /// Library functions that never return, known by name because their code
 /// lies in another module.
@@ -150,7 +151,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     };
     let convention = image.convention_of(addr);
     let (arity, floats, noreturn, narrow_return, stack) = if name == "runtime.morestack_noctxt" {
-        let stack = if convention == crate::ir::Convention::GoAbi0 {
+        let stack = if convention == crate::types::Convention::GoAbi0 {
             let Some(arg_size) = image
                 .go_argument_sizes
                 .get()
@@ -177,7 +178,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
         match name {
             "runtime.panicdivide" => (Some(0), Some(0), true, false, 0),
             _ if runtime_noreturn(name) => {
-                let Some(prototype) = super::prototypes::runtime(name) else {
+                let Some(prototype) = crate::prototypes::runtime(name) else {
                     return None;
                 };
                 (
@@ -189,7 +190,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
                 )
             }
             _ if name.starts_with("runtime.") => {
-                let Some(prototype) = super::prototypes::runtime(name) else {
+                let Some(prototype) = crate::prototypes::runtime(name) else {
                     return None;
                 };
                 (
@@ -246,7 +247,7 @@ pub(crate) fn needs_parameter_analysis(image: &Image, addr: u64) -> bool {
     }
     crate::loader::dwarf::has_promoted_parameters(image, addr)
         || matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
-            if declaration.signature.params.iter().any(|(_, ty)| crate::render::promoted_parameter(ty)))
+            if declaration.signature.params.iter().any(|(_, ty)| crate::types::promoted_parameter(ty)))
 }
 
 /// What `prepare` does with the bodies it lifted without callee summaries.
@@ -924,24 +925,24 @@ fn named(image: &Image, name: &str, imported: bool) -> Summary {
         .unwrap_or(name);
     let noreturn = NORETURN_IMPORTS.contains(&unprefixed) || runtime_noreturn(unprefixed);
     let prototype = imported
-        .then(|| super::prototypes::for_image(name, image))
+        .then(|| crate::prototypes::for_image(name, image))
         .flatten();
     Summary {
-        arity: prototype.map(super::prototypes::Prototype::fixed),
+        arity: prototype.map(crate::prototypes::Prototype::fixed),
         promoted_parameters: None,
         // A variadic function may read floating-point arguments its format
         // string asks for.
         floats: prototype
             .filter(|prototype| !prototype.variadic)
-            .map(super::prototypes::Prototype::floats),
+            .map(crate::prototypes::Prototype::floats),
         inputs: None,
-        pointers: prototype.map_or(0, super::prototypes::Prototype::pointers),
+        pointers: prototype.map_or(0, crate::prototypes::Prototype::pointers),
         noreturn,
         stack: 0,
         stack_widths: [0; 16],
         stack_results: [(0, 0); 9],
         indirect_result: false,
-        narrow_return: prototype.is_some_and(super::prototypes::Prototype::narrow_return),
+        narrow_return: prototype.is_some_and(crate::prototypes::Prototype::narrow_return),
         float_return: prototype
             .and_then(|prototype| prototype.ret.precision())
             .map_or(0, |precision| precision.bits() / 8),
@@ -996,9 +997,9 @@ fn compute(
             let mut signature_blocks;
             let signature_body = if matches!(
                 convention,
-                crate::ir::Convention::Aapcs64
-                    | crate::ir::Convention::Lp64
-                    | crate::ir::Convention::GoArm64
+                crate::types::Convention::Aapcs64
+                    | crate::types::Convention::Lp64
+                    | crate::types::Convention::GoArm64
             ) && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 crate::ir::visit::statement_registers(stmt)
                     .0
@@ -1024,7 +1025,7 @@ fn compute(
                 image.isa,
                 convention,
                 image.go,
-                &|stmt| super::prototypes::called(image, stmt),
+                &|stmt| crate::prototypes::called(image, stmt),
             );
             if function.sources.contains(&NameSource::Call)
                 || (image.isa == crate::target::Isa::I386
@@ -1046,7 +1047,7 @@ fn compute(
     let count = |registers: &[u16]| {
         // Under o32 a float argument takes the place of general registers,
         // so the registers a call reads run up to the last one named.
-        if convention == crate::ir::Convention::O32 {
+        if convention == crate::types::Convention::O32 {
             return registers
                 .iter()
                 .rposition(|register| {
@@ -1065,11 +1066,11 @@ fn compute(
     };
     let declared_no_arguments = matches!(
         convention,
-        crate::ir::Convention::Aapcs64 | crate::ir::Convention::Lp64
+        crate::types::Convention::Aapcs64 | crate::types::Convention::Lp64
     ) && count(convention.arguments()) == 1
         && signature.params[0].index == crate::arch::RETURN
         && matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
-            if declaration.signature.ret == crate::ir::CType::Void
+            if declaration.signature.ret == crate::types::CType::Void
                 && declaration.signature.params.is_empty()
                 && !declaration.signature.variadic);
     let wide_return = matches!(
@@ -1091,12 +1092,12 @@ fn compute(
         .min(crate::loader::go::argument_registers(image, addr).unwrap_or(usize::MAX));
     let summary = Summary {
         promoted_parameters: (!image.go).then(|| {
-            signature.params.iter().any(|param| crate::render::promoted_parameter(&param.ty))
+            signature.params.iter().any(|param| crate::types::promoted_parameter(&param.ty))
                 || signature.stack_widths.iter().any(|width| *width < 4)
                 // Optimization can expose a parameter passed unchanged to a prototype.
                 || blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-                    super::prototypes::called(image, stmt).is_some_and(|prototype| {
-                        prototype.params.iter().any(crate::render::promoted_parameter)
+                    crate::prototypes::called(image, stmt).is_some_and(|prototype| {
+                        prototype.params.iter().any(crate::types::promoted_parameter)
                     })
                 })
         }),
@@ -1164,7 +1165,7 @@ fn compute(
                         summaries(target).narrow_return
                     })
             },
-            super::prototypes::Prototype::narrow_return,
+            crate::prototypes::Prototype::narrow_return,
         ),
         // What the debug information declares, or else what the body
         // leaves in the float return register on every path.
@@ -1455,7 +1456,8 @@ mod tests {
 
     #[test]
     fn raw_stack_summary_agrees_with_callee_and_caller_inputs() {
-        use crate::ir::{BinOp, Convention, Expr, Stmt};
+        use crate::ir::{BinOp, Expr, Stmt};
+        use crate::types::Convention;
 
         let fixture =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/go_probe");
@@ -1560,7 +1562,7 @@ mod tests {
             })
             .expect("runtime.printlock");
         let summary = super::summary(&image, printlock);
-        let clobbers: crate::ir::Registers = image
+        let clobbers: crate::types::Registers = image
             .convention_of(printlock)
             .clobbered()
             .iter()
@@ -1610,8 +1612,8 @@ mod tests {
             })
             .expect("runtime.unlock2");
         let summary = super::summary(&image, unlock);
-        let prototype = crate::analysis::prototypes::runtime("runtime.unlock2").expect("prototype");
-        let clobbers: crate::ir::Registers = image
+        let prototype = crate::prototypes::runtime("runtime.unlock2").expect("prototype");
+        let clobbers: crate::types::Registers = image
             .convention_of(unlock)
             .clobbered()
             .iter()
@@ -1637,8 +1639,8 @@ mod tests {
             })
             .expect("runtime.mcall");
         let summary = super::summary(&image, mcall);
-        let prototype = crate::analysis::prototypes::runtime("runtime.mcall").expect("prototype");
-        let clobbers: crate::ir::Registers = image
+        let prototype = crate::prototypes::runtime("runtime.mcall").expect("prototype");
+        let clobbers: crate::types::Registers = image
             .convention_of(mcall)
             .clobbered()
             .iter()

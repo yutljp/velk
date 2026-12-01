@@ -110,7 +110,7 @@ pub(super) fn neighbors(image: &Image, analysis: &Analysis) -> Vec<u64> {
             || ir
                 .value_types
                 .get(&register)
-                .is_some_and(crate::ir::CType::is_pointer)
+                .is_some_and(crate::types::CType::is_pointer)
             || ir
                 .params
                 .iter()
@@ -181,10 +181,10 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
         if ir.variadic
             || matches!(
                 ir.convention,
-                crate::ir::Convention::GoAmd64
-                    | crate::ir::Convention::GoArm64
-                    | crate::ir::Convention::GoAbi0
-                    | crate::ir::Convention::GoAbi0Arm64
+                crate::types::Convention::GoAmd64
+                    | crate::types::Convention::GoArm64
+                    | crate::types::Convention::GoAbi0
+                    | crate::types::Convention::GoAbi0Arm64
             )
             || ir.params.iter().any(|param| {
                 !param.ty.is_pointer() && param.ty.integer().is_none() && !param.ty.is_sse_float()
@@ -237,7 +237,7 @@ pub(super) fn share_parameters(functions: &mut [Analysis], go: bool) {
         if !placed
             || !declared
                 .iter()
-                .any(|(_, ty)| crate::render::promoted_parameter(ty) || ty.is_sse_float())
+                .any(|(_, ty)| crate::types::promoted_parameter(ty) || ty.is_sse_float())
         {
             continue;
         }
@@ -490,7 +490,7 @@ impl Binary {
         addr: u64,
         kept: bool,
         originals: &Mutex<Held>,
-        overrides: &std::collections::BTreeMap<u64, crate::ir::DeclaredSignature>,
+        overrides: &std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
         identified: &HashMap<u64, String>,
         deadline: Option<Instant>,
     ) -> Result<(String, Option<Analysis>)> {

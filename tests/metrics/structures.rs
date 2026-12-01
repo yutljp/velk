@@ -2,8 +2,8 @@
 
 use super::{AttributeValue, CType, Kind, Slice, common, kind_of, truth, type_kind};
 use std::fmt::Write as _;
-use velk::ir::Structure;
 use velk::service::Binary;
+use velk::types::Structure;
 
 pub(super) struct TruthLayout {
     size: u64,

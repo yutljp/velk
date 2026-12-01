@@ -6,9 +6,10 @@ use std::time::Instant;
 use serde::Serialize;
 
 use crate::emulation::{Memory, MemoryWrite, Options, Word};
-use crate::ir::{BinOp, CType, Cond, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
 use crate::loader::Image;
 use crate::ssa::Ssa;
+use crate::types::CType;
 
 const EXPORT_NAMES: &str = include_str!("api_hashes/exports.txt");
 
@@ -1040,7 +1041,7 @@ mod tests {
     #[test]
     fn stack_arguments_accept_narrow_constant_stores() {
         let mut callee = FunctionIr::single_block(crate::target::Isa::X86_64, Vec::new());
-        callee.stack_params.push(crate::ir::StackParam {
+        callee.stack_params.push(crate::types::StackParam {
             offset: 8,
             size: 4,
             name: "a6".to_owned(),

@@ -1,7 +1,8 @@
 //! CRT exit handlers and stream shutdown before process detach.
 
-use crate::ir::{Convention, RegRef};
+use crate::ir::RegRef;
 use crate::ssa::ranges::Fact;
+use crate::types::Convention;
 
 use super::{Runner, Stop, TlsReason};
 

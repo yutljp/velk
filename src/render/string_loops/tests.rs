@@ -1,5 +1,6 @@
-use crate::ir::{BinOp, Block, CType, Cond, Expr, FunctionIr, Param, RegRef, Stmt};
+use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
 use crate::target::Isa;
+use crate::types::{CType, Param};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -312,7 +313,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
         let mut prefix = Vec::new();
         if kind < 3 {
             ir.params.clear();
-            ir.debug_locals.push(crate::ir::DebugLocal {
+            ir.debug_locals.push(crate::types::DebugLocal {
                 name: "bytes".to_owned(),
                 ty: CType::Array(Box::new(CType::Int {
                     bytes: 1,
@@ -341,7 +342,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
                 ir.value_types.insert(7, pointer);
                 prefix.push(Stmt::Call {
                     abi: None,
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: ir.convention,
@@ -354,7 +355,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
                             width: 64,
                         },
                     }],
-                    clobbers: Some(crate::ir::Registers(1)),
+                    clobbers: Some(crate::types::Registers(1)),
                     via: None,
                     at: None,
                 });
@@ -396,7 +397,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
         symbols.functions.insert(0x1000, "malloc".to_owned());
         symbols.function_returns.insert(
             0x1000,
-            crate::analysis::prototypes::of("malloc", false)
+            crate::prototypes::of("malloc", false)
                 .expect("malloc has a library prototype")
                 .ret
                 .clone(),
@@ -475,7 +476,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
         );
         let call = Stmt::Call {
             abi: None,
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: ir.convention,
@@ -497,7 +498,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                     width: 64,
                 },
             }],
-            clobbers: Some(crate::ir::Registers(1)),
+            clobbers: Some(crate::types::Registers(1)),
             via: None,
             at: None,
         };
@@ -512,14 +513,14 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                 1,
                 Stmt::Call {
                     abi: None,
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x2000),
                     through: None,
                     convention: ir.convention,
                     args: Some(vec![]),
                     floats_named: false,
                     outputs: vec![],
-                    clobbers: Some(crate::ir::Registers(0)),
+                    clobbers: Some(crate::types::Registers(0)),
                     via: None,
                     at: None,
                 },

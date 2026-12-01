@@ -4,10 +4,11 @@ mod scales;
 pub(super) use scales::address_register_scales as address_offsets;
 pub(super) use scales::register_scales as scaled_offsets;
 
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Precision, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
 use crate::render::expr::Ctx;
 use crate::render::expr::render_expr;
 use crate::render::globals::View;
+use crate::types::{CType, Precision};
 
 /// Registers never read wider than 32 bits, so their zero extension can be
 /// left out.
@@ -523,7 +524,7 @@ fn field_of<'c>(
     offset: i64,
     width: u64,
     ctx: &'c Ctx<'_>,
-) -> Option<&'c crate::ir::Member> {
+) -> Option<&'c crate::types::Member> {
     let key = (structure.to_owned(), offset);
     if let Some(member) = ctx.members.get(&key)
         && member.width == width
@@ -904,8 +905,8 @@ fn element_terms<'e>(addr: &'e Expr, ctx: &Ctx<'_>) -> Option<(String, u64, Expr
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CType, Definition, Member, Param, Structure};
     use crate::target::Isa;
+    use crate::types::{CType, Definition, Member, Param, Structure};
 
     fn address(offset: u64) -> Expr {
         if offset == 0 {
@@ -1331,7 +1332,7 @@ mod tests {
             "uint32_t value; uint32_t next;",
         );
         ir.params.clear();
-        ir.stack_params = vec![crate::ir::StackParam {
+        ir.stack_params = vec![crate::types::StackParam {
             offset: 8,
             size: 8,
             name: "arg".to_owned(),
@@ -1374,7 +1375,7 @@ mod tests {
         );
         ir.params.clear();
         ir.ret_type = CType::Named("float".to_owned());
-        ir.stack_params = vec![crate::ir::StackParam {
+        ir.stack_params = vec![crate::types::StackParam {
             offset: 8,
             size: 4,
             name: "arg".to_owned(),

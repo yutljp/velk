@@ -1,4 +1,4 @@
-use super::{Expr, Registers};
+use super::Registers;
 
 /// The integer calling convention a call follows: which registers carry
 /// its arguments and which it may overwrite.
@@ -227,16 +227,17 @@ impl Convention {
             .copied()
     }
 
-    /// The registers a call of unknown arguments through `through` may read.
-    /// One holding the address called is no vector count: a variadic call
-    /// sets al after choosing another register for the address.
+    /// The registers a call of unknown arguments may read, where the address
+    /// called is computed from the registers in `addressing`. One holding
+    /// that address is no vector count: a variadic call sets al after
+    /// choosing another register for the address.
     /// With `floats_named`, the floating-point arguments are named apart.
     #[must_use]
-    pub fn call_reads_through(self, through: Option<&Expr>, floats_named: bool) -> Vec<u16> {
-        let mut addressing = rustc_hash::FxHashSet::default();
-        if let Some(through) = through {
-            crate::ir::visit::collect_reads(through, &mut addressing);
-        }
+    pub fn call_reads_through(
+        self,
+        addressing: &rustc_hash::FxHashSet<u16>,
+        floats_named: bool,
+    ) -> Vec<u16> {
         let floats: &[u16] = if floats_named {
             &[]
         } else {

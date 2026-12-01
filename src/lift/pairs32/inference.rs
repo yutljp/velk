@@ -1,31 +1,12 @@
 //! Word pairs established by carry arithmetic and compiler-runtime arguments.
 
 use std::collections::{HashMap, HashSet};
-use std::fmt;
-use std::sync::{Mutex, OnceLock};
 
-use crate::ir::{BinOp, CType, Cond, Expr, Stmt};
+use crate::ir::{BinOp, Cond, Expr, Stmt};
 use crate::loader::Image;
+use crate::program::pairs32::Declaration;
 use crate::target::Isa;
-
-#[derive(Clone)]
-pub(super) struct Declaration {
-    params: Vec<CType>,
-    pub(super) ret: Option<CType>,
-}
-
-impl fmt::Debug for Declaration {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        // Preserve the tuple formatting exposed by Image's debug output.
-        fmt::Debug::fmt(&(&self.params, &self.ret), f)
-    }
-}
-
-#[derive(Debug, Default)]
-pub(crate) struct Cache {
-    types: Mutex<HashMap<(u64, u64, u8), Option<Declaration>>>,
-    pub(super) callers: OnceLock<HashMap<u64, super::callers::CallEvidence>>,
-}
+use crate::types::CType;
 
 pub(super) fn types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
     let Some(Declaration { params, ret }) = declaration(image, address, 2) else {
@@ -58,9 +39,9 @@ pub(super) fn declaration(image: &Image, address: u64, depth: u8) -> Option<Decl
     if size > 0x20000
         || !matches!(
             image.convention_of(address),
-            crate::ir::Convention::Cdecl
-                | crate::ir::Convention::Aapcs32
-                | crate::ir::Convention::O32
+            crate::types::Convention::Cdecl
+                | crate::types::Convention::Aapcs32
+                | crate::types::Convention::O32
         )
     {
         return None;
@@ -167,7 +148,7 @@ struct State {
 }
 
 impl State {
-    fn invalidate_call_registers(&mut self, convention: crate::ir::Convention) {
+    fn invalidate_call_registers(&mut self, convention: crate::types::Convention) {
         for register in convention.clobbered() {
             self.registers.remove(register);
         }
@@ -944,7 +925,7 @@ fn infer(image: &Image, address: u64, size: u64, depth: u8) -> Option<Declaratio
             image.isa,
             image.convention_of(address),
             false,
-            &|stmt| crate::analysis::prototypes::called(image, stmt),
+            &|stmt| crate::prototypes::called(image, stmt),
         );
         let registers = if image.isa == Isa::I386 {
             0

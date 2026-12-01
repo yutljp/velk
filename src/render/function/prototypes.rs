@@ -2,8 +2,9 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use super::{CType, FunctionIr, declaration, sanitize, unused_signature, variables};
+use super::{CType, FunctionIr, declaration, unused_signature, variables};
 use crate::render::symbols::FunctionSymbols;
+use crate::types::sanitize;
 
 pub(super) struct Input<'a> {
     pub(super) ir: &'a FunctionIr,
@@ -123,7 +124,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
             declared_callees.insert(callee.clone(), format!("#include <{header}>\n"));
             continue;
         }
-        let Some(prototype) = crate::analysis::prototypes::of(
+        let Some(prototype) = crate::prototypes::of(
             callee,
             symbols.target_format == Some(crate::target::Format::MachO),
         ) else {
@@ -193,7 +194,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                 } else {
                     &types.ret
                 };
-                let parameters = if types.params.iter().any(super::super::prelude::promoted_parameter) {
+                let parameters = if types.params.iter().any(crate::types::promoted_parameter) {
                     unused_signature(&types.params, &mut std::collections::HashSet::<String>::new())
                 } else {
                     String::new()

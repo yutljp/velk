@@ -2,10 +2,11 @@
 
 use super::{Evaluation, Failure, State, Term};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
-use crate::ir::{Convention, Expr};
+use crate::ir::Expr;
 use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
+use crate::types::Convention;
 
 struct Adapter<'state, 'binary> {
     state: &'state mut State,

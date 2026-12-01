@@ -9,9 +9,10 @@ use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand, RegShiftStyle, Shif
 use super::flags::{Flags, Test};
 use super::{Decoded, Machine, Summaries, Write};
 use crate::error::LiftError;
-use crate::ir::{BinOp, Block, CallKind, Cond, Expr, RegRef, Stmt};
+use crate::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
 use crate::loader::{ArmMode, Image};
 use crate::target::Isa;
+use crate::types::CallKind;
 
 pub(crate) fn position_independent_instruction(bytes: &[u8]) -> bool {
     matches!(
@@ -2156,10 +2157,10 @@ mod tests {
                 ir.name = Some(name.clone());
                 ir.params = [(0, "a"), (1, "b"), (3, "carry")]
                     .iter()
-                    .map(|(index, name)| crate::ir::Param {
+                    .map(|(index, name)| crate::types::Param {
                         index: *index,
                         name: (*name).into(),
-                        ty: crate::ir::CType::U32,
+                        ty: crate::types::CType::U32,
                     })
                     .collect();
                 crate::passes::simplify::simplify(&mut ir);

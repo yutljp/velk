@@ -5,7 +5,7 @@ use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
 fn integer_runtime_results_used_as_pointers_are_typed_once() {
     let result = VARIABLE_BASE;
     let call = |target: u64, args: Vec<Expr>, output: Option<u16>| Stmt::Call {
-        kind: velk::ir::CallKind::Invoke,
+        kind: velk::types::CallKind::Invoke,
         target: Some(target),
         through: None,
         convention: Convention::SysV,
@@ -23,7 +23,7 @@ fn integer_runtime_results_used_as_pointers_are_typed_once() {
                 }]
             })
             .unwrap_or_default(),
-        clobbers: Some(velk::ir::Registers(1)),
+        clobbers: Some(velk::types::Registers(1)),
         via: None,
         at: None,
     };
@@ -75,7 +75,7 @@ fn runtime_pointer_return_variables_keep_their_pointer_type() {
             vec![],
             CType::pointer_to(CType::int(1, false)),
             vec![Stmt::Call {
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention,
@@ -160,7 +160,7 @@ fn go_spilled_pointer_arguments_preserve_full_and_partial_writes() {
             }
             for count in [1, 2] {
                 stmts.push(Stmt::Call {
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: if isa == Isa::X86_64 {

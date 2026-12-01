@@ -2,8 +2,9 @@ use serde::Serialize;
 
 use crate::analysis::{Analysis, refs};
 use crate::error::LiftError;
-use crate::ir::{CType, Stmt, Structure};
+use crate::ir::Stmt;
 use crate::loader::{Function, Image, NameSource};
+use crate::types::{CType, Structure};
 use crate::{addr, disasm};
 
 const PREVIEW_MAX_BYTES: u64 = 256;
@@ -83,7 +84,7 @@ pub struct Card {
     pub aliases: Vec<String>,
     pub name_sources: Vec<NameSource>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub library: Option<crate::sigs::Evidence>,
+    pub library: Option<crate::loader::library::Evidence>,
     pub size: Option<u64>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub size_estimated: bool,

@@ -73,8 +73,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use super::{Script, Strategy};
-use crate::smt::constant;
 use crate::ir::{Block, Expr, Stmt};
+use crate::smt::constant;
 
 /// How far each statement of each side finds the stack pointer from its
 /// value on entry; none in a block no edge from the entry reaches.
@@ -195,9 +195,9 @@ pub struct Application {
     /// atomic or barrier writes the frame below its stack pointer on entry.
     pub frames: Option<Frames>,
     /// The function's calling convention.
-    pub convention: crate::ir::Convention,
+    pub convention: crate::types::Convention,
     /// The stack pointer and what the function knows of it on entry.
-    pub entry_alignment: Option<(u16, crate::ir::EntryAlignment)>,
+    pub entry_alignment: Option<(u16, crate::types::EntryAlignment)>,
     /// The low bits of a returned value the function's return type keeps,
     /// as the pass leaves the type; none when it returns nothing.
     pub returned: Option<u32>,

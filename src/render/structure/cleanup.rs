@@ -1193,14 +1193,14 @@ mod tests {
 
     fn call() -> Node {
         Node::Stmt(Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             args: None,
             floats_named: false,
             abi: None,
-            outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SysV, None),
+            outputs: crate::ir::fallback_call_outputs(crate::types::Convention::SysV, None),
             clobbers: None,
             via: None,
             at: None,
@@ -1427,8 +1427,9 @@ mod tests {
     #[test]
     fn unreachable_exits_after_terminal_nested_switches_are_removed() {
         use crate::eval;
-        use crate::ir::{Block, FunctionIr, Registers};
+        use crate::ir::{Block, FunctionIr};
         use crate::target::Isa;
+        use crate::types::Registers;
         let leaf = |value| {
             vec![
                 Stmt::Store {
@@ -1438,15 +1439,15 @@ mod tests {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x5000 + value),
                     through: None,
-                    convention: crate::ir::Convention::Aapcs64,
+                    convention: crate::types::Convention::Aapcs64,
                     args: Some(vec![Expr::Const(value)]),
                     floats_named: false,
                     abi: None,
                     outputs: crate::ir::fallback_call_outputs(
-                        crate::ir::Convention::Aapcs64,
+                        crate::types::Convention::Aapcs64,
                         Some(Registers(0)),
                     ),
                     clobbers: Some(Registers(0)),
@@ -1612,18 +1613,18 @@ mod tests {
         use crate::ir::FunctionIr;
         use crate::target::Isa;
         let returning_call = Node::Stmt(Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x123),
             through: None,
-            convention: crate::ir::Convention::Aapcs64,
+            convention: crate::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: false,
             abi: None,
             outputs: crate::ir::fallback_call_outputs(
-                crate::ir::Convention::Aapcs64,
-                Some(crate::ir::Registers(0)),
+                crate::types::Convention::Aapcs64,
+                Some(crate::types::Registers(0)),
             ),
-            clobbers: Some(crate::ir::Registers(0)),
+            clobbers: Some(crate::types::Registers(0)),
             via: None,
             at: None,
         });

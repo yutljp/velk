@@ -9,7 +9,6 @@ mod widened;
 mod smt_tests;
 
 use crate::arch;
-use crate::ir::CType;
 use crate::ir::visit::assignment;
 use crate::ir::visit::assignment_at;
 use crate::ir::visit::statement_registers;
@@ -28,6 +27,7 @@ use crate::passes::division::select::signed_select_chain;
 use crate::passes::division::select::signed_select_mod_chain;
 use crate::passes::division::widened::magic_product;
 use crate::passes::division::widened::widened_signed_site;
+use crate::types::CType;
 
 /// Rewrites division and remainder by a constant (multiply by a magic number,
 /// then shift) back to `x / d` and `x % d` when the constants prove the result

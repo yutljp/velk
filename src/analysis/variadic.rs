@@ -7,7 +7,8 @@
 
 use std::collections::HashSet;
 
-use crate::ir::{BinOp, Cond, Convention, Expr, FunctionIr, Stmt};
+use crate::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
+use crate::types::Convention;
 
 /// Where a function saves the argument registers it does not name.
 pub(crate) struct RegisterSaves {
@@ -292,10 +293,10 @@ pub(crate) fn further_arguments_from(blocks: &[crate::ir::Block], convention: Co
 pub(crate) fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     let mut words = named;
     let mut skipped = Vec::new();
-    for ty in super::prototypes::all_conversion_types(format, false) {
+    for ty in crate::prototypes::all_conversion_types(format, false) {
         // A long is one word here; a long long and every float, which is
         // passed as a double, are two.
-        let wide = matches!(&ty, crate::ir::CType::Named(name)
+        let wide = matches!(&ty, crate::types::CType::Named(name)
             if name.contains("long long") || name.contains("double") || name.contains("float"));
         if wide {
             if words % 2 == 1 {
@@ -359,13 +360,15 @@ pub(crate) fn drop_register_saves(ir: &mut FunctionIr) {
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::{BinOp, CType, Expr, FunctionIr, Param, Stmt};
+    use crate::ir::{BinOp, Expr, FunctionIr, Stmt};
     use crate::target::Isa;
+    use crate::types::{CType, Param};
 
     #[test]
     fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {
         use crate::arch::mips32::SP;
-        use crate::ir::{Block, Convention, RegRef};
+        use crate::ir::{Block, RegRef};
+        use crate::types::Convention;
         let slot = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(offset));
         let assign = |register: u16, value: Expr| Stmt::Assign {
             dest: RegRef {
@@ -523,7 +526,7 @@ mod tests {
         for attached in [false, true] {
             let mut ir = saves_from_register(1);
             let mut call = crate::lift::call(
-                crate::ir::CallKind::Invoke,
+                crate::types::CallKind::Invoke,
                 &image,
                 &|_| Default::default(),
                 Some(0x1000),
@@ -539,7 +542,7 @@ mod tests {
             };
             *args = Some(vec![Expr::reg(0, 64)]);
             *floats_named = true;
-            *abi = attached.then(|| crate::ir::calls::test_call_abi(vec![3], false));
+            *abi = attached.then(|| crate::types::calls::test_call_abi(vec![3], false));
             let position = ir.blocks[0].stmts.len() - 1;
             ir.blocks[0].stmts.insert(position, call);
             super::mark_variadic(&mut ir);

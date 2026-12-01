@@ -11,11 +11,12 @@ use serde::Serialize;
 
 use crate::deadline::passed;
 use crate::error::Result;
-use crate::ir::{CType, Convention, Expr};
+use crate::ir::Expr;
 use crate::loader::Function;
 use crate::project::Target;
 use crate::service::Binary;
 use crate::target::Isa;
+use crate::types::{CType, Convention};
 use crate::xrefs::{Kind, Xref};
 
 /// A one-to-one function match, with evidence and reviewable text differences.

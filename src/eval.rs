@@ -20,7 +20,6 @@ use crate::ir::semantics::{holds, mask, operand_width, sign_extend};
 use crate::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
 
 pub const STACK_TOP: u64 = 0x7fff_ff00_0000;
-pub(crate) const STACK_SPAN: u64 = 1 << 24;
 
 /// The initial stack address, within the architecture's address space.
 #[must_use]
@@ -199,7 +198,9 @@ fn memory_outside_stack(memory: &HashMap<u64, u8>, isa: crate::target::Isa) -> B
     let top = stack_top(isa);
     memory
         .iter()
-        .filter(|(addr, _)| !(top - STACK_SPAN..top + STACK_SPAN).contains(*addr))
+        .filter(|(addr, _)| {
+            !(top - crate::arch::STACK_SPAN..top + crate::arch::STACK_SPAN).contains(*addr)
+        })
         .map(|(addr, byte)| (*addr, *byte))
         .collect()
 }
@@ -208,7 +209,8 @@ fn memory_outside_stack(memory: &HashMap<u64, u8>, isa: crate::target::Isa) -> B
 /// tests would give its own: the first NaN operand made quiet, or with none
 /// the negative quiet NaN x86 calls indefinite.
 fn x86_nan(op: crate::ir::Operation, args: &[u64], result: u64) -> u64 {
-    use crate::ir::{Operation, Precision};
+    use crate::ir::Operation;
+    use crate::types::Precision;
     let (Operation::FloatAdd(precision)
     | Operation::FloatSub(precision)
     | Operation::FloatMul(precision)

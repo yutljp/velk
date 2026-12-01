@@ -2,7 +2,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::ir::cfg::opaque;
 use crate::ir::visit::{children, statement_registers};
-use crate::ir::{BinOp, CType, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use crate::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use crate::types::CType;
 
 use super::{Groups, interference, rename};
 

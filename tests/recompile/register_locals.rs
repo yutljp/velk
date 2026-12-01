@@ -99,7 +99,8 @@ fn printed_byte_loop_uses_named_narrow_locals() {
 
 #[test]
 fn printed_implicit_call_output_keeps_its_high_bits() {
-    use velk::ir::{CallOutput, RegRef, Registers, VARIABLE_BASE};
+    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use velk::types::Registers;
     let ir = synthetic_ir(
         "keep_output",
         vec![Param {
@@ -119,7 +120,7 @@ fn printed_implicit_call_output_keeps_its_high_bits() {
             },
             Stmt::Call {
                 abi: None,
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,

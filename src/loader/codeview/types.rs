@@ -1,8 +1,8 @@
 //! `CodeView` types and verified C structure layouts.
 
 use super::records::{Reader, records};
-use crate::ir::abi::{LayoutField, LayoutKind, TypeLayout};
-use crate::ir::{AbiProfile, CType, Definition, Member, Precision};
+use crate::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use crate::types::{AbiProfile, CType, Definition, Member, Precision};
 use std::collections::BTreeMap;
 
 #[derive(Debug, Default)]
@@ -15,7 +15,7 @@ pub(super) fn valid_identifier(text: &str) -> bool {
             .next()
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !crate::render::reserved_identifier(text)
+        && !crate::types::reserved_identifier(text)
 }
 
 fn modifier(mut data: Reader<'_>) -> Option<u32> {

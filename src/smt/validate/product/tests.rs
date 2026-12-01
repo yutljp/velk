@@ -1,6 +1,7 @@
 use super::*;
+use crate::ir::{BinOp, Cond, RegRef, Stmt};
 use crate::smt::raw_bin;
-use crate::ir::{BinOp, Cond, Convention, RegRef, Stmt};
+use crate::types::Convention;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -44,7 +45,7 @@ fn store(addr: Expr, value: Expr) -> Stmt {
 
 fn call() -> Stmt {
     Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
         convention: Convention::SysV,
@@ -70,7 +71,7 @@ fn application(before: Vec<Block>, after: Vec<Block>) -> Application {
         stack_entries: Default::default(),
         private_frame: None,
         frames: None,
-        convention: crate::ir::Convention::SysV,
+        convention: crate::types::Convention::SysV,
         entry_alignment: None,
         returned: Some(64),
         narrow_results: BTreeSet::new(),
@@ -107,7 +108,7 @@ fn assuming(
             stack_entries: Default::default(),
             private_frame: None,
             frames: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             entry_alignment: None,
             returned,
             narrow_results,
@@ -124,7 +125,7 @@ fn assuming(
 fn aligned(
     before: Vec<Block>,
     after: Vec<Block>,
-    alignment: Option<crate::ir::EntryAlignment>,
+    alignment: Option<crate::types::EntryAlignment>,
 ) -> Verdict {
     check(
         &Application {
@@ -138,7 +139,7 @@ fn aligned(
             stack_entries: Default::default(),
             private_frame: None,
             frames: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             entry_alignment: alignment.map(|alignment| (4, alignment)),
             returned: Some(64),
             narrow_results: BTreeSet::new(),
@@ -255,7 +256,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         } = &mut changing
         {
             *taken = outputs;
-            let mut changed = crate::ir::Registers::default();
+            let mut changed = crate::types::Registers::default();
             changed.insert(0);
             *clobbers = Some(changed);
         }
@@ -801,13 +802,13 @@ fn functions_are_compared_across_blocks_and_loops() {
             alignment,
         )
     };
-    let called = crate::ir::EntryAlignment {
+    let called = crate::types::EntryAlignment {
         residue: 8,
         modulus: 16,
     };
     assert_eq!(rounded(Some(called)), Verdict::Proved);
     assert!(not_proved(&rounded(None)));
-    assert!(not_proved(&rounded(Some(crate::ir::EntryAlignment {
+    assert!(not_proved(&rounded(Some(crate::types::EntryAlignment {
         residue: 0,
         modulus: 16
     }))));
@@ -910,7 +911,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 stack_entries: Default::default(),
                 private_frame: None,
                 frames: None,
-                convention: crate::ir::Convention::SysV,
+                convention: crate::types::Convention::SysV,
                 entry_alignment: None,
                 returned: Some(64),
                 narrow_results: BTreeSet::new(),
@@ -951,7 +952,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 stack_entries: Default::default(),
                 private_frame: None,
                 frames: None,
-                convention: crate::ir::Convention::SysV,
+                convention: crate::types::Convention::SysV,
                 entry_alignment: None,
                 returned: Some(64),
                 narrow_results: BTreeSet::new(),
@@ -1585,7 +1586,7 @@ fn functions_are_compared_across_blocks_and_loops() {
             stack_entries: Default::default(),
             private_frame: None,
             frames: None,
-            convention: crate::ir::Convention::SysV,
+            convention: crate::types::Convention::SysV,
             entry_alignment: None,
             returned: Some(64),
             narrow_results: BTreeSet::new(),

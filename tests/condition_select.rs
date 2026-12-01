@@ -7,8 +7,9 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 
 use velk::eval;
-use velk::ir::{CType, Param, Stmt};
+use velk::ir::Stmt;
 use velk::service::Binary;
+use velk::types::{CType, Param};
 
 fn fixtures() -> &'static std::path::Path {
     static OUT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();

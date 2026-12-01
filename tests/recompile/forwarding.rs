@@ -8,7 +8,7 @@ fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
         CType::U64,
         vec![
             Stmt::Call {
-                kind: velk::ir::CallKind::Tail,
+                kind: velk::types::CallKind::Tail,
                 target: None,
                 through: Some(Expr::Load {
                     addr: Box::new(Expr::Const(0x2000)),
@@ -37,7 +37,7 @@ fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
         "swscanf" => "sscanf",
         _ => target,
     };
-    let mut prototype = velk::analysis::prototypes::of(base, false)
+    let mut prototype = velk::prototypes::of(base, false)
         .expect("the test target has a library prototype")
         .clone();
     if base != target {

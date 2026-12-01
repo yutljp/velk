@@ -1,5 +1,6 @@
 use super::{Capture, Plan};
-use crate::ir::{BinOp, Expr, FunctionIr, Operation, Param, RegisterClass, Stmt};
+use crate::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use crate::types::{Param, RegisterClass};
 
 pub(super) fn captures(ir: &FunctionIr, plan: &mut Plan) {
     for capture in &mut plan.captures {
@@ -24,8 +25,8 @@ pub(super) fn captures(ir: &FunctionIr, plan: &mut Plan) {
 fn integer_members(
     ir: &FunctionIr,
     ty: &str,
-    piece: &crate::ir::AbiPiece,
-) -> Vec<crate::ir::Member> {
+    piece: &crate::types::AbiPiece,
+) -> Vec<crate::types::Member> {
     if piece.bytes > 8 {
         return Vec::new();
     }
@@ -69,13 +70,13 @@ fn integer_members(
     let mut offset = piece.object_offset;
     let complete = members.iter().all(|member| {
         if member.offset as u64 != offset
-            || matches!(&member.ty, crate::ir::CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
+            || matches!(&member.ty, crate::types::CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
             || !member
                 .ty
                 .integer()
                 .is_some_and(|(bits, _)| u64::from(bits) == member.width * 8)
-            || super::sanitize(&member.name) != member.name
-            || super::super::globals::reserved_identifier(&member.name)
+            || crate::types::sanitize(&member.name) != member.name
+            || crate::types::reserved_identifier(&member.name)
         {
             return false;
         }
@@ -139,8 +140,8 @@ fn projection(
                 || member.width != 4
                 || member.ty.integer().map(|(bits, _)| bits) != Some(32)
                 || member.name != definition.fields[index]
-                || super::sanitize(&member.name) != member.name
-                || super::super::globals::reserved_identifier(&member.name)
+                || crate::types::sanitize(&member.name) != member.name
+                || crate::types::reserved_identifier(&member.name)
         })
     {
         return None;
@@ -208,7 +209,7 @@ fn projection(
         let Some(end) = start.checked_add(8) else {
             return None;
         };
-        if start < -(crate::eval::STACK_SPAN as i64) || end > 0 {
+        if start < -(crate::arch::STACK_SPAN as i64) || end > 0 {
             return None;
         }
         if slots
@@ -238,7 +239,7 @@ fn projection(
     let Some(end) = output.checked_add(8) else {
         return None;
     };
-    if output < -(crate::eval::STACK_SPAN as i64) || end > 0 {
+    if output < -(crate::arch::STACK_SPAN as i64) || end > 0 {
         return None;
     }
     if slots
@@ -288,7 +289,7 @@ fn projection(
             last_register_index = index;
             pair.push(index);
             let base = format!("{}_{}", capture.object, member.name);
-            if super::super::globals::reserved_identifier(&base) {
+            if crate::types::reserved_identifier(&base) {
                 reserved.insert(base.clone());
             }
             captures.push(Capture {
@@ -379,7 +380,7 @@ pub(super) fn project(
         .map(|capture| Param {
             index: capture.register,
             name: capture.name.clone(),
-            ty: crate::ir::CType::U32,
+            ty: crate::types::CType::U32,
         })
         .collect();
     plan.captures = captures;

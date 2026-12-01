@@ -1,7 +1,8 @@
 use super::{ConstantUse, Ctx, print, print_in, render_expr, type_of};
-use crate::ir::{BinOp, CType, Expr};
+use crate::ir::{BinOp, Expr};
 use crate::render::int::{ALL, Int, Printed, Range};
 use crate::render::naming::{array_access, global_access, member_access};
+use crate::types::CType;
 
 /// A pointer whose arithmetic C scales, cast to count bytes.
 pub(in crate::render) fn byte_pointer(expr: &Expr, ctx: &Ctx<'_>) -> Option<String> {
@@ -135,7 +136,7 @@ pub(super) fn load(addr: &Expr, width: u8, signed: bool, ctx: &Ctx<'_>) -> Print
         if plan.floating {
             return super::operation::float_bits(
                 format!("va_arg({}, double)", plan.name),
-                crate::ir::Precision::Double,
+                crate::types::Precision::Double,
             );
         }
         let ty = if width == 4 { "int" } else { "long long" };

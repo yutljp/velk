@@ -2,9 +2,10 @@
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
-use crate::analysis::prototypes::{Prototype, preferred};
-use crate::ir::{Access, Block, CType, Convention, Expr, Operation, Param, Stmt};
+use crate::ir::{Block, Expr, Operation, Stmt};
+use crate::prototypes::{Prototype, preferred};
 use crate::target::Isa;
+use crate::types::{Access, CType, Convention, Param};
 
 mod paths;
 mod stack;
@@ -14,9 +15,9 @@ use stack::{StackFrame, stack_arguments};
 #[derive(Debug, Clone)]
 pub struct Signature {
     pub params: Vec<Param>,
-    pub inputs: Option<crate::ir::Registers>,
+    pub inputs: Option<crate::types::Registers>,
     /// Argument registers actually read, excluding unchanged implicit results.
-    pub(super) arguments: crate::ir::Registers,
+    pub(super) arguments: crate::types::Registers,
     pub ret: CType,
     pub accesses: Vec<Access>,
     /// Argument registers a signed comparison reads: the parameter is signed.
@@ -868,7 +869,7 @@ fn parameter_accesses(blocks: &[Block], params: &[Param]) -> Vec<Access> {
 
 struct RegisterInputs {
     inputs: HashSet<u16>,
-    incoming: crate::ir::Registers,
+    incoming: crate::types::Registers,
     wide_inputs: HashSet<u16>,
     known_inputs: bool,
 }
@@ -993,7 +994,7 @@ fn register_inputs(
             )
     });
     let mut inputs: HashSet<u16> = HashSet::default();
-    let mut incoming = crate::ir::Registers::default();
+    let mut incoming = crate::types::Registers::default();
     // Inputs some read takes more than the low 32 bits of.
     let mut wide_inputs: HashSet<u16> = HashSet::default();
     // Go runtime entry points can use registers beyond the source ABI.
@@ -1118,7 +1119,7 @@ fn register_inputs(
                     // the argument registers up to the last one the block
                     // sets for it. Those before it that the block does not
                     // set hold what the function itself was given.
-                    if *kind != crate::ir::CallKind::Syscall && args.is_none() && !go {
+                    if *kind != crate::types::CallKind::Syscall && args.is_none() && !go {
                         let registers = called.arguments();
                         let since = block.stmts[..position]
                             .iter()
@@ -1149,7 +1150,7 @@ fn register_inputs(
                     // the call of that number takes. Where the block does
                     // not set the number, the function passes on a number
                     // and arguments of its own: every register is read.
-                    if *kind == crate::ir::CallKind::Syscall && args.is_none() {
+                    if *kind == crate::types::CallKind::Syscall && args.is_none() {
                         let registers = called.arguments();
                         // What the block last set a register to, when it
                         // set it, and to a constant.

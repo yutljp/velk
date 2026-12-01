@@ -5,8 +5,8 @@ use serde_json::{Map, Value, json};
 
 use crate::deadline::passed;
 use crate::error::Result;
-use crate::ir::{CType, Definition, Member};
 use crate::loader::Image;
+use crate::types::{CType, Definition, Member};
 
 use super::{bytes, error, little_endian, pointer_width, span, unsigned};
 

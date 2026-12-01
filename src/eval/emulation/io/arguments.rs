@@ -1,7 +1,7 @@
 //! Integer argument slots in direct and `va_list` calls.
 
-use crate::ir::{CallKind, Convention};
 use crate::target::{Format, Isa};
+use crate::types::{CallKind, Convention};
 
 use super::{Runner, Stop, address, error};
 

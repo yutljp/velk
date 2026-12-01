@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use crate::ir::{CType, Precision};
+use crate::types::{CType, Precision};
 
 mod combined;
 
@@ -149,7 +149,7 @@ impl Base {
                     symbols
                         .import_slots
                         .get(slot)
-                        .map(|name| (*slot, (super::sanitize(name), *addend)))
+                        .map(|name| (*slot, (crate::types::sanitize(name), *addend)))
                 })
                 .collect(),
         }
@@ -621,101 +621,15 @@ fn replace_expressions(code: &str, replacements: &HashMap<String, String>) -> St
 }
 
 pub(super) fn identifier(name: &str) -> String {
-    let name = super::sanitize(name);
+    let name = crate::types::sanitize(name);
     if name.is_empty()
         || name.starts_with(|c: char| c.is_ascii_digit())
-        || reserved_identifier(&name)
+        || crate::types::reserved_identifier(&name)
     {
         format!("data_{name}")
     } else {
         name
     }
-}
-
-pub(crate) fn reserved_identifier(name: &str) -> bool {
-    matches!(
-        name,
-        "alignas"
-            | "alignof"
-            | "auto"
-            | "bool"
-            | "break"
-            | "case"
-            | "char"
-            | "const"
-            | "constexpr"
-            | "continue"
-            | "default"
-            | "do"
-            | "double"
-            | "else"
-            | "enum"
-            | "extern"
-            | "false"
-            | "float"
-            | "for"
-            | "goto"
-            | "if"
-            | "inline"
-            | "int"
-            | "long"
-            | "nullptr"
-            | "register"
-            | "restrict"
-            | "return"
-            | "short"
-            | "signed"
-            | "sizeof"
-            | "static"
-            | "static_assert"
-            | "struct"
-            | "switch"
-            | "thread_local"
-            | "true"
-            | "typedef"
-            | "typeof"
-            | "typeof_unqual"
-            | "union"
-            | "unsigned"
-            | "void"
-            | "volatile"
-            | "while"
-            | "_Alignas"
-            | "_Alignof"
-            | "_Atomic"
-            | "_BitInt"
-            | "_Bool"
-            | "_Complex"
-            | "_Decimal32"
-            | "_Decimal64"
-            | "_Decimal128"
-            | "_Generic"
-            | "_Imaginary"
-            | "_Noreturn"
-            | "_Static_assert"
-            | "_Thread_local"
-            | "int8_t"
-            | "int16_t"
-            | "int32_t"
-            | "int64_t"
-            | "uint8_t"
-            | "uint16_t"
-            | "uint32_t"
-            | "uint64_t"
-            | "intptr_t"
-            | "uintptr_t"
-            | "size_t"
-            | "ptrdiff_t"
-            | "__builtin_memcpy"
-            | "__builtin_memmove"
-            | "__builtin_memset"
-            | "__builtin_strlen"
-            | "__builtin_strcmp"
-            | "__builtin_strncmp"
-            | "__builtin_memcmp"
-            | "__builtin_strchr"
-            | "__builtin_strcpy"
-    )
 }
 
 fn view_pointer(pointer: &str, storage_type: &str, view_type: &str, offset: u64) -> String {

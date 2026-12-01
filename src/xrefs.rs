@@ -17,8 +17,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::deadline::passed;
 use crate::error::Result;
-use crate::ir::{CallKind, Expr, Stmt};
+use crate::ir::{Expr, Stmt};
 use crate::loader::Image;
+use crate::types::CallKind;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]

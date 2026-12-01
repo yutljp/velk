@@ -5,9 +5,10 @@ use super::unions::MemberIndex;
 use super::{
     CType, Ctx, Expr, FunctionIr, FunctionSymbols, HashMap, Locals, Node, Reference, Rendered,
     SegmentBase, SegmentBaseRead, Stmt, Symbols, abi, block_entry_frame_offsets, calls, expr,
-    globals, indent, int, naming, narrow_registers, params, render_expr, render_nodes, sanitize,
-    stack_bytes, stack_pointer, type_of, variables,
+    globals, indent, int, naming, narrow_registers, params, render_expr, render_nodes, stack_bytes,
+    stack_pointer, type_of, variables,
 };
+use crate::types::sanitize;
 
 #[must_use]
 pub fn render(
@@ -63,7 +64,7 @@ fn render_unaligned(
             .map(String::as_str)
             .unwrap_or("function");
         let code = match symbols.library_prototypes.get(name).or_else(|| {
-            crate::analysis::prototypes::of(
+            crate::prototypes::of(
                 name,
                 symbols.target_format == Some(crate::target::Format::MachO),
             )
@@ -616,7 +617,7 @@ fn render_with(
         if candidates.next().is_some() {
             continue;
         }
-        let base = if globals::reserved_identifier(source_name) {
+        let base = if crate::types::reserved_identifier(source_name) {
             format!("{source_name}_2")
         } else {
             source_name.clone()
@@ -645,8 +646,8 @@ fn render_with(
         .map(|index| {
             let name = if let Some(name) = symbols.variable_names.get(&(ir.addr, index)) {
                 vacant_name(name, &mut machine_reserved)
-            } else if (index == 14 && ir.convention == crate::ir::Convention::GoAmd64)
-                || (index == 28 && ir.convention == crate::ir::Convention::GoArm64)
+            } else if (index == 14 && ir.convention == crate::types::Convention::GoAmd64)
+                || (index == 28 && ir.convention == crate::types::Convention::GoArm64)
             {
                 vacant_name("g", &mut machine_reserved)
             } else if let Some(role) = roles.register(index) {
@@ -721,7 +722,7 @@ fn render_with(
             }
         }
     }
-    let floats: HashMap<u16, crate::ir::Precision> = variable_types
+    let floats: HashMap<u16, crate::types::Precision> = variable_types
         .iter()
         .chain(
             ir.params
@@ -730,8 +731,8 @@ fn render_with(
                 .map(|param| (&param.index, &param.ty)),
         )
         .filter_map(|(index, ty)| match ty.to_string().as_str() {
-            "double" => Some((*index, crate::ir::Precision::Double)),
-            "float" => Some((*index, crate::ir::Precision::Single)),
+            "double" => Some((*index, crate::types::Precision::Double)),
+            "float" => Some((*index, crate::types::Precision::Single)),
             _ => None,
         })
         .collect();
@@ -878,9 +879,9 @@ fn render_with(
     let return_slot = if ir.isa == crate::target::Isa::X86_64
         && matches!(
             ir.convention,
-            crate::ir::Convention::GoAmd64
-                | crate::ir::Convention::GoAbi0
-                | crate::ir::Convention::Win64
+            crate::types::Convention::GoAmd64
+                | crate::types::Convention::GoAbi0
+                | crate::types::Convention::Win64
         ) {
         let mut used = super::names::Names::over(shared_all, reserved.iter().cloned());
         let provider = vacant_name("velk_return_address_slot", &mut used);
@@ -1028,8 +1029,8 @@ fn render_with(
                     return None;
                 };
                 let precision = match ty.to_string().as_str() {
-                    "double" => crate::ir::Precision::Double,
-                    "float" => crate::ir::Precision::Single,
+                    "double" => crate::types::Precision::Double,
+                    "float" => crate::types::Precision::Single,
                     _ => return None,
                 };
                 Some((local.name.clone(), precision))
@@ -1367,15 +1368,15 @@ fn render_with(
 }
 
 struct StructureMembers {
-    members: HashMap<(String, i64), crate::ir::Member>,
-    member_views: HashMap<(String, i64), Vec<crate::ir::Member>>,
+    members: HashMap<(String, i64), crate::types::Member>,
+    member_views: HashMap<(String, i64), Vec<crate::types::Member>>,
 }
 
 fn structure_members(ir: &FunctionIr) -> StructureMembers {
     // Each field of a recovered structure, and for the fields that share a
     // cell, the union member naming each.
-    let mut member_views: HashMap<(String, i64), Vec<crate::ir::Member>> = HashMap::new();
-    let mut members: HashMap<(String, i64), crate::ir::Member> = ir
+    let mut member_views: HashMap<(String, i64), Vec<crate::types::Member>> = HashMap::new();
+    let mut members: HashMap<(String, i64), crate::types::Member> = ir
         .members
         .iter()
         .cloned()
@@ -1390,7 +1391,7 @@ fn structure_members(ir: &FunctionIr) -> StructureMembers {
             if let [(_, ty)] = fields.as_slice() {
                 members.insert(
                     (structure.name.clone(), start),
-                    crate::ir::Member {
+                    crate::types::Member {
                         structure: structure.name.clone(),
                         offset: start,
                         name,
@@ -1422,7 +1423,7 @@ fn structure_members(ir: &FunctionIr) -> StructureMembers {
                 member_views
                     .entry((structure.name.clone(), at))
                     .or_default()
-                    .push(crate::ir::Member {
+                    .push(crate::types::Member {
                         structure: structure.name.clone(),
                         offset: at,
                         name: format!("{name}.{member}"),
@@ -1585,7 +1586,7 @@ pub(super) fn code_names(text: &str) -> impl Iterator<Item = &str> {
 }
 
 /// A structure's definition: on one line when short, else a member a line.
-pub(crate) fn structure_definition(structure: &crate::ir::Structure) -> String {
+pub(crate) fn structure_definition(structure: &crate::types::Structure) -> String {
     let mut members = Vec::new();
     let mut end = 0;
     for (offset, size, fields) in super::unions::cells(&structure.fields) {
@@ -1654,7 +1655,7 @@ fn debug_definitions(
             !code[at + name.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
         })
     };
-    let needed = |definition: &crate::ir::Definition| {
+    let needed = |definition: &crate::types::Definition| {
         named(&definition.name)
             && (definition
                 .name
@@ -1667,13 +1668,13 @@ fn debug_definitions(
                     .match_indices(&format!("{} ", definition.name))
                     .any(|(at, _)| !code[at + definition.name.len() + 1..].starts_with('*')))
     };
-    let mut ordered: Vec<&crate::ir::Definition> = Vec::new();
+    let mut ordered: Vec<&crate::types::Definition> = Vec::new();
     fn place<'a>(
-        definition: &'a crate::ir::Definition,
-        all: &'a [crate::ir::Definition],
-        members: &[crate::ir::Member],
+        definition: &'a crate::types::Definition,
+        all: &'a [crate::types::Definition],
+        members: &[crate::types::Member],
         code: &str,
-        ordered: &mut Vec<&'a crate::ir::Definition>,
+        ordered: &mut Vec<&'a crate::types::Definition>,
         visited: &mut std::collections::HashSet<String>,
         depth: usize,
     ) {
@@ -1691,7 +1692,7 @@ fn debug_definitions(
             {
                 continue;
             }
-            let Some(name) = crate::analysis::prototypes::record_name(&member.ty) else {
+            let Some(name) = crate::prototypes::record_name(&member.ty) else {
                 continue;
             };
             if let Some(inner) = all.iter().find(|candidate| candidate.name == name) {
@@ -1753,7 +1754,7 @@ fn debug_definitions(
             }
             let text = defined(&definition.name, &members);
             if definition.name.starts_with("struct go_")
-                || crate::analysis::prototypes::is_library_record(definition)
+                || crate::prototypes::is_library_record(definition)
                 || code.contains("; /* address: 0x")
             {
                 super::prelude::section(&format!("{text}\n"))

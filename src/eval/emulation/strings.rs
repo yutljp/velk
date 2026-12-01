@@ -6,10 +6,11 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 
 use crate::emulation::Options;
-use crate::ir::{BinOp, CallKind, Convention, Expr};
+use crate::ir::{BinOp, Expr};
 use crate::loader::Image;
 use crate::ssa::ranges::Fact;
 use crate::string_decoding::DecodedString;
+use crate::types::{CallKind, Convention};
 
 use super::{Runner, Stop};
 

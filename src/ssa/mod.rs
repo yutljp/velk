@@ -454,7 +454,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &crate::loader::Imag
         else {
             return None;
         };
-        let Some(prototype) = crate::analysis::prototypes::for_image(name, image) else {
+        let Some(prototype) = crate::prototypes::for_image(name, image) else {
             return None;
         };
         if prototype.format.is_none() {
@@ -516,8 +516,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &crate::loader::Imag
             {
                 // Apple places unnamed arguments in eight-byte stack slots, even
                 // when unused integer argument registers remain.
-                let conversions =
-                    crate::analysis::prototypes::all_conversion_types(&format, prototype.scans);
+                let conversions = crate::prototypes::all_conversion_types(&format, prototype.scans);
                 if prototype.floats() != 0
                     || fixed > registers.len()
                     || conversions.iter().any(|ty| {
@@ -546,7 +545,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &crate::loader::Imag
                 continue;
             }
             let count = fixed.saturating_add(
-                crate::analysis::prototypes::conversion_types(&format, prototype.scans).len(),
+                crate::prototypes::conversion_types(&format, prototype.scans).len(),
             );
             // The rest are read from the stack, where the call finds them.
             *args = crate::lift::arguments(

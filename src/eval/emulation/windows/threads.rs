@@ -1,7 +1,8 @@
 //! Deterministic execution of a Windows thread when its handle is waited on.
 
-use crate::ir::{Convention, RegRef};
+use crate::ir::RegRef;
 use crate::ssa::ranges::Fact;
+use crate::types::Convention;
 
 use super::{Runner, Stop, TlsReason};
 

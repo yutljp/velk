@@ -126,7 +126,7 @@ pub fn revisit(
 /// width, which is the pass's choice of that type; none for `void`.
 fn returned(ir: &FunctionIr) -> Option<u32> {
     let typed = match &ir.ret_type {
-        crate::ir::CType::Void => return None,
+        crate::types::CType::Void => return None,
         other => other.integer().map_or(64, |(bits, _)| bits.min(64)),
     };
     let mut widths = ir
@@ -1124,8 +1124,8 @@ fn ask(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::smt::raw_bin;
     use crate::ir::{BinOp, RegRef};
+    use crate::smt::raw_bin;
 
     #[test]
     fn horn_clauses_relate_unmodeled_applications_by_their_arguments() {

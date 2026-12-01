@@ -61,7 +61,7 @@ pub(super) fn definitions(code: &str) -> String {
 
 pub(super) fn prototype(
     name: &str,
-    prototype: &crate::analysis::prototypes::Prototype,
+    prototype: &crate::prototypes::Prototype,
     format: Option<crate::target::Format>,
 ) -> String {
     if let Some(header) = declaration_header(name, format) {
@@ -69,7 +69,7 @@ pub(super) fn prototype(
     }
     let mut records = Vec::new();
     for ty in prototype.params.iter().chain([&prototype.ret]) {
-        if let Some(record) = crate::analysis::prototypes::record_name(ty) {
+        if let Some(record) = crate::prototypes::record_name(ty) {
             records.push(format!("{record}; "));
         }
     }

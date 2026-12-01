@@ -149,15 +149,15 @@ use serde::{Deserialize, Serialize};
 
 use velk::eval::trials;
 use velk::eval::{self, Outcome};
-use velk::ir::{
-    AbiLocation, AbiPiece, AbiProfile, Access, BinOp, Block, CType, Cond, Convention,
-    DeclaredSignature, Definition, Expr, FunctionIr, Member, Operation, Param, Passing, Precision,
-    RegisterClass, SignatureAbi, Stmt, ValueAbi,
-};
+use velk::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, Stmt};
 use velk::loader::Image;
 use velk::render::{SegmentBase, SegmentBaseRead};
 use velk::service::Binary;
 use velk::target::Isa;
+use velk::types::{
+    AbiLocation, AbiPiece, AbiProfile, Access, CType, Convention, DeclaredSignature, Definition,
+    Member, Param, Passing, Precision, RegisterClass, SignatureAbi, ValueAbi,
+};
 
 thread_local! {
     static COMPILATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -1939,7 +1939,7 @@ fn generic_comparisons_keep_declared_objects_on_the_focused_path() {
         let mut unsupported = ir.clone();
         let signature = unsupported.declared_signature.as_mut().unwrap();
         signature.params[0].1 = ty.clone();
-        signature.abi = Err(velk::ir::AbiIssue::UnsupportedType);
+        signature.abi = Err(velk::types::AbiIssue::UnsupportedType);
         for mode in [Mode::Registers, Mode::Memory] {
             assert_eq!(
                 qualifies(&unsupported, true, mode),
@@ -1958,7 +1958,7 @@ fn generic_comparisons_keep_declared_objects_on_the_focused_path() {
     let mut scalar = ir;
     let signature = scalar.declared_signature.as_mut().unwrap();
     signature.params[0].1 = CType::U64;
-    signature.abi = Err(velk::ir::AbiIssue::UnsupportedType);
+    signature.abi = Err(velk::types::AbiIssue::UnsupportedType);
     assert_eq!(qualifies(&scalar, true, Mode::Registers), Ok(()));
 
     let pointer = CType::pointer_to(CType::U64);
@@ -1987,7 +1987,7 @@ fn generic_comparisons_keep_declared_objects_on_the_focused_path() {
         params: vec![("output".into(), pointer)],
         ret: CType::Void,
         variadic: false,
-        abi: Err(velk::ir::AbiIssue::UnsupportedType),
+        abi: Err(velk::types::AbiIssue::UnsupportedType),
     });
     assert_eq!(qualifies(&memory, true, Mode::Memory), Ok(()));
     assert_eq!(
@@ -2321,7 +2321,7 @@ fn scalar_stack_ir(name: &str, count: usize, stmts: Vec<Stmt>) -> FunctionIr {
         stmts,
     );
     ir.stack_params = (0..count)
-        .map(|slot| velk::ir::StackParam {
+        .map(|slot| velk::types::StackParam {
             offset: (slot as i64 + 1) * 8,
             size: 8,
             name: format!("stack{slot}"),
@@ -3053,7 +3053,7 @@ fn sysv_unresolved_alignment_uses_whole_function_fallback() {
             .expect("the source signature");
         assert_eq!(
             signature.abi,
-            Err(velk::ir::AbiIssue::UnknownLayout),
+            Err(velk::types::AbiIssue::UnknownLayout),
             "{isa} {optimization} {name}"
         );
         let actual = velk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
@@ -4255,7 +4255,8 @@ fn check_signed_select_search(remainder: bool) {
 
 #[test]
 fn printed_void_calls_keep_existing_values_in_both_output_paths() {
-    use velk::ir::{CallOutput, RegRef, Registers, VARIABLE_BASE};
+    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use velk::types::Registers;
 
     let mut text = String::from(HEADER);
     text.push_str("static unsigned void_calls;\nstatic void void_callee(void) { ++void_calls; }\n");
@@ -4276,7 +4277,7 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -4328,7 +4329,8 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
 
 #[test]
 fn printed_call_outputs_preserve_dependencies_and_run_once() {
-    use velk::ir::{CallOutput, RegRef, Registers, VARIABLE_BASE};
+    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use velk::types::Registers;
 
     let (first, second) = (VARIABLE_BASE, VARIABLE_BASE + 1);
     let output = |register, index, width| CallOutput {
@@ -4423,7 +4425,7 @@ static uint64_t output_callee(uint64_t value) {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -4508,14 +4510,15 @@ int main(void) {
 
 #[test]
 fn printed_calls_share_snapshots_across_control_flow_and_recursion() {
-    use velk::ir::{CallOutput, RegRef, Registers};
+    use velk::ir::{CallOutput, RegRef};
+    use velk::types::Registers;
 
     let output = |register, index, width| CallOutput {
         register,
         dest: RegRef { index, width },
     };
     let call = |target, wide| Stmt::Call {
-        kind: velk::ir::CallKind::Invoke,
+        kind: velk::types::CallKind::Invoke,
         target: Some(target),
         through: None,
         convention: Convention::SysV,
@@ -4758,7 +4761,8 @@ fn printed_address_literals_preserve_all_bits() {
 
 #[test]
 fn printed_call_address_conversions_preserve_types_and_widths() {
-    use velk::ir::{CallOutput, RegRef, Registers, VARIABLE_BASE};
+    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use velk::types::Registers;
 
     let dest = VARIABLE_BASE;
     let pointer = CType::pointer_to(CType::U64);
@@ -4835,7 +4839,7 @@ static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t
                 });
             }
             let mut stmts = vec![Stmt::Call {
-                kind: velk::ir::CallKind::Invoke,
+                kind: velk::types::CallKind::Invoke,
                 target: Some(target),
                 through: None,
                 convention: Convention::SysV,
@@ -4986,7 +4990,7 @@ static __attribute__((noinline)) uint64_t width_callee(uint64_t value) {
             CType::U64,
             vec![
                 Stmt::Call {
-                    kind: velk::ir::CallKind::Invoke,
+                    kind: velk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -5162,7 +5166,7 @@ fn single_use_structure_addresses_preserve_printed_memory_reads() {
             CType::U64,
             stmts,
         );
-        ir.structures.push(velk::ir::Structure {
+        ir.structures.push(velk::types::Structure {
             name: "record".into(),
             fields: vec![(0, CType::U64), (8, CType::U64), (16, CType::U64)],
             size: Some(24),

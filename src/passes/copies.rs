@@ -248,7 +248,7 @@ pub(crate) fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr
         .chain(std::iter::once(&ir.ret_type))
         .any(|ty| {
             ty.is_sse_float()
-                || matches!(ty, crate::ir::CType::Named(name) if name.split_whitespace().any(|word| word == "volatile"))
+                || matches!(ty, crate::types::CType::Named(name) if name.split_whitespace().any(|word| word == "volatile"))
         })
     {
         return None;
@@ -295,7 +295,7 @@ pub(crate) fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr
     let sp = crate::arch::stack_pointer(ir.isa);
     copy_propagate_with(&mut folded, Duplication::Avoid, &|index, value| {
         index >= VARIABLE_BASE
-            && matches!(types.get(&index), Some(crate::ir::CType::Int { .. }))
+            && matches!(types.get(&index), Some(crate::types::CType::Int { .. }))
             && matches!(value, Expr::Bin { .. } | Expr::SignExtend { .. })
             && !reads_outside_frame(value, sp)
             && !crate::ir::visit::faults(value)
@@ -605,11 +605,17 @@ fn count_register_reads(stmt: &Stmt, reg: u16) -> usize {
                     .iter()
                     .map(|arg| count_register(arg, reg))
                     .sum::<usize>(),
-                None => usize::from(
-                    convention
-                        .call_reads_through(through.as_ref(), *floats_named)
-                        .contains(&reg),
-                ),
+                None => {
+                    let mut addressing = rustc_hash::FxHashSet::default();
+                    if let Some(through) = through {
+                        crate::ir::visit::collect_reads(through, &mut addressing);
+                    }
+                    usize::from(
+                        convention
+                            .call_reads_through(&addressing, *floats_named)
+                            .contains(&reg),
+                    )
+                }
             };
         }
         _ => {}
@@ -749,11 +755,9 @@ pub(crate) fn substitute_register_in_expression(
 mod tests {
     use super::{copy_propagate, copy_propagate_guarded, inline_local_copies, truncated};
     use crate::eval::{self, Outcome};
-    use crate::ir::{
-        BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Operation, Param, Precision,
-        RegRef, Stmt, VARIABLE_BASE,
-    };
+    use crate::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
     use crate::target::Isa;
+    use crate::types::{CType, Convention, Param, Precision};
 
     fn run(ir: &FunctionIr, address: u64, word: u64) -> Outcome {
         let registers = [(7, 0x3000_0000_2000)];
@@ -1248,7 +1252,7 @@ mod tests {
             Isa::X86_64,
             vec![
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::GoAmd64,
@@ -1448,7 +1452,7 @@ mod tests {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: crate::ir::CallKind::Invoke,
+                    kind: crate::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::Aapcs64,
@@ -1500,7 +1504,7 @@ mod tests {
     fn declared_inputs_keep_their_load_producer_and_fallback_arguments() {
         for arguments in [Vec::new(), vec![Expr::reg(7, 64)]] {
             let call = Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -1508,7 +1512,7 @@ mod tests {
                 floats_named: true,
                 clobbers: Some(Default::default()),
                 outputs: Vec::new(),
-                abi: Some(crate::ir::calls::test_call_abi(vec![7], false)),
+                abi: Some(crate::types::calls::test_call_abi(vec![7], false)),
                 via: None,
                 at: None,
             };
@@ -1551,7 +1555,7 @@ mod tests {
     #[test]
     fn declared_reads_refuse_substitution_but_unattached_calls_allow_it() {
         let mut call = Stmt::Call {
-            kind: crate::ir::CallKind::Invoke,
+            kind: crate::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::SysV,
@@ -1559,7 +1563,7 @@ mod tests {
             floats_named: true,
             clobbers: Some(Default::default()),
             outputs: Vec::new(),
-            abi: Some(crate::ir::calls::test_call_abi(vec![7], false)),
+            abi: Some(crate::types::calls::test_call_abi(vec![7], false)),
             via: None,
             at: None,
         };

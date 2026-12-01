@@ -1,6 +1,7 @@
 use super::*;
-use crate::ir::{Access, BinOp, Convention, Param, RegRef, Structure};
+use crate::ir::{BinOp, RegRef};
 use crate::target::Isa;
+use crate::types::{Access, Convention, Param, Structure};
 
 const FIRST: u16 = VARIABLE_BASE;
 const SECOND: u16 = VARIABLE_BASE + 1;
@@ -61,7 +62,7 @@ fn pointers() -> FunctionIr {
 
 fn call(args: Option<Vec<Expr>>) -> Stmt {
     Stmt::Call {
-        kind: crate::ir::CallKind::Invoke,
+        kind: crate::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,

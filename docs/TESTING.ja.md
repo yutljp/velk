@@ -103,7 +103,7 @@ Linux のデータとフィクスチャは x86-64 と AArch64 を対象としま
 関数ポインタのフィールドは、呼び出し規約を含む型の互換性もコンパイラで確認します。
 Rust のテストでは、出力された宣言を Windows の両対象向けにコンパイルします。
 型やアラインメントを表現できないフィールドはパディングとして残します。
-ヘッダーのライセンス表記は [windows.LICENSE](../src/analysis/prototypes/windows.LICENSE) にあります。
+ヘッダーのライセンス表記は [windows.LICENSE](../src/prototypes/windows.LICENSE) にあります。
 
 スクリプト API は、メソッドの引数・戻り値の型と呼び出し規約を含むレイアウトをデータとして返します。
 次の例は CLI の `-r` と MCP の `velk_run_script` でも実行できます。

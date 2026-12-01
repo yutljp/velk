@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::run::observable;
 use super::{Application, Candidate};
-use crate::smt::validate::{expressions, registers_read, shape, unmodeled};
 use crate::ir::{Block, Expr, Stmt};
+use crate::smt::validate::{expressions, registers_read, shape, unmodeled};
 
 /// Every register equal on the two sides, and an equation for each pair of
 /// differing subexpressions at one place of statements paired the way the

@@ -23,12 +23,13 @@ use operation::unmasked_float;
 
 use std::collections::HashMap;
 
-use crate::ir::{BinOp, CType, Cond, Expr, Member, Operation, Precision, reg_name};
+use crate::ir::{BinOp, Cond, Expr, Operation, reg_name};
 use crate::render::int::{
     ALL, Int, Printed, Range, ValueKind, converted, fit, value_width, wrapped,
 };
-use crate::render::sanitize;
 use crate::target::Isa;
+use crate::types::sanitize;
+use crate::types::{CType, Member, Precision};
 
 /// How a parameter or variable is declared.
 #[derive(Clone, Copy, Debug)]
@@ -69,7 +70,7 @@ pub(crate) struct Ctx<'a> {
     pub(super) names: HashMap<u16, &'a str>,
     pub(super) go_word_types: HashMap<u16, CType>,
     /// The declarations used to print calls and function addresses.
-    pub(super) callee_signatures: std::collections::BTreeMap<u64, crate::ir::DeclaredSignature>,
+    pub(super) callee_signatures: std::collections::BTreeMap<u64, crate::types::DeclaredSignature>,
     /// The landing pads, with the code ranges whose calls unwind into each.
     pub(super) landing_pads: HashMap<u64, Vec<(u64, u64)>>,
     /// The strings constants point at.
@@ -1451,8 +1452,9 @@ fn value_range(expr: &Expr, ctx: &Ctx<'_>) -> Option<crate::ssa::ranges::Fact> {
 mod tests {
     use std::collections::HashMap;
 
-    use crate::ir::{BinOp, CType, Cond, Expr, FunctionIr, Operation, Param, Precision, Stmt};
+    use crate::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt};
     use crate::target::Isa;
+    use crate::types::{CType, Param, Precision};
 
     fn function(stmts: Vec<Stmt>, params: &[CType]) -> FunctionIr {
         let mut ir = FunctionIr::single_block(Isa::X86_64, stmts);

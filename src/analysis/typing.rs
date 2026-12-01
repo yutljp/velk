@@ -1,5 +1,6 @@
 use crate::arch;
-use crate::ir::{CType, FunctionIr, Param};
+use crate::ir::FunctionIr;
+use crate::types::{CType, Param};
 
 pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collections::HashSet<u16>) {
     let outputs = live_call_outputs(ir);
@@ -832,7 +833,7 @@ pub(crate) fn apply_pointer_return_with(
                 continue;
             };
             if prototype.ret.is_pointer()
-                && let Some(output) = super::prototypes::scalar_call_output(renamed, &prototype.ret)
+                && let Some(output) = crate::prototypes::scalar_call_output(renamed, &prototype.ret)
                 && output.dest.width == 64
             {
                 types.insert(output.dest.index, prototype.ret.clone());
@@ -935,7 +936,7 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
         || (carries_argument
             && (matches!(
                 ir.convention,
-                crate::ir::Convention::Aapcs64 | crate::ir::Convention::Lp64
+                crate::types::Convention::Aapcs64 | crate::types::Convention::Lp64
             ) || !side_effect))
         || used_elsewhere
     {
@@ -1105,14 +1106,14 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
 
 /// Places a scalar declaration without changing aggregate physical inputs.
 fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut FunctionIr) {
-    use crate::ir::{Convention, StackParam};
+    use crate::types::{Convention, StackParam};
     let convention = ir.convention;
     if ir.isa == crate::target::Isa::I386
         && matches!(convention, Convention::Cdecl | Convention::Stdcall)
         && types.params.iter().any(|(_, ty)| {
             ty.as_ref()
-                .and_then(crate::analysis::prototypes::record_name)
-                .is_some_and(crate::analysis::prototypes::is_i386_com_interface)
+                .and_then(crate::prototypes::record_name)
+                .is_some_and(crate::prototypes::is_i386_com_interface)
         })
     {
         super::pairs32::place_parameters(types, ir);
@@ -1174,7 +1175,7 @@ fn place_parameters(types: &crate::loader::dwarf::FunctionTypes, ir: &mut Functi
         let mut size = slot_bytes;
         let register = match convention {
             Convention::O32 => {
-                let double = ty.precision() == Some(crate::ir::Precision::Double);
+                let double = ty.precision() == Some(crate::types::Precision::Double);
                 let pair = double || crate::lift::pairs32::wide(&ty);
                 if pair {
                     words = (words + 1) & !1;
@@ -1263,7 +1264,7 @@ pub(crate) fn apply_dwarf_types(
     ir.members = types.members.clone();
     ir.debug_globals = types.globals.clone();
     ir.definitions = types.definitions.clone();
-    if ir.convention == crate::ir::Convention::Aapcs32 && !super::abi::aapcs32_words(&types) {
+    if ir.convention == crate::types::Convention::Aapcs32 && !super::abi::aapcs32_words(&types) {
         return;
     }
     if super::abi::has_aggregate(&types) {
@@ -1297,8 +1298,8 @@ pub(crate) fn apply_dwarf_types(
 /// that hold them, and the parameters it passes on unchanged where a
 /// variadic function's format string takes them.
 pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &crate::loader::Image) {
-    use crate::analysis::prototypes::{called, conversion_types, preferred};
     use crate::ir::{Expr, Stmt};
+    use crate::prototypes::{called, conversion_types, preferred};
     // The register a value is, or the low half of.
     let held = |expr: &Expr| match expr {
         Expr::Reg { index, .. } => Some(*index),
@@ -1352,8 +1353,7 @@ pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &crate::loader::Image
                 offer(&mut variadic, index, ty);
             }
         }
-        if let Some(output) = crate::analysis::prototypes::scalar_call_output(stmt, &prototype.ret)
-        {
+        if let Some(output) = crate::prototypes::scalar_call_output(stmt, &prototype.ret) {
             offer(&mut values, output.dest.index, &prototype.ret);
         }
     }
@@ -1388,8 +1388,7 @@ pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &crate::loader::Image
 /// than `void *`, or that it is a pointer at all.
 pub(crate) fn settle_param(param: &mut Param, ty: &CType) {
     let keep = param.ty.is_sse_float()
-        || (param.ty.is_pointer()
-            && (crate::analysis::prototypes::void_pointer(ty) || !ty.is_pointer()));
+        || (param.ty.is_pointer() && (crate::prototypes::void_pointer(ty) || !ty.is_pointer()));
     if !keep {
         param.ty = ty.clone();
     }

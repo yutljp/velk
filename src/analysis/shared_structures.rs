@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::ir::{CType, CallKind, Expr, FunctionIr, Stmt, Structure};
+use crate::ir::{Expr, FunctionIr, Stmt};
+use crate::types::{CType, CallKind, Structure};
 
 #[cfg(test)]
 mod tests;

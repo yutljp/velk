@@ -35,9 +35,8 @@ use super::{
     Decoded, Machine, Write, call, flags, preserve_compare, reverse_bytes, rotate, tail_call,
 };
 use crate::arch::aarch64::LR;
-use crate::ir::{
-    BinOp, CallKind, Cond, Expr, LaneOp, Operation, Precision, RegRef, Rounding, Stmt,
-};
+use crate::ir::{BinOp, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
+use crate::types::{CallKind, Precision};
 
 #[derive(Clone, Copy)]
 pub(super) enum LaneParity {
@@ -82,7 +81,7 @@ pub(super) struct Lifter<'a> {
     /// The convention of a call through a register: the procedure call
     /// standard's in Go's assembly, which calls C code such as the vDSO
     /// that way and keeps values in the registers C preserves.
-    indirect: crate::ir::Convention,
+    indirect: crate::types::Convention,
 }
 
 impl<'a> Lifter<'a> {
@@ -92,9 +91,9 @@ impl<'a> Lifter<'a> {
         addr: u64,
     ) -> Self {
         let indirect = if image.convention_of(addr).go_assembly() {
-            crate::ir::Convention::Aapcs64
+            crate::types::Convention::Aapcs64
         } else {
-            crate::ir::Convention::of(image.isa, image.format, image.go)
+            crate::types::Convention::of(image.isa, image.format, image.go)
         };
         Self {
             stmts: Vec::new(),
@@ -777,13 +776,16 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
                 kind: CallKind::Syscall,
                 target: None,
                 through: None,
-                convention: crate::ir::Convention::SyscallArm,
+                convention: crate::types::Convention::SyscallArm,
                 args: None,
                 // The kernel reads no floating-point register.
                 floats_named: true,
                 abi: None,
                 clobbers: None,
-                outputs: crate::ir::fallback_call_outputs(crate::ir::Convention::SyscallArm, None),
+                outputs: crate::ir::fallback_call_outputs(
+                    crate::types::Convention::SyscallArm,
+                    None,
+                ),
                 via: None,
                 at: None,
             })
@@ -1570,7 +1572,7 @@ mod tests {
     }
 
     fn precise_calls(ir: &mut FunctionIr, changed: &[u16]) {
-        let mut registers = crate::ir::Registers::default();
+        let mut registers = crate::types::Registers::default();
         for register in changed {
             registers.insert(*register);
         }
@@ -1604,7 +1606,7 @@ mod tests {
         assert!(matches!(
             statements[call],
             Stmt::Call {
-                kind: crate::ir::CallKind::Invoke,
+                kind: crate::types::CallKind::Invoke,
                 target: Some(32),
                 ..
             }

@@ -8,8 +8,8 @@ mod ucrt;
 
 use arguments::Arguments;
 
-use crate::ir::{CallKind, Convention};
 use crate::target::Isa;
+use crate::types::{CallKind, Convention};
 
 use super::{HEAP_SIZE, Runner, Stop};
 

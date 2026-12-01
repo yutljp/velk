@@ -19,7 +19,7 @@ pub(super) fn is_current_function(function: &str, ctx: &Ctx<'_>) -> bool {
         .get(&ctx.ir.addr)
         .or(ctx.ir.name.as_ref());
     match name {
-        Some(name) => crate::render::sanitize(name) == function,
+        Some(name) => crate::types::sanitize(name) == function,
         None => false,
     }
 }

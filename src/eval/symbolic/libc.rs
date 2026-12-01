@@ -5,10 +5,11 @@ mod stdio;
 use super::{Evaluation, Failure, State, Term};
 use crate::eval::emulation::hooks::{self, Hook};
 use crate::eval::emulation::io;
-use crate::ir::{Convention, Expr};
+use crate::ir::Expr;
 use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
+use crate::types::Convention;
 
 #[derive(Clone, Copy)]
 enum IntegerKind {
@@ -2009,8 +2010,8 @@ mod tests {
 
     #[test]
     fn i386_models_read_only_the_requested_stack_slots() {
-        use crate::ir::CallKind;
         use crate::symbolic::Options;
+        use crate::types::CallKind;
 
         if !crate::smt::Proofs::available() {
             return;
