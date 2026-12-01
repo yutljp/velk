@@ -3,7 +3,6 @@ mod print;
 #[cfg(kani)]
 mod proofs;
 mod registers;
-pub(crate) mod smt;
 
 pub use calls::CallAbi;
 pub use convention::{CallKind, Convention, EntryAlignment};
@@ -16,9 +15,7 @@ pub use registers::{
 pub(crate) mod abi;
 pub(crate) mod calls;
 pub mod cfg;
-pub mod eval;
 pub(crate) mod semantics;
-pub mod trials;
 mod types;
 pub mod visit;
 

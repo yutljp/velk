@@ -1947,7 +1947,7 @@ mod tests {
 
     use super::lift;
     use crate::analysis::analyze;
-    use crate::ir::eval::{self, hash};
+    use crate::eval::{self, hash};
     use crate::ir::visit::expr_width;
     use crate::ir::{Expr, FunctionIr, Stmt};
     use crate::loader::{Function, Image};

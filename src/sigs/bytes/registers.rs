@@ -110,7 +110,7 @@ fn swapped(register: Register) -> Register {
 mod tests {
     use super::*;
     use crate::ir::Stmt;
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     fn make_body(bytes: Vec<u8>) -> Body {
         Body {

@@ -61,7 +61,7 @@ pub(super) fn decode(bytes: &mut [u8], filter: u8, target: u8) -> Result<(), Dec
 
 #[cfg(test)]
 mod tests {
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     #[test]
     fn smt_modular_branch_targets_round_trip() {

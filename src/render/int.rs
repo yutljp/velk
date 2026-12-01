@@ -549,7 +549,7 @@ mod tests {
 
     #[test]
     fn pointer_argument_masks_preserve_narrow_register_bits_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         if !Proofs::available() {
             return;
@@ -572,7 +572,7 @@ mod tests {
 
     #[test]
     fn integer_cast_removal_smt() {
-        use crate::ir::smt::{self, Proofs};
+        use crate::smt::{self, Proofs};
 
         if !Proofs::available() {
             return;

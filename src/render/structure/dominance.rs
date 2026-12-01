@@ -1302,8 +1302,8 @@ mod tests {
 
     #[test]
     fn cleanup_layout_preserves_each_entry_and_memory_smt() {
-        use crate::ir::smt::Proofs;
         use crate::render::structure::lower;
+        use crate::smt::Proofs;
 
         if !Proofs::available() {
             return;

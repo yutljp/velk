@@ -4,7 +4,8 @@ use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::process::Command;
 
-use velk::ir::{Stmt, eval};
+use velk::eval;
+use velk::ir::Stmt;
 use velk::service::Binary;
 use velk::target::Isa;
 

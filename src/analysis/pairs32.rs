@@ -170,8 +170,8 @@ fn narrow_parameter_loads(ir: &mut FunctionIr) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::smt::Proofs;
     use crate::ir::{CType, Stmt};
+    use crate::smt::Proofs;
     use crate::target::Isa;
 
     #[test]

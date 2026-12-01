@@ -739,7 +739,7 @@ fn evaluate_resolver(
         time_limit_ms: 100,
         ..Options::default()
     };
-    let Ok(report) = crate::ir::eval::emulation::run_bounded(image, resolver, &options, deadline)
+    let Ok(report) = crate::eval::emulation::run_bounded(image, resolver, &options, deadline)
     else {
         return None;
     };
@@ -903,7 +903,7 @@ fn evaluate(
             ..Options::default()
         };
         *budget -= 1;
-        match crate::ir::eval::emulation::run_bounded(image, routine, &options, deadline) {
+        match crate::eval::emulation::run_bounded(image, routine, &options, deadline) {
             Ok(report) if report.reason == "return" => {
                 *budget = budget.saturating_sub(report.steps);
                 let Some(value) = crate::addr::parse(&report.return_value) else {

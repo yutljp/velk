@@ -44,7 +44,7 @@ fn call_width_case() -> FunctionIr {
 }
 
 fn check_call_width(mut ir: FunctionIr, expected: CType) -> FunctionIr {
-    use crate::ir::eval::{self, Setup};
+    use crate::eval::{self, Setup};
     let original = ir.clone();
     let blocks = format!("{:?}", ir.blocks);
     apply_width_types(&mut ir, &Default::default());
@@ -82,7 +82,7 @@ fn call_output_width_ignores_only_unused_secondary_writes() {
 
 #[test]
 fn call_output_width_keeps_a_live_wide_store_and_unnamed_argument() {
-    use crate::ir::eval::{self, Outcome, Setup};
+    use crate::eval::{self, Outcome, Setup};
     let mut stored = call_width_case();
     stored.blocks[0].stmts.insert(
         1,
@@ -670,7 +670,7 @@ fn pointer_import(dest: u16) -> Stmt {
 }
 
 fn check_pointer_return(mut ir: FunctionIr, expected: CType) -> FunctionIr {
-    use crate::ir::eval::{self, Setup};
+    use crate::eval::{self, Setup};
     let mut image = crate::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     image.imports.insert(0x1000, "memcpy".to_owned());
     let before = ir.clone();
@@ -1406,7 +1406,7 @@ fn wrapping_parameters_keep_signed_types_when_signed_operations_read_them() {
 
 #[test]
 fn unsigned_parameter_arithmetic_matches_machine_bits_smt() {
-    use crate::ir::smt::{self, Proofs};
+    use crate::smt::{self, Proofs};
 
     if !Proofs::available() {
         return;

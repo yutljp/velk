@@ -45,7 +45,7 @@ pub(crate) fn checked_assuming<R>(
     run: impl FnOnce(&mut FunctionIr) -> R,
 ) -> R {
     #[cfg(feature = "validate")]
-    return crate::ir::smt::validate::pass(site, ir, callees, run);
+    return crate::smt::validate::pass(site, ir, callees, run);
     #[cfg(not(feature = "validate"))]
     {
         let _ = (site, callees);

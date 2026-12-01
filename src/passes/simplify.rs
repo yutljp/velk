@@ -1007,9 +1007,9 @@ mod tests {
                         simplified.render()
                     );
                     for seed in 0..16 {
-                        let setup = crate::ir::eval::Setup {
+                        let setup = crate::eval::Setup {
                             seed,
-                            convention: crate::ir::eval::Convention {
+                            convention: crate::eval::Convention {
                                 arguments: &[],
                                 clobbered: &[],
                             },
@@ -1018,8 +1018,8 @@ mod tests {
                             step_limit: 16,
                         };
                         assert_eq!(
-                            crate::ir::eval::run(&original, &setup),
-                            crate::ir::eval::run(&simplified, &setup),
+                            crate::eval::run(&original, &setup),
+                            crate::eval::run(&simplified, &setup),
                             "{width} {overlap} {reversed} {seed}"
                         );
                     }
@@ -1237,7 +1237,7 @@ mod magic_tests {
     /// at every shift it allows.
     #[test]
     fn smt_accepted_magic_numbers_divide_every_32_bit_value() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
         if !Proofs::available() {
             return;
         }

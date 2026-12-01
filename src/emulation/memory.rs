@@ -89,7 +89,7 @@ impl<'a> Memory<'a> {
         } else {
             TLS_SIZE
         };
-        let stack_end = crate::ir::eval::stack_top(image.isa) + 0x1000;
+        let stack_end = crate::eval::stack_top(image.isa) + 0x1000;
         let stack_start = stack_end - STACK_SIZE;
         let mut ranges = vec![(stack_start, stack_end)];
         for section in Self::mappings(image) {
@@ -678,7 +678,7 @@ mod tls_tests {
             assert!(!memory.check(memory.tls_base + TLS_SIZE - 1, 2, /* write */ true));
             assert!(Memory::with_tls(&image, Some(0x2000_0000)).is_err());
             assert!(Memory::with_tls(&image, Some(DEFAULT_HEAP_BASE)).is_err());
-            assert!(Memory::with_tls(&image, Some(crate::ir::eval::stack_top(isa))).is_err());
+            assert!(Memory::with_tls(&image, Some(crate::eval::stack_top(isa))).is_err());
             assert!(Memory::with_tls(&image, Some(u64::MAX)).is_err());
             if isa == crate::target::Isa::I386 {
                 assert!(Memory::with_tls(&image, Some((1u64 << 32) - TLS_SIZE + 1)).is_err());

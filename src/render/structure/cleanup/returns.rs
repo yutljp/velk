@@ -469,7 +469,7 @@ mod tests {
 
     #[test]
     fn return_continuations_preserve_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         let available = Proofs::available();
         let mut proofs = Proofs::default();
@@ -586,7 +586,7 @@ mod tests {
 
     #[test]
     fn cleanup_chains_preserve_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         let available = Proofs::available();
         let mut proofs = Proofs::default();
@@ -706,7 +706,7 @@ mod tests {
 
     #[test]
     fn partial_forward_exits_preserve_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         let available = Proofs::available();
         let mut proofs = Proofs::default();

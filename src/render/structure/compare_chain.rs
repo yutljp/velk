@@ -729,7 +729,8 @@ mod tests {
     use super::{
         apply_chains, chain_is_available, equality_chain, predecessor_counts, recover_chains,
     };
-    use crate::ir::{Block, Cond, Expr, FunctionIr, Stmt, eval};
+    use crate::eval;
+    use crate::ir::{Block, Cond, Expr, FunctionIr, Stmt};
     use crate::target::Isa;
 
     /// `if (n <op> k) goto target; ...` over one 32-bit value, falling

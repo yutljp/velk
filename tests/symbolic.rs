@@ -600,7 +600,7 @@ fn scalar_terms_match_the_ir_evaluator_on_edge_inputs() {
     if !solver_available() {
         return;
     }
-    use velk::ir::eval::{self, Convention, Outcome, Setup};
+    use velk::eval::{self, Convention, Outcome, Setup};
     use velk::ir::{BinOp, Block, Expr, Stmt};
     let values = [
         0,

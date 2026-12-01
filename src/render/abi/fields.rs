@@ -208,7 +208,7 @@ fn projection(
         let Some(end) = start.checked_add(8) else {
             return None;
         };
-        if start < -(crate::ir::eval::STACK_SPAN as i64) || end > 0 {
+        if start < -(crate::eval::STACK_SPAN as i64) || end > 0 {
             return None;
         }
         if slots
@@ -238,7 +238,7 @@ fn projection(
     let Some(end) = output.checked_add(8) else {
         return None;
     };
-    if output < -(crate::ir::eval::STACK_SPAN as i64) || end > 0 {
+    if output < -(crate::eval::STACK_SPAN as i64) || end > 0 {
         return None;
     }
     if slots

@@ -689,7 +689,8 @@ fn stack_only_as_slots(ir: &FunctionIr, sp: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{CType, Convention, Param, RegRef, StackParam, eval};
+    use crate::eval;
+    use crate::ir::{CType, Convention, Param, RegRef, StackParam};
     use crate::target::Isa;
 
     const OLD: u64 = 0x0706_0504_0302_0100;
@@ -698,7 +699,7 @@ mod tests {
 
     #[test]
     fn caller_frame_parameter_spills_preserve_memory() {
-        use crate::ir::smt::Proofs;
+        use crate::smt::Proofs;
 
         if !Proofs::available() {
             return;

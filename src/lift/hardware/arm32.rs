@@ -5,8 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use crate::eval;
 use crate::ir::FunctionIr;
-use crate::ir::eval;
 use crate::loader;
 
 fn compile(assembly: &Path, executable: &Path, entry: &str) {

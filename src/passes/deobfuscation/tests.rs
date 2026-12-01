@@ -1,6 +1,6 @@
 use super::*;
-use crate::ir::smt::{self, Proofs, raw_bin};
 use crate::ir::{Block, Cond, RegRef, VARIABLE_BASE};
+use crate::smt::{self, Proofs, raw_bin};
 use crate::target::Isa;
 
 #[test]

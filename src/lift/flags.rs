@@ -751,7 +751,7 @@ fn is_truth(expr: &Expr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Flags, Test, fixed_holds};
-    use crate::ir::eval::hash;
+    use crate::eval::hash;
     use crate::ir::semantics::{evaluate, holds, mask, operand_width, sign_extend};
     use crate::ir::{Cond, Expr};
     use crate::target::Isa;

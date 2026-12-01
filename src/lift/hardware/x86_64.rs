@@ -15,7 +15,7 @@ use super::{
     Findings, branches_on_unknown_flags, condition_differs, float_bits, lifted,
     register_differences, same_float_bits, unsupported, value,
 };
-use crate::ir::eval::{self, hash};
+use crate::eval::{self, hash};
 use crate::target::Isa;
 
 const RSP: u16 = 4;

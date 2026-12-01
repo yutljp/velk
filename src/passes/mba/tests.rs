@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::{Proofs, raw_bin as bin};
+use crate::smt::{Proofs, raw_bin as bin};
 
 fn replace_sum(expr: &mut Expr, sum: &Expr, plain: &Expr) -> usize {
     if expr == sum {
@@ -332,7 +332,7 @@ fn smt_polynomial_ring_operations() {
 
 #[test]
 fn smt_negative_controls_have_counterexamples() {
-    use crate::ir::smt;
+    use crate::smt;
 
     assert!(Proofs::available(), "z3 is required for MBA proofs");
     let mut proofs = Proofs::default();

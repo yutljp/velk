@@ -751,7 +751,7 @@ pub(crate) fn substitute_register_in_expression(
 #[cfg(test)]
 mod tests {
     use super::{copy_propagate, copy_propagate_guarded, inline_local_copies, truncated};
-    use crate::ir::eval::{self, Outcome};
+    use crate::eval::{self, Outcome};
     use crate::ir::{
         BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Operation, Param, Precision,
         RegRef, Stmt, VARIABLE_BASE,

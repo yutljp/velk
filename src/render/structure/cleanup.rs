@@ -938,9 +938,9 @@ mod tests {
 
     #[test]
     fn nested_forward_exits_preserve_return_values_and_memory_smt() {
-        use crate::ir::smt::Proofs;
         use crate::ir::{BinOp, FunctionIr};
         use crate::render::structure::lower;
+        use crate::smt::Proofs;
         use crate::target::Isa;
 
         let guard = |register, then, els| Node::If {
@@ -1426,7 +1426,8 @@ mod tests {
 
     #[test]
     fn unreachable_exits_after_terminal_nested_switches_are_removed() {
-        use crate::ir::{Block, FunctionIr, Registers, eval};
+        use crate::eval;
+        use crate::ir::{Block, FunctionIr, Registers};
         use crate::target::Isa;
         let leaf = |value| {
             vec![
@@ -1607,7 +1608,8 @@ mod tests {
 
     #[test]
     fn a_reachable_break_after_a_nonterminal_nested_switch_stays() {
-        use crate::ir::{FunctionIr, eval};
+        use crate::eval;
+        use crate::ir::FunctionIr;
         use crate::target::Isa;
         let returning_call = Node::Stmt(Stmt::Call {
             kind: crate::ir::CallKind::Invoke,
@@ -1696,7 +1698,8 @@ mod tests {
 
     #[test]
     fn reachable_continues_and_label_entries_are_preserved() {
-        use crate::ir::{BinOp, FunctionIr, RegRef, eval};
+        use crate::eval;
+        use crate::ir::{BinOp, FunctionIr, RegRef};
         use crate::target::Isa;
         let before = vec![
             Node::Stmt(Stmt::Assign {

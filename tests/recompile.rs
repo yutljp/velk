@@ -147,11 +147,12 @@ use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
-use velk::ir::eval::{self, Outcome};
+use velk::eval::trials;
+use velk::eval::{self, Outcome};
 use velk::ir::{
     AbiLocation, AbiPiece, AbiProfile, Access, BinOp, Block, CType, Cond, Convention,
     DeclaredSignature, Definition, Expr, FunctionIr, Member, Operation, Param, Passing, Precision,
-    RegisterClass, SignatureAbi, Stmt, ValueAbi, trials,
+    RegisterClass, SignatureAbi, Stmt, ValueAbi,
 };
 use velk::loader::Image;
 use velk::render::{SegmentBase, SegmentBaseRead};

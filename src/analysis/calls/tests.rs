@@ -2177,9 +2177,9 @@ mod input_tests {
             }];
             let mut attached = ir.clone();
             attached.blocks[0].stmts[0] = after;
-            let setup = crate::ir::eval::Setup {
+            let setup = crate::eval::Setup {
                 seed: 1,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -2188,8 +2188,8 @@ mod input_tests {
                 step_limit: 100,
             };
             assert_eq!(
-                crate::ir::eval::run(&ir, &setup),
-                crate::ir::eval::run(&attached, &setup)
+                crate::eval::run(&ir, &setup),
+                crate::eval::run(&attached, &setup)
             );
             let mut blocks = attached.blocks.clone();
             let first = match &blocks[0].stmts[0] {
@@ -2895,7 +2895,7 @@ mod output_tests {
     #[test]
     fn supplemented_hfa_result_registers_survive_destructive_analysis_against_a_complete_reference()
     {
-        use crate::ir::eval::{self, Setup};
+        use crate::eval::{self, Setup};
         let registers = [32, 34, 36, 38];
         let image = image(
             AbiProfile::Aapcs64,
@@ -2958,7 +2958,7 @@ mod output_tests {
 
     #[test]
     fn supplemented_preserved_result_keeps_the_pre_call_value_through_ssa() {
-        use crate::ir::eval::{self, Setup};
+        use crate::eval::{self, Setup};
         let image = image(
             AbiProfile::Aapcs64,
             Ok(Some(binding(AbiProfile::Aapcs64, Some(&hfa())))),

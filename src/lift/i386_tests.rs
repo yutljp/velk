@@ -1,5 +1,5 @@
+use crate::eval;
 use crate::ir::FunctionIr;
-use crate::ir::eval;
 use crate::loader::Image;
 use crate::target::Isa;
 

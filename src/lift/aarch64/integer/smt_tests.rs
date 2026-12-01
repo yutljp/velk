@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::{self, Proofs};
+use crate::smt::{self, Proofs};
 
 #[test]
 fn unsigned_full_width_extension_retains_high_bits() {

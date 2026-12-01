@@ -158,9 +158,9 @@ impl Cache {
                     "expectations {INTERPRETER_VERSION} {:016x}",
                     *SOURCE.get_or_init(|| hash(&format!(
                         "{}{}{}{}{}",
-                        include_str!("../../src/ir/eval.rs"),
+                        include_str!("../../src/eval.rs"),
                         include_str!("../../src/ir/semantics.rs"),
-                        include_str!("../../src/ir/trials.rs"),
+                        include_str!("../../src/eval/trials.rs"),
                         include_str!("../recompile.rs"),
                         include_str!("cache.rs"),
                     )))

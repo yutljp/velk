@@ -5,7 +5,7 @@ use crate::target::Isa;
 
 #[test]
 fn pointer_offsets_smt_preserve_native_addresses() {
-    use crate::ir::smt::{Proofs, raw_bin};
+    use crate::smt::{Proofs, raw_bin};
     let image = Image::from_code(Isa::I386, 0, Vec::new());
     let tracker = Tracker {
         image: &image,
@@ -318,9 +318,9 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
             .expect("factory lifts");
             let mut ir = crate::ir::FunctionIr::single_block(isa, Vec::new());
             ir.blocks = std::sync::Arc::unwrap_or_clone(factory);
-            let setup = crate::ir::eval::Setup {
+            let setup = crate::eval::Setup {
                 seed: 9,
-                convention: crate::ir::eval::Convention {
+                convention: crate::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -328,8 +328,8 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
                 memory: &[],
                 step_limit: 100,
             };
-            match crate::ir::eval::run(&ir, &setup) {
-                crate::ir::eval::Outcome::Return { value, .. } => {
+            match crate::eval::run(&ir, &setup) {
+                crate::eval::Outcome::Return { value, .. } => {
                     assert_eq!(value, u64::from(address))
                 }
                 other => panic!("{other:?}"),

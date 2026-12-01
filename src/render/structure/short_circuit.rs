@@ -406,7 +406,7 @@ fn comparison_count(expr: &Expr) -> usize {
 #[cfg(test)]
 mod tests {
     use super::fold_conditions;
-    use crate::ir::eval::{self, Outcome};
+    use crate::eval::{self, Outcome};
     use crate::ir::{
         BinOp, Block, CType, Cond, Expr, FunctionIr, Operation, Param, Precision, RegRef,
         Registers, Stmt,

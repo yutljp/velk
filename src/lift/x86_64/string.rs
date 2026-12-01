@@ -267,7 +267,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::smt::{CONDITIONS, Proofs};
+    use crate::smt::{CONDITIONS, Proofs};
     use crate::target::Isa;
 
     #[test]

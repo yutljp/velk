@@ -517,7 +517,8 @@ fn validate_initialized_reads(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{Block, Convention, RegRef, StackParam, eval};
+    use crate::eval;
+    use crate::ir::{Block, Convention, RegRef, StackParam};
     use crate::target::Isa;
 
     fn at(register: u16, offset: i64) -> Expr {

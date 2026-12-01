@@ -5,7 +5,7 @@ use std::fs;
 use std::process::Command;
 
 use super::{lifted, value};
-use crate::ir::eval;
+use crate::eval;
 use crate::target::Isa;
 
 #[test]

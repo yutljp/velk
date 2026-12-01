@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::process::Command;
 
-use crate::ir::eval::{self, Outcome};
+use crate::eval::{self, Outcome};
 use crate::ir::{CType, Expr, FunctionIr, Param, Stmt};
 use crate::loader::Image;
 use crate::target::Isa;

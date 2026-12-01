@@ -2033,7 +2033,8 @@ mod smt_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::{FunctionIr, eval};
+    use crate::eval;
+    use crate::ir::FunctionIr;
 
     fn run(code: Vec<u8>, thumb: bool, registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u64 {
         let size = code.len() as u64;

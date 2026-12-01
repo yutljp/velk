@@ -1022,7 +1022,7 @@ mod tests {
     }
 
     use crate::arch::aarch64::V0;
-    use crate::ir::eval::{self, Convention, Outcome, Setup};
+    use crate::eval::{self, Convention, Outcome, Setup};
     use crate::ir::{FunctionIr, Stmt};
     use crate::loader::Image;
     use crate::target::Isa;

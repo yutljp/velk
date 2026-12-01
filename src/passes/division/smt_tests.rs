@@ -1,8 +1,8 @@
 //! Match real division chains and prove their returned values symbolically.
 
 use super::*;
-use crate::ir::smt::{self, Proofs, raw_bin};
 use crate::ir::{BinOp, Cond, RegRef};
+use crate::smt::{self, Proofs, raw_bin};
 use crate::target::Isa;
 
 fn assign(index: u16, width: u8, value: Expr) -> Stmt {

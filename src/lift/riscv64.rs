@@ -1286,7 +1286,8 @@ mod tests {
     use std::collections::HashSet;
 
     use super::{decode, function_starts, text};
-    use crate::ir::{FunctionIr, Stmt, eval};
+    use crate::eval;
+    use crate::ir::{FunctionIr, Stmt};
     use crate::loader::Image;
     use crate::target::Isa;
 

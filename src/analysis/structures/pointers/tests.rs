@@ -5,7 +5,7 @@ use crate::target::Isa;
 
 #[test]
 fn smt_normalized_pointers_preserve_assignments_and_addresses() {
-    use crate::ir::smt::{Proofs, raw_bin};
+    use crate::smt::{Proofs, raw_bin};
 
     if !Proofs::available() {
         return;

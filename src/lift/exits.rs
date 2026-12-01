@@ -249,7 +249,7 @@ fn offset_of(value: &Expr, state: &Offsets) -> Option<i64> {
 mod tests {
     use std::collections::HashSet;
 
-    use crate::ir::eval;
+    use crate::eval;
     use crate::ir::{Block, FunctionIr, Stmt};
     use crate::lift::lift;
     use crate::loader::{Function, Image};

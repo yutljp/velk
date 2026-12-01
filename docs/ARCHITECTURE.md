@@ -119,7 +119,7 @@ A function is a list of basic blocks. A block holds statements (assignments, loa
 returns) over expressions (registers, constants, arithmetic, comparisons, loads, conversions). Calls record the
 calling convention and, when known, the callee's declared parameters.
 
-`src/ir/eval.rs` interprets the IR. Tests use it to check that every transformation keeps the behaviour of the
+`src/eval.rs` interprets the IR. Tests use it to check that every transformation keeps the behaviour of the
 function, and that the printed C computes the same results.
 
 ## Analysis (`src/analysis/`)
@@ -164,16 +164,16 @@ Rendering turns the optimized IR into C:
 - **Output**: helper definitions and declarations the code needs are printed once, at the top of the file, so the
   output compiles on its own.
 
-## Executing lifted code (`src/ir/eval/`)
+## Executing lifted code (`src/eval/`)
 
 The IR can also be run on the code of a loaded binary:
 
-- `src/ir/eval/emulation.rs` executes lifted code. Memory comes from the loaded sections plus zero-filled areas
+- `src/eval/emulation.rs` executes lifted code. Memory comes from the loaded sections plus zero-filled areas
   (`src/emulation/memory.rs`). Calls to imported C library functions are selected by symbol name
-  (`src/ir/eval/emulation/hooks.rs`). Standard streams and Linux system calls are in `src/ir/eval/stdio.rs` and
-  `src/ir/eval/syscalls.rs`, C++ streams and strings in `src/ir/eval/cxx.rs`, and Windows process state and API
-  calls in `src/ir/eval/emulation/windows/`.
-- `src/ir/eval/symbolic.rs` evaluates the IR symbolically. It uses the bit-vector translation in `src/ir/smt.rs`,
+  (`src/eval/emulation/hooks.rs`). Standard streams and Linux system calls are in `src/eval/stdio.rs` and
+  `src/eval/syscalls.rs`, C++ streams and strings in `src/eval/cxx.rs`, and Windows process state and API
+  calls in `src/eval/emulation/windows/`.
+- `src/eval/symbolic.rs` evaluates the IR symbolically. It uses the bit-vector translation in `src/smt.rs`,
   which the equivalence checks also use, and an external Z3 or Bitwuzla process.
 - `src/emulation.rs` and `src/symbolic.rs` are the public interfaces to these two engines. Both stop at a step
   limit; the other limits are listed in [EMULATION.md](EMULATION.md) and [SYMBOLIC.md](SYMBOLIC.md).

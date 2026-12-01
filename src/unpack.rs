@@ -175,8 +175,7 @@ pub(crate) fn run_image(image: &Image, options: &Options) -> Result<Output> {
         ..Default::default()
     };
     let run =
-        match crate::ir::eval::emulation::run_for_unpack(image, entry, &emulation_options, options)
-        {
+        match crate::eval::emulation::run_for_unpack(image, entry, &emulation_options, options) {
             Ok(run) => run,
             Err(error) => return Err(error),
         };

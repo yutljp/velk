@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::smt::{self, Proofs};
+use crate::smt::{self, Proofs};
 
 #[test]
 fn decoded_extend_add_matches_symbolic_rotation_and_addition() {

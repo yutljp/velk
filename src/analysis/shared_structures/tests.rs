@@ -488,7 +488,7 @@ fn two_single_indexed_fields_establish_a_shared_array() {
 
 #[test]
 fn smt_shared_array_scales_preserve_addresses() {
-    use crate::ir::smt::{Proofs, raw_bin};
+    use crate::smt::{Proofs, raw_bin};
 
     if !Proofs::available() {
         return;

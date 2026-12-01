@@ -569,7 +569,7 @@ fn slot(expr: &Expr, sp: u16) -> bool {
 #[cfg(test)]
 mod tests {
     use super::fold_values_read_once;
-    use crate::ir::eval::{self, Outcome, Setup};
+    use crate::eval::{self, Outcome, Setup};
     use crate::ir::{
         BinOp, Block, CType, Cond, Convention, Expr, FunctionIr, Param, RegRef, Stmt, VARIABLE_BASE,
     };

@@ -404,7 +404,7 @@ fn signature<'a>(call: &Stmt, symbols: &'a Symbols) -> Option<&'a crate::ir::Dec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ir::smt::Proofs;
+    use crate::smt::Proofs;
 
     #[test]
     fn virtual_target_substitution_smt() {
@@ -464,8 +464,8 @@ mod tests {
             };
             proofs.counterexample(
                 format!("C++ missing slot load {arch}"),
-                &crate::ir::smt::term(through),
-                &crate::ir::smt::term(addr),
+                &crate::smt::term(through),
+                &crate::smt::term(addr),
             );
         }
         proofs.check();
