@@ -77,9 +77,9 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         index: velk_ir::ir::TEMP_BASE + 0x50,
         width: 64,
     };
-    preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
     preserve_compare(
-        &mut lifter.last_compare,
+        &mut lifter.flags.pending,
         Write::Register(output.index, None),
         &mut lifter.stmts,
     );

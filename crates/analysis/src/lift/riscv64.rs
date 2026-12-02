@@ -9,7 +9,6 @@ pub mod text;
 use decode::{Alu, Atomic, Branch, FloatBinary, FloatCompare, Fused, Instruction, Op, Width};
 
 use super::calls::bare;
-use super::flags::Flags;
 use super::{Decoded, Machine};
 use velk_arch::arch::riscv64::{F0, GP, RA, slot};
 use velk_ir::ir::{
@@ -1240,22 +1239,8 @@ impl Machine for Lifter<'_> {
         std::mem::take(&mut self.stmts)
     }
 
-    fn block_ended(&mut self) {}
-
-    fn block_split(&mut self) {}
-
-    fn exit_flags(&self) -> Option<Flags> {
-        None
-    }
-
-    fn enter_block(&mut self, _: Option<Flags>) {}
-
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
         Some(&mut self.stmts)
-    }
-
-    fn flags_touched(&self) -> bool {
-        false
     }
 }
 

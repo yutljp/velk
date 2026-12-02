@@ -14,6 +14,18 @@ use velk_types::types::Precision;
 #[cfg(test)]
 mod smt_tests;
 
+/// The flags as the code of the block so far leaves them, for a lifter
+/// that models them. The block builder sets them where a block begins and
+/// reads them where it ends.
+#[derive(Default)]
+pub(super) struct State {
+    /// How the flags were last set, where that is known.
+    pub pending: Option<Flags>,
+    /// Whether an instruction since the block began may have changed the
+    /// flags.
+    pub touched: bool,
+}
+
 /// The operation whose result set the flags.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Source {

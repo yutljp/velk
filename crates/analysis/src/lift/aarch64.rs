@@ -72,9 +72,7 @@ pub(super) struct Lifter<'a> {
     /// Whether an operand of the instruction being lifted was one the
     /// lifter cannot express, so that its effect would be lost.
     incomplete: std::cell::Cell<bool>,
-    /// Whether an instruction of the current block may have changed the flags.
-    flags_touched: bool,
-    last_compare: Option<Flags>,
+    flags: flags::State,
     image: &'a velk_loader::loader::Image,
     /// The convention of a call through a register: the procedure call
     /// standard's in Go's assembly, which calls C code such as the vDSO
@@ -92,8 +90,7 @@ impl<'a> Lifter<'a> {
         Self {
             stmts: Vec::new(),
             incomplete: Default::default(),
-            flags_touched: false,
-            last_compare: None,
+            flags: flags::State::default(),
             image,
             indirect,
         }
@@ -109,7 +106,7 @@ impl<'a> Lifter<'a> {
 
     /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
-        self.last_compare.as_ref().map_or(Test::Unknown, |flags| {
+        self.flags.pending.as_ref().map_or(Test::Unknown, |flags| {
             flags.test(cond, velk_base::target::Isa::AArch64)
         })
     }
@@ -117,7 +114,7 @@ impl<'a> Lifter<'a> {
     /// Copies `value` into a register of its own and reads it from there.
     fn hold(&mut self, value: Expr) -> Expr {
         preserve_compare(
-            &mut self.last_compare,
+            &mut self.flags.pending,
             Write::Register(velk_ir::ir::EXCHANGE, None),
             &mut self.stmts,
         );
@@ -185,7 +182,7 @@ impl<'a> Lifter<'a> {
     }
 
     fn simd_store(&mut self, slot: u16, bits: u16, address: &Expr) {
-        preserve_compare(&mut self.last_compare, Write::Memory, &mut self.stmts);
+        preserve_compare(&mut self.flags.pending, Write::Memory, &mut self.stmts);
         if bits == 128 {
             let high = Expr::bin(BinOp::Add, address.clone(), Expr::constant(8));
             self.stmts.push(Stmt::Store {
@@ -242,7 +239,7 @@ impl<'a> Lifter<'a> {
 
     fn assign(&mut self, dest: RegRef, value: Expr) {
         preserve_compare(
-            &mut self.last_compare,
+            &mut self.flags.pending,
             Write::Register(dest.index, Some(&value)),
             &mut self.stmts,
         );
@@ -635,7 +632,7 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
         }
         O::BLR | O::BLRAA | O::BLRAAZ | O::BLRAB | O::BLRABZ => {
             // A call leaves the flags undefined.
-            lifter.last_compare = None;
+            lifter.flags.pending = None;
             if let Some(through) = lifter.operand(operands[0], 64) {
                 // `blr x30` jumps to the address x30 held before the link.
                 let through = if matches!(through, Expr::Reg { index: LR, .. }) {
@@ -663,7 +660,7 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
                 }
                 return false;
             }
-            lifter.last_compare = None;
+            lifter.flags.pending = None;
             link(lifter, pc);
             lifter
                 .stmts
@@ -960,7 +957,7 @@ impl Machine for Lifter<'_> {
             instruction.opcode,
             a64::Opcode::CSEL | a64::Opcode::CSINC | a64::Opcode::CSINV | a64::Opcode::CSNEG
         );
-        self.flags_touched |= (unsupported && !selects) || sets_flags(instruction.opcode);
+        self.flags.touched |= (unsupported && !selects) || sets_flags(instruction.opcode);
         for stmt in &mut self.stmts[first..] {
             if !matches!(stmt, Stmt::Assign { dest, .. } if velk_ir::ir::is_temp(dest.index)) {
                 stmt.set_origin(Some(pc));
@@ -973,31 +970,12 @@ impl Machine for Lifter<'_> {
         std::mem::take(&mut self.stmts)
     }
 
+    fn flags(&mut self) -> Option<&mut flags::State> {
+        Some(&mut self.flags)
+    }
+
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
         Some(&mut self.stmts)
-    }
-
-    fn block_ended(&mut self) {
-        self.last_compare = None;
-    }
-
-    /// Other paths may enter a branch target with other flags; flags carry
-    /// into it only where every block before it leaves the same kind.
-    fn block_split(&mut self) {
-        self.last_compare = None;
-    }
-
-    fn exit_flags(&self) -> Option<Flags> {
-        self.last_compare.clone()
-    }
-
-    fn enter_block(&mut self, flags: Option<Flags>) {
-        self.last_compare = flags;
-        self.flags_touched = false;
-    }
-
-    fn flags_touched(&self) -> bool {
-        self.flags_touched
     }
 }
 

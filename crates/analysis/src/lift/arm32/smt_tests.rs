@@ -36,9 +36,11 @@ fn decoded_extend_add_matches_symbolic_rotation_and_addition() {
                     let mut lifter = Lifter {
                         image: &image,
                         stmts: Vec::new(),
-                        flags: None,
+                        flags: crate::lift::flags::State {
+                            pending: None,
+                            touched: false,
+                        },
                         float_comparison: false,
-                        touched: false,
                     };
                     instruction.execute(&mut lifter, 0, mode == ArmMode::Thumb);
                     let rotated = format!(
@@ -80,11 +82,13 @@ fn carry_arithmetic_is_symbolic() {
         let mut lifter = Lifter {
             image: &image,
             stmts: Vec::new(),
-            flags: Some(Flags::difference(Expr::reg(3, 32), Expr::constant(1))),
+            flags: crate::lift::flags::State {
+                pending: Some(Flags::difference(Expr::reg(3, 32), Expr::constant(1))),
+                touched: false,
+            },
             float_comparison: false,
-            touched: false,
         };
-        lifter.flags.as_mut().unwrap().width = Some(32);
+        lifter.flags.pending.as_mut().unwrap().width = Some(32);
         let instruction = Instruction {
             opcode,
             s: true,
@@ -184,7 +188,7 @@ fn carry_arithmetic_is_symbolic() {
             smt::constant(0xffff_ffff_8000_0000),
             smt::constant(0x7fff_ffff)
         );
-        let flags = lifter.flags.as_ref().unwrap();
+        let flags = lifter.flags.pending.as_ref().unwrap();
         for (cond, expected) in [
             (
                 Cond::Eq,
@@ -254,9 +258,11 @@ fn rotate_through_carry_preserves_value_and_flags() {
         let mut lifter = Lifter {
             image: &image,
             stmts: Vec::new(),
-            flags: Some(flags.clone()),
+            flags: crate::lift::flags::State {
+                pending: Some(flags.clone()),
+                touched: false,
+            },
             float_comparison: false,
-            touched: false,
         };
         let instruction = Instruction {
             opcode: Opcode::RRX,
@@ -318,6 +324,7 @@ fn rotate_through_carry_preserves_value_and_flags() {
             };
             let actual = lifter
                 .flags
+                .pending
                 .as_ref()
                 .unwrap()
                 .test(cond, Isa::Arm32)
@@ -334,7 +341,7 @@ fn rotate_through_carry_preserves_value_and_flags() {
                 &format!("(bvxor {} {})", smt::term(&actual), smt::constant(1)),
             );
         }
-        lifter.flags = None;
+        lifter.flags.pending = None;
         assert_eq!(lifter.execute(&instruction, 0, 4, None), None);
     }
     proofs.check();
@@ -401,9 +408,11 @@ fn high_multiply_is_the_top_word_of_the_signed_product() {
         let mut lifter = Lifter {
             image: &image,
             stmts: Vec::new(),
-            flags: None,
+            flags: crate::lift::flags::State {
+                pending: None,
+                touched: false,
+            },
             float_comparison: false,
-            touched: false,
         };
         instruction.execute(&mut lifter, 0, false);
         let [Stmt::Assign { dest, value, .. }] = lifter.stmts.as_slice() else {
@@ -438,9 +447,11 @@ fn long_multiply_matches_a_wide_product() {
         let mut lifter = Lifter {
             image: &image,
             stmts: Vec::new(),
-            flags: None,
+            flags: crate::lift::flags::State {
+                pending: None,
+                touched: false,
+            },
             float_comparison: false,
-            touched: false,
         };
         let instruction = Instruction {
             opcode,

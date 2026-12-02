@@ -115,7 +115,7 @@ fn lift_ymm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 let Some(values) = quarters(1) else {
                     return None;
                 };
-                preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+                preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
                 for (quarter, value) in values.into_iter().enumerate() {
                     lifter.stmts.push(Stmt::Store {
                         addr: Expr::bin(
@@ -311,7 +311,7 @@ fn lift_xmm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
         return Some(());
     }
     let store = |lifter: &mut Lifter, addr: Expr, value: Expr, width: u8| {
-        preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+        preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
         lifter.stmts.push(Stmt::Store {
             addr,
             value,

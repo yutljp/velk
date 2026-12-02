@@ -102,9 +102,9 @@ pub(super) fn lift(lifter: &mut Lifter, instruction: &Instruction) -> bool {
         source.clone()
     };
     let expected = Lifter::read_reg(RAX, bits);
-    preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
     preserve_compare(
-        &mut lifter.last_compare,
+        &mut lifter.flags.pending,
         Write::Register(OUTPUT, None),
         &mut lifter.stmts,
     );
@@ -167,10 +167,10 @@ pub(super) fn lift(lifter: &mut Lifter, instruction: &Instruction) -> bool {
 
 fn wide_compare_exchange(lifter: &mut Lifter, addr: Expr, width: u8) {
     let half = width * 4;
-    preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
     for index in [OUTPUT, OUTPUT + 1] {
         preserve_compare(
-            &mut lifter.last_compare,
+            &mut lifter.flags.pending,
             Write::Register(index, None),
             &mut lifter.stmts,
         );

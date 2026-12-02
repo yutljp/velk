@@ -74,14 +74,11 @@ impl<M: Machine> Machine for Located<M> {
     fn block_split(&mut self) {
         self.inner.block_split();
     }
-    fn exit_flags(&self) -> Option<flags::Flags> {
-        self.inner.exit_flags()
+    fn enter_block(&mut self) {
+        self.inner.enter_block();
     }
-    fn flags_touched(&self) -> bool {
-        self.inner.flags_touched()
-    }
-    fn enter_block(&mut self, flags: Option<flags::Flags>) {
-        self.inner.enter_block(flags);
+    fn flags(&mut self) -> Option<&mut flags::State> {
+        self.inner.flags()
     }
 
     fn rules(&self) -> super::constants::Rules {

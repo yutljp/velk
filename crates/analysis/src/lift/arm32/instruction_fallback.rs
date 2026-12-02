@@ -334,7 +334,7 @@ fn write(lifter: &mut Lifter<'_>, number: u8, precision: Precision, value: Expr)
         (index, Expr::bin(BinOp::Or, kept, changed))
     };
     super::super::preserve_compare(
-        &mut lifter.flags,
+        &mut lifter.flags.pending,
         super::super::Write::Register(index, Some(&value)),
         &mut lifter.stmts,
     );
@@ -693,7 +693,7 @@ fn execute_float(lifter: &mut Lifter<'_>, word: u32, operation: FloatOperation) 
                     value
                 };
                 super::super::preserve_compare(
-                    &mut lifter.flags,
+                    &mut lifter.flags.pending,
                     super::super::Write::Register(index, Some(&value)),
                     &mut lifter.stmts,
                 );
@@ -710,8 +710,8 @@ fn execute_float(lifter: &mut Lifter<'_>, word: u32, operation: FloatOperation) 
                 lifter.stmts.push(Stmt::unsupported(
                     "ARM VMRS without a known floating-point comparison",
                 ));
-                lifter.flags = None;
-                lifter.touched = true;
+                lifter.flags.pending = None;
+                lifter.flags.touched = true;
                 return;
             }
             lifter.set_flags(super::Flags::float_compare(

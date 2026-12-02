@@ -86,7 +86,7 @@ pub(super) fn destination(operand: Operand) -> Option<RegRef> {
 
 pub(super) fn lift_alu(lifter: &mut Lifter, ops: [Operand; 4], op: BinOp, flags: bool) {
     if flags {
-        lifter.last_compare = None;
+        lifter.flags.pending = None;
     }
     let dest = destination(ops[0]);
     // The operand size decides the width even when the destination is the
@@ -107,7 +107,7 @@ pub(super) fn lift_alu(lifter: &mut Lifter, ops: [Operand; 4], op: BinOp, flags:
     };
     let value = Expr::bin(op, lhs.clone(), rhs.clone());
     if flags {
-        lifter.last_compare = Some(match op {
+        lifter.flags.pending = Some(match op {
             BinOp::Add => Flags::sum(lhs, rhs),
             BinOp::And => Flags::logic_at(value.clone(), u32::from(width)),
             _ => Flags::difference(lhs, rhs),
@@ -244,7 +244,7 @@ pub(super) fn lift_count(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Op
 
 pub(super) fn lift_bic(lifter: &mut Lifter, ops: [Operand; 4], flags: bool) {
     if flags {
-        lifter.last_compare = None;
+        lifter.flags.pending = None;
     }
     let width = match ops[0] {
         Operand::Register(size, _) | Operand::RegisterOrSP(size, _) => {
@@ -264,7 +264,7 @@ pub(super) fn lift_bic(lifter: &mut Lifter, ops: [Operand; 4], flags: bool) {
     let inverted = Expr::bin(BinOp::Xor, mask, Expr::constant(u64::MAX));
     let value = Expr::bin(BinOp::And, base, inverted);
     if flags {
-        lifter.last_compare = Some(Flags::logic_at(value.clone(), u32::from(width)));
+        lifter.flags.pending = Some(Flags::logic_at(value.clone(), u32::from(width)));
     }
     // `bics` into the zero register only sets the flags.
     if let Some(dest) = destination(ops[0]) {
@@ -338,7 +338,7 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
         Operand::ConditionCode(code) => lifter.test_code(code),
         _ => Test::Unknown,
     };
-    lifter.last_compare = None;
+    lifter.flags.pending = None;
     // The new comparison may reuse the slots that preserve the old
     // operands. Keep its condition separate before those slots are written.
     let earlier = match earlier {
@@ -378,7 +378,7 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
     } else {
         Flags::difference(a, b)
     };
-    lifter.last_compare = compare.chosen_by(earlier, nzcv as u8);
+    lifter.flags.pending = compare.chosen_by(earlier, nzcv as u8);
 }
 
 /// `adc`, `sbc` and their flag-setting forms: a sum with the carry, or a
@@ -394,7 +394,7 @@ pub(super) fn lift_with_carry(
     let carry = lifter
         .test(Cond::Cs)
         .select(Expr::constant(1), Expr::constant(0));
-    lifter.last_compare = None;
+    lifter.flags.pending = None;
     let Some(dest) = destination(ops[0]) else {
         return;
     };
@@ -424,7 +424,7 @@ pub(super) fn lift_with_carry(
     };
     if flags {
         let out = super::flags::carry_out(&a, &addend, carry.clone(), u32::from(dest.width));
-        lifter.last_compare = Some(Flags::carry(out));
+        lifter.flags.pending = Some(Flags::carry(out));
     }
     let value = if subtract {
         let borrow = Expr::bin(BinOp::Xor, carry, Expr::constant(1));
@@ -704,7 +704,7 @@ pub(super) fn lift_cs_family(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64
         std::mem::swap(&mut then_value, &mut els_value);
         test = test.invert();
     }
-    // `last_compare` is kept: a following conditional select reads the same flags.
+    // `flags.pending` is kept: a following conditional select reads the same flags.
     lifter.select(dest, test, then_value, els_value);
 }
 
