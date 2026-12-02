@@ -18,6 +18,7 @@ use velk_types::types::{
     EntryAlignment, Member, Param, Precision, Registers, StackParam, Structure,
 };
 
+/// An operation on two integer values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BinOp {
     Add,
@@ -41,6 +42,8 @@ pub enum BinOp {
     ModU,
 }
 
+/// How two values compare, named after the condition codes a compare
+/// leaves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum Cond {
@@ -373,6 +376,7 @@ impl Operation {
     }
 }
 
+/// A value computed from registers, constants and memory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     Reg {
@@ -513,6 +517,7 @@ pub struct Via {
     pub candidates: Vec<u64>,
 }
 
+/// How an indirect call finds the function it calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Table {
     /// A C++ virtual table, read through the object.
@@ -548,6 +553,7 @@ impl Via {
     }
 }
 
+/// A register as the destination of a write, with the width in bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RegRef {
     pub index: u16,
@@ -589,6 +595,8 @@ pub fn fallback_call_outputs(
         .collect()
 }
 
+/// A machine operation the IR keeps whole, with inputs and outputs,
+/// instead of expressing it in assignments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MachineInstruction {
     /// `AArch64` system register encoded as o0:op1:CRn:CRm:op2.
@@ -643,6 +651,7 @@ pub enum MachineInstruction {
     WriteFlags,
 }
 
+/// What an atomic instruction does to the value in memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AtomicOp {
     Add,
@@ -679,8 +688,35 @@ impl AtomicOp {
         };
         Some(if first { old } else { operand })
     }
+
+    /// What memory holds after the operation, given the value in it and
+    /// the operand, both of `bits`; a compare and exchange stores the
+    /// operand where the value in memory is `expected`.
+    #[must_use]
+    pub fn stored(self, old: u64, operand: u64, expected: Option<u64>, bits: u32) -> u64 {
+        let mask = semantics::mask(bits);
+        let value = match self {
+            AtomicOp::Add => old.wrapping_add(operand),
+            AtomicOp::Sub => old.wrapping_sub(operand),
+            AtomicOp::And => old & operand,
+            AtomicOp::Or => old | operand,
+            AtomicOp::Xor => old ^ operand,
+            AtomicOp::Exchange | AtomicOp::Store => operand,
+            AtomicOp::CompareExchange
+                if expected.is_some_and(|expected| old & mask == expected & mask) =>
+            {
+                operand
+            }
+            AtomicOp::CompareExchange | AtomicOp::Load => old,
+            AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => {
+                self.extreme(old, operand, bits).unwrap_or(old)
+            }
+        };
+        value & mask
+    }
 }
 
+/// The memory ordering an atomic operation asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Ordering {
     Relaxed,
@@ -702,6 +738,8 @@ impl Ordering {
     }
 }
 
+/// One effect of the code: an assignment, a store, a call or a transfer
+/// of control.
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Stmt {
     /// An indivisible machine operation. Outputs are simultaneous writes.
@@ -1008,12 +1046,16 @@ impl Stmt {
     }
 }
 
+/// The statements lifted from the code at `start`, up to the next branch
+/// or branch target.
 #[derive(Debug, Clone)]
 pub struct Block {
     pub start: u64,
     pub stmts: Vec<Stmt>,
 }
 
+/// A function's blocks with what the analysis has found of it, such as
+/// its convention, parameters and types.
 #[derive(Debug, Clone)]
 pub struct FunctionIr {
     pub isa: Isa,
@@ -1129,6 +1171,27 @@ impl FunctionIr {
 #[cfg(test)]
 mod tests {
     use super::{BinOp, Expr};
+
+    #[test]
+    fn an_atomic_operation_leaves_its_result_in_memory() {
+        use super::AtomicOp;
+        assert_eq!(AtomicOp::Add.stored(0xff, 1, None, 8), 0);
+        assert_eq!(AtomicOp::Sub.stored(0, 1, None, 16), 0xffff);
+        assert_eq!(AtomicOp::Exchange.stored(5, 9, None, 32), 9);
+        assert_eq!(AtomicOp::Load.stored(5, 9, None, 32), 5);
+        // A signed minimum of 8 bits: 0x80 is the least value.
+        assert_eq!(AtomicOp::Min.stored(0x80, 1, None, 8), 0x80);
+        assert_eq!(AtomicOp::MinUnsigned.stored(0x80, 1, None, 8), 1);
+        // The exchange happens where memory holds what is expected, as far
+        // as the width reaches.
+        assert_eq!(AtomicOp::CompareExchange.stored(5, 9, Some(5), 32), 9);
+        assert_eq!(
+            AtomicOp::CompareExchange.stored(5, 9, Some(0x1_0000_0005), 32),
+            9
+        );
+        assert_eq!(AtomicOp::CompareExchange.stored(5, 9, Some(6), 32), 5);
+        assert_eq!(AtomicOp::CompareExchange.stored(5, 9, None, 32), 5);
+    }
 
     #[test]
     fn fallback_outputs_use_precise_clobbers_and_primary_provenance() {

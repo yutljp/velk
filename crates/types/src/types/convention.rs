@@ -275,6 +275,13 @@ impl Convention {
         floats.iter().chain(extra).copied().collect()
     }
 
+    /// The register a caller passes the address of a result returned in
+    /// memory in, where that is no argument register.
+    #[must_use]
+    pub fn indirect_result(self) -> Option<u16> {
+        (self == Self::Aapcs64).then_some(8)
+    }
+
     /// Registers a call may read besides its arguments: `AArch64`'s indirect
     /// result register and the vector count a variadic `SysV` call takes in al.
     #[must_use]

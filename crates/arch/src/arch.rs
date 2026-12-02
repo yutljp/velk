@@ -7,6 +7,12 @@ pub const RETURN: u16 = 0;
 pub const STACK_SPAN: u64 = 1 << 24;
 
 pub mod x86 {
+    /// The word size of the code in bits: 32 or 64.
+    #[must_use]
+    pub fn bits(isa: super::Isa) -> u32 {
+        if isa == super::Isa::I386 { 32 } else { 64 }
+    }
+
     pub const RAX: u16 = 0;
     pub const RDX: u16 = 2;
     pub const RSP: u16 = 4;
@@ -186,6 +192,19 @@ pub fn stack_pointer(isa: Isa) -> u16 {
         Isa::RiscV64 => riscv64::SP,
         Isa::Mips32 => mips32::SP,
         Isa::I386 | Isa::X86_64 | Isa::Unsupported => x86::RSP,
+    }
+}
+
+/// The register that holds the return address where a function begins;
+/// none on x86, where the call pushes it.
+#[must_use]
+pub fn link_register(isa: Isa) -> Option<u16> {
+    match isa {
+        Isa::AArch64 => Some(aarch64::LR),
+        Isa::Arm32 => Some(14),
+        Isa::RiscV64 => Some(riscv64::RA),
+        Isa::Mips32 => Some(mips32::RA),
+        Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
     }
 }
 

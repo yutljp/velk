@@ -308,10 +308,10 @@ fn run_with_recovery(
                 runner.facts.insert(register, Fact::TOP);
             }
         }
-        if matches!(image.isa, Isa::Arm32 | Isa::AArch64) {
+        if let Some(index) = velk_arch::arch::link_register(image.isa) {
             runner.assign_fact(
                 RegRef {
-                    index: if image.isa == Isa::Arm32 { 14 } else { 30 },
+                    index,
                     width: width * 8,
                 },
                 Fact::constant(0),
@@ -396,7 +396,9 @@ fn initialize_registers(
     }
     let sp = velk_arch::arch::stack_pointer(image.isa);
     let width = velk_arch::arch::pointer_bytes(image.isa);
-    let stack = super::stack_top(image.isa) - super::abi::return_address_bytes(image.isa);
+    let stack = super::stack_top(image.isa)
+        - velk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
+            as u64;
     machine.registers.insert(sp, stack);
     let memory = machine
         .strict_memory
@@ -1041,7 +1043,7 @@ impl Runner<'_> {
     fn x86_instruction(&self) -> std::result::Result<iced_x86::Instruction, Stop> {
         if self.written(self.address) && self.passing_code(self.address) {
             let bytes = self.written_bytes(self.address, 15);
-            let bits = x86_bits(self.program.image.isa);
+            let bits = velk_arch::arch::x86::bits(self.program.image.isa);
             let instruction = iced_x86::Decoder::with_ip(
                 bits,
                 &bytes,
@@ -1397,25 +1399,7 @@ impl Runner<'_> {
                 return Err(error);
             }
             let operand = args.get(1).copied().unwrap_or(0);
-            let value = match op {
-                AtomicOp::Add => old.wrapping_add(operand),
-                AtomicOp::Sub => old.wrapping_sub(operand),
-                AtomicOp::And => old & operand,
-                AtomicOp::Or => old | operand,
-                AtomicOp::Xor => old ^ operand,
-                AtomicOp::Exchange | AtomicOp::Store => operand,
-                AtomicOp::CompareExchange
-                    if args.get(2).is_some_and(|expected| {
-                        old == expected & super::mask(u32::from(width) * 8)
-                    }) =>
-                {
-                    operand
-                }
-                AtomicOp::CompareExchange | AtomicOp::Load => old,
-                AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => op
-                    .extreme(old, operand, u32::from(width) * 8)
-                    .unwrap_or(old),
-            } & super::mask(u32::from(width) * 8);
+            let value = op.stored(old, operand, args.get(2).copied(), u32::from(width) * 8);
             if op != AtomicOp::Load && (op != AtomicOp::CompareExchange || value != old) {
                 self.machine.store(address, value, width);
                 if let Err(error) = self.memory_error() {
@@ -2064,11 +2048,6 @@ impl Runner<'_> {
     }
 }
 
-/// The operand size, in bits, that the x86 decoder uses for `isa`.
-fn x86_bits(isa: Isa) -> u32 {
-    if isa == Isa::I386 { 32 } else { 64 }
-}
-
 pub(crate) fn x86_instruction_at(
     image: &Image,
     address: u64,
@@ -2080,7 +2059,7 @@ pub(crate) fn x86_instruction_at(
     let Some(bytes) = image.read_vaddr(address, available) else {
         return Err(format!("missing instruction bytes at 0x{address:x}"));
     };
-    let bits = x86_bits(image.isa);
+    let bits = velk_arch::arch::x86::bits(image.isa);
     let instruction =
         iced_x86::Decoder::with_ip(bits, bytes, address, iced_x86::DecoderOptions::NONE).decode();
     if instruction.is_invalid() {

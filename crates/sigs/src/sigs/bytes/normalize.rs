@@ -97,7 +97,7 @@ fn x86(
 ) -> Result<(), &'static str> {
     let end = addr + bytes.len() as u64;
     let mut decoder = Decoder::with_ip(
-        if isa == Isa::I386 { 32 } else { 64 },
+        velk_arch::arch::x86::bits(isa),
         bytes,
         addr,
         DecoderOptions::NONE,

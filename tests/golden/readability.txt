@@ -15,7 +15,7 @@ arm32/arith_mixed.thumb.O2.elf: 78 lines, 6 prelude lines, 17 variables, 35 cast
 arm32/calls.arm.O0.elf: 83 lines, 9 prelude lines, 10 variables, 26 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/calls.arm.O2.elf: 119 lines, 15 prelude lines, 22 variables, 33 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/calls.thumb.O0.elf: 80 lines, 7 prelude lines, 12 variables, 25 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
-arm32/calls.thumb.O2.elf: 167 lines, 10 prelude lines, 27 variables, 53 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
+arm32/calls.thumb.O2.elf: 165 lines, 10 prelude lines, 26 variables, 53 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/control.arm.O0.elf: 132 lines, 5 prelude lines, 20 variables, 36 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/control.arm.O2.elf: 184 lines, 7 prelude lines, 42 variables, 36 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls
 arm32/control.thumb.O0.elf: 129 lines, 3 prelude lines, 18 variables, 34 casts, 0 registers, 0 unsigned, 0 traps, 0 gotos, 0 indirect calls

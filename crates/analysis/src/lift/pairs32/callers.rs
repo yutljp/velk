@@ -267,6 +267,110 @@ pub(super) fn evidence(program: &Program, target: u64, depth: u8) -> Evidence {
     }
 }
 
+/// What a function begins with: the stack pointer at its frame, and the
+/// 64-bit objects the debug information or the declared parameters place
+/// in registers, in the frame or at fixed addresses.
+fn entry_state(
+    image: &velk_loader::loader::Image,
+    function: &velk_loader::loader::Function,
+) -> State {
+    let high_first = super::high_first(image);
+    let mut entry = State {
+        high_first,
+        ..State::default()
+    };
+    entry
+        .registers
+        .insert(velk_arch::arch::stack_pointer(image.isa), Value::Frame(0));
+    if let Some(types) = velk_loader::loader::dwarf::function_types(image, function.addr) {
+        for (address, ty, size) in types.globals {
+            if size == 8 && super::wide(&ty) {
+                entry.objects.insert(Address::Absolute(address), 0);
+            }
+        }
+        for local in types.locals {
+            if local.size == 8 && super::wide(&local.ty) {
+                entry.objects.insert(Address::Frame(local.slot), 0);
+            }
+        }
+    }
+    if let Some((params, _)) = super::declared_types(image, function.addr)
+        && matches!(
+            crate::lift::convention_of(image, function.addr),
+            Convention::Cdecl | Convention::Aapcs32 | Convention::O32
+        )
+        && let Some(locations) = super::locations(image.isa, &params)
+    {
+        for (location, wide) in locations {
+            if !wide {
+                continue;
+            }
+            match location {
+                super::Location::Register(register) => {
+                    entry
+                        .registers
+                        .insert(register, Value::Word(Object::Input(register), high_first));
+                    entry.registers.insert(
+                        register + 1,
+                        Value::Word(Object::Input(register), !high_first),
+                    );
+                }
+                super::Location::Stack(offset) => {
+                    entry.objects.insert(Address::Frame(offset), 0);
+                }
+            }
+        }
+    }
+    entry
+}
+
+/// The argument words of a call that begin a 64-bit value, one bit for
+/// each, and for those that are another call's result the word and that
+/// call.
+fn argument_pairs(
+    image: &velk_loader::loader::Image,
+    state: &State,
+    kind: velk_types::types::CallKind,
+    convention: Convention,
+) -> (u64, Vec<(u16, u64)>) {
+    let high_first = state.high_first;
+    let mut pairs = 0;
+    let mut sources = Vec::new();
+    for word in 0..16u16 {
+        let read = |word: u16| {
+            let registers = super::register_words(image.isa);
+            if word < registers {
+                return state.register(super::argument_register(image.isa, word));
+            }
+            let offset = super::stack_first(image.isa) + i64::from(word - registers) * 4;
+            let Some(offset) = kind.stack_offset(image.isa, convention, offset) else {
+                return Value::Unknown;
+            };
+            let Value::Frame(stack) = state.register(velk_arch::arch::stack_pointer(image.isa))
+            else {
+                return Value::Unknown;
+            };
+            let Some(offset) = stack.checked_add(offset) else {
+                return Value::Unknown;
+            };
+            state.load(Value::Frame(offset), 4)
+        };
+        if (!super::aligned_pairs(image.isa) || word % 2 == 0)
+            && let Some(object) = if high_first {
+                pair(read(word + 1), read(word))
+            } else {
+                pair(read(word), read(word + 1))
+            }
+        {
+            pairs |= 1 << word;
+            if let Object::Result(source, _) = object {
+                sources.push((word, source));
+            }
+        }
+    }
+    (pairs, sources)
+}
+
 fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
     let image = &program.image;
     let mut calls = HashMap::<u64, CallEvidence>::new();
@@ -307,52 +411,7 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
             complete_image = false;
         }
         let high_first = super::high_first(image);
-        let mut entry = State {
-            high_first,
-            ..State::default()
-        };
-        entry
-            .registers
-            .insert(velk_arch::arch::stack_pointer(image.isa), Value::Frame(0));
-        if let Some(types) = velk_loader::loader::dwarf::function_types(image, function.addr) {
-            for (address, ty, size) in types.globals {
-                if size == 8 && super::wide(&ty) {
-                    entry.objects.insert(Address::Absolute(address), 0);
-                }
-            }
-            for local in types.locals {
-                if local.size == 8 && super::wide(&local.ty) {
-                    entry.objects.insert(Address::Frame(local.slot), 0);
-                }
-            }
-        }
-        if let Some((params, _)) = super::declared_types(image, function.addr)
-            && matches!(
-                crate::lift::convention_of(image, function.addr),
-                Convention::Cdecl | Convention::Aapcs32 | Convention::O32
-            )
-            && let Some(locations) = super::locations(image.isa, &params)
-        {
-            for (location, wide) in locations {
-                if !wide {
-                    continue;
-                }
-                match location {
-                    super::Location::Register(register) => {
-                        entry
-                            .registers
-                            .insert(register, Value::Word(Object::Input(register), high_first));
-                        entry.registers.insert(
-                            register + 1,
-                            Value::Word(Object::Input(register), !high_first),
-                        );
-                    }
-                    super::Location::Stack(offset) => {
-                        entry.objects.insert(Address::Frame(offset), 0);
-                    }
-                }
-            }
-        }
+        let entry = entry_state(image, function);
         // Only a complete straight-line body authorizes parameter changes. Branches can hide
         // another call or a store between the two loads.
         let complete = blocks.len() == 1
@@ -394,52 +453,15 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
                             continue;
                         };
                         observed.insert((function.addr, *target));
-                        let mut pairs = 0;
-                        let mut sources = Vec::new();
-                        if complete
+                        let (pairs, sources) = if complete
                             && matches!(
                                 convention,
                                 Convention::Cdecl | Convention::Aapcs32 | Convention::O32
-                            )
-                        {
-                            for word in 0..16u16 {
-                                let read = |word: u16| {
-                                    let registers = super::register_words(image.isa);
-                                    if word < registers {
-                                        return state
-                                            .register(super::argument_register(image.isa, word));
-                                    }
-                                    let offset = super::stack_first(image.isa)
-                                        + i64::from(word - registers) * 4;
-                                    let Some(offset) =
-                                        kind.stack_offset(image.isa, *convention, offset)
-                                    else {
-                                        return Value::Unknown;
-                                    };
-                                    let Value::Frame(stack) =
-                                        state.register(velk_arch::arch::stack_pointer(image.isa))
-                                    else {
-                                        return Value::Unknown;
-                                    };
-                                    let Some(offset) = stack.checked_add(offset) else {
-                                        return Value::Unknown;
-                                    };
-                                    state.load(Value::Frame(offset), 4)
-                                };
-                                if (!super::aligned_pairs(image.isa) || word % 2 == 0)
-                                    && let Some(object) = if high_first {
-                                        pair(read(word + 1), read(word))
-                                    } else {
-                                        pair(read(word), read(word + 1))
-                                    }
-                                {
-                                    pairs |= 1 << word;
-                                    if let Object::Result(source, _) = object {
-                                        sources.push((word, source));
-                                    }
-                                }
-                            }
-                        }
+                            ) {
+                            argument_pairs(image, &state, *kind, *convention)
+                        } else {
+                            (0, Vec::new())
+                        };
                         let evidence = calls
                             .entry(*target)
                             .and_modify(|evidence| evidence.pairs &= pairs)

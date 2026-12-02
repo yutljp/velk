@@ -14,6 +14,7 @@ serde_json = { version = "1.0.154", features = ["raw_value"] }
 yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.5.0"
 velk-analysis = { path = "../analysis" }
+velk-arch = { path = "../arch" }
 velk-base = { path = "../base" }
 velk-ir = { path = "../ir" }
 velk-loader = { path = "../loader" }

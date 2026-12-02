@@ -75,7 +75,8 @@ impl Machine for Adapter<'_, '_> {
         self.runner.argument(index, self.convention, self.kind)
     }
     fn indirect_result(&mut self) -> Result<u64, Stop> {
-        match crate::eval::abi::indirect_result_register(self.isa()) {
+        match velk_types::types::Convention::of(self.isa(), self.format(), false).indirect_result()
+        {
             Some(register) => self.runner.eval(&velk_ir::ir::Expr::reg(register, 64)),
             None => self.argument(0),
         }

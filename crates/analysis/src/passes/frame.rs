@@ -557,12 +557,7 @@ fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
 fn callee_saved(ir: &FunctionIr, reg: u16, sp: u16) -> bool {
     // A function returns through the link register it was entered with
     // under any convention, Go's included, which keeps no other register.
-    let link = match ir.isa {
-        velk_base::target::Isa::AArch64 => reg == velk_arch::arch::aarch64::LR,
-        velk_base::target::Isa::RiscV64 => reg == velk_arch::arch::riscv64::RA,
-        velk_base::target::Isa::Mips32 => reg == velk_arch::arch::mips32::RA,
-        _ => false,
-    };
+    let link = velk_arch::arch::link_register(ir.isa) == Some(reg);
     reg != sp && reg < 32 && (link || !ir.convention.clobbered().contains(&reg))
 }
 
