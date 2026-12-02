@@ -276,6 +276,30 @@ pub(crate) fn further_arguments_from(blocks: &[velk_ir::ir::Block], convention: 
     let Some(frame) = frame else {
         return 0;
     };
+    // The address of the saved arguments may be taken in a later block,
+    // where the list is only needed on some paths; the frame is the same
+    // there until the stack pointer moves.
+    for block in &blocks[1..] {
+        for stmt in &block.stmts {
+            if velk_ir::ir::visit::statement_registers(stmt)
+                .0
+                .contains(&sp)
+            {
+                break;
+            }
+            if let Stmt::Assign { value, .. } = stmt {
+                let address = match value {
+                    Expr::Bin {
+                        op: BinOp::And,
+                        lhs,
+                        rhs,
+                    } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => lhs.as_ref(),
+                    other => other,
+                };
+                taken.extend(based(address));
+            }
+        }
+    }
     // The place of argument `position` above the frame.
     let place = |position: usize| frame + 4 * position as u64;
     (1..arguments.len())
