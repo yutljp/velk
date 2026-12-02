@@ -8,8 +8,9 @@ pub mod text;
 
 use decode::{Alu, Atomic, Branch, FloatBinary, FloatCompare, Fused, Instruction, Op, Width};
 
+use super::calls::bare;
 use super::flags::Flags;
-use super::{Decoded, Machine, call, tail_call};
+use super::{Decoded, Machine};
 use velk_arch::arch::riscv64::{F0, GP, RA, slot};
 use velk_ir::ir::{
     AtomicOp, BinOp, Cond, Expr, MachineInstruction, Operation, Ordering, RegRef, Rounding, Stmt,
@@ -30,10 +31,6 @@ pub(super) struct Step {
 pub(super) struct Lifter<'a> {
     stmts: Vec<Stmt>,
     image: &'a velk_loader::loader::Image,
-    summaries: super::Summaries<'a>,
-    /// The address each integer register holds, where the block so far
-    /// computed one: a call or jump through it goes to a known place.
-    known: [Option<u64>; 32],
 }
 
 fn sign_extend_word(value: Expr) -> Expr {
@@ -177,15 +174,10 @@ fn rounds_to_nearest(mode: u8) -> bool {
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(
-        image: &'a velk_loader::loader::Image,
-        summaries: super::Summaries<'a>,
-    ) -> Self {
+    pub(super) fn new(image: &'a velk_loader::loader::Image) -> Self {
         Self {
             stmts: Vec::new(),
             image,
-            summaries,
-            known: [None; 32],
         }
     }
 
@@ -198,7 +190,6 @@ impl<'a> Lifter<'a> {
     }
 
     fn write(&mut self, register: u8, value: Expr) {
-        self.known[usize::from(register & 31)] = None;
         let Some(index) = slot(register) else {
             return;
         };
@@ -257,10 +248,6 @@ impl<'a> Lifter<'a> {
         Expr::reg(velk_ir::ir::EXCHANGE, 64)
     }
 
-    fn forget(&mut self) {
-        self.known = [None; 32];
-    }
-
     fn alu(&self, op: Alu, word: bool, a: Expr, b: Expr) -> Expr {
         if word {
             let count = || Expr::bin(BinOp::And, b.clone(), Expr::constant(31));
@@ -315,18 +302,11 @@ impl<'a> Lifter<'a> {
     }
 
     /// A call that returns to `next`, to `target` or through `through`.
-    fn call(&mut self, target: Option<u64>, through: Option<Expr>) -> bool {
-        self.forget();
+    fn call(&mut self, target: Option<u64>, through: Option<Expr>) {
         match (target, through) {
             (Some(target), _) => {
-                let made = call(CallKind::Invoke, self.image, self.summaries, Some(target));
-                self.stmts.push(made);
-                if (self.summaries)(target).noreturn {
-                    self.stmts.push(Stmt::Trap { at: None });
-                    return true;
-                }
                 self.stmts
-                    .extend(super::stack_results(self.image, self.summaries, target));
+                    .push(bare(CallKind::Invoke, self.image, Some(target)));
             }
             (None, Some(through)) => {
                 self.stmts.push(super::call_through_as(
@@ -338,7 +318,6 @@ impl<'a> Lifter<'a> {
             }
             (None, None) => {}
         }
-        false
     }
 
     fn float(&mut self, instruction: &Instruction, pc: u64) {
@@ -748,12 +727,10 @@ impl<'a> Lifter<'a> {
         match op {
             Op::Lui => {
                 self.write(rd, Expr::constant(imm as u64));
-                self.known[usize::from(rd)] = Some(imm as u64);
             }
             Op::Auipc => {
                 let value = pc.wrapping_add(imm as u64);
                 self.write(rd, Expr::constant(value));
-                self.known[usize::from(rd)] = Some(value);
             }
             Op::Jal => {
                 let target = match self.image.relocations.get(&pc) {
@@ -764,8 +741,13 @@ impl<'a> Lifter<'a> {
                     // In an object a jump to itself is an unresolved
                     // reference to another function.
                     if target == pc && self.image.relocatable {
-                        self.stmts
-                            .extend(tail_call(self.image, self.summaries, None));
+                        self.stmts.extend([
+                            bare(CallKind::Tail, self.image, None),
+                            Stmt::Ret {
+                                value: Expr::reg(velk_arch::arch::RETURN, 64),
+                                at: None,
+                            },
+                        ]);
                         return true;
                     }
                     self.stmts.push(Stmt::Br {
@@ -775,12 +757,14 @@ impl<'a> Lifter<'a> {
                     return true;
                 }
                 self.link(rd, next);
-                return self.call(Some(target), None);
+                self.call(Some(target), None);
+                return false;
             }
             Op::Jalr => {
                 // A jump goes to a known place only where the instructions
-                // alone show it, so that the place starts a block; a call
-                // may also use what the block computed.
+                // alone show it, so that the place starts a block. A call
+                // through a register is completed when the block is built,
+                // with what the block computed.
                 // In an object file, the instruction before gives the
                 // place of a symbol another module defines.
                 let outside = self
@@ -789,11 +773,7 @@ impl<'a> Lifter<'a> {
                     .get(&pc.wrapping_sub(4))
                     .copied()
                     .filter(|_| self.image.relocatable && step.far.is_some());
-                let known = outside.or(step.far).or_else(|| {
-                    self.known[usize::from(rs1)]
-                        .filter(|_| rs1 != 0 && rd != 0)
-                        .map(|base| base.wrapping_add(imm as u64))
-                });
+                let known = outside.or(step.far);
                 if rd == 0 {
                     if slot(rs1) == Some(RA) && imm == 0 {
                         self.stmts.push(Stmt::Ret {
@@ -815,7 +795,8 @@ impl<'a> Lifter<'a> {
                 }
                 if let Some(target) = known {
                     self.link(rd, next);
-                    return self.call(Some(target), None);
+                    self.call(Some(target), None);
+                    return false;
                 }
                 // `jalr ra, 0(ra)` calls the address ra held before the link.
                 let through = self.address(rs1, imm);
@@ -825,7 +806,8 @@ impl<'a> Lifter<'a> {
                     through
                 };
                 self.link(rd, next);
-                return self.call(None, Some(through));
+                self.call(None, Some(through));
+                return false;
             }
             Op::Branch(branch) => {
                 let cond = match branch {
@@ -866,16 +848,12 @@ impl<'a> Lifter<'a> {
                 });
             }
             Op::Immediate { op, word } => {
-                let known = self.known[usize::from(rs1)]
-                    .filter(|_| op == Alu::Add && !word && rs1 != 0)
-                    .map(|base| base.wrapping_add(imm as u64));
                 let value = if word && op == Alu::Add && imm == 0 {
                     sign_extend_word(self.read(rs1))
                 } else {
                     self.alu(op, word, self.read(rs1), Expr::constant(imm as u64))
                 };
                 self.write(rd, value);
-                self.known[usize::from(rd)] = known.filter(|_| rd != 0);
             }
             Op::Register { op, word } => {
                 let value = self.alu(op, word, self.read(rs1), self.read(rs2));
@@ -883,7 +861,6 @@ impl<'a> Lifter<'a> {
             }
             Op::Fence | Op::FenceInstructions => {}
             Op::Ecall => {
-                self.forget();
                 self.stmts.push(Stmt::Call {
                     kind: CallKind::Syscall,
                     target: None,
@@ -1263,20 +1240,18 @@ impl Machine for Lifter<'_> {
         std::mem::take(&mut self.stmts)
     }
 
-    fn block_ended(&mut self) {
-        self.forget();
-    }
+    fn block_ended(&mut self) {}
 
-    fn block_split(&mut self) {
-        self.forget();
-    }
+    fn block_split(&mut self) {}
 
     fn exit_flags(&self) -> Option<Flags> {
         None
     }
 
-    fn enter_block(&mut self, _: Option<Flags>) {
-        self.forget();
+    fn enter_block(&mut self, _: Option<Flags>) {}
+
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        Some(&mut self.stmts)
     }
 
     fn flags_touched(&self) -> bool {

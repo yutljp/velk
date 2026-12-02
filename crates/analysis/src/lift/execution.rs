@@ -84,6 +84,16 @@ impl<M: Machine> Machine for Located<M> {
         self.inner.enter_block(flags);
     }
 
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        if self.mode == Mode::Analysis {
+            return self.inner.bare_calls();
+        }
+        self.inner
+            .bare_calls()
+            .is_some()
+            .then_some(&mut self.pending)
+    }
+
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<flags::Flags>)> {
         let mut blocks = self.inner.take_extra_blocks();
         if self.mode == Mode::Execution {
