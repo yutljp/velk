@@ -1,30 +1,145 @@
-//! Constant entry addresses passed to the C runtime by ELF startup code.
+//! Scanning x86 code: where functions start, how control leaves an
+//! instruction, and what the startup code passes to the C runtime.
 
 use iced_x86::{
     Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess, OpKind,
     Register,
 };
+use velk_loader::loader::Image;
+use velk_loader::loader::discover::{Step, Transfer};
 
-use crate::loader::{Image, NameSource};
-use velk_base::target::{Format, Isa};
+/// The instruction at the start of `bytes`.
+pub(super) fn step(bytes: &[u8], address: u64, bitness: u32) -> Option<Step> {
+    let instruction = Decoder::with_ip(bitness, bytes, address, DecoderOptions::NONE).decode();
+    if instruction.is_invalid() {
+        return None;
+    }
+    let target = instruction.near_branch_target();
+    let transfer = match instruction.flow_control() {
+        FlowControl::Call => Transfer::Call(target),
+        FlowControl::ConditionalBranch => Transfer::Branch(target),
+        FlowControl::UnconditionalBranch => Transfer::Jump(target),
+        FlowControl::IndirectBranch => Transfer::IndirectJump,
+        FlowControl::Return => Transfer::Return,
+        FlowControl::Exception => Transfer::Fault,
+        _ if matches!(instruction.mnemonic(), Mnemonic::Int3 | Mnemonic::Hlt) => Transfer::Stop,
+        _ => Transfer::Next,
+    };
+    Some(Step {
+        next: instruction.next_ip(),
+        transfer,
+    })
+}
 
-pub(super) fn discover(image: &mut Image) {
-    if image.format != Format::Elf {
-        return;
+/// True when `target` decodes to padding, where an unresolved jump lands.
+fn is_padding(bytes: &[u8], base: u64, target: u64, bitness: u32) -> bool {
+    use iced_x86::{Decoder, DecoderOptions, Mnemonic};
+    if target < base {
+        return false;
     }
-    if image.isa == Isa::AArch64 {
-        discover_aarch64(image);
-        return;
+    let offset = (target - base) as usize;
+    let Some(rest) = bytes.get(offset..) else {
+        return false;
+    };
+    let mut decoder = Decoder::with_ip(bitness, rest, target, DecoderOptions::NONE);
+    if !decoder.can_decode() {
+        return false;
     }
-    if image.isa == Isa::I386 {
-        discover_i386(image);
-        return;
+    matches!(decoder.decode().mnemonic(), Mnemonic::Nop | Mnemonic::Int3)
+}
+
+/// Function starts in a stripped x86 image: the first non-padding
+/// instruction after a return or tail jump, unless a branch targets it.
+/// An indirect jump ends a function unless it dispatches a jump table.
+pub(super) fn function_starts(bytes: &[u8], base: u64, bitness: u32) -> Vec<u64> {
+    use iced_x86::{Decoder, DecoderOptions, FlowControl};
+    // Every conditional branch target, wherever the branch: a later loop
+    // may jump back into code an earlier return seemed to end.
+    let mut targets = std::collections::HashSet::new();
+    // Call targets are function starts, so a jump to one is a tail call.
+    let mut called = std::collections::HashSet::new();
+    let mut decoder = Decoder::with_ip(bitness, bytes, base, DecoderOptions::NONE);
+    while decoder.can_decode() {
+        let instruction = decoder.decode();
+        match instruction.flow_control() {
+            FlowControl::ConditionalBranch => {
+                targets.insert(instruction.near_branch_target());
+            }
+            FlowControl::Call => {
+                called.insert(instruction.near_branch_target());
+            }
+            _ => {}
+        }
     }
-    if image.isa != Isa::X86_64 {
-        return;
+    let mut decoder = Decoder::with_ip(bitness, bytes, base, DecoderOptions::NONE);
+    let mut starts = Vec::new();
+    let mut closed = false;
+    let mut previous: Option<iced_x86::Instruction> = None;
+    while decoder.can_decode() {
+        let instruction = decoder.decode();
+        let ip = instruction.ip();
+        let continued = targets.contains(&ip) && !called.contains(&ip);
+        if closed && !continued && ip != base && !is_padding(bytes, base, ip, bitness) {
+            starts.push(ip);
+            closed = false;
+        } else if closed && continued && !is_padding(bytes, base, ip, bitness) {
+            // A branch target of the previous function: it continues here.
+            closed = false;
+        }
+        match instruction.flow_control() {
+            FlowControl::UnconditionalBranch => {
+                let target = instruction.near_branch_target();
+                if !is_padding(bytes, base, target, bitness) {
+                    targets.insert(target);
+                }
+                // A jump to itself or to padding is unresolved; one leaving
+                // the section or to a called function is a tail call. All
+                // end the function.
+                if target == ip
+                    || !(base..base.saturating_add(bytes.len() as u64)).contains(&target)
+                    || is_padding(bytes, base, target, bitness)
+                    || called.contains(&target)
+                {
+                    closed = true;
+                }
+            }
+            // A jump through a table, or to a register just computed as a
+            // table's base plus an entry, dispatches cases that follow.
+            FlowControl::IndirectBranch => {
+                let through_table = instruction.op0_kind() == iced_x86::OpKind::Memory
+                    && instruction.memory_index() != iced_x86::Register::None;
+                let computed = instruction.op0_kind() == iced_x86::OpKind::Register
+                    && previous.is_some_and(|previous| {
+                        previous.mnemonic() == iced_x86::Mnemonic::Add
+                            && previous.op0_kind() == iced_x86::OpKind::Register
+                            && previous.op0_register() == instruction.op0_register()
+                    });
+                // Padding after it ends the function all the same: the
+                // table held functions, as for a call through a table.
+                closed = !(through_table || computed)
+                    || is_padding(bytes, base, instruction.next_ip(), bitness);
+            }
+            FlowControl::Return => closed = true,
+            // A trap or halt ends a function, as after a call that does not
+            // return.
+            _ if matches!(
+                instruction.mnemonic(),
+                iced_x86::Mnemonic::Int3 | iced_x86::Mnemonic::Ud2 | iced_x86::Mnemonic::Hlt
+            ) =>
+            {
+                closed = true
+            }
+            _ => {}
+        }
+        previous = Some(instruction);
     }
+    starts
+}
+
+/// The address x86-64 startup code passes to `__libc_start_main` as `main`.
+pub(super) fn startup_main_64(image: &Image) -> Option<u64> {
     let Some(mut decoder) = entry_decoder(image, 64) else {
-        return;
+        return None;
     };
     let mut info = InstructionInfoFactory::new();
     let mut argument = None;
@@ -58,7 +173,7 @@ pub(super) fn discover(image: &mut Image) {
                 None
             };
             if name == Some("__libc_start_main") || startup_arguments == 0b1_1111 {
-                name_main(image, argument);
+                return argument;
             }
             break;
         }
@@ -121,11 +236,13 @@ pub(super) fn discover(image: &mut Image) {
             }
         }
     }
+    None
 }
 
-fn discover_i386(image: &mut Image) {
+/// The address i386 startup code pushes for `__libc_start_main` as `main`.
+pub(super) fn startup_main_32(image: &Image) -> Option<u64> {
     let Some(mut decoder) = entry_decoder(image, 32) else {
-        return;
+        return None;
     };
     let mut info = InstructionInfoFactory::new();
     let mut argument = None;
@@ -134,7 +251,7 @@ fn discover_i386(image: &mut Image) {
     while decoder.can_decode() {
         let instruction = decoder.decode();
         if instruction.is_invalid() {
-            return;
+            return None;
         }
         if instruction.flow_control() == FlowControl::Call {
             let name = image
@@ -143,12 +260,12 @@ fn discover_i386(image: &mut Image) {
                 .and_then(|function| function.name.as_deref());
             if name == Some("__libc_start_main") || (startup_arguments == 3 && startup_pushes >= 6)
             {
-                name_main(image, argument);
+                return argument;
             }
-            return;
+            return None;
         }
         if instruction.flow_control() != FlowControl::Next {
-            return;
+            return None;
         }
         let used = info.info(&instruction);
         if instruction.mnemonic() == Mnemonic::Push {
@@ -196,6 +313,7 @@ fn discover_i386(image: &mut Image) {
             startup_arguments |= 2;
         }
     }
+    None
 }
 
 fn entry_decoder(image: &Image, bitness: u32) -> Option<Decoder<'_>> {
@@ -215,172 +333,4 @@ fn entry_decoder(image: &Image, bitness: u32) -> Option<Decoder<'_>> {
         entry,
         DecoderOptions::NONE,
     ))
-}
-
-fn name_main(image: &mut Image, target: Option<u64>) {
-    if let Some(target) = target
-        && image
-            .section_at(target)
-            .is_some_and(|section| section.executable)
-    {
-        if image.fragment_at(target).is_none() {
-            super::add_entry(image, target);
-        }
-        if let Some(function) = image.functions.get_mut(&target) {
-            function.merge(Some("main".to_owned()), None, NameSource::Call);
-        }
-    }
-}
-
-fn discover_aarch64(image: &mut Image) {
-    if image.byte_order() != Some(object::Endianness::Little) {
-        return;
-    }
-    let Some(mut pc) = image.entry else {
-        return;
-    };
-    let read = |image: &Image, address: u64| {
-        if image
-            .section_at(address)
-            .filter(|section| section.executable)
-            .is_none()
-        {
-            return None;
-        }
-        let Some(bytes) = image.read_vaddr(address, 4) else {
-            return None;
-        };
-        let Some(value) = bytes.try_into().ok() else {
-            return None;
-        };
-        Some(u32::from_le_bytes(value))
-    };
-    if read(image, pc) == Some(0xd503201f) {
-        let Some(next) = pc.checked_add(4) else {
-            return;
-        };
-        pc = next;
-    }
-    for expected in [
-        0xd280001d, 0xd280001e, 0xaa0003e5, 0xf94003e1, 0x910023e2, 0x910003e6,
-    ] {
-        if read(image, pc) != Some(expected) {
-            return;
-        }
-        let Some(next) = pc.checked_add(4) else {
-            return;
-        };
-        pc = next;
-    }
-    let Some(adrp) = read(image, pc) else { return };
-    if adrp & 0x9f00_001f != 0x9000_0000 {
-        return;
-    }
-    let immediate = (((adrp >> 5) & 0x7ffff) << 2 | (adrp >> 29) & 3) as i64;
-    let pages = (immediate << 43) >> 43;
-    let Some(page) = (pc & !0xfff).checked_add_signed(pages << 12) else {
-        return;
-    };
-    let Some(next) = pc.checked_add(4) else {
-        return;
-    };
-    pc = next;
-    let Some(load) = read(image, pc) else { return };
-    let argument = if load & 0xffc0_03ff == 0xf940_0000 {
-        let Some(slot) = page.checked_add(u64::from((load >> 10) & 0xfff) * 8) else {
-            return;
-        };
-        if image.imports.contains_key(&slot) {
-            return;
-        }
-        let Some(bytes) = image.read_vaddr(slot, 8) else {
-            return;
-        };
-        let Ok(bytes) = bytes.try_into() else { return };
-        u64::from_le_bytes(bytes)
-    } else if load & 0xffc0_03ff == 0x9100_0000 {
-        let Some(address) = page.checked_add(u64::from((load >> 10) & 0xfff)) else {
-            return;
-        };
-        address
-    } else {
-        return;
-    };
-    for expected in [0xd2800003, 0xd2800004] {
-        let Some(next) = pc.checked_add(4) else {
-            return;
-        };
-        pc = next;
-        if read(image, pc) != Some(expected) {
-            return;
-        }
-    }
-    let Some(next) = pc.checked_add(4) else {
-        return;
-    };
-    pc = next;
-    let Some(call) = read(image, pc) else { return };
-    if call & 0xfc00_0000 != 0x9400_0000 {
-        return;
-    }
-    name_main(image, Some(argument));
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn freestanding_entry_does_not_prove_main() {
-        let mut code = vec![
-            0xe8, 59, 0, 0, 0, 0xb8, 60, 0, 0, 0, 0xbf, 0, 0, 0, 0, 0x0f, 0x05,
-        ];
-        code.resize(65, 0xc3);
-        let mut image = Image::from_code(Isa::X86_64, 0, code);
-        image.format = Format::Elf;
-        image.entry = Some(0);
-        discover(&mut image);
-        assert_ne!(
-            image
-                .functions
-                .get(&64)
-                .and_then(|function| function.name.as_deref()),
-            Some("main")
-        );
-    }
-
-    #[test]
-    fn startup_arguments_require_a_known_value_and_runtime_call() {
-        for load in [
-            vec![0x48, 0xc7, 0xc7, 0x40, 0, 0, 0], // mov rdi, 64
-            vec![0xbf, 0x40, 0, 0, 0],             // mov edi, 64
-            vec![0x48, 0x8d, 0x3d, 0x39, 0, 0, 0], // lea rdi, [rip+57]
-        ] {
-            for (intervening, expected) in [
-                (vec![], true),
-                (vec![0x48, 0x89, 0xf7], false), // mov rdi, rsi
-                (vec![0x40, 0xb7, 1], false),    // mov dil, 1
-                (vec![0x66, 0xbf, 1, 0], false), // mov di, 1
-                (vec![0x74, 0], false),          // conditional control flow
-                (vec![0xe8, 0, 0, 0, 0], false), // another call
-            ] {
-                for name in ["__libc_start_main", "unknown"] {
-                    let mut code = load.clone();
-                    code.extend_from_slice(&intervening);
-                    let slot = code.len() as u64 + 6;
-                    code.extend_from_slice(&[0xff, 0x15, 0, 0, 0, 0]);
-                    code.resize(65, 0xc3);
-                    let mut image = Image::from_code(Isa::X86_64, 0, code);
-                    image.format = Format::Elf;
-                    image.entry = Some(0);
-                    image.imports.insert(slot, name.to_owned());
-                    discover(&mut image);
-                    assert_eq!(
-                        image.functions.contains_key(&64),
-                        expected && name == "__libc_start_main"
-                    );
-                }
-            }
-        }
-    }
 }

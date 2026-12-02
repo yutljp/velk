@@ -578,7 +578,11 @@ impl Image {
 
     /// Removes the given starts where only the prologue scan found them, and
     /// estimates again the sizes they cut short. Returns whether any went.
-    pub fn drop_scanned_starts(&mut self, starts: &std::collections::HashSet<u64>) -> bool {
+    pub fn drop_scanned_starts(
+        &mut self,
+        starts: &std::collections::HashSet<u64>,
+        scan: Option<&dyn Scan>,
+    ) -> bool {
         let before = self.functions.len();
         self.functions.retain(|address, function| {
             !(starts.contains(address)
@@ -597,7 +601,9 @@ impl Image {
             }
         }
         estimate_sizes(&self.sections, &mut self.functions);
-        discover::refine_sizes(self);
+        if let Some(decode) = scan.and_then(Scan::decoder) {
+            discover::refine_sizes(self, decode);
+        }
         true
     }
 
@@ -1527,7 +1533,14 @@ pub fn load(
     {
         image.scan_prologues(scan);
     }
-    discover::direct_calls(&mut image);
+    let scan = scan(image.isa);
+    if let Some(scan) = scan {
+        discover::startup_main(&mut image, scan);
+    }
+    let decode = scan.and_then(Scan::decoder);
+    if let Some(decode) = decode {
+        discover::direct_calls(&mut image, decode);
+    }
     image.retain_code_functions();
     classes::discover(&mut image);
     // An estimated size may cover starts found later; cut it at the next start.
@@ -1551,7 +1564,9 @@ pub fn load(
         }
     }
     estimate_sizes(&image.sections, &mut image.functions);
-    discover::refine_sizes(&mut image);
+    if let Some(decode) = decode {
+        discover::refine_sizes(&mut image, decode);
+    }
     Ok(image)
 }
 

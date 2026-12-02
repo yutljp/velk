@@ -1408,7 +1408,10 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
         for found in found {
             cases.extend(found);
         }
-        if !program.image.drop_scanned_starts(&cases) {
+        if !program
+            .image
+            .drop_scanned_starts(&cases, crate::lift::scan(program.image.isa))
+        {
             return;
         }
     }
