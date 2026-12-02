@@ -23,7 +23,14 @@ fn hash_build_inputs(path: &Path, hash: &mut Sha256) {
 
 fn main() {
     let mut hash = Sha256::new();
-    for path in ["src", "signatures", "Cargo.toml", "Cargo.lock", "build.rs"] {
+    for path in [
+        "src",
+        "crates",
+        "signatures",
+        "Cargo.toml",
+        "Cargo.lock",
+        "build.rs",
+    ] {
         hash_build_inputs(Path::new(path), &mut hash);
     }
     let digest: String = hash

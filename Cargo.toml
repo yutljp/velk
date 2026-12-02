@@ -1,16 +1,70 @@
-[package]
-name = "velk"
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
 version = "0.2.1"
 edition = "2024"
 license = "MIT"
 
+# The lints of every member but the root package, which adds the two that
+# ask a published interface to be documented.
+[workspace.lints.clippy]
+question_mark = "allow"
+expect_used = "allow"
+unreadable_literal = "allow"
+exhaustive_enums = "allow"
+
+borrowed_box = "deny"
+disallowed_methods = "deny"
+doc_markdown = "deny"
+expl_impl_clone_on_copy = "deny"
+inefficient_to_string = "deny"
+len_without_is_empty = "deny"
+ptr_arg = "deny"
+redundant_clone = "deny"
+ref_option = "deny"
+ref_option_ref = "deny"
+unnecessary_unwrap = "deny"
+unwrap_used = "deny"
+wildcard_imports = "deny"
+wrong_self_convention = "deny"
+
+allow_attributes_without_reason = "deny"
+fn_params_excessive_bools = "deny"
+manual_let_else = "deny"
+needless_for_each = "deny"
+rc_buffer = "deny"
+string_add = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
+
+[package]
+name = "velk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
 [features]
-timing = []
+timing = ["velk-base/timing"]
 fuzzing = []
 # Checks each rewrite with z3 as decompilation applies it (tests/validate.rs).
-validate = []
+validate = ["velk-analysis/validate", "velk-smt/validate"]
 
 [dependencies]
+velk-analysis = { path = "crates/analysis" }
+velk-arch = { path = "crates/arch" }
+velk-base = { path = "crates/base" }
+velk-eval = { path = "crates/eval" }
+velk-ir = { path = "crates/ir" }
+velk-loader = { path = "crates/loader" }
+velk-program = { path = "crates/program" }
+velk-prototypes = { path = "crates/prototypes" }
+velk-render = { path = "crates/render" }
+velk-sigs = { path = "crates/sigs" }
+velk-smt = { path = "crates/smt" }
+velk-types = { path = "crates/types" }
 clap = { version = "4.6.7", features = ["derive"] }
 cpp_demangle = "0.5.1"
 flate2 = "1.1.10"

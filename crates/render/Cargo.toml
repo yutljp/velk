@@ -1,0 +1,30 @@
+[package]
+name = "velk-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+memchr = "2.8.3"
+object = { version = "0.40.0", features = ["all"] }
+rustc-hash = "2"
+serde = { version = "1.0.229", features = ["derive"] }
+velk-analysis = { path = "../analysis" }
+velk-arch = { path = "../arch" }
+velk-base = { path = "../base" }
+velk-ir = { path = "../ir" }
+velk-loader = { path = "../loader" }
+velk-program = { path = "../program" }
+velk-prototypes = { path = "../prototypes" }
+velk-types = { path = "../types" }
+
+[dev-dependencies]
+velk-loader = { path = "../loader", features = ["testing"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+velk-eval = { path = "../eval" }
+velk-smt = { path = "../smt" }
+velk = { path = "../.." }
+
+[lints]
+workspace = true

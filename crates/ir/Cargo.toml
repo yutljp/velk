@@ -1,0 +1,15 @@
+[package]
+name = "velk-ir"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+rustc-hash = "2"
+velk-arch = { path = "../arch" }
+velk-base = { path = "../base" }
+velk-types = { path = "../types" }
+
+[lints]
+workspace = true

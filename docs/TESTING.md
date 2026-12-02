@@ -114,7 +114,7 @@ padded structure sizes, alignments, and field offsets are checked by its compile
 Function pointer fields are also checked for type compatibility, including their calling
 conventions. The Rust tests compile their printed declarations for both Windows targets.
 Fields whose types or alignment cannot be represented remain padding.
-The header license notices are in [windows.LICENSE](../src/prototypes/windows.LICENSE).
+The header license notices are in [windows.LICENSE](../crates/prototypes/src/prototypes/windows.LICENSE).
 
 The script API returns these layouts as data, including method parameters, result types,
 and calling conventions. This example also runs through the CLI's `-r` operation and MCP's
@@ -246,7 +246,7 @@ traversal through two pointers and termination for both format strides. They do 
 whole-file fixup application, import-name lookup, arbitrary chain lengths and
 payloads together, arbitrary link values with arbitrary payloads, overlapping
 pointers or page geometry. Normal tests
-in `src/loader/macho/fixups/tests.rs` exercise these paths. The export-limit check
+in `crates/loader/src/loader/macho/fixups/tests.rs` exercise these paths. The export-limit check
 bounds yielded entries, including errors; it does not bound work inside an
 iterator's `next` call or prove export-trie decoding. Cyclic export files are also
 covered by `cyclic_export_tries_finish_loading` in the normal robustness suite.
@@ -271,7 +271,7 @@ follows from these proofs.
 
 ### UPX decoding and Windows page ranges
 
-These harnesses cover the built-in UPX decoder in `src/loader/packed/` and the page
+These harnesses cover the built-in UPX decoder in `crates/loader/src/loader/packed/` and the page
 rounding used by the Windows virtual-memory calls. They were verified on 2026-10-31 UTC
 with Kani 0.68.0 and CBMC 6.11.0 on x86-64 Linux, three workers at a time except
 `x86_branch_filters`, which ran alone. Times exclude compilation and preparation.
@@ -372,10 +372,10 @@ of foreign functions are not blocks):
 | Location | Related test; Miri limitation |
 | --- | --- |
 | `src/main.rs`, `exit_on_closed_pipe` | `tests::closed_pipe_signal`, compiled only for Miri; the `signal` foreign function is unsupported. |
-| `src/lift/hardware/aarch64.rs:137` | Signal callback installed by the `Page` tests; requires a kernel signal context. Native callback coverage was not checked. |
-| `src/lift/hardware/aarch64.rs:179`, `:183`, `:213`, `:231` | `lifted_instructions_match_the_processor` and the other tests using `Page`; signal setup, executable mapping, generated code and Darwin FFI. |
-| `src/lift/hardware/aarch64.rs:466`, `:473` | `sqdmulh_vector_results_match_the_processor`; inline assembly reads/restores FPSR. |
-| `src/lift/hardware/aarch64.rs:832`, `:842`, `:868`, `:890`, `:901` | `scalar_half_immediates_match_the_processor_without_status_changes`; inline assembly reads/writes FPCR/FPSR. |
+| `crates/analysis/src/lift/hardware/aarch64.rs:137` | Signal callback installed by the `Page` tests; requires a kernel signal context. Native callback coverage was not checked. |
+| `crates/analysis/src/lift/hardware/aarch64.rs:179`, `:183`, `:213`, `:231` | `lifted_instructions_match_the_processor` and the other tests using `Page`; signal setup, executable mapping, generated code and Darwin FFI. |
+| `crates/analysis/src/lift/hardware/aarch64.rs:466`, `:473` | `sqdmulh_vector_results_match_the_processor`; inline assembly reads/restores FPSR. |
+| `crates/analysis/src/lift/hardware/aarch64.rs:832`, `:842`, `:868`, `:890`, `:901` | `scalar_half_immediates_match_the_processor_without_status_changes`; inline assembly reads/writes FPCR/FPSR. |
 
 The AArch64 hardware module is compiled only on macOS AArch64; Linux cannot run
 those tests. Miri cannot interpret the generated native code or that inline

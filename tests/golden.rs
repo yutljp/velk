@@ -4,7 +4,7 @@
 //! harder to read, over every function, are kept in tests/golden/readability.txt.
 
 mod common;
-#[path = "../src/render/cost.rs"]
+#[path = "../crates/render/src/render/cost.rs"]
 mod cost;
 
 use std::collections::{BTreeMap, BTreeSet};

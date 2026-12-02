@@ -1,0 +1,28 @@
+[package]
+name = "velk-eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+iced-x86 = "1.21.0"
+libc = "0.2"
+object = { version = "0.40.0", features = ["all"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0.154", features = ["raw_value"] }
+velk-analysis = { path = "../analysis" }
+velk-arch = { path = "../arch" }
+velk-base = { path = "../base" }
+velk-ir = { path = "../ir" }
+velk-loader = { path = "../loader" }
+velk-program = { path = "../program" }
+velk-prototypes = { path = "../prototypes" }
+velk-smt = { path = "../smt" }
+velk-types = { path = "../types" }
+
+[dev-dependencies]
+velk = { path = "../.." }
+
+[lints]
+workspace = true

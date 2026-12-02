@@ -747,8 +747,219 @@ dependencies = [
  "sha2",
  "syn",
  "thiserror",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-eval",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-render",
+ "velk-sigs",
+ "velk-smt",
+ "velk-types",
  "yaxpeax-arch",
  "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-analysis"
+version = "0.2.1"
+dependencies = [
+ "gimli",
+ "iced-x86",
+ "object",
+ "rayon",
+ "rustc-hash",
+ "serde",
+ "velk",
+ "velk-arch",
+ "velk-base",
+ "velk-eval",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-render",
+ "velk-smt",
+ "velk-types",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-arch"
+version = "0.2.1"
+dependencies = [
+ "velk-base",
+]
+
+[[package]]
+name = "velk-base"
+version = "0.2.1"
+dependencies = [
+ "object",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "velk-eval"
+version = "0.2.1"
+dependencies = [
+ "iced-x86",
+ "libc",
+ "object",
+ "serde",
+ "serde_json",
+ "velk",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-smt",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-ir"
+version = "0.2.1"
+dependencies = [
+ "rustc-hash",
+ "velk-arch",
+ "velk-base",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-loader"
+version = "0.2.1"
+dependencies = [
+ "clap",
+ "cpp_demangle",
+ "gimli",
+ "iced-x86",
+ "libc",
+ "lzma-rs",
+ "memchr",
+ "memmap2",
+ "object",
+ "rustc-demangle",
+ "serde",
+ "serde_json",
+ "sha2",
+ "velk",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-program",
+ "velk-render",
+ "velk-smt",
+ "velk-types",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-program"
+version = "0.2.1"
+dependencies = [
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-prototypes"
+version = "0.2.1"
+dependencies = [
+ "object",
+ "serde",
+ "serde_json",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-render",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-render"
+version = "0.2.1"
+dependencies = [
+ "memchr",
+ "object",
+ "rustc-hash",
+ "serde",
+ "serde_json",
+ "velk",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-eval",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-smt",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-sigs"
+version = "0.2.1"
+dependencies = [
+ "flate2",
+ "iced-x86",
+ "object",
+ "serde",
+ "serde_json",
+ "velk-analysis",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-smt",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-smt"
+version = "0.2.1"
+dependencies = [
+ "proc-macro2",
+ "serde_json",
+ "sha2",
+ "syn",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-eval",
+ "velk-ir",
+ "velk-loader",
+ "velk-render",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-types"
+version = "0.2.1"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "velk-base",
 ]
 
 [[package]]
