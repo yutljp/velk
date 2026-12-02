@@ -91,7 +91,7 @@ struct Exit {
 /// that pass their flags on, and the constants the registers hold.
 #[derive(Default)]
 struct Carried {
-    constants: HashMap<u64, constants::Known>,
+    constants: HashMap<u64, constants::Facts>,
     entry: HashMap<u64, flags::Flags>,
     exporters: HashSet<u64>,
     zero_exporters: HashSet<u64>,
@@ -463,29 +463,19 @@ fn lift_bytes(
             &riscv64::decode,
             extra_targets,
         ),
-        Isa::Mips32 => {
-            let mut blocks = match lift_continuing(
-                program,
-                summaries,
-                || execution::Located::new(mips32::Lifter::new(image, addr), mode),
-                addr,
-                bytes,
-                if image.byte_order() == Some(object::Endianness::Big) {
-                    &mips32::decode_big
-                } else {
-                    &mips32::decode
-                },
-                extra_targets,
-            ) {
-                Ok(blocks) => blocks,
-                Err(error) => return Err(error),
-            };
-            if mode == execution::Mode::Analysis {
-                mips32::fold_global_table(image, &mut blocks);
-                mips32::fold_table_slots(image, &mut blocks, extra_targets, &[]);
-            }
-            Ok(blocks)
-        }
+        Isa::Mips32 => lift_continuing(
+            program,
+            summaries,
+            || execution::Located::new(mips32::Lifter::new(image, addr), mode),
+            addr,
+            bytes,
+            if image.byte_order() == Some(object::Endianness::Big) {
+                &mips32::decode_big
+            } else {
+                &mips32::decode
+            },
+            extra_targets,
+        ),
         Isa::Unsupported => Err(LiftError::UnsupportedIsa),
     }
 }

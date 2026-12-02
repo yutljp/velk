@@ -1,5 +1,5 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
-C/C++ debug: 449 -> 0; 1042; 1; 4
+C/C++ debug: 447 -> 0; 1042; 1; 0
 C/C++ stripped: 187 -> 0; 967; 0; 0
 Go: 8060 -> 0; 36882; 649; 2
 Rust: 8316 -> 0; 51007; 711; 189
@@ -502,7 +502,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # metrics/windows.win64.O0.stripped.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
 # metrics/windows.win64.O2.debug.dll | C/C++ debug: 0 -> 0; 0; 0; 0
 # metrics/windows.win64.O2.stripped.dll | C/C++ stripped: 0 -> 0; 0; 0; 0
-# mips32/aggregate_abi.O0.elf | C/C++ debug: 59 -> 0; 0; 0; 0
+# mips32/aggregate_abi.O0.elf | C/C++ debug: 57 -> 0; 0; 0; 0
 # mips32/aggregate_abi.O2.elf | C/C++ debug: 63 -> 0; 0; 0; 0
 # mips32/aggregate_abi.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 0; 0; 0
 # mips32/alt_names.O0.elf | C/C++ debug: 0 -> 0; 2; 0; 0
@@ -515,7 +515,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # mips32/calls.O2.elf | C/C++ debug: 1 -> 0; 4; 0; 0
 # mips32/calls.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 4; 0; 0
 # mips32/calls.O2.o | C/C++ stripped: 1 -> 0; 4; 0; 0
-# mips32/control.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 1
+# mips32/control.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
 # mips32/control.O2.elf | C/C++ debug: 0 -> 0; 14; 0; 0
 # mips32/control.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 14; 0; 0
 # mips32/divmod_a64.O0.elf | C/C++ debug: 4 -> 0; 0; 0; 0
@@ -574,7 +574,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # mips32/switch_jumptable.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/switch_jumptable.O2.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # mips32/switch_jumptable.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 2; 0; 0
-# mips32/switch_value_table.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 1
+# mips32/switch_value_table.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/switch_value_table.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32/switch_value_table.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
 # mips32/tail_calls.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -596,7 +596,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # mips32be/calls.O2.elf | C/C++ debug: 1 -> 0; 4; 0; 0
 # mips32be/calls.O2.nodebug.elf | C/C++ stripped: 1 -> 0; 4; 0; 0
 # mips32be/calls.O2.o | C/C++ stripped: 1 -> 0; 4; 0; 0
-# mips32be/control.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 1
+# mips32be/control.O0.elf | C/C++ debug: 1 -> 0; 0; 0; 0
 # mips32be/control.O2.elf | C/C++ debug: 0 -> 0; 14; 0; 0
 # mips32be/control.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 14; 0; 0
 # mips32be/divmod_a64.O0.elf | C/C++ debug: 4 -> 0; 0; 0; 0
@@ -655,7 +655,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # mips32be/switch_jumptable.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32be/switch_jumptable.O2.elf | C/C++ debug: 0 -> 0; 2; 0; 0
 # mips32be/switch_jumptable.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 2; 0; 0
-# mips32be/switch_value_table.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 1
+# mips32be/switch_value_table.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32be/switch_value_table.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # mips32be/switch_value_table.O2.nodebug.elf | C/C++ stripped: 0 -> 0; 0; 0; 0
 # mips32be/tail_calls.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0

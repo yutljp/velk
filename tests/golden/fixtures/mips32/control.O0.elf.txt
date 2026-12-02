@@ -8,8 +8,6 @@
 0x2067c 316 find_pair symtab,dwarf
 /* velk prelude */
 #include <stdint.h>
-
-uint64_t velk_jump_target(uint64_t);
 /* end velk prelude */
 
 == 0x20160 matrix_trace
@@ -123,39 +121,28 @@ fn cleanup_on_error @ 0x20274 (size 180)
 -- decompile
 /* velk pseudo-C: fallthrough @ 0x20328 */
 int fallthrough(int x) {
-    uint64_t v4;
-    uintptr_t v3;
-    uint32_t local_0; /* [sp-18] */
     uint32_t result; /* [sp-10] */
-    uint32_t local_2; /* [sp-14] */
 
-    uint32_t v1 = 0x18488;
-    local_0 = 0x387b0;
     result = 0;
-    v3 = x;
-    local_2 = v3;
-    v3 = v3 < 4;
-    if (v3 == 0) {
-        return -1;
+    if ((uint32_t)x < 4) {
+        int32_t v7 = *(uint32_t *)((((uint64_t)x << 2) + 0x10000 + 0x148) & 0xffffffff);
+        switch (x) {
+        case 0:
+            result += 1;
+            break;
+        case 1:
+            break;
+        case 2:
+            return result + 4;
+        case 3:
+            return 8;
+        default:
+            return -1;
+        }
+        result += 2;
+        return result + 4;
     }
-    v3 = local_0;
-    uint32_t v2 = *(uint32_t *)(v3 - 0x7fe8);
-    v1 = *(uint32_t *)((local_2 << 2) + v2 + 0x148);
-    v3 += v1;
-    return velk_jump_target(v3);
-L_20388:
-    v3 = *(uint32_t *)(v4 + 0x8) + 1;
-    *(uint32_t *)(v4 + 0x8) = v3;
-    v3 = v3;
-    v3 += 2;
-    *(uint32_t *)(v4 + 0x8) = v3;
-    *(uint32_t *)(v4 + 0x8) = v3 + 4;
-    return result;
-L_203c0:
-    *(uint32_t *)(v4 + 0x8) = 8;
-    return result;
-L_203dc:
-    return result;
+    return -1;
 }
 -- signature
 int (int x)
@@ -164,36 +151,30 @@ int (int x)
 -- ir
 fn fallthrough @ 0x20328 (size 208)
   blk0 @ 0x20328:
-    v0 = #0x18488
-    store32(#0x387b0, (sp + #0xffffffffffffffe8))
+    store32(a0, (sp + #0xfffffffffffffff4))
     store32(#0x0, (sp + #0xfffffffffffffff0))
-    at = a0
-    store32(at, (sp + #0xffffffffffffffec))
-    at = (select cc at, #0x4 ? #0x1, #0x0 & #0xffffffff)
-    brif eq at, #0x0 -> 0x203d0
+    v4 = load32((sp + #0xfffffffffffffff4))
+    store32(v4, (sp + #0xffffffffffffffec))
+    brif eq select cc v4, #0x4 ? #0x1, #0x0, #0x0 -> 0x203d0
   blk1 @ 0x20364:
-    at = load32((sp + #0xffffffffffffffe8))
-    v1 = load32(((at - #0x7fe8) & #0xffffffff))
-    v0 = load32(((((load32((sp + #0xffffffffffffffec)) << #0x2) + v1) + #0x148) & #0xffffffff))
-    at = ((at + v0) & #0xffffffff)
-    br at
+    v7 = load32(((((load32((sp + #0xffffffffffffffec)) << #0x2) + #0x10000) + #0x148) & #0xffffffff))
+    switch load32((sp + #0xffffffffffffffec)) [0->0x20388, 1->0x20398, 2->0x203a8, 3->0x203c0] default 0x203d0
   blk2 @ 0x20388:
-    at = ((load32((fp + #0x8)) + #0x1) & #0xffffffff)
-    store32(at, (fp + #0x8))
-    at = at
-    at = ((at + #0x2) & #0xffffffff)
-    store32(at, (fp + #0x8))
-    store32((at + #0x4), (fp + #0x8))
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x1), (sp + #0xfffffffffffffff0))
+  blk3 @ 0x20398:
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x2), (sp + #0xfffffffffffffff0))
+  blk4 @ 0x203a8:
+    store32((load32((sp + #0xfffffffffffffff0)) + #0x4), (sp + #0xfffffffffffffff0))
     br 0x203dc
-  blk3 @ 0x203c0:
-    store32(#0x8, (fp + #0x8))
+  blk5 @ 0x203c0:
+    store32(#0x8, (sp + #0xfffffffffffffff0))
     br 0x203dc
-  blk4 @ 0x203d0:
+  blk6 @ 0x203d0:
     store32(#0xffffffff, (sp + #0xfffffffffffffff0))
-  blk5 @ 0x203dc:
+  blk7 @ 0x203dc:
     ret load32((sp + #0xfffffffffffffff0))
 -- card
-{"addr":"0x20328","approxTokens":240,"blocks":6,"hardReasons":[],"name":"fallthrough","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":208,"unsupported":0}
+{"addr":"0x20328","approxTokens":240,"blocks":8,"hardReasons":[],"name":"fallthrough","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":208,"unsupported":0}
 
 == 0x203f8 sparse
 -- decompile

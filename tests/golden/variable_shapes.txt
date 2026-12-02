@@ -10162,7 +10162,7 @@ mips32/calls.O2.o 0x101b8:
 mips32/calls.O2.o 0x10214: 4if ( 4do { 4while (
 mips32/control.O0.elf 0x20160: 4for ( 8for ( 12if (
 mips32/control.O0.elf 0x20274: 4if (
-mips32/control.O0.elf 0x20328: 4if (
+mips32/control.O0.elf 0x20328: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 8case 8default:
 mips32/control.O0.elf 0x203f8: 4if ( 4if ( 4if ( 4if (
 mips32/control.O0.elf 0x204d4: 4if ( 8if ( 12if (
 mips32/control.O0.elf 0x205b0: 4for ( 8if ( 8else
@@ -10573,7 +10573,7 @@ mips32/structs.O2.nodebug.elf 0x20224:
 mips32/switch_jumptable.O0.elf 0x20170: 4if ( 8switch ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8default: 12break;
 mips32/switch_jumptable.O2.elf 0x20170: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 12break;
 mips32/switch_jumptable.O2.nodebug.elf 0x20170: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 12break;
-mips32/switch_value_table.O0.elf 0x20160: 4if (
+mips32/switch_value_table.O0.elf 0x20160: 4if ( 8switch ( 8case 8case 8case 8case 8case 8default: 12break;
 mips32/switch_value_table.O2.elf 0x20150: 4if (
 mips32/switch_value_table.O2.nodebug.elf 0x20150: 4if (
 mips32/tail_calls.O0.elf 0x20150:
@@ -10688,7 +10688,7 @@ mips32be/calls.O2.o 0x101b8:
 mips32be/calls.O2.o 0x10214: 4if ( 4do { 4while (
 mips32be/control.O0.elf 0x20160: 4for ( 8for ( 12if (
 mips32be/control.O0.elf 0x20274: 4if (
-mips32be/control.O0.elf 0x20328: 4if (
+mips32be/control.O0.elf 0x20328: 4if ( 8switch ( 8case 12break; 8case 12break; 8case 8case 8default:
 mips32be/control.O0.elf 0x203f8: 4if ( 4if ( 4if ( 4if (
 mips32be/control.O0.elf 0x204d4: 4if ( 8if ( 12if (
 mips32be/control.O0.elf 0x205b0: 4for ( 8if ( 8else
@@ -11099,7 +11099,7 @@ mips32be/structs.O2.nodebug.elf 0x20224:
 mips32be/switch_jumptable.O0.elf 0x20170: 4if ( 8switch ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8case 12for ( 8default: 12break;
 mips32be/switch_jumptable.O2.elf 0x20170: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 12break;
 mips32be/switch_jumptable.O2.nodebug.elf 0x20170: 4if ( 4else 8switch ( 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8case 12break; 8default: 12break;
-mips32be/switch_value_table.O0.elf 0x20160: 4if (
+mips32be/switch_value_table.O0.elf 0x20160: 4if ( 8switch ( 8case 8case 8case 8case 8case 8default: 12break;
 mips32be/switch_value_table.O2.elf 0x20150: 4if (
 mips32be/switch_value_table.O2.nodebug.elf 0x20150: 4if (
 mips32be/tail_calls.O0.elf 0x20150:
