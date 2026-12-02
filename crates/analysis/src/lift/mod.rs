@@ -67,6 +67,10 @@ trait Machine {
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
         None
     }
+    /// How the driver follows constants while it completes the calls.
+    fn rules(&self) -> constants::Rules {
+        constants::Rules::default()
+    }
     /// Blocks an instruction that loops by itself adds after the one it ends
     /// (an x86 `rep` string instruction's body).
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<flags::Flags>)> {
@@ -463,7 +467,7 @@ fn lift_bytes(
             let mut blocks = match lift_continuing(
                 program,
                 summaries,
-                || execution::Located::new(mips32::Lifter::new(image, summaries, addr), mode),
+                || execution::Located::new(mips32::Lifter::new(image, addr), mode),
                 addr,
                 bytes,
                 if image.byte_order() == Some(object::Endianness::Big) {
@@ -479,8 +483,6 @@ fn lift_bytes(
             if mode == execution::Mode::Analysis {
                 mips32::fold_global_table(image, &mut blocks);
                 mips32::fold_table_slots(image, &mut blocks, extra_targets, &[]);
-                mips32::name_split_calls(image, summaries, &mut blocks);
-                mips32::count_split_formats(image, summaries, &mut blocks);
             }
             Ok(blocks)
         }
@@ -1257,10 +1259,11 @@ fn build_carrying<M: Machine>(
             }
         )
     };
+    let rules = machine().rules();
     if machine().bare_calls().is_some()
-        && blocks.iter().any(|block| block.stmts.iter().any(through))
+        && (rules.folds || blocks.iter().any(|block| block.stmts.iter().any(through)))
     {
-        carried.constants = constants::entries(&blocks, extra_targets);
+        carried.constants = constants::entries(image, &blocks, extra_targets, &rules);
     }
     if carried.entry.is_empty() && carried.constants.is_empty() {
         return Ok((blocks, pulled));
@@ -1733,8 +1736,9 @@ fn build<M: Machine>(
     let mut pending = Vec::new();
     let mut expected = start;
     let entry = |address: u64| carried.entry.get(&address).cloned();
-    let mut calls = calls::Calls::default();
-    calls.enter(carried.constants.get(&start));
+    let rules = machine.rules();
+    let mut calls = calls::Calls::new(rules.clone(), start);
+    calls.enter(start, carried.constants.get(&start));
     machine.enter_block(entry(start));
     for d in decoded {
         // A fragment follows the code before it in the list, not in memory:
@@ -1759,7 +1763,7 @@ fn build<M: Machine>(
                 machine.block_ended();
             }
             block_start = d.pc;
-            calls.enter(carried.constants.get(&block_start));
+            calls.enter(block_start, carried.constants.get(&block_start));
             machine.enter_block(entry(block_start));
         }
         expected = d.next;
@@ -1787,7 +1791,7 @@ fn build<M: Machine>(
                 ));
             }
             block_start = d.pc;
-            calls.enter(carried.constants.get(&block_start));
+            calls.enter(block_start, carried.constants.get(&block_start));
             machine.block_split();
             machine.enter_block(entry(block_start));
         }
@@ -1822,7 +1826,7 @@ fn build<M: Machine>(
                 ));
             }
             block_start = d.next;
-            calls.enter(carried.constants.get(&block_start));
+            calls.enter(block_start, carried.constants.get(&block_start));
             machine.block_ended();
             machine.enter_block(entry(block_start));
         }
@@ -1861,6 +1865,16 @@ fn build<M: Machine>(
         arm32::resolve_internal_pc_loads(program, &mut blocks, &starts);
     }
     let pulled = exits::resolve_exits(image, summaries, start, &mut blocks, &ends);
+    if image.isa == Isa::Mips32 {
+        calls::count_tail_formats(
+            image,
+            summaries,
+            &rules,
+            start,
+            &carried.constants,
+            &mut blocks,
+        );
+    }
     drop_unread_compare_operands(&mut blocks);
     Ok((blocks, exits, pulled))
 }

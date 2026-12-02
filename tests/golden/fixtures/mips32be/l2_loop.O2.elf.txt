@@ -7,7 +7,6 @@
 #include <stdint.h>
 
 extern uint32_t sink; /* address: 0x30250 */
-extern uint8_t sink; /* address: 0x30250 */
 /* end velk prelude */
 
 == 0x20150 sum_while
@@ -15,20 +14,17 @@ extern uint8_t sink; /* address: 0x30250 */
 /* velk pseudo-C: sum_while @ 0x20150 */
 /* ref: 0x30250 .bss */
 int sum_while(int n) {
-    uintptr_t v3;
-
-    int32_t v2 = 0;
+    int32_t v1 = 0;
     if (n <= 0) {
         return 0;
     }
-    v3 = (uintptr_t)(&sink);
-    uint32_t v4 = 0;
+    uint32_t v2 = 0;
     do {
-        v2 = v4 + v2;
-        ++v4;
-        *(uint32_t *)(v3) = v2;
-    } while (n != v4);
-    return v2;
+        v1 = v2 + v1;
+        ++v2;
+        sink = v1;
+    } while (n != v2);
+    return v1;
 }
 -- signature
 int (int n)
@@ -37,18 +33,17 @@ int (int n)
 -- ir
 fn sum_while @ 0x20150 (size 52)
   blk0 @ 0x20150:
-    v2 = #0x0
+    v1 = #0x0
     brif le a0, #0x0 -> 0x2017c
   blk1 @ 0x20164:
-    v3 = #0x30250
-    v4 = #0x0
+    v2 = #0x0
   blk2 @ 0x2016c:
-    v2 = ((v4 + v2) & #0xffffffff)
-    v4 = ((v4 + #0x1) & #0xffffffff)
-    store32(v2, v3)
-    brif ne a0, v4 -> 0x2016c
+    v1 = ((v2 + v1) & #0xffffffff)
+    v2 = ((v2 + #0x1) & #0xffffffff)
+    store32(v1, #0x30250)
+    brif ne a0, v2 -> 0x2016c
   blk3 @ 0x2017c:
-    ret v2
+    ret v1
 -- card
 {"addr":"0x20150","approxTokens":174,"blocks":4,"hardReasons":[],"name":"sum_while","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"unsupported":0}
 
@@ -92,20 +87,17 @@ fn count_down @ 0x20184 (size 60)
 /* velk pseudo-C: sum_skip_odd @ 0x201c0 */
 /* ref: 0x30250 .bss */
 int sum_skip_odd(int n) {
-    uintptr_t v3;
-
-    int32_t v2 = 0;
+    int32_t v1 = 0;
     if (n <= 0) {
         return 0;
     }
-    v3 = (uintptr_t)(&sink);
     for (int32_t i = 0; i < n; i = (uint32_t)i + 1) {
         if ((i & 0x1) != 0) {
-            v2 = (uint32_t)v2 + i;
-            *(uint32_t *)(v3) = v2;
+            v1 = (uint32_t)v1 + i;
+            sink = v1;
         }
     }
-    return v2;
+    return v1;
 }
 -- signature
 int (int n)
@@ -114,23 +106,22 @@ int (int n)
 -- ir
 fn sum_skip_odd @ 0x201c0 (size 76)
   blk0 @ 0x201c0:
-    v2 = #0x0
+    v1 = #0x0
     brif le a0, #0x0 -> 0x20204
   blk1 @ 0x201d4:
-    v3 = #0x30250
-    v4 = #0x0
+    v2 = #0x0
     br 0x201ec
   blk2 @ 0x201e0:
-    v4 = ((v4 + #0x1) & #0xffffffff)
-    brif eq a0, v4 -> 0x20204
+    v2 = ((v2 + #0x1) & #0xffffffff)
+    brif eq a0, v2 -> 0x20204
   blk3 @ 0x201ec:
-    brif eq (v4 & #0x1), #0x0 -> 0x201e0
+    brif eq (v2 & #0x1), #0x0 -> 0x201e0
   blk4 @ 0x201f8:
-    v2 = ((v2 + v4) & #0xffffffff)
-    store32(v2, v3)
+    v1 = ((v1 + v2) & #0xffffffff)
+    store32(v1, #0x30250)
     br 0x201e0
   blk5 @ 0x20204:
-    ret v2
+    ret v1
 -- card
 {"addr":"0x201c0","approxTokens":210,"blocks":6,"hardReasons":[],"name":"sum_skip_odd","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":76,"unsupported":0}
 

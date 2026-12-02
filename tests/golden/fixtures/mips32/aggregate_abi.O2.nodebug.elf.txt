@@ -204,7 +204,8 @@ fn abi_hfa4_adjust @ 0x20238 (size 64)
 -- decompile
 /* velk pseudo-C: abi_exhaust_five @ 0x20278 */
 int32_t abi_exhaust_five(uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15) {
-    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + a8 * 11 + 0x38d20 + a14 * 19 + a12 * 17;
+    uint32_t v6 = a14;
+    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + a8 * 11 + a10 * 13 + ((v6 << 4) + v6 * 3) + a12 * 17;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3)
@@ -213,7 +214,8 @@ int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3)
 -- ir
 fn abi_exhaust_five @ 0x20278 (size 572)
   blk0 @ 0x20278:
-    ret ((((((((((a2 * #0x3) & #0xffffffff) + a0) + ((load32((sp + #0x10)) * #0x5) & #0xffffffff)) + (load32((sp + #0x18)) * #0x7)) + (load32((sp + #0x20)) * #0xb)) + #0x38d20) + (load32((sp + #0x38)) * #0x13)) + (load32((sp + #0x30)) * #0x11)) & #0xffffffff)
+    v6 = load32((sp + #0x38))
+    ret (((((((((((a2 * #0x3) & #0xffffffff) + a0) + (load32((sp + #0x10)) * #0x5)) + (load32((sp + #0x18)) * #0x7)) & #0xffffffff) + (load32((sp + #0x20)) * #0xb)) + (load32((sp + #0x28)) * #0xd)) + (((v6 << #0x4) + (v6 * #0x3)) & #0xffffffff)) + (load32((sp + #0x30)) * #0x11)) & #0xffffffff)
 -- card
 {"addr":"0x20278","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_five","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":572,"unsupported":0}
 
@@ -223,7 +225,7 @@ fn abi_exhaust_five @ 0x20278 (size 572)
 int32_t abi_exhaust_seven(uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15, uint32_t a16, uint32_t a17, uint32_t a18, uint32_t a19) {
     uint32_t v5 = a18;
     uint32_t v7 = a14;
-    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + 0x38d20 + a10 * 13 + a12 * 17 + ((v7 << 4) + v7 * 3) + ((v5 << 5) - (0x38d20 + v5)) + a16 * 23;
+    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + a8 * 11 + a10 * 13 + a12 * 17 + ((v7 << 4) + v7 * 3) + ((v5 << 5) - v5 * 3) + a16 * 23;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3)
@@ -234,7 +236,7 @@ fn abi_exhaust_seven @ 0x204b4 (size 756)
   blk0 @ 0x204b4:
     v5 = load32((sp + #0x48))
     v7 = load32((sp + #0x38))
-    ret ((((((((((((a2 * #0x3) + a0) + (load32((sp + #0x10)) * #0x5)) & #0xffffffff) + (load32((sp + #0x18)) * #0x7)) + #0x38d20) + (load32((sp + #0x28)) * #0xd)) + ((load32((sp + #0x30)) * #0x11) & #0xffffffff)) + ((v7 << #0x4) + ((v7 * #0x3) & #0xffffffff))) + (((v5 << #0x5) - (#0x38d20 + v5)) & #0xffffffff)) + (load32((sp + #0x40)) * #0x17)) & #0xffffffff)
+    ret ((((((((((((a2 * #0x3) + a0) + (load32((sp + #0x10)) * #0x5)) & #0xffffffff) + (load32((sp + #0x18)) * #0x7)) + (load32((sp + #0x20)) * #0xb)) + (load32((sp + #0x28)) * #0xd)) + ((load32((sp + #0x30)) * #0x11) & #0xffffffff)) + ((v7 << #0x4) + ((v7 * #0x3) & #0xffffffff))) + (((v5 << #0x5) - (v5 * #0x3)) & #0xffffffff)) + (load32((sp + #0x40)) * #0x17)) & #0xffffffff)
 -- card
 {"addr":"0x204b4","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":756,"unsupported":0}
 
@@ -281,7 +283,8 @@ fn abi_indirect_make @ 0x207a8 (size 88)
 -- decompile
 /* velk pseudo-C: abi_exhaust_five_aligned @ 0x20800 */
 int32_t abi_exhaust_five_aligned(uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15) {
-    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + a8 * 11 + 0x38d20 + a14 * 19 + a12 * 17;
+    uint32_t v6 = a14;
+    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + a8 * 11 + a10 * 13 + ((v6 << 4) + v6 * 3) + a12 * 17;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3)
@@ -290,7 +293,8 @@ int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3)
 -- ir
 fn abi_exhaust_five_aligned @ 0x20800 (size 572)
   blk0 @ 0x20800:
-    ret ((((((((((a2 * #0x3) & #0xffffffff) + a0) + ((load32((sp + #0x10)) * #0x5) & #0xffffffff)) + (load32((sp + #0x18)) * #0x7)) + (load32((sp + #0x20)) * #0xb)) + #0x38d20) + (load32((sp + #0x38)) * #0x13)) + (load32((sp + #0x30)) * #0x11)) & #0xffffffff)
+    v6 = load32((sp + #0x38))
+    ret (((((((((((a2 * #0x3) & #0xffffffff) + a0) + (load32((sp + #0x10)) * #0x5)) + (load32((sp + #0x18)) * #0x7)) & #0xffffffff) + (load32((sp + #0x20)) * #0xb)) + (load32((sp + #0x28)) * #0xd)) + (((v6 << #0x4) + (v6 * #0x3)) & #0xffffffff)) + (load32((sp + #0x30)) * #0x11)) & #0xffffffff)
 -- card
 {"addr":"0x20800","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_five_aligned","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":572,"unsupported":0}
 
@@ -300,7 +304,7 @@ fn abi_exhaust_five_aligned @ 0x20800 (size 572)
 int32_t abi_exhaust_seven_aligned(uint32_t a0, int32_t a1, uint32_t a2, int32_t a3, uint32_t a4, uint32_t a5, uint32_t a6, uint32_t a7, uint32_t a8, uint32_t a9, uint32_t a10, uint32_t a11, uint32_t a12, uint32_t a13, uint32_t a14, uint32_t a15, uint32_t a16, uint32_t a17, uint32_t a18, uint32_t a19) {
     uint32_t v5 = a18;
     uint32_t v7 = a14;
-    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + 0x38d20 + a10 * 13 + a12 * 17 + ((v7 << 4) + v7 * 3) + ((v5 << 5) - (0x38d20 + v5)) + a16 * 23;
+    return a2 * 3 + a0 + a4 * 5 + a6 * 7 + a8 * 11 + a10 * 13 + a12 * 17 + ((v7 << 4) + v7 * 3) + ((v5 << 5) - v5 * 3) + a16 * 23;
 }
 -- signature
 int32_t (uint32_t a0, int32_t a1, uint32_t a2, int32_t a3)
@@ -311,6 +315,6 @@ fn abi_exhaust_seven_aligned @ 0x20a3c (size 756)
   blk0 @ 0x20a3c:
     v5 = load32((sp + #0x48))
     v7 = load32((sp + #0x38))
-    ret ((((((((((((a2 * #0x3) + a0) + (load32((sp + #0x10)) * #0x5)) & #0xffffffff) + (load32((sp + #0x18)) * #0x7)) + #0x38d20) + (load32((sp + #0x28)) * #0xd)) + ((load32((sp + #0x30)) * #0x11) & #0xffffffff)) + ((v7 << #0x4) + ((v7 * #0x3) & #0xffffffff))) + (((v5 << #0x5) - (#0x38d20 + v5)) & #0xffffffff)) + (load32((sp + #0x40)) * #0x17)) & #0xffffffff)
+    ret ((((((((((((a2 * #0x3) + a0) + (load32((sp + #0x10)) * #0x5)) & #0xffffffff) + (load32((sp + #0x18)) * #0x7)) + (load32((sp + #0x20)) * #0xb)) + (load32((sp + #0x28)) * #0xd)) + ((load32((sp + #0x30)) * #0x11) & #0xffffffff)) + ((v7 << #0x4) + ((v7 * #0x3) & #0xffffffff))) + (((v5 << #0x5) - (v5 * #0x3)) & #0xffffffff)) + (load32((sp + #0x40)) * #0x17)) & #0xffffffff)
 -- card
 {"addr":"0x20a3c","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven_aligned","nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":756,"unsupported":0}

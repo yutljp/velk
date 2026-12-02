@@ -9,6 +9,7 @@ extern uint32_t g; /* address: 0x30470 */
 == 0x20170 d7
 -- decompile
 /* velk pseudo-C: d7 @ 0x20170 */
+/* ref: 0x10148 .rodata */
 /* ref: 0x30470 .bss */
 int d7(int x) {
     int32_t v9;
@@ -104,6 +105,7 @@ int d7(int x) {
 -- signature
 int (int x)
 -- references
+0x10148 .rodata
 0x30470 .bss
 -- ir
 fn d7 @ 0x20170 (size 728)

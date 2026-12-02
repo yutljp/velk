@@ -84,6 +84,10 @@ impl<M: Machine> Machine for Located<M> {
         self.inner.enter_block(flags);
     }
 
+    fn rules(&self) -> super::constants::Rules {
+        self.inner.rules()
+    }
+
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
         if self.mode == Mode::Analysis {
             return self.inner.bare_calls();
