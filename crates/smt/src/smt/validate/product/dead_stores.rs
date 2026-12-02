@@ -3,28 +3,42 @@
 //! rewritten function is the original less those statements, no path reads
 //! a removed store's bytes before it writes them again or returns, and no
 //! path reads a register a removed assignment gave its value before it is
-//! written again or the function returns. The second is what dropping the save and the
-//! restore of a register the caller keeps comes to: the register then
-//! leaves the function changed, which the function's own behaviour, as it
-//! is compared here, does not show.
+//! written again or the function returns. The second is what dropping the
+//! save and the restore of a register the caller keeps comes to: the
+//! register then leaves the function changed, which the function's own
+//! behaviour, as it is compared here, does not show.
+//!
+//! The frame is addressed from the stack pointer and from one other
+//! register the code sets from it, a frame pointer. Both are followed by
+//! their distance from the stack pointer's value on entry; the check gives
+//! up where that distance is not a constant or an address in the frame is
+//! used as a value in any other way.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use velk_ir::ir::{Block, Expr, Stmt};
+use velk_ir::ir::{BinOp, Block, Expr, Stmt};
 
 use super::Application;
 
-/// The offset from the stack pointer an address names: `sp` or `sp + c`.
-fn frame_address(addr: &Expr, sp: u16) -> Option<i64> {
-    match addr {
-        Expr::Reg { index, width: 64 } if *index == sp => Some(0),
+/// `register` or `register + c`: the register and the constant.
+fn based(expr: &Expr) -> Option<(u16, i64)> {
+    match expr {
+        Expr::Reg { index, width: 64 } => Some((*index, 0)),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: BinOp::Add,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
-            (Expr::Reg { index, width: 64 }, Expr::Const(offset)) if *index == sp => {
-                Some(*offset as i64)
+            (Expr::Reg { index, width: 64 }, Expr::Const(offset)) => Some((*index, *offset as i64)),
+            _ => None,
+        },
+        Expr::Bin {
+            op: BinOp::Sub,
+            lhs,
+            rhs,
+        } => match (lhs.as_ref(), rhs.as_ref()) {
+            (Expr::Reg { index, width: 64 }, Expr::Const(offset)) => {
+                Some((*index, (*offset as i64).wrapping_neg()))
             }
             _ => None,
         },
@@ -32,9 +46,210 @@ fn frame_address(addr: &Expr, sp: u16) -> Option<i64> {
     }
 }
 
-/// What an expression does with the frame: the loads at `sp` or `sp + c`,
-/// each with its width, and whether the stack pointer is read in any other
-/// way, which lets a frame address go where this check does not follow it.
+/// What the frame pointer holds before a statement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Held {
+    /// No frame address: what it held on entry, or a value given since.
+    Other,
+    /// The frame address this far from the stack pointer on entry.
+    At(i64),
+    /// A frame address on some way here, and which is not known.
+    Unknown,
+}
+
+impl Held {
+    fn plus(self, offset: i64) -> Self {
+        match self {
+            Self::At(frame) => Self::At(frame + offset),
+            _ => Self::Unknown,
+        }
+    }
+}
+
+/// How far the stack pointer is from its value on entry, and what the
+/// frame pointer holds, before a statement.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Place {
+    stack: i64,
+    frame: Held,
+}
+
+/// The registers that address the frame, and where each statement finds
+/// them.
+struct Frame {
+    sp: u16,
+    fp: Option<u16>,
+    places: Vec<Vec<Option<Place>>>,
+}
+
+impl Frame {
+    /// The frame of `blocks`, or why it is not followed.
+    fn of(blocks: &[Block], sp: u16) -> Result<Self, &'static str> {
+        // The one register the code sets from the stack pointer.
+        let set: BTreeSet<u16> = blocks
+            .iter()
+            .flat_map(|block| &block.stmts)
+            .filter_map(|stmt| match stmt {
+                Stmt::Assign { dest, value, .. } if dest.index != sp && dest.width == 64 => {
+                    based(value)
+                        .filter(|(base, _)| *base == sp)
+                        .map(|_| dest.index)
+                }
+                _ => None,
+            })
+            .collect();
+        let fp = match set.len() {
+            0 => None,
+            1 => set.first().copied(),
+            _ => return Err("a store was removed from a frame several registers address"),
+        };
+        let index: BTreeMap<u64, usize> = blocks
+            .iter()
+            .enumerate()
+            .map(|(position, block)| (block.start, position))
+            .collect();
+        let mut entries: Vec<Option<Place>> = vec![None; blocks.len()];
+        let mut places: Vec<Vec<Option<Place>>> = blocks
+            .iter()
+            .map(|block| vec![None; block.stmts.len()])
+            .collect();
+        let mut pending = Vec::new();
+        if !blocks.is_empty() {
+            entries[0] = Some(Place {
+                stack: 0,
+                frame: Held::Other,
+            });
+            pending.push(0);
+        }
+        let moved = "a store was removed where the stack pointer is not followed";
+        while let Some(position) = pending.pop() {
+            let Some(mut place) = entries[position] else {
+                continue;
+            };
+            let mut targets = Vec::new();
+            let mut ended = false;
+            for (number, stmt) in blocks[position].stmts.iter().enumerate() {
+                places[position][number] = Some(place);
+                let written = velk_ir::ir::visit::statement_registers(stmt).0;
+                match stmt {
+                    Stmt::Assign { dest, value, .. } if dest.index == sp => {
+                        let from = match based(value) {
+                            Some((base, offset)) if base == sp => Some(place.stack + offset),
+                            Some((base, offset)) if Some(base) == fp => match place.frame {
+                                Held::At(frame) => Some(frame + offset),
+                                _ => None,
+                            },
+                            _ => None,
+                        };
+                        let (Some(stack), 64) = (from, dest.width) else {
+                            return Err(moved);
+                        };
+                        place.stack = stack;
+                    }
+                    Stmt::Assign { dest, value, .. } if Some(dest.index) == fp => {
+                        place.frame = match based(value) {
+                            Some((base, offset)) if base == sp && dest.width == 64 => {
+                                Held::At(place.stack + offset)
+                            }
+                            Some((base, offset)) if Some(base) == fp && dest.width == 64 => {
+                                match place.frame {
+                                    Held::Other => Held::Other,
+                                    held => held.plus(offset),
+                                }
+                            }
+                            // A value that reads either register is a frame
+                            // address this does not follow.
+                            other
+                                if other.is_some()
+                                    || velk_ir::ir::visit::statement_registers(stmt)
+                                        .1
+                                        .iter()
+                                        .any(|read| *read == sp || Some(*read) == fp) =>
+                            {
+                                Held::Unknown
+                            }
+                            _ => Held::Other,
+                        };
+                    }
+                    _ if written.contains(&sp) => return Err(moved),
+                    _ if fp.is_some_and(|fp| written.contains(&fp)) => place.frame = Held::Other,
+                    Stmt::Brif { target, .. } => targets.push(*target),
+                    Stmt::Br { target, .. } => {
+                        targets.extend(*target);
+                        ended = true;
+                    }
+                    Stmt::Switch { cases, default, .. } => {
+                        targets.extend(cases.iter().map(|(_, target)| *target));
+                        targets.extend(*default);
+                        ended = true;
+                    }
+                    Stmt::Ret { .. } | Stmt::Trap { .. } | Stmt::BrIndirect { .. } => ended = true,
+                    _ => {}
+                }
+                if ended {
+                    break;
+                }
+            }
+            let mut next: Vec<usize> = targets
+                .into_iter()
+                .filter_map(|target| index.get(&target).copied())
+                .collect();
+            if !ended && position + 1 < blocks.len() {
+                next.push(position + 1);
+            }
+            for target in next {
+                match entries[target] {
+                    Some(known) if known.stack != place.stack => return Err(moved),
+                    // Two ways in that disagree on the frame pointer leave
+                    // it holding a frame address that is not known.
+                    Some(known) if known.frame != place.frame && known.frame != Held::Unknown => {
+                        entries[target] = Some(Place {
+                            frame: Held::Unknown,
+                            ..known
+                        });
+                        pending.push(target);
+                    }
+                    Some(_) => {}
+                    None => {
+                        entries[target] = Some(place);
+                        pending.push(target);
+                    }
+                }
+            }
+        }
+        Ok(Self { sp, fp, places })
+    }
+
+    /// The distance from the stack pointer on entry of the byte an address
+    /// names at a statement, when the address is in the frame.
+    fn slot(&self, addr: &Expr, at: (usize, usize)) -> Option<i64> {
+        let (base, offset) = based(addr)?;
+        let place = self.places[at.0][at.1]?;
+        if base == self.sp {
+            Some(place.stack + offset)
+        } else if Some(base) == self.fp {
+            match place.frame {
+                Held::At(frame) => Some(frame + offset),
+                _ => None,
+            }
+        } else {
+            None
+        }
+    }
+
+    /// Whether a register holds, or may hold, a frame address at a
+    /// statement.
+    fn holds(&self, register: u16, at: (usize, usize)) -> bool {
+        register == self.sp
+            || (Some(register) == self.fp
+                && self.places[at.0][at.1].is_none_or(|place| place.frame != Held::Other))
+    }
+}
+
+/// What a statement does with the frame: the bytes it loads, each as its
+/// distance from the stack pointer on entry and its width, and whether it
+/// uses a frame address as a value, which lets it go where this check does
+/// not follow it.
 #[derive(Default)]
 struct Reads {
     loads: Vec<(i64, u8)>,
@@ -42,41 +257,44 @@ struct Reads {
 }
 
 impl Reads {
-    fn of(&mut self, expr: &Expr, sp: u16) {
+    fn of(&mut self, expr: &Expr, frame: &Frame, at: (usize, usize)) {
         match expr {
-            Expr::Load { addr, width, .. } => match frame_address(addr, sp) {
+            Expr::Load { addr, width, .. } => match frame.slot(addr, at) {
                 Some(offset) => self.loads.push((offset, *width)),
-                None => self.of(addr, sp),
+                None => self.of(addr, frame, at),
             },
-            Expr::Reg { index, .. } if *index == sp => self.other = true,
+            Expr::Reg { index, .. } if frame.holds(*index, at) => self.other = true,
             other => {
                 for child in velk_ir::ir::visit::children(other) {
-                    self.of(child, sp);
+                    self.of(child, frame, at);
                 }
             }
         }
     }
 
     /// What a statement reads, a store's own address apart.
-    fn of_statement(stmt: &Stmt, sp: u16) -> Self {
+    fn of_statement(stmt: &Stmt, frame: &Frame, at: (usize, usize)) -> Self {
         let mut reads = Self::default();
         match stmt {
-            // The stack pointer moved by a constant, which the offsets follow.
-            Stmt::Assign { dest, .. } if dest.index == sp => {}
+            // The stack pointer or the frame pointer set from one of the
+            // two, which the places follow.
+            Stmt::Assign { dest, value, .. }
+                if (dest.index == frame.sp || Some(dest.index) == frame.fp)
+                    && based(value).is_some_and(|(base, _)| frame.holds(base, at)) => {}
             Stmt::Store { addr, value, .. } => {
-                if frame_address(addr, sp).is_none() {
-                    reads.of(addr, sp);
+                if frame.slot(addr, at).is_none() {
+                    reads.of(addr, frame, at);
                 }
-                reads.of(value, sp);
+                reads.of(value, frame, at);
             }
             Stmt::Call { through, args, .. } => {
                 for expr in through.iter().chain(args.iter().flatten()) {
-                    reads.of(expr, sp);
+                    reads.of(expr, frame, at);
                 }
             }
             other => {
                 for expr in other.operands() {
-                    reads.of(expr, sp);
+                    reads.of(expr, frame, at);
                 }
             }
         }
@@ -84,28 +302,13 @@ impl Reads {
     }
 }
 
-/// The register a function of the convention returns through, where
-/// that is a register.
-fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
-    use velk_types::types::Convention;
-    match convention {
-        Convention::Aapcs32 => Some(14),
-        Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64 => {
-            Some(velk_arch::arch::aarch64::LR)
-        }
-        Convention::Lp64 => Some(velk_arch::arch::riscv64::RA),
-        Convention::O32 => Some(velk_arch::arch::mips32::RA),
-        _ => None,
-    }
-}
-
 /// The register an assignment writes, when it is not the stack pointer:
 /// a reload from the frame, or the return address set before a call. An
 /// assignment of any width leaves the register holding nothing but what
 /// it wrote.
-fn reload(stmt: &Stmt, sp: Option<u16>) -> Option<u16> {
+fn reload(stmt: &Stmt, sp: u16) -> Option<u16> {
     match stmt {
-        Stmt::Assign { dest, .. } if Some(dest.index) != sp => Some(dest.index),
+        Stmt::Assign { dest, .. } if dest.index != sp => Some(dest.index),
         _ => None,
     }
 }
@@ -114,7 +317,7 @@ fn reload(stmt: &Stmt, sp: Option<u16>) -> Option<u16> {
 /// rewritten blocks lack, by block and position, when the rewritten blocks
 /// are otherwise the original ones statement for statement; none when they
 /// differ in any other way or in nothing.
-fn removed(before: &[Block], after: &[Block], sp: Option<u16>) -> Option<Vec<(usize, usize)>> {
+fn removed(before: &[Block], after: &[Block], sp: u16) -> Option<Vec<(usize, usize)>> {
     if before.len() != after.len() {
         return None;
     }
@@ -146,15 +349,28 @@ fn overlap(start: i64, width: u8, other: i64, other_width: u8) -> bool {
     start < other + i64::from(other_width) && other < start + i64::from(width)
 }
 
-/// Checks an application that only removes stores. `None` when it is not
-/// one; else whether every removed store is dead in the original, or why
-/// that was not established.
+/// The register a function of the convention returns through, where
+/// that is a register.
+fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
+    use velk_types::types::Convention;
+    match convention {
+        Convention::Aapcs32 => Some(14),
+        Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64 => {
+            Some(velk_arch::arch::aarch64::LR)
+        }
+        Convention::Lp64 => Some(velk_arch::arch::riscv64::RA),
+        Convention::O32 => Some(velk_arch::arch::mips32::RA),
+        _ => None,
+    }
+}
+
+/// Checks an application that only removes stores and assignments. `None`
+/// when it is not one, or removes assignments alone; else whether every
+/// removed statement is dead in the original, or why that was not
+/// established.
 pub(super) fn check(application: &Application) -> Option<Result<(), &'static str>> {
-    let removed = removed(
-        &application.before,
-        &application.after,
-        application.private_frame,
-    )?;
+    let sp = application.stack_entries.0;
+    let removed = removed(&application.before, &application.after, sp)?;
     // Removed assignments alone are for the solver: an assignment is not
     // something the two functions are compared at.
     if !removed.iter().any(|(block, position)| {
@@ -165,47 +381,93 @@ pub(super) fn check(application: &Application) -> Option<Result<(), &'static str
     }) {
         return None;
     }
-    Some(dead(application, &removed))
+    Some(dead(application, sp, &removed))
 }
 
-fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'static str> {
-    let Some(sp) = application.private_frame else {
-        return Err("a store was removed from a frame whose address the code hands out");
-    };
-    // How far each statement finds the stack pointer from its value on
-    // entry: followed here for any width of address, since nothing of it
-    // goes to the solver.
-    let Some(offsets) = super::stack_offsets(&application.before, sp) else {
-        return Err("a store was removed where the stack pointer is not followed");
-    };
+/// The places to go on from after the statement at `number` of block
+/// `current`: the blocks it may branch to, and whether the block ends
+/// with it. An error for a statement the walk does not follow.
+fn follow(
+    stmt: &Stmt,
+    index: &BTreeMap<u64, usize>,
+    pending: &mut Vec<(usize, usize)>,
+) -> Result<bool, &'static str> {
+    let out = "a removed statement is followed out of the blocks";
+    match stmt {
+        Stmt::Ret { .. } | Stmt::Trap { .. } => Ok(true),
+        Stmt::Br { target, .. } => {
+            let Some(next) = target.and_then(|target| index.get(&target)) else {
+                return Err(out);
+            };
+            pending.push((*next, 0));
+            Ok(true)
+        }
+        Stmt::Brif { target, .. } => {
+            let Some(next) = index.get(target) else {
+                return Err(out);
+            };
+            pending.push((*next, 0));
+            Ok(false)
+        }
+        Stmt::Switch { cases, default, .. } => {
+            for target in cases.iter().map(|(_, target)| target).chain(default) {
+                let Some(next) = index.get(target) else {
+                    return Err(out);
+                };
+                pending.push((*next, 0));
+            }
+            Ok(true)
+        }
+        Stmt::BrifFlags { .. }
+        | Stmt::BrIndirect { .. }
+        | Stmt::Machine { .. }
+        | Stmt::Unsupported { .. } => {
+            Err("a removed statement is followed by one that may read anything")
+        }
+        Stmt::Assign { .. } | Stmt::Store { .. } | Stmt::Call { .. } => Ok(false),
+    }
+}
+
+fn dead(
+    application: &Application,
+    sp: u16,
+    removed: &[(usize, usize)],
+) -> Result<(), &'static str> {
     if application.landing_pads {
         return Err("a store was removed from a function with landing pads");
     }
     let blocks = &application.before;
+    let frame = match Frame::of(blocks, sp) {
+        Ok(frame) => frame,
+        Err(reason) => return Err(reason),
+    };
     let reads: Vec<Vec<Reads>> = blocks
         .iter()
-        .map(|block| {
-            block
+        .enumerate()
+        .map(|(block, contents)| {
+            contents
                 .stmts
                 .iter()
-                .map(|stmt| Reads::of_statement(stmt, sp))
+                .enumerate()
+                .map(|(number, stmt)| Reads::of_statement(stmt, &frame, (block, number)))
                 .collect()
         })
         .collect();
     if reads.iter().flatten().any(|reads| reads.other) {
-        return Err("a store was removed from a frame addressed other than from the stack pointer");
+        return Err("a store was removed from a frame whose address is used as a value");
     }
     let index: BTreeMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(position, block)| (block.start, position))
         .collect();
-    let absent: std::collections::BTreeSet<(usize, usize)> = removed.iter().copied().collect();
+    let absent: BTreeSet<(usize, usize)> = removed.iter().copied().collect();
     for &(block, position) in removed {
-        if let Some(register) = reload(&blocks[block].stmts[position], Some(sp)) {
+        if let Some(register) = reload(&blocks[block].stmts[position], sp) {
             // Only a register the convention has the function keep for its
             // caller, or the one it returns through, may leave it changed
-            // without the comparison showing.
+            // without the comparison showing. The frame pointer is such a
+            // register, and no frame address once its reload is gone.
             if application.convention.clobbered().contains(&register)
                 && link_register(application.convention) != Some(register)
             {
@@ -217,12 +479,11 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
             continue;
         }
         let Stmt::Store { addr, width, .. } = &blocks[block].stmts[position] else {
-            unreachable!("a removed statement is a store or a load")
+            unreachable!("a removed statement is a store or an assignment")
         };
-        let (Some(offset), Some(at)) = (frame_address(addr, sp), offsets[block][position]) else {
+        let Some(start) = frame.slot(addr, (block, position)) else {
             return Err("a store was removed that is not to the frame");
         };
-        let start = at.wrapping_add(offset);
         // Bytes at or past where the stack pointer was on entry are the
         // caller's, which a pointer the function was given may reach.
         if start + i64::from(*width) > 0 {
@@ -241,13 +502,13 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
                 if absent.contains(&(current, number)) {
                     continue;
                 }
-                let Some(here) = offsets[current][number] else {
+                if frame.places[current][number].is_none() {
                     return Err("a removed store is followed where the stack pointer is not known");
-                };
+                }
                 if reads[current][number]
                     .loads
                     .iter()
-                    .any(|(read, read_width)| overlap(start, *width, here + read, *read_width))
+                    .any(|(read, read_width)| overlap(start, *width, *read, *read_width))
                 {
                     return Err("a removed store is read");
                 }
@@ -257,9 +518,9 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
                         width: written,
                         ..
                     } => {
-                        if let Some(offset) = frame_address(addr, sp)
-                            && here + offset <= start
-                            && start + i64::from(*width) <= here + offset + i64::from(*written)
+                        if let Some(other) = frame.slot(addr, (current, number))
+                            && other <= start
+                            && start + i64::from(*width) <= other + i64::from(*written)
                         {
                             ended = true;
                         }
@@ -270,36 +531,10 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
                     Stmt::Call { args: None, .. } => {
                         return Err("a removed store is followed by a call of unknown arguments");
                     }
-                    Stmt::Ret { .. } | Stmt::Trap { .. } => ended = true,
-                    Stmt::Br { target, .. } => {
-                        let Some(next) = target.and_then(|target| index.get(&target)) else {
-                            return Err("a removed store is followed out of the blocks");
-                        };
-                        pending.push((*next, 0));
-                        ended = true;
-                    }
-                    Stmt::Brif { target, .. } => {
-                        let Some(next) = index.get(target) else {
-                            return Err("a removed store is followed out of the blocks");
-                        };
-                        pending.push((*next, 0));
-                    }
-                    Stmt::Switch { cases, default, .. } => {
-                        for target in cases.iter().map(|(_, target)| target).chain(default) {
-                            let Some(next) = index.get(target) else {
-                                return Err("a removed store is followed out of the blocks");
-                            };
-                            pending.push((*next, 0));
-                        }
-                        ended = true;
-                    }
-                    Stmt::BrifFlags { .. }
-                    | Stmt::BrIndirect { .. }
-                    | Stmt::Machine { .. }
-                    | Stmt::Unsupported { .. } => {
-                        return Err("a removed store is followed by a statement that may read it");
-                    }
-                    Stmt::Assign { .. } | Stmt::Call { .. } => {}
+                    other => match follow(other, &index, &mut pending) {
+                        Ok(over) => ended = over,
+                        Err(reason) => return Err(reason),
+                    },
                 }
                 if ended {
                     break;
@@ -317,12 +552,12 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
 }
 
 /// Checks that no path from after `from` reads `register` before it is
-/// written whole again or the function returns, the statements in `absent`
+/// written again or the function returns, the statements in `absent`
 /// left out.
 fn unread(
     blocks: &[Block],
     index: &BTreeMap<u64, usize>,
-    absent: &std::collections::BTreeSet<(usize, usize)>,
+    absent: &BTreeSet<(usize, usize)>,
     from: (usize, usize),
     register: u16,
 ) -> Result<(), &'static str> {
@@ -343,41 +578,13 @@ fn unread(
             {
                 return Err("a register whose reload was removed is read");
             }
-            match stmt {
-                Stmt::Assign { dest, .. } if dest.index == register => {
-                    ended = true;
-                }
-                Stmt::Ret { .. } | Stmt::Trap { .. } => ended = true,
-                Stmt::Br { target, .. } => {
-                    let Some(next) = target.and_then(|target| index.get(&target)) else {
-                        return Err("a removed reload is followed out of the blocks");
-                    };
-                    pending.push((*next, 0));
-                    ended = true;
-                }
-                Stmt::Brif { target, .. } => {
-                    let Some(next) = index.get(target) else {
-                        return Err("a removed reload is followed out of the blocks");
-                    };
-                    pending.push((*next, 0));
-                }
-                Stmt::Switch { cases, default, .. } => {
-                    for target in cases.iter().map(|(_, target)| target).chain(default) {
-                        let Some(next) = index.get(target) else {
-                            return Err("a removed reload is followed out of the blocks");
-                        };
-                        pending.push((*next, 0));
-                    }
-                    ended = true;
-                }
-                Stmt::BrifFlags { .. }
-                | Stmt::BrIndirect { .. }
-                | Stmt::Machine { .. }
-                | Stmt::Unsupported { .. } => {
-                    return Err("a removed reload is followed by a statement that may read it");
-                }
-                Stmt::Assign { .. } | Stmt::Store { .. } | Stmt::Call { .. } => {}
-            }
+            ended = match stmt {
+                Stmt::Assign { dest, .. } if dest.index == register => true,
+                other => match follow(other, index, &mut pending) {
+                    Ok(over) => over,
+                    Err(reason) => return Err(reason),
+                },
+            };
             if ended {
                 break;
             }

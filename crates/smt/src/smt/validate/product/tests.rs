@@ -2024,6 +2024,7 @@ fn framed(before: Vec<Block>, after: Vec<Block>) -> Application {
     Application {
         private_frame: Some(SP),
         frames: Some(frames),
+        stack_entries: (SP, Default::default()),
         ..application(before, after)
     }
 }
@@ -2127,13 +2128,33 @@ fn a_frame_store_something_may_read_stays_unproved() {
         unchecked(vec![store(plus(4, 32), r(1))], Vec::new()),
         "a removed store is to the caller's frame"
     );
-    // A frame address in a register may be read through.
+    // A frame address stored where anything may read through it.
     assert_eq!(
         unchecked(
+            vec![store(plus(4, 8), r(1)), store(r(9), plus(4, 8))],
+            vec![store(r(9), plus(4, 8))]
+        ),
+        "a store was removed from a frame whose address is used as a value"
+    );
+    // One register set from the stack pointer is followed as a frame
+    // pointer; a second is not.
+    assert_eq!(
+        removal(
             vec![store(plus(4, 8), r(1)), assign(5, plus(4, 8))],
             vec![assign(5, plus(4, 8))]
         ),
-        "a store was removed from a frame addressed other than from the stack pointer"
+        Verdict::Proved
+    );
+    assert_eq!(
+        unchecked(
+            vec![
+                store(plus(4, 8), r(1)),
+                assign(5, plus(4, 8)),
+                assign(6, plus(4, 16))
+            ],
+            vec![assign(5, plus(4, 8)), assign(6, plus(4, 16))]
+        ),
+        "a store was removed from a frame several registers address"
     );
     // A call whose arguments are not known.
     let mut unknown = call();
@@ -2261,4 +2282,61 @@ fn the_register_a_function_returns_through_may_lose_its_reload() {
         check(&other, 50_000_000, 1_000_000_000),
         Verdict::Unchecked("a reload was removed of a register the caller does not keep")
     );
+}
+
+#[test]
+fn a_frame_addressed_from_a_frame_pointer_is_followed_too() {
+    // sp -= 32; save r3; r6 = sp; ...; sp = r6; reload r3; sp += 32; return.
+    let open = || assign(4, raw_bin(BinOp::Sub, r(4), Expr::Const(32)));
+    let through = |offset: i64| Expr::Load {
+        addr: Box::new(plus(6, offset)),
+        width: 8,
+        signed: false,
+    };
+    let function = |saved: bool, body: Vec<Stmt>| {
+        let mut all = vec![open()];
+        if saved {
+            all.push(store(plus(4, 8), r(3)));
+        }
+        all.push(assign(6, r(4)));
+        all.extend(body);
+        all.push(assign(4, r(6)));
+        if saved {
+            all.push(assign(3, frame_load(8)));
+        }
+        all.push(assign(4, plus(4, 32)));
+        all.push(ret(r(0)));
+        vec![block(0x1000, all)]
+    };
+    let checked = |body: Vec<Stmt>| {
+        check(
+            &framed_unfollowed(function(true, body.clone()), function(false, body)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    // A local reached through the frame pointer, apart from the save.
+    assert_eq!(
+        checked(vec![store(plus(6, 16), r(1)), assign(0, through(16))]),
+        Verdict::Proved
+    );
+    // The save's own bytes read through the frame pointer.
+    assert_eq!(
+        checked(vec![assign(0, through(8))]),
+        Verdict::Unchecked("a removed store is read")
+    );
+    // The frame pointer handed on as a value.
+    assert_eq!(
+        checked(vec![assign(7, plus(6, 16))]),
+        Verdict::Unchecked("a store was removed from a frame whose address is used as a value")
+    );
+}
+
+/// An application over two functions whose frames the solver's side does
+/// not follow, as on a 32-bit target or with a frame pointer.
+fn framed_unfollowed(before: Vec<Block>, after: Vec<Block>) -> Application {
+    Application {
+        stack_entries: (4, Default::default()),
+        ..application(before, after)
+    }
 }
