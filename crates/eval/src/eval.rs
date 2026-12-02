@@ -763,21 +763,7 @@ impl Machine<'_> {
             }
             let old = self.load(args[0], *width);
             let operand = args.get(1).copied().unwrap_or(0);
-            let value = match op {
-                AtomicOp::Add => old.wrapping_add(operand),
-                AtomicOp::Sub => old.wrapping_sub(operand),
-                AtomicOp::And => old & operand,
-                AtomicOp::Or => old | operand,
-                AtomicOp::Xor => old ^ operand,
-                AtomicOp::Exchange | AtomicOp::Store => operand,
-                AtomicOp::CompareExchange if old == args[2] & mask(u32::from(*width) * 8) => {
-                    operand
-                }
-                AtomicOp::CompareExchange | AtomicOp::Load => old,
-                AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => op
-                    .extreme(old, operand, u32::from(*width) * 8)
-                    .unwrap_or(old),
-            };
+            let value = op.stored(old, operand, args.get(2).copied(), u32::from(*width) * 8);
             if *op != AtomicOp::Load {
                 self.store(args[0], value, *width);
             }

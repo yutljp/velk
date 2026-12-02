@@ -679,6 +679,32 @@ impl AtomicOp {
         };
         Some(if first { old } else { operand })
     }
+
+    /// What memory holds after the operation, given the value in it and
+    /// the operand, both of `bits`; a compare and exchange stores the
+    /// operand where the value in memory is `expected`.
+    #[must_use]
+    pub fn stored(self, old: u64, operand: u64, expected: Option<u64>, bits: u32) -> u64 {
+        let mask = semantics::mask(bits);
+        let value = match self {
+            AtomicOp::Add => old.wrapping_add(operand),
+            AtomicOp::Sub => old.wrapping_sub(operand),
+            AtomicOp::And => old & operand,
+            AtomicOp::Or => old | operand,
+            AtomicOp::Xor => old ^ operand,
+            AtomicOp::Exchange | AtomicOp::Store => operand,
+            AtomicOp::CompareExchange
+                if expected.is_some_and(|expected| old & mask == expected & mask) =>
+            {
+                operand
+            }
+            AtomicOp::CompareExchange | AtomicOp::Load => old,
+            AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => {
+                self.extreme(old, operand, bits).unwrap_or(old)
+            }
+        };
+        value & mask
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -1129,6 +1155,27 @@ impl FunctionIr {
 #[cfg(test)]
 mod tests {
     use super::{BinOp, Expr};
+
+    #[test]
+    fn an_atomic_operation_leaves_its_result_in_memory() {
+        use super::AtomicOp;
+        assert_eq!(AtomicOp::Add.stored(0xff, 1, None, 8), 0);
+        assert_eq!(AtomicOp::Sub.stored(0, 1, None, 16), 0xffff);
+        assert_eq!(AtomicOp::Exchange.stored(5, 9, None, 32), 9);
+        assert_eq!(AtomicOp::Load.stored(5, 9, None, 32), 5);
+        // A signed minimum of 8 bits: 0x80 is the least value.
+        assert_eq!(AtomicOp::Min.stored(0x80, 1, None, 8), 0x80);
+        assert_eq!(AtomicOp::MinUnsigned.stored(0x80, 1, None, 8), 1);
+        // The exchange happens where memory holds what is expected, as far
+        // as the width reaches.
+        assert_eq!(AtomicOp::CompareExchange.stored(5, 9, Some(5), 32), 9);
+        assert_eq!(
+            AtomicOp::CompareExchange.stored(5, 9, Some(0x1_0000_0005), 32),
+            9
+        );
+        assert_eq!(AtomicOp::CompareExchange.stored(5, 9, Some(6), 32), 5);
+        assert_eq!(AtomicOp::CompareExchange.stored(5, 9, None, 32), 5);
+    }
 
     #[test]
     fn fallback_outputs_use_precise_clobbers_and_primary_provenance() {

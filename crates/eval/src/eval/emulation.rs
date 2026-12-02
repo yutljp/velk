@@ -1397,25 +1397,7 @@ impl Runner<'_> {
                 return Err(error);
             }
             let operand = args.get(1).copied().unwrap_or(0);
-            let value = match op {
-                AtomicOp::Add => old.wrapping_add(operand),
-                AtomicOp::Sub => old.wrapping_sub(operand),
-                AtomicOp::And => old & operand,
-                AtomicOp::Or => old | operand,
-                AtomicOp::Xor => old ^ operand,
-                AtomicOp::Exchange | AtomicOp::Store => operand,
-                AtomicOp::CompareExchange
-                    if args.get(2).is_some_and(|expected| {
-                        old == expected & super::mask(u32::from(width) * 8)
-                    }) =>
-                {
-                    operand
-                }
-                AtomicOp::CompareExchange | AtomicOp::Load => old,
-                AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => op
-                    .extreme(old, operand, u32::from(width) * 8)
-                    .unwrap_or(old),
-            } & super::mask(u32::from(width) * 8);
+            let value = op.stored(old, operand, args.get(2).copied(), u32::from(width) * 8);
             if op != AtomicOp::Load && (op != AtomicOp::CompareExchange || value != old) {
                 self.machine.store(address, value, width);
                 if let Err(error) = self.memory_error() {
