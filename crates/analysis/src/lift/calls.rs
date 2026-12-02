@@ -2,13 +2,12 @@
 //! convention, arguments and results of each come from its target, and a
 //! call through a register that holds a known address is a call to it.
 
-use std::collections::HashMap;
-
 use velk_ir::ir::{BinOp, Expr, Stmt, Table, Via};
 use velk_loader::loader::Image;
 use velk_types::types::{CallKind, Convention};
 
 use super::Summaries;
+use super::constants::{Known, apply, value};
 
 /// A call to `target`, or to an unresolved function when there is none,
 /// for `Calls::settle` to complete.
@@ -59,29 +58,13 @@ fn cleanup(image: &Image, target: u64) -> Option<Stmt> {
 /// far give them.
 #[derive(Default)]
 pub(super) struct Calls {
-    known: HashMap<u16, u64>,
+    known: Known,
 }
 
 impl Calls {
-    /// Forgets the registers: another block begins.
-    pub(super) fn clear(&mut self) {
-        self.known.clear();
-    }
-
-    fn value(&self, expr: &Expr) -> Option<u64> {
-        match expr {
-            Expr::Const(value) => Some(*value),
-            Expr::Reg { index, width: 64 } => self.known.get(index).copied(),
-            Expr::Bin {
-                op: BinOp::Add,
-                lhs,
-                rhs,
-            } => match rhs.as_ref() {
-                Expr::Const(offset) => self.value(lhs).map(|base| base.wrapping_add(*offset)),
-                _ => None,
-            },
-            _ => None,
-        }
+    /// Another block begins, with `known` in the registers.
+    pub(super) fn enter(&mut self, known: Option<&Known>) {
+        self.known = known.cloned().unwrap_or_default();
     }
 
     /// Completes the calls among `stmts[from..]`, the statements of the
@@ -98,12 +81,6 @@ impl Calls {
         let mut index = from;
         while index < stmts.len() {
             match &stmts[index] {
-                Stmt::Assign { dest, value, .. } => {
-                    match self.value(value).filter(|_| dest.width == 64) {
-                        Some(value) => self.known.insert(dest.index, value),
-                        None => self.known.remove(&dest.index),
-                    };
-                }
                 Stmt::Call {
                     kind,
                     target,
@@ -111,8 +88,8 @@ impl Calls {
                     ..
                 } if *kind != CallKind::Syscall => {
                     let through_known = target.is_none();
-                    let target =
-                        target.or_else(|| through.as_ref().and_then(|expr| self.value(expr)));
+                    let target = target
+                        .or_else(|| through.as_ref().and_then(|expr| value(&self.known, expr)));
                     self.known.clear();
                     if target.is_none() && through.is_some() {
                         index += 1;
@@ -164,12 +141,7 @@ impl Calls {
                     index += count;
                     continue;
                 }
-                Stmt::Call { .. } => self.known.clear(),
-                stmt => {
-                    for register in velk_ir::ir::visit::statement_registers(stmt).0 {
-                        self.known.remove(&register);
-                    }
-                }
+                stmt => apply(&mut self.known, stmt),
             }
             index += 1;
         }
