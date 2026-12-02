@@ -283,6 +283,53 @@ fn a_branch_the_bounds_decide_is_removed() {
 }
 
 #[test]
+fn a_signed_test_of_a_truth_value_is_a_test_for_zero() {
+    let outcome = || Expr::Select {
+        cond: Cond::Lt,
+        lhs: Box::new(Expr::reg(RDI, 64)),
+        rhs: Box::new(Expr::Const(8)),
+        then: Box::new(Expr::Const(1)),
+        els: Box::new(Expr::Const(0)),
+    };
+    for (cond, expected) in [(Cond::Gt, Cond::Ne), (Cond::Le, Cond::Eq)] {
+        // if ((rdi < 8) > 0) return 1; return 0;
+        let mut ir = function(vec![
+            vec![brif(cond, outcome(), Expr::Const(0), 0x20)],
+            vec![ret(Expr::Const(0))],
+            vec![ret(Expr::Const(1))],
+        ]);
+        let changes = simplify(&mut ir);
+        assert_eq!(changes.comparisons, 1, "{}", ir.render());
+        assert!(
+            matches!(&ir.blocks[0].stmts[0], Stmt::Brif { cond, .. } if *cond == expected),
+            "{}",
+            ir.render()
+        );
+    }
+    // A value that may be two is not one.
+    let mut ir = function(vec![
+        vec![brif(
+            Cond::Gt,
+            Expr::bin(BinOp::And, Expr::reg(RDI, 64), Expr::Const(3)),
+            Expr::Const(0),
+            0x20,
+        )],
+        vec![ret(Expr::Const(0))],
+        vec![ret(Expr::Const(1))],
+    ]);
+    assert_eq!(simplify(&mut ir).comparisons, 0, "{}", ir.render());
+    // Nor is the rule for the unsigned or the strict negative test.
+    for cond in [Cond::Lt, Cond::Ge, Cond::Hi] {
+        let mut ir = function(vec![
+            vec![brif(cond, outcome(), Expr::Const(0), 0x20)],
+            vec![ret(Expr::Const(0))],
+            vec![ret(Expr::Const(1))],
+        ]);
+        assert_eq!(simplify(&mut ir).comparisons, 0, "{}", ir.render());
+    }
+}
+
+#[test]
 fn a_bounds_check_through_an_offset_bounds_the_switch() {
     // v = (edi - 10) & 0xffffffff; if (v > 2) return 0; switch (edi) {10, 11, 12} default
     let index = Expr::reg(RDI, 32);

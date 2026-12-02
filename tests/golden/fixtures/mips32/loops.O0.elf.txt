@@ -45,7 +45,7 @@ fn count_bits @ 0x20150 (size 132)
 /* velk pseudo-C: sum_until @ 0x201d4 */
 int sum_until(int limit) {
     int32_t result = 0;
-    for (int32_t i = 1; ((limit < i) ^ 0x1) > 0; i = (uint32_t)i + 1) {
+    for (int32_t i = 1; ((limit < i) ^ 0x1) != 0; i = (uint32_t)i + 1) {
         result = (uint32_t)result + i;
     }
     return result;
@@ -61,7 +61,7 @@ fn sum_until @ 0x201d4 (size 136)
     v2 = #0x0
     v3 = #0x1
   blk1 @ 0x201f8:
-    brif gt (select lt v1, v3 ? #0x1, #0x0 ^ #0x1), #0x0 -> 0x20218
+    brif ne (select lt v1, v3 ? #0x1, #0x0 ^ #0x1), #0x0 -> 0x20218
   blk2 @ 0x20210:
     br 0x20240
   blk3 @ 0x20218:

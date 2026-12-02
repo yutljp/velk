@@ -118,7 +118,7 @@ fn apply_pointer @ 0x202c0 (size 72)
 int factorial(int n) {
     uint32_t local_1; /* [sp-18] */
 
-    if (((1 < n) ^ 0x1) > 0) {
+    if (((1 < n) ^ 0x1) != 0) {
         return 1;
     }
     local_1 = n;
@@ -133,7 +133,7 @@ int (int n)
 fn factorial @ 0x20308 (size 160)
   blk0 @ 0x20308:
     store32(a0, (sp + #0xfffffffffffffff4))
-    brif gt (select lt #0x1, a0 ? #0x1, #0x0 ^ #0x1), #0x0 -> 0x2034c
+    brif ne (select lt #0x1, a0 ? #0x1, #0x0 ^ #0x1), #0x0 -> 0x2034c
   blk1 @ 0x20344:
     br 0x2035c
   blk2 @ 0x2034c:
