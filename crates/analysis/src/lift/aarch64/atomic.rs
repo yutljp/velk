@@ -9,7 +9,6 @@ use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 /// Other exclusive sequences retain their monitor operations.
 pub(in crate::lift) fn recover_atomic_loops(
     image: &velk_loader::loader::Image,
-    summaries: super::super::Summaries<'_>,
     blocks: &mut [velk_ir::ir::Block],
 ) {
     use a64::Opcode as O;
@@ -97,7 +96,7 @@ pub(in crate::lift) fn recover_atomic_loops(
         if update.operands[3] != Operand::Nothing {
             continue;
         }
-        let mut lifter = Lifter::new(image, summaries, block.start);
+        let mut lifter = Lifter::new(image, block.start);
         let Some(mem) = memory::memory(load.operands[1], 64) else {
             continue;
         };

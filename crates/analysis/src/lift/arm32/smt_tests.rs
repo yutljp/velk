@@ -8,7 +8,6 @@ fn decoded_extend_add_matches_symbolic_rotation_and_addition() {
     }
     let mut proofs = Proofs::default();
     let image = Image::from_code(Isa::Arm32, 0, vec![0; 4]);
-    let summaries = |_| Default::default();
     for mode in [ArmMode::Arm, ArmMode::Thumb] {
         for width in [1, 2] {
             for signed in [false, true] {
@@ -36,7 +35,6 @@ fn decoded_extend_add_matches_symbolic_rotation_and_addition() {
                         .expect("extend-and-add encoding");
                     let mut lifter = Lifter {
                         image: &image,
-                        summaries: &summaries,
                         stmts: Vec::new(),
                         flags: None,
                         float_comparison: false,
@@ -78,11 +76,9 @@ fn carry_arithmetic_is_symbolic() {
     }
     let mut proofs = Proofs::default();
     let image = Image::from_code(Isa::Arm32, 0, vec![0; 4]);
-    let summaries = |_| Default::default();
     for opcode in [Opcode::ADC, Opcode::SBC, Opcode::RSC] {
         let mut lifter = Lifter {
             image: &image,
-            summaries: &summaries,
             stmts: Vec::new(),
             flags: Some(Flags::difference(Expr::reg(3, 32), Expr::constant(1))),
             float_comparison: false,
@@ -252,13 +248,11 @@ fn rotate_through_carry_preserves_value_and_flags() {
     }
     let mut proofs = Proofs::default();
     let image = Image::from_code(Isa::Arm32, 0, vec![0; 4]);
-    let summaries = |_| Default::default();
     for set_flags in [false, true] {
         let mut flags = Flags::stored(Expr::reg(3, 8), Some(Expr::reg(4, 1)));
         flags.width = Some(32);
         let mut lifter = Lifter {
             image: &image,
-            summaries: &summaries,
             stmts: Vec::new(),
             flags: Some(flags.clone()),
             float_comparison: false,
@@ -399,7 +393,6 @@ fn high_multiply_is_the_top_word_of_the_signed_product() {
     }
     let mut proofs = Proofs::default();
     let image = Image::from_code(Isa::Arm32, 0, vec![0; 4]);
-    let summaries = |_| Default::default();
     for round in [false, true] {
         // smmul r3, r4, r5 and smmulr r3, r4, r5
         let word: u32 = 0xe753_f514 | (u32::from(round) << 5);
@@ -407,7 +400,6 @@ fn high_multiply_is_the_top_word_of_the_signed_product() {
             .expect("high multiply encoding");
         let mut lifter = Lifter {
             image: &image,
-            summaries: &summaries,
             stmts: Vec::new(),
             flags: None,
             float_comparison: false,
@@ -442,11 +434,9 @@ fn long_multiply_matches_a_wide_product() {
     }
     let mut proofs = Proofs::default();
     let image = Image::from_code(Isa::Arm32, 0, vec![0; 4]);
-    let summaries = |_| Default::default();
     for opcode in [Opcode::UMULL, Opcode::SMULL, Opcode::UMLAL, Opcode::SMLAL] {
         let mut lifter = Lifter {
             image: &image,
-            summaries: &summaries,
             stmts: Vec::new(),
             flags: None,
             float_comparison: false,

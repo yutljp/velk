@@ -26,10 +26,10 @@ use iced_x86::{
 };
 use velk_arch::arch::x86::{RAX, RDX, RSP};
 
+use super::calls::bare;
 use super::flags::{Flags, Test};
 use super::{
-    Decoded, Machine, Write, call, call_through, flags, preserve_compare, reverse_bytes, rotate,
-    tail_call,
+    Decoded, Machine, Write, call_through, flags, preserve_compare, reverse_bytes, rotate,
 };
 use velk_ir::ir::{BinOp, Block, Cond, EXCHANGE, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
 use velk_loader::loader::Image;
@@ -65,11 +65,10 @@ pub(super) struct Lifter<'a> {
     /// instruction cleared (`xor edx, edx`).
     zeroed_dividend: Option<u8>,
     image: &'a Image,
-    summaries: super::Summaries<'a>,
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(image: &'a Image, summaries: super::Summaries<'a>) -> Self {
+    pub(super) fn new(image: &'a Image) -> Self {
         Self {
             stmts: Vec::new(),
             last_compare: None,
@@ -81,7 +80,6 @@ impl<'a> Lifter<'a> {
             extended_dividend: None,
             zeroed_dividend: None,
             image,
-            summaries,
         }
     }
 
@@ -264,22 +262,6 @@ fn return_address_register(image: &Image, target: u64) -> Option<u16> {
         return None;
     }
     Some(register)
-}
-
-fn complete_call(lifter: &mut Lifter, target: u64) -> bool {
-    if (lifter.summaries)(target).noreturn {
-        lifter.stmts.push(Stmt::Trap { at: None });
-        return true;
-    }
-    if let Some(bytes) = crate::lift::callee_cleanup(lifter.image, target)
-        && bytes != 0
-    {
-        stack_adjust(lifter, i64::from(bytes));
-    }
-    lifter
-        .stmts
-        .extend(super::stack_results(lifter.image, lifter.summaries, target));
-    false
 }
 
 fn lift_instruction(
@@ -577,28 +559,15 @@ fn lift_instruction(
                 OpKind::NearBranch16 | OpKind::NearBranch32 | OpKind::NearBranch64
             ) {
                 let target = resolved_target(ins, relocation_target);
-                let made = call(
-                    CallKind::Invoke,
-                    lifter.image,
-                    lifter.summaries,
-                    Some(target),
-                );
-                lifter.stmts.push(made);
-                if complete_call(lifter, target) {
-                    return true;
-                }
+                lifter
+                    .stmts
+                    .push(bare(CallKind::Invoke, lifter.image, Some(target)));
             } else if let Some(through) = operand(lifter, ins, 0) {
                 // A pointer the image fills itself is a call to its function.
                 if let Some(target) = super::pointer_target(lifter.image, &through) {
-                    lifter.stmts.push(call(
-                        CallKind::Invoke,
-                        lifter.image,
-                        lifter.summaries,
-                        Some(target),
-                    ));
-                    if complete_call(lifter, target) {
-                        return true;
-                    }
+                    lifter
+                        .stmts
+                        .push(bare(CallKind::Invoke, lifter.image, Some(target)));
                 } else {
                     let noreturn = super::import_called(lifter.image, &through)
                         .is_some_and(|summary| summary.noreturn);
@@ -619,8 +588,9 @@ fn lift_instruction(
                     }
                 }
             } else {
-                let made = call(CallKind::Invoke, lifter.image, lifter.summaries, None);
-                lifter.stmts.push(made);
+                lifter
+                    .stmts
+                    .push(bare(CallKind::Invoke, lifter.image, None));
             }
             lifter.assign(DIRECTION, 64, Expr::constant(0));
         }
@@ -639,11 +609,13 @@ fn lift_instruction(
                 });
             } else if let Some(target) = operand(lifter, ins, 0) {
                 match super::pointer_target(lifter.image, &target) {
-                    Some(target) => lifter.stmts.extend(self::tail_call(
-                        lifter.image,
-                        lifter.summaries,
-                        Some(target),
-                    )),
+                    Some(target) => lifter.stmts.extend([
+                        bare(CallKind::Tail, lifter.image, Some(target)),
+                        Stmt::Ret {
+                            value: Expr::reg(velk_arch::arch::RETURN, 64),
+                            at: None,
+                        },
+                    ]),
                     // A jump through an import's slot calls it for the result.
                     None if let Some(summary) = super::import_called(lifter.image, &target) => {
                         lifter
@@ -997,6 +969,10 @@ impl Machine for Lifter<'_> {
 
     fn take_statements(&mut self) -> Vec<Stmt> {
         std::mem::take(&mut self.stmts)
+    }
+
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        Some(&mut self.stmts)
     }
 
     fn block_ended(&mut self) {

@@ -7,6 +7,7 @@ pub use arm32::literal as arm32_literal;
 pub use arm32::position_independent_instruction as arm32_position_independent_instruction;
 #[cfg(test)]
 mod atomic_tests;
+mod calls;
 pub mod execution;
 mod exits;
 mod flags;
@@ -60,6 +61,11 @@ trait Machine {
     fn flags_touched(&self) -> bool;
     /// The flags a new block starts from.
     fn enter_block(&mut self, flags: Option<flags::Flags>);
+    /// The statements of the block so far, for a lifter that leaves its
+    /// calls bare for the driver to complete.
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        None
+    }
     /// Blocks an instruction that loops by itself adds after the one it ends
     /// (an x86 `rep` string instruction's body).
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<flags::Flags>)> {
@@ -370,7 +376,7 @@ fn lift_bytes(
             let mut blocks = match lift_continuing(
                 program,
                 summaries,
-                || execution::Located::new(aarch64::Lifter::new(image, summaries, addr), mode),
+                || execution::Located::new(aarch64::Lifter::new(image, addr), mode),
                 addr,
                 bytes,
                 &aarch64::decode,
@@ -380,7 +386,7 @@ fn lift_bytes(
                 Err(error) => return Err(error),
             };
             if mode == execution::Mode::Analysis {
-                aarch64::recover_atomic_loops(image, summaries, &mut blocks);
+                aarch64::recover_atomic_loops(image, &mut blocks);
                 if image.go {
                     take_stack_results(&mut blocks, image, summaries);
                 }
@@ -391,7 +397,7 @@ fn lift_bytes(
             let mut blocks = match lift_continuing(
                 program,
                 summaries,
-                || execution::Located::new(x86_64::Lifter::new(image, summaries), mode),
+                || execution::Located::new(x86_64::Lifter::new(image), mode),
                 addr,
                 bytes,
                 &if image.isa == Isa::I386 {
@@ -444,7 +450,7 @@ fn lift_bytes(
         Isa::RiscV64 => lift_continuing(
             program,
             summaries,
-            || execution::Located::new(riscv64::Lifter::new(image, summaries), mode),
+            || execution::Located::new(riscv64::Lifter::new(image), mode),
             addr,
             bytes,
             &riscv64::decode,
@@ -1707,6 +1713,7 @@ fn build<M: Machine>(
     let mut pending = Vec::new();
     let mut expected = start;
     let entry = |address: u64| carried.entry.get(&address).cloned();
+    let mut calls = calls::Calls::default();
     machine.enter_block(entry(start));
     for d in decoded {
         // A fragment follows the code before it in the list, not in memory:
@@ -1731,6 +1738,7 @@ fn build<M: Machine>(
                 machine.block_ended();
             }
             block_start = d.pc;
+            calls.clear();
             machine.enter_block(entry(block_start));
         }
         expected = d.next;
@@ -1758,10 +1766,16 @@ fn build<M: Machine>(
                 ));
             }
             block_start = d.pc;
+            calls.clear();
             machine.block_split();
             machine.enter_block(entry(block_start));
         }
-        if machine.step(&d.instruction, d.pc) {
+        let from = machine.bare_calls().map(|stmts| stmts.len());
+        let mut ended = machine.step(&d.instruction, d.pc);
+        if let (Some(from), Some(stmts)) = (from, machine.bare_calls()) {
+            ended |= calls.settle(image, summaries, stmts, from, d.pc);
+        }
+        if ended {
             pending.extend(machine.take_statements());
             ends.insert(block_start, d.pc);
             let stmts = std::mem::take(&mut pending);
@@ -1787,6 +1801,7 @@ fn build<M: Machine>(
                 ));
             }
             block_start = d.next;
+            calls.clear();
             machine.block_ended();
             machine.enter_block(entry(block_start));
         }

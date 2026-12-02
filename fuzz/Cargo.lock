@@ -96,12 +96,18 @@ dependencies = [
 
 [[package]]
 name = "block-buffer"
-version = "0.10.4"
+version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
+checksum = "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa"
 dependencies = [
- "generic-array",
+ "hybrid-array",
 ]
+
+[[package]]
+name = "byteorder"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
 
 [[package]]
 name = "cc"
@@ -168,6 +174,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 
 [[package]]
+name = "const-oid"
+version = "0.10.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
+
+[[package]]
 name = "cpp_demangle"
 version = "0.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -178,12 +190,27 @@ dependencies = [
 
 [[package]]
 name = "cpufeatures"
-version = "0.2.17"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280"
+checksum = "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566"
 dependencies = [
  "libc",
 ]
+
+[[package]]
+name = "crc"
+version = "3.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5eb8a2a1cd12ab0d987a5d5e825195d372001a4094a0376319d5a0ad71c1ba0d"
+dependencies = [
+ "crc-catalog",
+]
+
+[[package]]
+name = "crc-catalog"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "217698eaf96b4a3f0bc4f3662aaa55bdf913cd54d7204591faa790070c6d0853"
 
 [[package]]
 name = "crc32fast"
@@ -221,21 +248,21 @@ checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crypto-common"
-version = "0.1.7"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
+checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
- "generic-array",
- "typenum",
+ "hybrid-array",
 ]
 
 [[package]]
 name = "digest"
-version = "0.10.7"
+version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
+checksum = "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2"
 dependencies = [
  "block-buffer",
+ "const-oid",
  "crypto-common",
 ]
 
@@ -297,16 +324,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c"
 
 [[package]]
-name = "generic-array"
-version = "0.14.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
-dependencies = [
- "typenum",
- "version_check",
-]
-
-[[package]]
 name = "getrandom"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -345,6 +362,15 @@ name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+
+[[package]]
+name = "hybrid-array"
+version = "0.4.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17"
+dependencies = [
+ "typenum",
+]
 
 [[package]]
 name = "iced-x86"
@@ -414,6 +440,16 @@ name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
+name = "lzma-rs"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "297e814c836ae64db86b36cf2a557ba54368d03f6afcd7d947c266692f71115e"
+dependencies = [
+ "byteorder",
+ "crc",
+]
 
 [[package]]
 name = "memchr"
@@ -565,6 +601,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
 
 [[package]]
+name = "rustc-hash"
+version = "2.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b1e7f9a428571be2dc5bc0505c13fb6bf936822b894ec87abf8a08a4e51742d"
+
+[[package]]
 name = "rustix"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -631,9 +673,9 @@ dependencies = [
 
 [[package]]
 name = "sha2"
-version = "0.10.9"
+version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
 dependencies = [
  "cfg-if",
  "cpufeatures",
@@ -727,25 +769,100 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "velk"
-version = "0.1.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "cpp_demangle",
+ "flate2",
  "gimli",
  "iced-x86",
+ "libc",
+ "lzma-rs",
  "memchr",
  "memmap2",
  "object",
  "rayon",
  "rquickjs",
  "rustc-demangle",
+ "rustc-hash",
  "rustix",
  "serde",
  "serde_json",
  "sha2",
  "thiserror",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-eval",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-render",
+ "velk-sigs",
+ "velk-smt",
+ "velk-types",
  "yaxpeax-arch",
  "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-analysis"
+version = "0.2.1"
+dependencies = [
+ "gimli",
+ "iced-x86",
+ "object",
+ "rayon",
+ "rustc-hash",
+ "serde",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-types",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-arch"
+version = "0.2.1"
+dependencies = [
+ "velk-base",
+]
+
+[[package]]
+name = "velk-base"
+version = "0.2.1"
+dependencies = [
+ "object",
+ "rayon",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "velk-eval"
+version = "0.2.1"
+dependencies = [
+ "iced-x86",
+ "libc",
+ "object",
+ "serde",
+ "serde_json",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-smt",
+ "velk-types",
 ]
 
 [[package]]
@@ -758,10 +875,125 @@ dependencies = [
 ]
 
 [[package]]
-name = "version_check"
-version = "0.9.5"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+name = "velk-ir"
+version = "0.2.1"
+dependencies = [
+ "rustc-hash",
+ "velk-arch",
+ "velk-base",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-loader"
+version = "0.2.1"
+dependencies = [
+ "clap",
+ "cpp_demangle",
+ "gimli",
+ "iced-x86",
+ "libc",
+ "lzma-rs",
+ "memchr",
+ "memmap2",
+ "object",
+ "rustc-demangle",
+ "serde",
+ "serde_json",
+ "sha2",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-types",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-program"
+version = "0.2.1"
+dependencies = [
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-prototypes"
+version = "0.2.1"
+dependencies = [
+ "object",
+ "serde",
+ "serde_json",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-render"
+version = "0.2.1"
+dependencies = [
+ "memchr",
+ "object",
+ "rustc-hash",
+ "serde",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-prototypes",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-sigs"
+version = "0.2.1"
+dependencies = [
+ "flate2",
+ "iced-x86",
+ "object",
+ "serde",
+ "serde_json",
+ "velk-analysis",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-program",
+ "velk-smt",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
+]
+
+[[package]]
+name = "velk-smt"
+version = "0.2.1"
+dependencies = [
+ "serde_json",
+ "sha2",
+ "velk-analysis",
+ "velk-arch",
+ "velk-base",
+ "velk-ir",
+ "velk-loader",
+ "velk-render",
+ "velk-types",
+]
+
+[[package]]
+name = "velk-types"
+version = "0.2.1"
+dependencies = [
+ "rustc-hash",
+ "serde",
+ "velk-base",
+]
 
 [[package]]
 name = "wasmparser"
