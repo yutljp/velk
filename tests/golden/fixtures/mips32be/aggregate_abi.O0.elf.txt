@@ -424,16 +424,16 @@ uint32_t abi_exhaust_seven(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint3
     uint32_t v7 = a13;
     uint8_t v8 = a12;
     uint32_t v9 = a11;
-    uint8_t v10 = a10;
+    uint32_t v10 = a10;
     uint32_t v11 = a9;
-    uint8_t v12 = a8;
+    uint32_t v12 = a8;
     uint32_t v13 = a7;
     uint8_t v14 = a6;
     uint32_t v15 = a5;
     uint8_t v16 = a4;
     uint32_t v17 = a17;
     uint32_t v18 = a15;
-    uint8_t v19 = a14;
+    uint32_t v19 = a14;
     uint32_t v22 = v1 << 1;
     uint32_t v23 = v22 + v1;
     v1 = ((uint64_t)a2 << 1 | v1 >> 31) + a2 + (v23 < v22);
@@ -449,41 +449,41 @@ uint32_t abi_exhaust_seven(int32_t a0, int32_t a1, int32_t a2, int32_t a3, uint3
     uint8_t v144 = v142 + ((v14 << 3 | v13 >> 29) - v14 - (v143 < v13));
     uint32_t v50 = v11 << 1;
     uint32_t v51 = v50 + v11;
-    uint8_t v145 = (v12 << 1 | v11 >> 31) + v12 + (v51 < v50);
-    uint32_t v146 = v11 << 3;
-    uint32_t v147 = v146 + v51;
-    uint8_t v148 = v144 + (v44 < a1) + ((v12 << 3 | v11 >> 29) + v145 + (v147 < v146));
-    a1 = v44 + v147;
-    uint32_t v149 = v9 << 1;
-    uint32_t v150 = v149 + v9;
-    uint8_t v151 = (v10 << 1 | v9 >> 31) + v10 + (v150 < v149);
-    uint32_t v152 = v9 << 4;
-    uint8_t v153 = (v10 << 4 | v9 >> 28) - v151 - (v152 < v150);
-    uint8_t v154 = (uint32_t)(v148 + (a1 < v44)) + v153;
-    uint32_t v155 = a1 + (v152 - v150);
-    uint32_t v156 = v7 << 4;
-    uint32_t v157 = v156 + v7;
-    uint8_t v158 = v154 + (v155 < a1) + ((v8 << 4 | v7 >> 28) + v8 + (v157 < v156));
-    a1 = v155 + v157;
-    uint32_t v159 = v18 << 1;
-    uint32_t v160 = v159 + v18;
-    uint8_t v161 = (v19 << 1 | v18 >> 31) + v19 + (v160 < v159);
-    uint32_t v162 = v18 << 4;
-    uint32_t v163 = v162 + v160;
-    uint8_t v164 = (v19 << 4 | v18 >> 28) + v161 + (v163 < v162);
-    uint8_t v165 = (uint32_t)(v158 + (a1 < v155)) + v164;
-    uint32_t v166 = a1 + v163;
-    uint32_t v167 = v17 << 3;
-    uint8_t v168 = (0x1c8a00 | v17 >> 29) - 0x39140 - (v167 < v17);
-    uint32_t v169 = v17 << 4;
-    uint32_t v170 = v169 + (v167 - v17);
-    uint8_t v171 = v165 + (v166 < a1) + ((0x391400 | v17 >> 28) + v168 + (v170 < v169));
-    a1 = v166 + v170;
-    uint32_t v172 = v5 << 1;
-    uint32_t v173 = v172 + v5;
-    uint32_t v174 = v5 << 5;
-    uint32_t v175 = a1 + (v174 - v173);
-    return v175 | (uint64_t)(v171 + (a1 < v166) + ((v6 << 5 | v5 >> 27) - ((v6 << 1 | v5 >> 31) + v6 + (v173 < v172)) - (v174 < v173)) + (v175 < a1)) << 32;
+    v50 = (v12 << 1 | v11 >> 31) + v12 + (v51 < v50);
+    uint32_t v145 = v11 << 3;
+    uint32_t v146 = v145 + v51;
+    uint8_t v147 = v144 + (v44 < a1) + ((v12 << 3 | v11 >> 29) + v50 + (v146 < v145));
+    a1 = v44 + v146;
+    uint32_t v148 = v9 << 1;
+    uint32_t v149 = v148 + v9;
+    v148 = (v10 << 1 | v9 >> 31) + v10 + (v149 < v148);
+    uint32_t v150 = v9 << 4;
+    uint8_t v151 = (v10 << 4 | v9 >> 28) - v148 - (v150 < v149);
+    uint8_t v152 = (uint32_t)(v147 + (a1 < v44)) + v151;
+    uint32_t v153 = a1 + (v150 - v149);
+    uint32_t v154 = v7 << 4;
+    uint32_t v155 = v154 + v7;
+    uint8_t v156 = v152 + (v153 < a1) + ((v8 << 4 | v7 >> 28) + v8 + (v155 < v154));
+    a1 = v153 + v155;
+    uint32_t v157 = v18 << 1;
+    uint32_t v158 = v157 + v18;
+    v157 = (v19 << 1 | v18 >> 31) + v19 + (v158 < v157);
+    uint32_t v159 = v18 << 4;
+    uint32_t v160 = v159 + v158;
+    uint8_t v161 = (v19 << 4 | v18 >> 28) + v157 + (v160 < v159);
+    uint8_t v162 = (uint32_t)(v156 + (a1 < v153)) + v161;
+    uint32_t v163 = a1 + v160;
+    uint32_t v164 = v17 << 3;
+    uint8_t v165 = (0x1c8a00 | v17 >> 29) - 0x39140 - (v164 < v17);
+    uint32_t v166 = v17 << 4;
+    uint32_t v167 = v166 + (v164 - v17);
+    uint8_t v168 = v162 + (v163 < a1) + ((0x391400 | v17 >> 28) + v165 + (v167 < v166));
+    a1 = v163 + v167;
+    uint32_t v169 = v5 << 1;
+    uint32_t v170 = v169 + v5;
+    uint32_t v171 = v5 << 5;
+    uint32_t v172 = a1 + (v171 - v170);
+    return v172 | (uint64_t)(v168 + (a1 < v163) + ((v6 << 5 | v5 >> 27) - ((v6 << 1 | v5 >> 31) + v6 + (v170 < v169)) - (v171 < v170)) + (v172 < a1)) << 32;
 }
 -- signature
 uint32_t (int32_t a0, int32_t a1, int32_t a2, int32_t a3)
@@ -523,16 +523,16 @@ fn abi_exhaust_seven @ 0x20700 (size 888)
     v23 = (v13 << #0x3)
     v44 = (v3 + ((v23 - v13) & #0xffffffff))
     v29 = (v29 + (((((v14 << #0x3) | (v13 >> #0x1d)) - v14) - select cc v23, v13 ? #0x1, #0x0) & #0xffffffff))
-    v50 = (v11 << #0x1)
+    v50 = ((v11 << #0x1) & #0xffffffff)
     v51 = (v50 + v11)
-    v50 = ((((((v12 << #0x1) & #0xffffffff) | (v11 >> #0x1f)) + v12) & #0xffffffff) + select cc v51, v50 ? #0x1, #0x0)
+    v50 = (((((v12 << #0x1) | (v11 >> #0x1f)) + v12) + select cc v51, v50 ? #0x1, #0x0) & #0xffffffff)
     v22 = (v11 << #0x3)
     v51 = (v22 + v51)
     v29 = (((v29 + select cc v44, v3 ? #0x1, #0x0) & #0xffffffff) + ((((((v12 << #0x3) | (v11 >> #0x1d)) & #0xffffffff) + v50) + select cc v51, v22 ? #0x1, #0x0) & #0xffffffff))
     v3 = (v44 + v51)
-    v50 = (v9 << #0x1)
+    v50 = ((v9 << #0x1) & #0xffffffff)
     v22 = (v50 + v9)
-    v50 = ((((((v10 << #0x1) & #0xffffffff) | (v9 >> #0x1f)) + v10) & #0xffffffff) + select cc v22, v50 ? #0x1, #0x0)
+    v50 = (((((v10 << #0x1) | (v9 >> #0x1f)) + v10) + select cc v22, v50 ? #0x1, #0x0) & #0xffffffff)
     v23 = (v9 << #0x4)
     v1 = ((((((v10 << #0x4) | (v9 >> #0x1c)) & #0xffffffff) - v50) - select cc v23, v22 ? #0x1, #0x0) & #0xffffffff)
     v29 = (((v29 + select cc v3, v44 ? #0x1, #0x0) & #0xffffffff) + v1)
@@ -541,9 +541,9 @@ fn abi_exhaust_seven @ 0x20700 (size 888)
     v51 = (v10 + v7)
     v29 = (((v29 + select cc v23, v3 ? #0x1, #0x0) & #0xffffffff) + (((((v8 << #0x4) | (v7 >> #0x1c)) + v8) + select cc v51, v10 ? #0x1, #0x0) & #0xffffffff))
     v3 = (v23 + v51)
-    v9 = (v18 << #0x1)
+    v9 = ((v18 << #0x1) & #0xffffffff)
     v8 = (v9 + v18)
-    v9 = ((((((v19 << #0x1) & #0xffffffff) | (v18 >> #0x1f)) + v19) & #0xffffffff) + select cc v8, v9 ? #0x1, #0x0)
+    v9 = (((((v19 << #0x1) | (v18 >> #0x1f)) + v19) + select cc v8, v9 ? #0x1, #0x0) & #0xffffffff)
     v10 = (v18 << #0x4)
     v8 = (v10 + v8)
     v7 = ((((((v19 << #0x4) | (v18 >> #0x1c)) & #0xffffffff) + v9) + select cc v8, v10 ? #0x1, #0x0) & #0xffffffff)
@@ -555,11 +555,11 @@ fn abi_exhaust_seven @ 0x20700 (size 888)
     v51 = (v10 + ((v51 - v17) & #0xffffffff))
     v29 = (((v29 + select cc v8, v3 ? #0x1, #0x0) & #0xffffffff) + (((#0x391400 | (v17 >> #0x1c)) + v9) + select cc v51, v10 ? #0x1, #0x0))
     v3 = (v8 + v51)
-    v9 = (v5 << #0x1)
+    v9 = ((v5 << #0x1) & #0xffffffff)
     v10 = (v9 + v5)
     v23 = (v5 << #0x5)
     v44 = (v3 + ((v23 - v10) & #0xffffffff))
-    ret (v44 | ((((((v29 + select cc v3, v8 ? #0x1, #0x0) & #0xffffffff) + (((((v6 << #0x5) | (v5 >> #0x1b)) - (((((v6 << #0x1) & #0xffffffff) | (v5 >> #0x1f)) + v6) + select cc v10, v9 ? #0x1, #0x0)) & #0xffffffff) - select cc v23, v10 ? #0x1, #0x0)) + select cc v44, v3 ? #0x1, #0x0) & #0xffffffff) << #0x20))
+    ret (v44 | ((((((v29 + select cc v3, v8 ? #0x1, #0x0) & #0xffffffff) + (((((v6 << #0x5) | (v5 >> #0x1b)) - ((((v6 << #0x1) | (v5 >> #0x1f)) + v6) + select cc v10, v9 ? #0x1, #0x0)) & #0xffffffff) - select cc v23, v10 ? #0x1, #0x0)) + select cc v44, v3 ? #0x1, #0x0) & #0xffffffff) << #0x20))
 -- card
 {"addr":"0x20700","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":888,"unsupported":0}
 
@@ -760,16 +760,16 @@ uint32_t abi_exhaust_seven_aligned(int32_t a0, int32_t a1, int32_t a2, int32_t a
     uint32_t v7 = a13;
     uint8_t v8 = a12;
     uint32_t v9 = a11;
-    uint8_t v10 = a10;
+    uint32_t v10 = a10;
     uint32_t v11 = a9;
-    uint8_t v12 = a8;
+    uint32_t v12 = a8;
     uint32_t v13 = a7;
     uint8_t v14 = a6;
     uint32_t v15 = a5;
     uint8_t v16 = a4;
     uint32_t v17 = a17;
     uint32_t v18 = a15;
-    uint8_t v19 = a14;
+    uint32_t v19 = a14;
     uint32_t v22 = v1 << 1;
     uint32_t v23 = v22 + v1;
     v1 = ((uint64_t)a2 << 1 | v1 >> 31) + a2 + (v23 < v22);
@@ -785,41 +785,41 @@ uint32_t abi_exhaust_seven_aligned(int32_t a0, int32_t a1, int32_t a2, int32_t a
     uint8_t v144 = v142 + ((v14 << 3 | v13 >> 29) - v14 - (v143 < v13));
     uint32_t v50 = v11 << 1;
     uint32_t v51 = v50 + v11;
-    uint8_t v145 = (v12 << 1 | v11 >> 31) + v12 + (v51 < v50);
-    uint32_t v146 = v11 << 3;
-    uint32_t v147 = v146 + v51;
-    uint8_t v148 = v144 + (v44 < a1) + ((v12 << 3 | v11 >> 29) + v145 + (v147 < v146));
-    a1 = v44 + v147;
-    uint32_t v149 = v9 << 1;
-    uint32_t v150 = v149 + v9;
-    uint8_t v151 = (v10 << 1 | v9 >> 31) + v10 + (v150 < v149);
-    uint32_t v152 = v9 << 4;
-    uint8_t v153 = (v10 << 4 | v9 >> 28) - v151 - (v152 < v150);
-    uint8_t v154 = (uint32_t)(v148 + (a1 < v44)) + v153;
-    uint32_t v155 = a1 + (v152 - v150);
-    uint32_t v156 = v7 << 4;
-    uint32_t v157 = v156 + v7;
-    uint8_t v158 = v154 + (v155 < a1) + ((v8 << 4 | v7 >> 28) + v8 + (v157 < v156));
-    a1 = v155 + v157;
-    uint32_t v159 = v18 << 1;
-    uint32_t v160 = v159 + v18;
-    uint8_t v161 = (v19 << 1 | v18 >> 31) + v19 + (v160 < v159);
-    uint32_t v162 = v18 << 4;
-    uint32_t v163 = v162 + v160;
-    uint8_t v164 = (v19 << 4 | v18 >> 28) + v161 + (v163 < v162);
-    uint8_t v165 = (uint32_t)(v158 + (a1 < v155)) + v164;
-    uint32_t v166 = a1 + v163;
-    uint32_t v167 = v17 << 3;
-    uint8_t v168 = (0x1c8a00 | v17 >> 29) - 0x39140 - (v167 < v17);
-    uint32_t v169 = v17 << 4;
-    uint32_t v170 = v169 + (v167 - v17);
-    uint8_t v171 = v165 + (v166 < a1) + ((0x391400 | v17 >> 28) + v168 + (v170 < v169));
-    a1 = v166 + v170;
-    uint32_t v172 = v5 << 1;
-    uint32_t v173 = v172 + v5;
-    uint32_t v174 = v5 << 5;
-    uint32_t v175 = a1 + (v174 - v173);
-    return v175 | (uint64_t)(v171 + (a1 < v166) + ((v6 << 5 | v5 >> 27) - ((v6 << 1 | v5 >> 31) + v6 + (v173 < v172)) - (v174 < v173)) + (v175 < a1)) << 32;
+    v50 = (v12 << 1 | v11 >> 31) + v12 + (v51 < v50);
+    uint32_t v145 = v11 << 3;
+    uint32_t v146 = v145 + v51;
+    uint8_t v147 = v144 + (v44 < a1) + ((v12 << 3 | v11 >> 29) + v50 + (v146 < v145));
+    a1 = v44 + v146;
+    uint32_t v148 = v9 << 1;
+    uint32_t v149 = v148 + v9;
+    v148 = (v10 << 1 | v9 >> 31) + v10 + (v149 < v148);
+    uint32_t v150 = v9 << 4;
+    uint8_t v151 = (v10 << 4 | v9 >> 28) - v148 - (v150 < v149);
+    uint8_t v152 = (uint32_t)(v147 + (a1 < v44)) + v151;
+    uint32_t v153 = a1 + (v150 - v149);
+    uint32_t v154 = v7 << 4;
+    uint32_t v155 = v154 + v7;
+    uint8_t v156 = v152 + (v153 < a1) + ((v8 << 4 | v7 >> 28) + v8 + (v155 < v154));
+    a1 = v153 + v155;
+    uint32_t v157 = v18 << 1;
+    uint32_t v158 = v157 + v18;
+    v157 = (v19 << 1 | v18 >> 31) + v19 + (v158 < v157);
+    uint32_t v159 = v18 << 4;
+    uint32_t v160 = v159 + v158;
+    uint8_t v161 = (v19 << 4 | v18 >> 28) + v157 + (v160 < v159);
+    uint8_t v162 = (uint32_t)(v156 + (a1 < v153)) + v161;
+    uint32_t v163 = a1 + v160;
+    uint32_t v164 = v17 << 3;
+    uint8_t v165 = (0x1c8a00 | v17 >> 29) - 0x39140 - (v164 < v17);
+    uint32_t v166 = v17 << 4;
+    uint32_t v167 = v166 + (v164 - v17);
+    uint8_t v168 = v162 + (v163 < a1) + ((0x391400 | v17 >> 28) + v165 + (v167 < v166));
+    a1 = v163 + v167;
+    uint32_t v169 = v5 << 1;
+    uint32_t v170 = v169 + v5;
+    uint32_t v171 = v5 << 5;
+    uint32_t v172 = a1 + (v171 - v170);
+    return v172 | (uint64_t)(v168 + (a1 < v163) + ((v6 << 5 | v5 >> 27) - ((v6 << 1 | v5 >> 31) + v6 + (v170 < v169)) - (v171 < v170)) + (v172 < a1)) << 32;
 }
 -- signature
 uint32_t (int32_t a0, int32_t a1, int32_t a2, int32_t a3)
@@ -859,16 +859,16 @@ fn abi_exhaust_seven_aligned @ 0x20dd0 (size 888)
     v23 = (v13 << #0x3)
     v44 = (v3 + ((v23 - v13) & #0xffffffff))
     v29 = (v29 + (((((v14 << #0x3) | (v13 >> #0x1d)) - v14) - select cc v23, v13 ? #0x1, #0x0) & #0xffffffff))
-    v50 = (v11 << #0x1)
+    v50 = ((v11 << #0x1) & #0xffffffff)
     v51 = (v50 + v11)
-    v50 = ((((((v12 << #0x1) & #0xffffffff) | (v11 >> #0x1f)) + v12) & #0xffffffff) + select cc v51, v50 ? #0x1, #0x0)
+    v50 = (((((v12 << #0x1) | (v11 >> #0x1f)) + v12) + select cc v51, v50 ? #0x1, #0x0) & #0xffffffff)
     v22 = (v11 << #0x3)
     v51 = (v22 + v51)
     v29 = (((v29 + select cc v44, v3 ? #0x1, #0x0) & #0xffffffff) + ((((((v12 << #0x3) | (v11 >> #0x1d)) & #0xffffffff) + v50) + select cc v51, v22 ? #0x1, #0x0) & #0xffffffff))
     v3 = (v44 + v51)
-    v50 = (v9 << #0x1)
+    v50 = ((v9 << #0x1) & #0xffffffff)
     v22 = (v50 + v9)
-    v50 = ((((((v10 << #0x1) & #0xffffffff) | (v9 >> #0x1f)) + v10) & #0xffffffff) + select cc v22, v50 ? #0x1, #0x0)
+    v50 = (((((v10 << #0x1) | (v9 >> #0x1f)) + v10) + select cc v22, v50 ? #0x1, #0x0) & #0xffffffff)
     v23 = (v9 << #0x4)
     v1 = ((((((v10 << #0x4) | (v9 >> #0x1c)) & #0xffffffff) - v50) - select cc v23, v22 ? #0x1, #0x0) & #0xffffffff)
     v29 = (((v29 + select cc v3, v44 ? #0x1, #0x0) & #0xffffffff) + v1)
@@ -877,9 +877,9 @@ fn abi_exhaust_seven_aligned @ 0x20dd0 (size 888)
     v51 = (v10 + v7)
     v29 = (((v29 + select cc v23, v3 ? #0x1, #0x0) & #0xffffffff) + (((((v8 << #0x4) | (v7 >> #0x1c)) + v8) + select cc v51, v10 ? #0x1, #0x0) & #0xffffffff))
     v3 = (v23 + v51)
-    v9 = (v18 << #0x1)
+    v9 = ((v18 << #0x1) & #0xffffffff)
     v8 = (v9 + v18)
-    v9 = ((((((v19 << #0x1) & #0xffffffff) | (v18 >> #0x1f)) + v19) & #0xffffffff) + select cc v8, v9 ? #0x1, #0x0)
+    v9 = (((((v19 << #0x1) | (v18 >> #0x1f)) + v19) + select cc v8, v9 ? #0x1, #0x0) & #0xffffffff)
     v10 = (v18 << #0x4)
     v8 = (v10 + v8)
     v7 = ((((((v19 << #0x4) | (v18 >> #0x1c)) & #0xffffffff) + v9) + select cc v8, v10 ? #0x1, #0x0) & #0xffffffff)
@@ -891,10 +891,10 @@ fn abi_exhaust_seven_aligned @ 0x20dd0 (size 888)
     v51 = (v10 + ((v51 - v17) & #0xffffffff))
     v29 = (((v29 + select cc v8, v3 ? #0x1, #0x0) & #0xffffffff) + (((#0x391400 | (v17 >> #0x1c)) + v9) + select cc v51, v10 ? #0x1, #0x0))
     v3 = (v8 + v51)
-    v9 = (v5 << #0x1)
+    v9 = ((v5 << #0x1) & #0xffffffff)
     v10 = (v9 + v5)
     v23 = (v5 << #0x5)
     v44 = (v3 + ((v23 - v10) & #0xffffffff))
-    ret (v44 | ((((((v29 + select cc v3, v8 ? #0x1, #0x0) & #0xffffffff) + (((((v6 << #0x5) | (v5 >> #0x1b)) - (((((v6 << #0x1) & #0xffffffff) | (v5 >> #0x1f)) + v6) + select cc v10, v9 ? #0x1, #0x0)) & #0xffffffff) - select cc v23, v10 ? #0x1, #0x0)) + select cc v44, v3 ? #0x1, #0x0) & #0xffffffff) << #0x20))
+    ret (v44 | ((((((v29 + select cc v3, v8 ? #0x1, #0x0) & #0xffffffff) + (((((v6 << #0x5) | (v5 >> #0x1b)) - ((((v6 << #0x1) | (v5 >> #0x1f)) + v6) + select cc v10, v9 ? #0x1, #0x0)) & #0xffffffff) - select cc v23, v10 ? #0x1, #0x0)) + select cc v44, v3 ? #0x1, #0x0) & #0xffffffff) << #0x20))
 -- card
 {"addr":"0x20dd0","approxTokens":240,"blocks":1,"hardReasons":[],"name":"abi_exhaust_seven_aligned","nameSources":["symtab","dwarf"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":888,"unsupported":0}

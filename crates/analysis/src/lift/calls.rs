@@ -10,7 +10,7 @@ use velk_loader::loader::Image;
 use velk_types::types::{CallKind, Convention};
 
 use super::Summaries;
-use super::constants::{Known, Rules, apply, frame_load, value, word};
+use super::constants::{Facts, Rules, apply, frame_load, value, word};
 
 /// A call to `target`, or to an unresolved function when there is none,
 /// for `Calls::settle` to complete.
@@ -62,7 +62,7 @@ pub(super) struct Calls {
     rules: Rules,
     /// Where the function begins.
     start: u64,
-    known: Known,
+    known: Facts,
     /// The import slot whose word each register was loaded with.
     loaded: HashMap<u16, u64>,
 }
@@ -81,18 +81,18 @@ impl Calls {
         Self {
             rules,
             start,
-            known: Known::new(),
+            known: Facts::default(),
             loaded: HashMap::new(),
         }
     }
 
     /// The block at `address` begins, with `known` in the registers where
     /// an earlier lift found what the blocks before it leave there.
-    pub(super) fn enter(&mut self, address: u64, known: Option<&Known>) {
+    pub(super) fn enter(&mut self, address: u64, known: Option<&Facts>) {
         self.known = match known {
             Some(known) => known.clone(),
-            None if address == self.start => self.rules.at_entry.clone(),
-            None => Known::new(),
+            None if address == self.start => Facts::of(&self.rules.at_entry),
+            None => Facts::default(),
         };
         self.loaded.clear();
     }
@@ -100,12 +100,16 @@ impl Calls {
     /// Writes what is known into the statement at `index`. Returns whether
     /// the statement was left out instead.
     fn fold(&mut self, image: &Image, stmts: &mut Vec<Stmt>, index: usize) -> bool {
+        // A register that keeps an address through the function, or holds
+        // a copy of one in a register the function saves, is read as it.
         let fixed: Vec<(u16, Expr)> = self
             .rules
             .fixed
             .iter()
+            .chain(self.rules.saved)
             .filter_map(|register| {
                 self.known
+                    .registers
                     .get(register)
                     .map(|value| (*register, Expr::Const(*value)))
             })
@@ -113,7 +117,7 @@ impl Calls {
         // The reload of a register that keeps its value says nothing.
         if let Stmt::Assign { dest, value, .. } = &stmts[index]
             && self.rules.fixed.contains(&dest.index)
-            && self.known.contains_key(&dest.index)
+            && self.known.registers.contains_key(&dest.index)
             && frame_load(self.rules.frame, value)
         {
             stmts.remove(index);
@@ -245,7 +249,7 @@ impl Calls {
                     }
                     if image.isa == Isa::Mips32 && kind == CallKind::Invoke {
                         super::mips32::count_format(image, summaries, &mut call, |register| {
-                            self.known.get(&register).copied()
+                            self.known.registers.get(&register).copied()
                         });
                     }
                     apply(&mut self.known, &call, image, &self.rules);
@@ -325,14 +329,14 @@ pub(super) fn count_tail_formats(
     summaries: Summaries<'_>,
     rules: &Rules,
     start: u64,
-    begins: &HashMap<u64, Known>,
+    begins: &HashMap<u64, Facts>,
     blocks: &mut [velk_ir::ir::Block],
 ) {
     for block in blocks {
         let mut known = match begins.get(&block.start) {
             Some(known) => known.clone(),
-            None if block.start == start => rules.at_entry.clone(),
-            None => Known::new(),
+            None if block.start == start => Facts::of(&rules.at_entry),
+            None => Facts::default(),
         };
         for stmt in &mut block.stmts {
             if matches!(
@@ -343,7 +347,7 @@ pub(super) fn count_tail_formats(
                 }
             ) {
                 super::mips32::count_format(image, summaries, stmt, |register| {
-                    known.get(&register).copied()
+                    known.registers.get(&register).copied()
                 });
             }
             apply(&mut known, stmt, image, rules);
