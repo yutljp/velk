@@ -77,7 +77,7 @@ pub(super) fn groups(
             }) {
                 continue;
             }
-            let name = super::function::vacant_name("vector", reserved);
+            let name = super::names::vacant_name("vector", reserved);
             let member = |index, half| {
                 let lane = member(&types[&index]).expect("candidate types have a lane member");
                 (index, format!("{name}.{half}.{lane}"))

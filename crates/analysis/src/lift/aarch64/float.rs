@@ -488,7 +488,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                     operand_register.0
                 }
             };
-            lifter.flags.pending = Some(Flags::float_compare(a, b, p));
+            lifter.out.set_flags(Some(Flags::float_compare(a, b, p)));
         }
         // Compare when the condition holds, and otherwise set the flags to the
         // immediate, as ccmp does.
@@ -508,7 +508,9 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             else {
                 return None;
             };
-            lifter.flags.pending = Flags::float_compare(a, b, p).chosen_by(earlier, nzcv as u8);
+            lifter
+                .out
+                .set_flags(Flags::float_compare(a, b, p).chosen_by(earlier, nzcv as u8));
         }
         O::FCSEL => {
             let Some((slot, bits)) = simd(ops[0]) else {
@@ -526,7 +528,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             };
             match lifter.test_code(code).select(a, b) {
                 Some(value) => lifter.write_simd(slot, bits, (value, Expr::constant(0))),
-                None => lifter.stmts.push(Stmt::unsupported(
+                None => lifter.out.stmts.push(Stmt::unsupported(
                     "conditional select on flags not modelled here".to_owned(),
                 )),
             }

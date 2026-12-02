@@ -5,6 +5,7 @@ use super::{
     union_declaration, variables,
 };
 
+#[derive(Clone, Copy)]
 pub(super) struct Input<'a> {
     pub(super) ir: &'a FunctionIr,
     pub(super) ctx: &'a Ctx<'a>,
@@ -32,24 +33,65 @@ pub struct Declarations {
 
 pub(super) fn emit(input: Input<'_>) -> Declarations {
     let Input {
-        ir,
         ctx,
-        mentions,
-        variadic,
-        logical,
-        incoming,
-        stack_provider,
-        stack_name,
-        caller_argument,
-        segment_bases,
-        machine,
-        float_entries,
-        shared_call_values,
         go_groups,
         vector_groups,
         variable_types,
-        decls,
+        ..
     } = input;
+    let mut out = String::new();
+    declare_entry_values(input, &mut out);
+    declare_machine_registers(input, &mut out);
+    declare_call_values(input, &mut out);
+    for group in go_groups {
+        indent(1, &mut out);
+        if group.initial.is_empty() {
+            out.push_str(&format!("{} {};\n", group.ty, group.name));
+        } else {
+            out.push_str(&format!(
+                "{} {} = {{ {} }};\n",
+                group.ty,
+                group.name,
+                group.initial.join(", ")
+            ));
+        }
+    }
+    declare_variables(input, &mut out);
+    for group in vector_groups {
+        if input.mentions.contains(&group.name) {
+            indent(1, &mut out);
+            out.push_str(&format!("struct velk_vector {};\n", group.name));
+        }
+    }
+    declare_locals(input, &mut out);
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    let candidates = variable_types
+        .iter()
+        .filter_map(|(index, ty)| {
+            if matches!(ty, CType::Array(_)) {
+                return None;
+            }
+            let name = ctx.register(*index, 64);
+            Some((name.clone(), declaration(ty, &name)))
+        })
+        .chain(vector_groups.iter().map(|group| {
+            (
+                group.name.clone(),
+                format!("struct velk_vector {}", group.name),
+            )
+        }))
+        .collect();
+    Declarations {
+        text: out,
+        candidates,
+    }
+}
+
+/// The registers a 32-bit body uses as addresses: those a frame address
+/// starts from and the base of each address it reads or writes.
+fn address_registers(ir: &FunctionIr, ctx: &Ctx<'_>) -> std::collections::HashSet<u16> {
     let mut addresses = std::collections::HashSet::new();
     if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
         addresses.extend(ctx.frame_origins.keys().copied());
@@ -77,7 +119,25 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
             }
         }
     }
-    let mut out = String::new();
+    addresses
+}
+
+/// Declares what the body holds from entry: the variable argument list,
+/// the entry stack pointer, the caller's argument area, the parameters'
+/// storage and the segment bases.
+fn declare_entry_values(input: Input<'_>, out: &mut String) {
+    let Input {
+        ir,
+        mentions,
+        variadic,
+        logical,
+        incoming,
+        stack_provider,
+        stack_name,
+        caller_argument,
+        segment_bases,
+        ..
+    } = input;
     if let Some(plan) = variadic {
         out.push_str(&format!(
             "    va_list {};\n    va_start({}, {});\n",
@@ -90,7 +150,7 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
         ));
     }
     if let Some(provider) = stack_provider {
-        indent(1, &mut out);
+        indent(1, out);
         out.push_str(&format!("uint64_t {stack_name} = {provider}();\n"));
     }
     if let Some(argument) = caller_argument
@@ -109,27 +169,39 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
             }) {
                 continue;
             }
-            indent(1, &mut out);
+            indent(1, out);
             out.push_str(&declaration);
             out.push('\n');
         }
     }
     if let Some(incoming) = incoming {
         for declaration in incoming.declarations() {
-            indent(1, &mut out);
+            indent(1, out);
             out.push_str(&declaration);
             out.push('\n');
         }
     }
     for (_, _, provider, snapshot) in segment_bases {
-        indent(1, &mut out);
+        indent(1, out);
         out.push_str(&format!("uint64_t {snapshot} = {provider}();\n"));
     }
+}
+
+/// Declares each machine register the body names that is no variable.
+fn declare_machine_registers(input: Input<'_>, out: &mut String) {
+    let Input {
+        ir,
+        mentions,
+        machine,
+        float_entries,
+        variable_types,
+        ..
+    } = input;
     // A register the body uses beyond the parameters holds what it holds
     // on entry until the body sets it.
     for (index, name) in machine {
         if mentions.contains(name) && !variable_types.contains_key(index) {
-            indent(1, &mut out);
+            indent(1, out);
             if float_entries.contains(index) {
                 let param = ir
                     .params
@@ -147,38 +219,50 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
             }
         }
     }
+}
+
+/// Declares the variables that hold what calls return.
+fn declare_call_values(input: Input<'_>, out: &mut String) {
+    let Input {
+        ctx,
+        mentions,
+        shared_call_values,
+        ..
+    } = input;
     if let Some(declaration) = shared_call_values {
-        indent(1, &mut out);
+        indent(1, out);
         out.push_str(declaration);
     }
     for name in &ctx.call_outputs.declarations {
         if mentions.contains(name) {
-            indent(1, &mut out);
+            indent(1, out);
             out.push_str(&format!("uint64_t {name};\n"));
         }
     }
     for (count, name) in &ctx.call_outputs.results {
         if mentions.contains(name) {
-            indent(1, &mut out);
+            indent(1, out);
             out.push_str(&format!(
                 "{} {name};\n",
                 crate::render::results::type_name(*count)
             ));
         }
     }
-    for group in go_groups {
-        indent(1, &mut out);
-        if group.initial.is_empty() {
-            out.push_str(&format!("{} {};\n", group.ty, group.name));
-        } else {
-            out.push_str(&format!(
-                "{} {} = {{ {} }};\n",
-                group.ty,
-                group.name,
-                group.initial.join(", ")
-            ));
-        }
-    }
+}
+
+/// Declares each typed variable the body names that is no parameter and
+/// no field of a grouped value.
+fn declare_variables(input: Input<'_>, out: &mut String) {
+    let Input {
+        ir,
+        ctx,
+        mentions,
+        go_groups,
+        vector_groups,
+        variable_types,
+        ..
+    } = input;
+    let addresses = address_registers(ir, ctx);
     for (index, ty) in variable_types {
         if ir.params.iter().any(|param| param.index == *index) {
             continue;
@@ -202,7 +286,7 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
         {
             continue;
         }
-        indent(1, &mut out);
+        indent(1, out);
         let address_type = CType::Named("uintptr_t".to_owned());
         let ty = if addresses.contains(index) && ty.integer().is_some_and(|(bits, _)| bits <= 32) {
             &address_type
@@ -211,17 +295,18 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
         };
         out.push_str(&format!("{};\n", declaration(ty, &name)));
     }
-    for group in vector_groups {
-        if mentions.contains(&group.name) {
-            indent(1, &mut out);
-            out.push_str(&format!("struct velk_vector {};\n", group.name));
-        }
-    }
+}
+
+/// Declares each stack local the body names, with its frame offset.
+fn declare_locals(input: Input<'_>, out: &mut String) {
+    let Input {
+        mentions, decls, ..
+    } = input;
     for local in decls {
         if local.width == 0 || !mentions.contains(&local.name) {
             continue;
         }
-        indent(1, &mut out);
+        indent(1, out);
         out.push_str(&format!(
             "{}; /* [sp{}{:x}] */\n",
             match &local.ty {
@@ -246,29 +331,6 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
             if local.slot < 0 { "-" } else { "+" },
             local.slot.unsigned_abs()
         ));
-    }
-    if !out.is_empty() {
-        out.push('\n');
-    }
-    let candidates = variable_types
-        .iter()
-        .filter_map(|(index, ty)| {
-            if matches!(ty, CType::Array(_)) {
-                return None;
-            }
-            let name = ctx.register(*index, 64);
-            Some((name.clone(), declaration(ty, &name)))
-        })
-        .chain(vector_groups.iter().map(|group| {
-            (
-                group.name.clone(),
-                format!("struct velk_vector {}", group.name),
-            )
-        }))
-        .collect();
-    Declarations {
-        text: out,
-        candidates,
     }
 }
 

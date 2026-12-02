@@ -108,68 +108,10 @@ pub fn run_image(program: &Program, options: &Options) -> Result<Output> {
             "image has no mapped load regions".to_owned(),
         ));
     }
-    if options.step_limit > MAX_STEP_LIMIT {
-        return Err(Error::Emulation(format!(
-            "stepLimit exceeds {MAX_STEP_LIMIT}"
-        )));
-    }
-    if options.memory_limit > MAX_MEMORY_LIMIT {
-        return Err(Error::Emulation(format!(
-            "memoryLimit exceeds {MAX_MEMORY_LIMIT} bytes"
-        )));
-    }
-    if options.time_limit_ms > MAX_TIME_LIMIT_MS {
-        return Err(Error::Emulation(format!(
-            "timeLimitMs exceeds {MAX_TIME_LIMIT_MS}"
-        )));
-    }
-    let mapped_size = regions
-        .iter()
-        .filter(|section| section.loaded && section.size != 0)
-        .try_fold(0usize, |total, section| {
-            usize::try_from(section.size)
-                .ok()
-                .and_then(|size| total.checked_add(size))
-        });
-    let Some(mapped_size) = mapped_size else {
-        return Err(Error::Emulation("mapped image size overflows".to_owned()));
+    let (entry, heap_start, heap_end) = match check_request(image, regions, options) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
     };
-    if mapped_size > options.memory_limit || mapped_size > MAX_MEMORY_LIMIT {
-        return Err(Error::Emulation(format!(
-            "mapped image exceeds the {}-byte unpacking memory limit",
-            options.memory_limit
-        )));
-    }
-    let Some(entry) = image.entry else {
-        return Err(Error::Emulation("image has no entry point".to_owned()));
-    };
-    let (heap_start, heap_end) = match crate::emulation::Memory::heap_range_for_unpack(image) {
-        Ok(range) => range,
-        Err(error) => return Err(Error::Emulation(error)),
-    };
-    if !image
-        .section_at(entry)
-        .is_some_and(|section| section.executable)
-    {
-        return Err(Error::Emulation(
-            "entry point is not in an executable region".to_owned(),
-        ));
-    }
-    if let Some(stop) = &options.stop_address {
-        let Some(address) = velk_base::addr::parse(stop) else {
-            return Err(Error::Emulation(format!("invalid stop address: {stop}")));
-        };
-        if !image
-            .section_at(address)
-            .is_some_and(|section| section.loaded)
-            && !(address >= heap_start && address < heap_end)
-        {
-            return Err(Error::Emulation(format!(
-                "stop address {stop} is outside mapped image regions"
-            )));
-        }
-    }
-
     let emulation_options = crate::emulation::Options {
         step_limit: options.step_limit,
         time_limit_ms: options.time_limit_ms,
@@ -298,39 +240,14 @@ pub fn run_image(program: &Program, options: &Options) -> Result<Output> {
         unpacked,
     };
     let recovered = if unpacked {
-        let Some(entry) = velk_base::addr::parse(&run.address) else {
-            return Err(Error::Emulation(format!(
-                "invalid emulation stop address: {}",
-                run.address
-            )));
-        };
-        let rebuilt = if let Some((_, file)) = &program {
-            pe::rebuild(
-                file,
-                &[],
-                entry,
-                &[],
-                &run.windows_exports,
-                options.memory_limit,
-            )
-        } else if windows {
-            pe::rebuild(
-                image.input(),
-                &run.memory,
-                entry,
-                &extra_segments,
-                &run.windows_exports,
-                options.memory_limit,
-            )
-        } else {
-            rebuild_elf(
-                image,
-                &run.memory,
-                entry,
-                &extra_segments,
-                options.memory_limit,
-            )
-        };
+        let rebuilt = rebuilt_image(
+            image,
+            &run,
+            program.as_ref().map(|(_, file)| file.as_slice()),
+            windows,
+            &extra_segments,
+            options,
+        );
         let rebuilt = match rebuilt {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -343,6 +260,121 @@ pub fn run_image(program: &Program, options: &Options) -> Result<Output> {
         report,
         image: recovered,
     })
+}
+
+/// Checks the limits in `options` and that the entry point and the requested
+/// stop address are in mapped memory. Returns the entry point and the bounds
+/// of the heap.
+fn check_request(image: &Image, regions: &[Section], options: &Options) -> Result<(u64, u64, u64)> {
+    if options.step_limit > MAX_STEP_LIMIT {
+        return Err(Error::Emulation(format!(
+            "stepLimit exceeds {MAX_STEP_LIMIT}"
+        )));
+    }
+    if options.memory_limit > MAX_MEMORY_LIMIT {
+        return Err(Error::Emulation(format!(
+            "memoryLimit exceeds {MAX_MEMORY_LIMIT} bytes"
+        )));
+    }
+    if options.time_limit_ms > MAX_TIME_LIMIT_MS {
+        return Err(Error::Emulation(format!(
+            "timeLimitMs exceeds {MAX_TIME_LIMIT_MS}"
+        )));
+    }
+    let mapped_size = regions
+        .iter()
+        .filter(|section| section.loaded && section.size != 0)
+        .try_fold(0usize, |total, section| {
+            usize::try_from(section.size)
+                .ok()
+                .and_then(|size| total.checked_add(size))
+        });
+    let Some(mapped_size) = mapped_size else {
+        return Err(Error::Emulation("mapped image size overflows".to_owned()));
+    };
+    if mapped_size > options.memory_limit || mapped_size > MAX_MEMORY_LIMIT {
+        return Err(Error::Emulation(format!(
+            "mapped image exceeds the {}-byte unpacking memory limit",
+            options.memory_limit
+        )));
+    }
+    let Some(entry) = image.entry else {
+        return Err(Error::Emulation("image has no entry point".to_owned()));
+    };
+    let (heap_start, heap_end) = match crate::emulation::Memory::heap_range_for_unpack(image) {
+        Ok(range) => range,
+        Err(error) => return Err(Error::Emulation(error)),
+    };
+    if !image
+        .section_at(entry)
+        .is_some_and(|section| section.executable)
+    {
+        return Err(Error::Emulation(
+            "entry point is not in an executable region".to_owned(),
+        ));
+    }
+    if let Some(stop) = &options.stop_address {
+        let Some(address) = velk_base::addr::parse(stop) else {
+            return Err(Error::Emulation(format!("invalid stop address: {stop}")));
+        };
+        if !image
+            .section_at(address)
+            .is_some_and(|section| section.loaded)
+            && !(address >= heap_start && address < heap_end)
+        {
+            return Err(Error::Emulation(format!(
+                "stop address {stop} is outside mapped image regions"
+            )));
+        }
+    }
+
+    Ok((entry, heap_start, heap_end))
+}
+
+/// Writes the unpacked program as a file of the input's format: the program
+/// mapped into allocated memory when there is one, otherwise the input with
+/// the memory that the run changed.
+fn rebuilt_image(
+    image: &Image,
+    run: &crate::emulation::Report,
+    program: Option<&[u8]>,
+    windows: bool,
+    extra_segments: &[Section],
+    options: &Options,
+) -> Result<Vec<u8>> {
+    let Some(entry) = velk_base::addr::parse(&run.address) else {
+        return Err(Error::Emulation(format!(
+            "invalid emulation stop address: {}",
+            run.address
+        )));
+    };
+    if let Some(file) = program {
+        pe::rebuild(
+            file,
+            &[],
+            entry,
+            &[],
+            &run.windows_exports,
+            options.memory_limit,
+        )
+    } else if windows {
+        pe::rebuild(
+            image.input(),
+            &run.memory,
+            entry,
+            extra_segments,
+            &run.windows_exports,
+            options.memory_limit,
+        )
+    } else {
+        rebuild_elf(
+            image,
+            &run.memory,
+            entry,
+            extra_segments,
+            options.memory_limit,
+        )
+    }
 }
 
 fn rebuild_elf(
@@ -366,37 +398,10 @@ fn rebuild_elf(
     };
     let header_size = if is_64 { 64usize } else { 52usize };
     let program_header_size = if is_64 { 56usize } else { 32usize };
-    let mut segments: Vec<Section> = image
-        .load_segments
-        .iter()
-        .filter(|section| section.loaded && section.size != 0)
-        .cloned()
-        .collect();
-    if segments.is_empty() {
-        return Err(Error::Emulation(
-            "ELF image has no nonempty mapped load regions".to_owned(),
-        ));
-    }
-    segments.extend_from_slice(extra_segments);
-    segments.sort_by_key(|section| section.vaddr);
-    if segments.len() > usize::from(u16::MAX) {
-        return Err(Error::Emulation(
-            "ELF has too many mapped regions".to_owned(),
-        ));
-    }
-    let total_memory = segments.iter().try_fold(0usize, |total, section| {
-        usize::try_from(section.size)
-            .ok()
-            .and_then(|size| total.checked_add(size))
-    });
-    let Some(total_memory) = total_memory else {
-        return Err(Error::Emulation("mapped image size overflows".to_owned()));
+    let segments = match mapped_segments(image, extra_segments, limit) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
     };
-    if total_memory > limit || total_memory > MAX_MEMORY_LIMIT {
-        return Err(Error::Emulation(format!(
-            "mapped image exceeds the {limit}-byte unpacking memory limit"
-        )));
-    }
     let phnum = segments.len();
     let phdr_end = match header_size
         .checked_add(program_header_size.saturating_mul(phnum))
@@ -426,159 +431,49 @@ fn rebuild_elf(
         ));
     }
     let mut output = vec![0u8; PAGE_SIZE as usize];
-    let mut offsets = Vec::with_capacity(output_phnum);
-    if use_header_segment {
-        offsets.push(0u64);
+    let offsets = match place_segments(
+        image,
+        &segments,
+        use_header_segment,
+        output_phnum,
+        limit,
+        &mut output,
+    ) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = apply_changes(
+        changes,
+        &segments,
+        &offsets,
+        use_header_segment,
+        &mut output,
+    ) {
+        return Err(error);
     }
-    for (index, section) in segments.iter().enumerate() {
-        let offset = if !use_header_segment && index == 0 {
-            0
-        } else {
-            match align_up(output.len() as u64, PAGE_SIZE)
-                .ok_or_else(|| Error::Emulation("ELF output size overflows".to_owned()))
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            }
-        };
-        let offset_usize = match usize::try_from(offset)
-            .map_err(|_| Error::Emulation("ELF output exceeds the host address space".to_owned()))
-        {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let size = match usize::try_from(section.size).map_err(|_| {
-            Error::Emulation("mapped region exceeds the host address space".to_owned())
-        }) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let end = match offset_usize
-            .checked_add(size)
-            .ok_or_else(|| Error::Emulation("ELF output size overflows".to_owned()))
-        {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if end > limit.saturating_add(PAGE_SIZE as usize) {
-            return Err(Error::Emulation(
-                "ELF output exceeds the unpacking memory limit".to_owned(),
-            ));
-        }
-        output.resize(end, 0);
-        if let Some(file_offset) = section.file_offset {
-            let file_size = match usize::try_from(section.file_size.min(section.size))
-                .map_err(|_| Error::Emulation("mapped file range is too large".to_owned()))
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Some(bytes) = image.read(file_offset, file_size as u64) {
-                output[offset_usize..offset_usize + file_size].copy_from_slice(bytes);
-            } else {
-                return Err(Error::Emulation(format!(
-                    "mapped region at 0x{:x} has unavailable input bytes",
-                    section.vaddr
-                )));
-            }
-        }
-        offsets.push(offset);
-    }
-    for change in changes {
-        let Some(address) = velk_base::addr::parse(&change.address) else {
-            return Err(Error::Emulation(format!(
-                "invalid written address in emulator report: {}",
-                change.address
-            )));
-        };
-        for (index, byte) in change.bytes.iter().enumerate() {
-            let Some(at) = address.checked_add(index as u64) else {
-                break;
-            };
-            let Some(section_index) = segments.iter().position(|section| {
-                at >= section.vaddr && at.saturating_sub(section.vaddr) < section.size
-            }) else {
-                continue;
-            };
-            let offset = usize::try_from(offsets[section_index + usize::from(use_header_segment)])
-                .ok()
-                .and_then(|offset| {
-                    usize::try_from(at - segments[section_index].vaddr)
-                        .ok()
-                        .and_then(|displacement| offset.checked_add(displacement))
-                });
-            if let Some(offset) = offset
-                && let Some(destination) = output.get_mut(offset)
-            {
-                *destination = *byte;
-            }
-        }
-    }
-    let mut program_index = 0usize;
-    if use_header_segment {
-        if let Err(error) = write_program_header(
-            &mut output,
-            ProgramHeader {
-                is_64,
-                index: program_index,
-                offset: 0,
-                address: segments[0].vaddr - PAGE_SIZE,
-                file_size: PAGE_SIZE,
-                memory_size: PAGE_SIZE,
-                flags: 4,
-            },
-        ) {
-            return Err(error);
-        }
-        program_index += 1;
-    }
-    for (index, section) in segments.iter().enumerate() {
-        let offset_index = index + usize::from(use_header_segment);
-        let flags =
-            4 | if section.read_only { 0 } else { 2 } | if section.executable { 1 } else { 0 };
-        if let Err(error) = write_program_header(
-            &mut output,
-            ProgramHeader {
-                is_64,
-                index: program_index,
-                offset: offsets[offset_index],
-                address: section.vaddr,
-                file_size: section.size,
-                memory_size: section.size,
-                flags,
-            },
-        ) {
-            return Err(error);
-        }
-        program_index += 1;
+    let layout = SegmentLayout {
+        is_64,
+        segments: &segments,
+        offsets: &offsets,
+        use_header_segment,
+    };
+    if let Err(error) = write_program_headers(&mut output, layout) {
+        return Err(error);
     }
     let symbol_data = match symbol_table(image, is_64) {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
     let mut section_names = vec![0];
-    let mut mapped_names = Vec::with_capacity(output_phnum);
-    for index in 0..output_phnum {
-        let name = if use_header_segment && index == 0 {
-            ".headers".to_owned()
-        } else {
-            let input_index = index - usize::from(use_header_segment);
-            let section = &segments[input_index];
-            let name = if section.executable {
-                "text"
-            } else if !section.read_only {
-                "data"
-            } else {
-                "rodata"
-            };
-            format!(".{name}{input_index}")
-        };
-        let name_offset = match add_string(&mut section_names, &name) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        mapped_names.push(name_offset);
-    }
+    let mapped_names = match mapped_section_names(
+        &segments,
+        use_header_segment,
+        output_phnum,
+        &mut section_names,
+    ) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
     let symbol_name = match add_string(&mut section_names, ".symtab") {
         Ok(value) => value,
         Err(error) => return Err(error),
@@ -630,36 +525,10 @@ fn rebuild_elf(
         ));
     }
     output.resize(section_table_end as usize, 0);
-    for index in 0..output_phnum {
-        let (address, offset, size, flags) = if use_header_segment && index == 0 {
-            (segments[0].vaddr - PAGE_SIZE, 0, PAGE_SIZE, 2)
-        } else {
-            let input_index = index - usize::from(use_header_segment);
-            let section = &segments[input_index];
-            let flags =
-                2 | if section.read_only { 0 } else { 1 } | if section.executable { 4 } else { 0 };
-            (section.vaddr, offsets[index], section.size, flags)
-        };
-        if let Err(error) = write_section_header(
-            &mut output,
-            SectionHeader {
-                is_64,
-                table_offset: section_header_offset,
-                index: index + 1,
-                name: mapped_names[index],
-                kind: 1,
-                flags,
-                address,
-                offset,
-                size,
-                link: 0,
-                info: 0,
-                alignment: PAGE_SIZE,
-                entry_size: 0,
-            },
-        ) {
-            return Err(error);
-        }
+    if let Err(error) =
+        write_segment_section_headers(&mut output, layout, section_header_offset, &mapped_names)
+    {
+        return Err(error);
     }
     let symbol_index = output_phnum + 1;
     let string_index = output_phnum + 2;
@@ -742,6 +611,304 @@ fn rebuild_elf(
         return Err(error);
     }
     Ok(output)
+}
+
+/// The mapped segments of the rebuilt file and where their bytes are in it.
+#[derive(Clone, Copy)]
+struct SegmentLayout<'a> {
+    is_64: bool,
+    segments: &'a [Section],
+    /// File offset of what each program header maps.
+    offsets: &'a [u64],
+    /// Whether the first program header maps a page that holds the file
+    /// headers.
+    use_header_segment: bool,
+}
+
+/// Writes a program header for the header page, when there is one, and one
+/// for each segment.
+fn write_program_headers(output: &mut [u8], layout: SegmentLayout<'_>) -> Result<()> {
+    let SegmentLayout {
+        is_64,
+        segments,
+        offsets,
+        use_header_segment,
+    } = layout;
+    let mut program_index = 0usize;
+    if use_header_segment {
+        if let Err(error) = write_program_header(
+            output,
+            ProgramHeader {
+                is_64,
+                index: program_index,
+                offset: 0,
+                address: segments[0].vaddr - PAGE_SIZE,
+                file_size: PAGE_SIZE,
+                memory_size: PAGE_SIZE,
+                flags: 4,
+            },
+        ) {
+            return Err(error);
+        }
+        program_index += 1;
+    }
+    for (index, section) in segments.iter().enumerate() {
+        let offset_index = index + usize::from(use_header_segment);
+        let flags =
+            4 | if section.read_only { 0 } else { 2 } | if section.executable { 1 } else { 0 };
+        if let Err(error) = write_program_header(
+            output,
+            ProgramHeader {
+                is_64,
+                index: program_index,
+                offset: offsets[offset_index],
+                address: section.vaddr,
+                file_size: section.size,
+                memory_size: section.size,
+                flags,
+            },
+        ) {
+            return Err(error);
+        }
+        program_index += 1;
+    }
+    Ok(())
+}
+
+/// Writes the section headers that describe the header page and the
+/// segments, from index one of the table at `table_offset`.
+fn write_segment_section_headers(
+    output: &mut [u8],
+    layout: SegmentLayout<'_>,
+    table_offset: u64,
+    names: &[u32],
+) -> Result<()> {
+    let SegmentLayout {
+        is_64,
+        segments,
+        offsets,
+        use_header_segment,
+    } = layout;
+    for index in 0..names.len() {
+        let (address, offset, size, flags) = if use_header_segment && index == 0 {
+            (segments[0].vaddr - PAGE_SIZE, 0, PAGE_SIZE, 2)
+        } else {
+            let input_index = index - usize::from(use_header_segment);
+            let section = &segments[input_index];
+            let flags =
+                2 | if section.read_only { 0 } else { 1 } | if section.executable { 4 } else { 0 };
+            (section.vaddr, offsets[index], section.size, flags)
+        };
+        if let Err(error) = write_section_header(
+            output,
+            SectionHeader {
+                is_64,
+                table_offset,
+                index: index + 1,
+                name: names[index],
+                kind: 1,
+                flags,
+                address,
+                offset,
+                size,
+                link: 0,
+                info: 0,
+                alignment: PAGE_SIZE,
+                entry_size: 0,
+            },
+        ) {
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
+/// The nonempty mapped regions of the image and the extra ones, by
+/// address, when they fit the memory limit.
+fn mapped_segments(
+    image: &Image,
+    extra_segments: &[Section],
+    limit: usize,
+) -> Result<Vec<Section>> {
+    let mut segments: Vec<Section> = image
+        .load_segments
+        .iter()
+        .filter(|section| section.loaded && section.size != 0)
+        .cloned()
+        .collect();
+    if segments.is_empty() {
+        return Err(Error::Emulation(
+            "ELF image has no nonempty mapped load regions".to_owned(),
+        ));
+    }
+    segments.extend_from_slice(extra_segments);
+    segments.sort_by_key(|section| section.vaddr);
+    if segments.len() > usize::from(u16::MAX) {
+        return Err(Error::Emulation(
+            "ELF has too many mapped regions".to_owned(),
+        ));
+    }
+    let total_memory = segments.iter().try_fold(0usize, |total, section| {
+        usize::try_from(section.size)
+            .ok()
+            .and_then(|size| total.checked_add(size))
+    });
+    let Some(total_memory) = total_memory else {
+        return Err(Error::Emulation("mapped image size overflows".to_owned()));
+    };
+    if total_memory > limit || total_memory > MAX_MEMORY_LIMIT {
+        return Err(Error::Emulation(format!(
+            "mapped image exceeds the {limit}-byte unpacking memory limit"
+        )));
+    }
+    Ok(segments)
+}
+
+/// Appends each mapped region to `output` at a page boundary, with the
+/// bytes the input file holds for it, and returns the file offset of each
+/// program header's region.
+fn place_segments(
+    image: &Image,
+    segments: &[Section],
+    use_header_segment: bool,
+    output_phnum: usize,
+    limit: usize,
+    output: &mut Vec<u8>,
+) -> Result<Vec<u64>> {
+    let mut offsets = Vec::with_capacity(output_phnum);
+    if use_header_segment {
+        offsets.push(0u64);
+    }
+    for (index, section) in segments.iter().enumerate() {
+        let offset = if !use_header_segment && index == 0 {
+            0
+        } else {
+            match align_up(output.len() as u64, PAGE_SIZE)
+                .ok_or_else(|| Error::Emulation("ELF output size overflows".to_owned()))
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        };
+        let offset_usize = match usize::try_from(offset)
+            .map_err(|_| Error::Emulation("ELF output exceeds the host address space".to_owned()))
+        {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let size = match usize::try_from(section.size).map_err(|_| {
+            Error::Emulation("mapped region exceeds the host address space".to_owned())
+        }) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let end = match offset_usize
+            .checked_add(size)
+            .ok_or_else(|| Error::Emulation("ELF output size overflows".to_owned()))
+        {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if end > limit.saturating_add(PAGE_SIZE as usize) {
+            return Err(Error::Emulation(
+                "ELF output exceeds the unpacking memory limit".to_owned(),
+            ));
+        }
+        output.resize(end, 0);
+        if let Some(file_offset) = section.file_offset {
+            let file_size = match usize::try_from(section.file_size.min(section.size))
+                .map_err(|_| Error::Emulation("mapped file range is too large".to_owned()))
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Some(bytes) = image.read(file_offset, file_size as u64) {
+                output[offset_usize..offset_usize + file_size].copy_from_slice(bytes);
+            } else {
+                return Err(Error::Emulation(format!(
+                    "mapped region at 0x{:x} has unavailable input bytes",
+                    section.vaddr
+                )));
+            }
+        }
+        offsets.push(offset);
+    }
+    Ok(offsets)
+}
+
+/// Writes the bytes the emulated program changed into the regions of
+/// `output` that hold their addresses.
+fn apply_changes(
+    changes: &[crate::emulation::MemoryChange],
+    segments: &[Section],
+    offsets: &[u64],
+    use_header_segment: bool,
+    output: &mut [u8],
+) -> Result<()> {
+    for change in changes {
+        let Some(address) = velk_base::addr::parse(&change.address) else {
+            return Err(Error::Emulation(format!(
+                "invalid written address in emulator report: {}",
+                change.address
+            )));
+        };
+        for (index, byte) in change.bytes.iter().enumerate() {
+            let Some(at) = address.checked_add(index as u64) else {
+                break;
+            };
+            let Some(section_index) = segments.iter().position(|section| {
+                at >= section.vaddr && at.saturating_sub(section.vaddr) < section.size
+            }) else {
+                continue;
+            };
+            let offset = usize::try_from(offsets[section_index + usize::from(use_header_segment)])
+                .ok()
+                .and_then(|offset| {
+                    usize::try_from(at - segments[section_index].vaddr)
+                        .ok()
+                        .and_then(|displacement| offset.checked_add(displacement))
+                });
+            if let Some(offset) = offset
+                && let Some(destination) = output.get_mut(offset)
+            {
+                *destination = *byte;
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Adds a section name for each program header's region to
+/// `section_names` and returns where each name starts.
+fn mapped_section_names(
+    segments: &[Section],
+    use_header_segment: bool,
+    output_phnum: usize,
+    section_names: &mut Vec<u8>,
+) -> Result<Vec<u32>> {
+    let mut mapped_names = Vec::with_capacity(output_phnum);
+    for index in 0..output_phnum {
+        let name = if use_header_segment && index == 0 {
+            ".headers".to_owned()
+        } else {
+            let input_index = index - usize::from(use_header_segment);
+            let section = &segments[input_index];
+            let name = if section.executable {
+                "text"
+            } else if !section.read_only {
+                "data"
+            } else {
+                "rodata"
+            };
+            format!(".{name}{input_index}")
+        };
+        let name_offset = match add_string(section_names, &name) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        mapped_names.push(name_offset);
+    }
+    Ok(mapped_names)
 }
 
 fn symbol_table(image: &Image, is_64: bool) -> Result<(Vec<u8>, Vec<u8>)> {

@@ -90,27 +90,14 @@ fn integer_members(
     }
 }
 
-// Limit projection to a complete straight-line copy and construction. No address
-// or intermediate object survives this pattern, so neither can escape.
-fn projection(
-    ir: &FunctionIr,
+/// The two members of the structure `ty`, when it is two 32-bit integer
+/// fields in eight bytes and every parameter of the plan has that type.
+fn word_pair_members<'ir>(
+    ir: &'ir FunctionIr,
     plan: &Plan,
-    mut reserved: super::super::names::Names<'_>,
-) -> Option<Projection> {
-    let Some(result) = &plan.result else {
-        return None;
-    };
-    if result.indirect
-        || result.pieces.len() != 1
-        || !plan.pointers.is_empty()
-        || ir.blocks.len() != 1
-        || !ir.landing_pads.is_empty()
-        || plan.captures.len() != plan.params.len()
-        || plan.params.is_empty()
-    {
-        return None;
-    }
-    let ty = result.ty.to_string();
+    ty: &velk_types::types::CType,
+) -> Option<Vec<&'ir velk_types::types::Member>> {
+    let ty = ty.to_string();
     let Some(definition) = ir
         .definitions
         .iter()
@@ -146,6 +133,72 @@ fn projection(
     {
         return None;
     }
+    Some(members)
+}
+
+/// The stack slot each capture is stored to by the leading statements, as
+/// a half-open range of offsets from the stack pointer; `None` unless
+/// each store is of a whole captured register to a slot of its own.
+fn capture_slots(
+    stmts: &[Stmt],
+    plan: &Plan,
+    slot: &impl Fn(&Expr) -> Option<i64>,
+) -> Option<Vec<(i64, i64)>> {
+    let mut slots = Vec::new();
+    for (stmt, capture) in stmts.iter().zip(&plan.captures) {
+        let Stmt::Store {
+            addr,
+            value: Expr::Reg { index, width: 64 },
+            width: 8,
+            ..
+        } = stmt
+        else {
+            return None;
+        };
+        if *index != capture.register {
+            return None;
+        }
+        let Some(start) = slot(addr) else { return None };
+        let Some(end) = start.checked_add(8) else {
+            return None;
+        };
+        if start < -(velk_arch::arch::STACK_SPAN as i64) || end > 0 {
+            return None;
+        }
+        if slots
+            .iter()
+            .any(|&(other, stop)| start < stop && other < end)
+        {
+            return None;
+        }
+        slots.push((start, end));
+    }
+    Some(slots)
+}
+
+// Limit projection to a complete straight-line copy and construction. No address
+// or intermediate object survives this pattern, so neither can escape.
+fn projection(
+    ir: &FunctionIr,
+    plan: &Plan,
+    mut reserved: super::super::names::Names<'_>,
+) -> Option<Projection> {
+    let Some(result) = &plan.result else {
+        return None;
+    };
+    if result.indirect
+        || result.pieces.len() != 1
+        || !plan.pointers.is_empty()
+        || ir.blocks.len() != 1
+        || !ir.landing_pads.is_empty()
+        || plan.captures.len() != plan.params.len()
+        || plan.params.is_empty()
+    {
+        return None;
+    }
+    let Some(members) = word_pair_members(ir, plan, &result.ty) else {
+        return None;
+    };
     let Some(signature) = &ir.declared_signature else {
         return None;
     };
@@ -191,35 +244,9 @@ fn projection(
         },
         _ => None,
     };
-    let mut slots = Vec::new();
-    for (stmt, capture) in stmts.iter().zip(&plan.captures) {
-        let Stmt::Store {
-            addr,
-            value: Expr::Reg { index, width: 64 },
-            width: 8,
-            ..
-        } = stmt
-        else {
-            return None;
-        };
-        if *index != capture.register {
-            return None;
-        }
-        let Some(start) = slot(addr) else { return None };
-        let Some(end) = start.checked_add(8) else {
-            return None;
-        };
-        if start < -(velk_arch::arch::STACK_SPAN as i64) || end > 0 {
-            return None;
-        }
-        if slots
-            .iter()
-            .any(|&(other, stop)| start < stop && other < end)
-        {
-            return None;
-        }
-        slots.push((start, end));
-    }
+    let Some(slots) = capture_slots(stmts, plan, &slot) else {
+        return None;
+    };
     let Stmt::Ret {
         value: Expr::Apply {
             op: Operation::Results,

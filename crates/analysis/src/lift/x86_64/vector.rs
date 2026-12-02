@@ -1,6 +1,6 @@
 use super::{
     BinOp, EncodingKind, Expr, Instruction, LaneOp, Lifter, Mnemonic, OpKind, Operation, Register,
-    Stmt, Write, gpr, hold, load_at, memory_address, operand, preserve_compare, xmm,
+    Stmt, Write, gpr, hold, load_at, memory_address, operand, xmm,
 };
 
 /// The vector moves and bitwise operations: on the halves of an xmm
@@ -115,9 +115,9 @@ fn lift_ymm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 let Some(values) = quarters(1) else {
                     return None;
                 };
-                preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
+                lifter.out.preserve(Write::Memory);
                 for (quarter, value) in values.into_iter().enumerate() {
-                    lifter.stmts.push(Stmt::Store {
+                    lifter.out.stmts.push(Stmt::Store {
                         addr: Expr::bin(
                             BinOp::Add,
                             addr.clone(),
@@ -263,13 +263,7 @@ fn test_bits(lifter: &mut Lifter, a: &[Expr], b: &[Expr]) {
             })
             .reduce(|a, b| Expr::bin(BinOp::Or, a, b))
             .unwrap_or(Expr::constant(0));
-        Expr::Select {
-            cond: super::Cond::Eq,
-            lhs: Box::new(value),
-            rhs: Box::new(Expr::constant(0)),
-            then: Box::new(Expr::constant(1)),
-            els: Box::new(Expr::constant(0)),
-        }
+        Expr::truth(super::Cond::Eq, value, Expr::constant(0))
     };
     let byte = Expr::bin(
         BinOp::Or,
@@ -311,8 +305,8 @@ fn lift_xmm(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
         return Some(());
     }
     let store = |lifter: &mut Lifter, addr: Expr, value: Expr, width: u8| {
-        preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
-        lifter.stmts.push(Stmt::Store {
+        lifter.out.preserve(Write::Memory);
+        lifter.out.stmts.push(Stmt::Store {
             addr,
             value,
             width,

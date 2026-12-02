@@ -2,7 +2,7 @@
 
 use super::{
     Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, destination, memory,
-    preserve_compare, register_width,
+    register_width,
 };
 use velk_ir::ir::MachineInstruction;
 
@@ -77,13 +77,9 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         index: velk_ir::ir::TEMP_BASE + 0x50,
         width: 64,
     };
-    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
-    preserve_compare(
-        &mut lifter.flags.pending,
-        Write::Register(output.index, None),
-        &mut lifter.stmts,
-    );
-    lifter.stmts.push(Stmt::Machine {
+    lifter.out.preserve(Write::Memory);
+    lifter.out.preserve(Write::Register(output.index, None));
+    lifter.out.stmts.push(Stmt::Machine {
         at: None,
         instruction,
         inputs,

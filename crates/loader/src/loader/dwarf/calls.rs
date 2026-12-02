@@ -608,195 +608,243 @@ fn dwarf_call_unit(image: &Image, source: u64) -> Result<CallUnit, AbiIssue> {
             Err(error) => return Err(error),
         };
         let mut found = CallUnit::default();
-        let mut supported = false;
-        let mut entries = unit.entries();
-        loop {
-            let entry = match entries.next_dfs().map_err(|_| AbiIssue::UnknownLayout) {
-                Ok(Some(entry)) => entry,
-                Ok(None) => break,
-                Err(error) => return Err(error),
-            };
-
-            if entry.tag() != gimli::DW_TAG_subprogram {
-                continue;
-            }
-            let Ok((Some(_), _)) = call_entry(&dwarf, &unit, entry) else {
-                continue;
-            };
-            let Some(id) = source_id(&unit, entry.offset()) else {
-                continue;
-            };
-            let profile = velk_types::types::abi::profile(image.isa, image.format)
-                .and_then(|profile| layout::function_profile(&unit, entry).map(|()| profile));
-            let types =
-                profile.and_then(|profile| call_function_types(&dwarf, &unit, entry, profile));
-            supported |= types.as_ref().is_ok_and(|types| {
-                !types.variadic
-                    && types.ret.is_some()
-                    && types.ret_layout.is_ok()
-                    && types.params.iter().all(|(_, ty)| ty.is_some())
-                    && types.param_layouts.iter().all(Result::is_ok)
-            });
-            found.functions.insert(id, types);
-        }
+        let supported = match unit_functions(image, &dwarf, &unit, &mut found.functions) {
+            Ok(supported) => supported,
+            Err(error) => return Err(error),
+        };
         if !supported {
             return Ok(found);
         }
-        let mut graph = TypeGraph::default();
-        let profile = velk_types::types::abi::profile(image.isa, image.format).ok();
-        for (offset, definition, members) in definitions_with_sources(&dwarf, &unit, profile) {
-            let id = match source_id(&unit, offset).ok_or(AbiIssue::UnknownLayout) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            graph.definitions.insert(id, definition);
-            graph.generated_members.insert(id, members);
-        }
-        let mut entries = unit.entries();
-        loop {
-            let entry = match entries.next_dfs().map_err(|_| AbiIssue::UnknownLayout) {
-                Ok(Some(entry)) => entry,
-                Ok(None) => break,
-                Err(error) => return Err(error),
-            };
-
-            if !matches!(
-                entry.tag(),
-                gimli::DW_TAG_base_type
-                    | gimli::DW_TAG_pointer_type
-                    | gimli::DW_TAG_array_type
-                    | gimli::DW_TAG_structure_type
-                    | gimli::DW_TAG_union_type
-                    | gimli::DW_TAG_enumeration_type
-                    | gimli::DW_TAG_typedef
-                    | gimli::DW_TAG_const_type
-                    | gimli::DW_TAG_volatile_type
-                    | gimli::DW_TAG_restrict_type
-            ) {
-                continue;
-            }
-            let Some(id) = source_id(&unit, entry.offset()) else {
-                continue;
-            };
-            let mut references = Vec::new();
-            let mut members = Vec::new();
-            let mut complete = attribute(entry, gimli::DW_AT_abstract_origin).is_none()
-                && attribute(entry, gimli::DW_AT_specification).is_none();
-            if let Some(value) = attribute(entry, gimli::DW_AT_type) {
-                match value {
-                    AttributeValue::UnitRef(offset) => {
-                        let reference =
-                            match source_id(&unit, offset).ok_or(AbiIssue::UnknownLayout) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error),
-                            };
-                        references.push(reference)
-                    }
-                    _ => complete = false,
-                }
-            }
-            if matches!(
-                entry.tag(),
-                gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type
-            ) {
-                let mut tree = match unit
-                    .entries_tree(Some(entry.offset()))
-                    .map_err(|_| AbiIssue::UnknownLayout)
-                {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let root = match tree.root().map_err(|_| AbiIssue::UnknownLayout) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let mut children = root.children();
-                loop {
-                    let child = match children.next().map_err(|_| AbiIssue::UnknownLayout) {
-                        Ok(Some(child)) => child,
-                        Ok(None) => break,
-                        Err(error) => return Err(error),
-                    };
-
-                    let child = child.entry();
-                    if child.tag() != gimli::DW_TAG_member {
-                        continue;
-                    }
-                    match attribute(child, gimli::DW_AT_type) {
-                        Some(AttributeValue::UnitRef(offset)) => {
-                            let source =
-                                match source_id(&unit, offset).ok_or(AbiIssue::UnknownLayout) {
-                                    Ok(value) => value,
-                                    Err(error) => return Err(error),
-                                };
-                            references.push(source);
-                            let name = attribute(child, gimli::DW_AT_name)
-                                .and_then(|value| attribute_string(&dwarf, &unit, value));
-                            members.push((name, source));
-                            complete &= attribute(child, gimli::DW_AT_abstract_origin).is_none()
-                                && attribute(child, gimli::DW_AT_specification).is_none();
-                        }
-                        _ => complete = false,
-                    }
-                }
-            }
-            let source_layout = layout::read(&unit, entry.offset(), 16);
-            let mut dimensions = Vec::new();
-            if entry.tag() == gimli::DW_TAG_array_type {
-                match source_layout
-                    .as_ref()
-                    .map_err(|issue| *issue)
-                    .and_then(|layout| call_dimensions(&unit, entry, layout))
-                {
-                    Ok(found) => dimensions = found,
-                    Err(_) => complete = false,
-                }
-            }
-            if matches!(
-                entry.tag(),
-                gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type
-            ) && attribute(entry, gimli::DW_AT_declaration).is_none()
-                && source_layout.is_err()
-            {
-                complete = false;
-            }
-            let mut enumerators = Vec::new();
-            if entry.tag() == gimli::DW_TAG_enumeration_type {
-                match call_enumerators(&dwarf, &unit, entry) {
-                    Ok(found) => enumerators = found,
-                    Err(_) => complete = false,
-                }
-            }
-            graph.types.insert(
-                id,
-                CallType {
-                    tag: entry.tag().0,
-                    name: attribute(entry, gimli::DW_AT_name)
-                        .and_then(|value| attribute_string(&dwarf, &unit, value)),
-                    spelling: type_name(&dwarf, &unit, entry.offset(), 16).filter(plausible_type),
-                    size: attribute(entry, gimli::DW_AT_byte_size).and_then(byte_count),
-                    encoding: match attribute(entry, gimli::DW_AT_encoding) {
-                        Some(AttributeValue::Encoding(encoding)) => Some(u16::from(encoding.0)),
-                        _ => None,
-                    },
-                    layout: source_layout,
-                    dimensions,
-                    enumerators,
-                    references,
-                    members,
-                    complete,
-                    pointer: entry.tag() == gimli::DW_TAG_pointer_type,
-                    aggregate: matches!(
-                        entry.tag(),
-                        gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type
-                    ),
-                },
-            );
-        }
-        found.graph = Arc::new(graph);
+        found.graph = match type_graph(image, &dwarf, &unit) {
+            Ok(graph) => Arc::new(graph),
+            Err(error) => return Err(error),
+        };
         return Ok(found);
     }
     Err(AbiIssue::UnknownLayout)
+}
+
+/// Adds to `functions` the declared types of each function of the unit that
+/// has an address. Returns whether the types of any of them are all known,
+/// so that the unit's types are worth reading.
+fn unit_functions(
+    image: &Image,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    functions: &mut std::collections::BTreeMap<TypeSource, Result<FunctionTypes, AbiIssue>>,
+) -> Result<bool, AbiIssue> {
+    let mut supported = false;
+    let mut entries = unit.entries();
+    loop {
+        let entry = match entries.next_dfs().map_err(|_| AbiIssue::UnknownLayout) {
+            Ok(Some(entry)) => entry,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+
+        if entry.tag() != gimli::DW_TAG_subprogram {
+            continue;
+        }
+        let Ok((Some(_), _)) = call_entry(dwarf, unit, entry) else {
+            continue;
+        };
+        let Some(id) = source_id(unit, entry.offset()) else {
+            continue;
+        };
+        let profile = velk_types::types::abi::profile(image.isa, image.format)
+            .and_then(|profile| layout::function_profile(unit, entry).map(|()| profile));
+        let types = profile.and_then(|profile| call_function_types(dwarf, unit, entry, profile));
+        supported |= types.as_ref().is_ok_and(|types| {
+            !types.variadic
+                && types.ret.is_some()
+                && types.ret_layout.is_ok()
+                && types.params.iter().all(|(_, ty)| ty.is_some())
+                && types.param_layouts.iter().all(Result::is_ok)
+        });
+        functions.insert(id, types);
+    }
+    Ok(supported)
+}
+
+/// The types of a unit that declarations of callees may name, with the
+/// structure definitions made from them.
+fn type_graph(
+    image: &Image,
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+) -> Result<TypeGraph, AbiIssue> {
+    let mut graph = TypeGraph::default();
+    let profile = velk_types::types::abi::profile(image.isa, image.format).ok();
+    for (offset, definition, members) in definitions_with_sources(dwarf, unit, profile) {
+        let id = match source_id(unit, offset).ok_or(AbiIssue::UnknownLayout) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        graph.definitions.insert(id, definition);
+        graph.generated_members.insert(id, members);
+    }
+    let mut entries = unit.entries();
+    loop {
+        let entry = match entries.next_dfs().map_err(|_| AbiIssue::UnknownLayout) {
+            Ok(Some(entry)) => entry,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+
+        if !matches!(
+            entry.tag(),
+            gimli::DW_TAG_base_type
+                | gimli::DW_TAG_pointer_type
+                | gimli::DW_TAG_array_type
+                | gimli::DW_TAG_structure_type
+                | gimli::DW_TAG_union_type
+                | gimli::DW_TAG_enumeration_type
+                | gimli::DW_TAG_typedef
+                | gimli::DW_TAG_const_type
+                | gimli::DW_TAG_volatile_type
+                | gimli::DW_TAG_restrict_type
+        ) {
+            continue;
+        }
+        let Some(id) = source_id(unit, entry.offset()) else {
+            continue;
+        };
+        let described = match call_type(dwarf, unit, entry) {
+            Ok(described) => described,
+            Err(error) => return Err(error),
+        };
+        graph.types.insert(id, described);
+    }
+    Ok(graph)
+}
+
+/// What a declaration of a callee needs of the type at `entry`: its size
+/// and layout, the types it refers to, and whether all of that is known.
+fn call_type(
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
+) -> Result<CallType, AbiIssue> {
+    let aggregate = matches!(
+        entry.tag(),
+        gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type
+    );
+    let mut references = Vec::new();
+    let mut members = Vec::new();
+    let mut complete = attribute(entry, gimli::DW_AT_abstract_origin).is_none()
+        && attribute(entry, gimli::DW_AT_specification).is_none();
+    if let Some(value) = attribute(entry, gimli::DW_AT_type) {
+        match value {
+            AttributeValue::UnitRef(offset) => {
+                let reference = match source_id(unit, offset).ok_or(AbiIssue::UnknownLayout) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                references.push(reference)
+            }
+            _ => complete = false,
+        }
+    }
+    if aggregate {
+        complete &= match member_types(dwarf, unit, entry, &mut references, &mut members) {
+            Ok(complete) => complete,
+            Err(error) => return Err(error),
+        };
+    }
+    let source_layout = layout::read(unit, entry.offset(), 16);
+    let mut dimensions = Vec::new();
+    if entry.tag() == gimli::DW_TAG_array_type {
+        match source_layout
+            .as_ref()
+            .map_err(|issue| *issue)
+            .and_then(|layout| call_dimensions(unit, entry, layout))
+        {
+            Ok(found) => dimensions = found,
+            Err(_) => complete = false,
+        }
+    }
+    if aggregate && attribute(entry, gimli::DW_AT_declaration).is_none() && source_layout.is_err() {
+        complete = false;
+    }
+    let mut enumerators = Vec::new();
+    if entry.tag() == gimli::DW_TAG_enumeration_type {
+        match call_enumerators(dwarf, unit, entry) {
+            Ok(found) => enumerators = found,
+            Err(_) => complete = false,
+        }
+    }
+    Ok(CallType {
+        tag: entry.tag().0,
+        name: attribute(entry, gimli::DW_AT_name)
+            .and_then(|value| attribute_string(dwarf, unit, value)),
+        spelling: type_name(dwarf, unit, entry.offset(), 16).filter(plausible_type),
+        size: attribute(entry, gimli::DW_AT_byte_size).and_then(byte_count),
+        encoding: match attribute(entry, gimli::DW_AT_encoding) {
+            Some(AttributeValue::Encoding(encoding)) => Some(u16::from(encoding.0)),
+            _ => None,
+        },
+        layout: source_layout,
+        dimensions,
+        enumerators,
+        references,
+        members,
+        complete,
+        pointer: entry.tag() == gimli::DW_TAG_pointer_type,
+        aggregate,
+    })
+}
+
+/// Adds the type of each member of the structure or union at `entry` to
+/// `references`, and with the member's name to `members`. Returns whether
+/// every member names its type in this unit and is declared in full.
+fn member_types(
+    dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,
+    unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
+    entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
+    references: &mut Vec<TypeSource>,
+    members: &mut Vec<(Option<String>, TypeSource)>,
+) -> Result<bool, AbiIssue> {
+    let mut complete = true;
+    let mut tree = match unit
+        .entries_tree(Some(entry.offset()))
+        .map_err(|_| AbiIssue::UnknownLayout)
+    {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let root = match tree.root().map_err(|_| AbiIssue::UnknownLayout) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let mut children = root.children();
+    loop {
+        let child = match children.next().map_err(|_| AbiIssue::UnknownLayout) {
+            Ok(Some(child)) => child,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+
+        let child = child.entry();
+        if child.tag() != gimli::DW_TAG_member {
+            continue;
+        }
+        match attribute(child, gimli::DW_AT_type) {
+            Some(AttributeValue::UnitRef(offset)) => {
+                let source = match source_id(unit, offset).ok_or(AbiIssue::UnknownLayout) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                references.push(source);
+                let name = attribute(child, gimli::DW_AT_name)
+                    .and_then(|value| attribute_string(dwarf, unit, value));
+                members.push((name, source));
+                complete &= attribute(child, gimli::DW_AT_abstract_origin).is_none()
+                    && attribute(child, gimli::DW_AT_specification).is_none();
+            }
+            _ => complete = false,
+        }
+    }
+    Ok(complete)
 }
 
 #[cfg(test)]

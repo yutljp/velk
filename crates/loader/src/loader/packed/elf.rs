@@ -221,6 +221,35 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
+    let (size, block_size) = match file_sizes(info, &packed) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let (pack, pack_offset) = match pack_header(bytes, info, size, packed.end) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let mut stream = Stream {
+        input: bytes,
+        position: packed.end + 24,
+        block_size,
+        machine: packed.machine,
+        compressed: Checksum::new(),
+        uncompressed: Checksum::new(),
+    };
+    let output = match recover(&mut stream, bytes, &packed, size) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = check_totals(pack, pack_offset, &stream) {
+        return Err(error);
+    }
+    Ok(output)
+}
+
+/// Reads the size of the original file and of a block from the packer's
+/// record after the program headers, and checks its version and both sizes.
+fn file_sizes(info: &[u8], packed: &Header) -> Result<(usize, usize), DecodeError> {
     if info[10] != 14 || info[11] != packed.format {
         return Err(DecodeError::Unsupported(format!(
             "ELF UPX version {} format {}",
@@ -241,6 +270,18 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             "invalid UPX file or block size",
         ));
     }
+    Ok((size, block_size))
+}
+
+/// Finds the packer's header at the end of the file and checks its checksum
+/// and what it repeats of the record `info`. Returns the header's bytes and
+/// their offset.
+fn pack_header<'a>(
+    bytes: &'a [u8],
+    info: &[u8],
+    size: usize,
+    packed_end: usize,
+) -> Result<(&'a [u8], usize), DecodeError> {
     let Some(pack_offset) = bytes.len().checked_sub(36) else {
         return Err(DecodeError::invalid(bytes.len(), "missing UPX PackHeader"));
     };
@@ -277,7 +318,7 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
     }
     if !mismatch {
         mismatch = match number(pack, 32, 4) {
-            Ok(value) => value != packed.end + 12,
+            Ok(value) => value != packed_end + 12,
             Err(error) => return Err(error),
         };
     }
@@ -299,14 +340,19 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             "UPX PackHeader size or checksum mismatch",
         ));
     }
-    let mut stream = Stream {
-        input: bytes,
-        position: packed.end + 24,
-        block_size,
-        machine: packed.machine,
-        compressed: Checksum::new(),
-        uncompressed: Checksum::new(),
-    };
+    Ok((pack, pack_offset))
+}
+
+/// Rebuilds the original file of `size` bytes from the blocks of `stream`:
+/// first the program headers, then each load segment, then what lies
+/// between and after the segments, whose blocks follow the loader segment
+/// of the packed file.
+fn recover(
+    stream: &mut Stream<'_>,
+    bytes: &[u8],
+    packed: &Header,
+    size: usize,
+) -> Result<Vec<u8>, DecodeError> {
     let first = match stream.block(size) {
         Ok(value) => value,
         Err(error) => return Err(error),
@@ -382,6 +428,12 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
     if let Err(error) = stream.fill(&mut output[end..]) {
         return Err(error);
     }
+    Ok(output)
+}
+
+/// Checks the sizes and checksums of everything read through `stream`
+/// against those the packer's header stores.
+fn check_totals(pack: &[u8], pack_offset: usize, stream: &Stream<'_>) -> Result<(), DecodeError> {
     let stored_uncompressed_size = match number(pack, 8, 4) {
         Ok(value) => value,
         Err(error) => return Err(error),
@@ -399,5 +451,5 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             "UPX PackHeader size or checksum mismatch",
         ));
     }
-    Ok(output)
+    Ok(())
 }

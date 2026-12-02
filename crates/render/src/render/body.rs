@@ -4,7 +4,6 @@ use super::{
     BinOp, Ctx, Expr, Node, Stmt, calls, condition, conformed, expr, int, narrow_write,
     render_stmt, type_of,
 };
-use velk_types::types::sanitize;
 
 /// The `case` labels for `values`: a run of three or more consecutive values
 /// reads as one range, `case 2 ... 9`.
@@ -120,114 +119,12 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
             index += count;
             continue;
         }
-        // A compare-and-exchange: the old value read, and the new one stored
-        // in its place when the old one was the expected one.
-        if let (
-            Node::Stmt(Stmt::Assign {
-                dest,
-                value:
-                    loaded @ Expr::Load {
-                        addr,
-                        width,
-                        signed: false,
-                    },
-                ..
-            }),
-            Some(Node::Stmt(Stmt::Store {
-                addr: stored,
-                width: stored_width,
-                value:
-                    Expr::Select {
-                        cond: velk_ir::ir::Cond::Eq,
-                        lhs,
-                        rhs: expected,
-                        then: replacement,
-                        els,
-                    },
-                ..
-            })),
-        ) = (&nodes[index], nodes.get(index + 1))
-            && stored == addr.as_ref()
-            && stored_width == width
-            && expr::copy_address(addr, *width, ctx).is_none()
-            && expr::fits(expected, u32::from(*width) * 8, ctx)
-            && matches!(lhs.as_ref(), Expr::Reg { index: read, .. } if *read == dest.index)
-            && matches!(els.as_ref(), Expr::Reg { index: read, .. } if *read == dest.index)
-        {
-            indent(depth, out);
-            let address = format!(
-                "({} *){}",
-                type_of(*width, false),
-                expr::print_value_at(addr, ctx, 64, false)
-                    .within(12, false)
-                    .text
-            );
-            let bits = u32::from(*width) * 8;
-            let expected = expr::print_value_at(expected, ctx, bits, false).address_integer();
-            let replacement = expr::print_value_at(replacement, ctx, bits, false).address_integer();
-            let call = int::Printed::new(
-                format!(
-                    "__sync_val_compare_and_swap({address}, {}, {})",
-                    expected.text, replacement.text
-                ),
-                int::Int::promoted(bits, false),
-                int::ALL,
-                13,
-            );
-            let pointer = ctx.pointer_types.get(&dest.index).map(String::as_str);
-            out.push_str(&format!(
-                "{} = {};\n",
-                ctx.register(dest.index, dest.width),
-                narrow_write(
-                    dest.index,
-                    dest.width,
-                    conformed(loaded, call, pointer, ctx),
-                    ctx
-                )
-            ));
-            super::addresses::append(
-                out,
-                merged_effect_origin(&nodes[index..index + 2]),
-                ctx.symbols.addresses,
-            );
-            index += 2;
+        if let Some(count) = compare_exchange(&nodes[index..], depth, out, ctx) {
+            index += count;
             continue;
         }
-        // A value assigned only to be returned right away reads as returned;
-        // a constant also through the mask a narrow return puts on it.
-        if let (
-            Node::Stmt(Stmt::Assign { dest, value, .. }),
-            Some(Node::Stmt(Stmt::Ret {
-                value: returned,
-                at,
-            })),
-        ) = (&nodes[index], nodes.get(index + 1))
-            && dest.index >= velk_ir::ir::VARIABLE_BASE
-            && !ctx.void_return
-            && let Some(value) = match returned {
-                Expr::Reg { index: read, width } if *read == dest.index => (dest.width == *width
-                    || matches!(value, Expr::Const(c) if dest.width < 64 && *c >> dest.width == 0))
-                .then(|| value.clone()),
-                Expr::Bin {
-                    op: BinOp::And,
-                    lhs,
-                    rhs,
-                } => match (lhs.as_ref(), rhs.as_ref(), value) {
-                    (Expr::Reg { index: read, .. }, Expr::Const(mask), Expr::Const(c))
-                        if *read == dest.index =>
-                    {
-                        Some(Expr::Const(c & mask))
-                    }
-                    _ => None,
-                },
-                _ => None,
-            }
-        {
-            indent(depth, out);
-            out.push_str(&render_stmt(&Stmt::Ret { value, at: *at }, ctx));
-            out.push('\n');
-            super::addresses::append(out, *at, ctx.symbols.addresses);
-            index += 2;
+        if let Some(count) = returned_assignment(&nodes[index..], depth, out, ctx) {
+            index += count;
             continue;
         }
         // A trap right after a call is the one a compiler puts after a call
@@ -239,25 +136,7 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
             index += 1;
             continue;
         }
-        // Consecutive instructions the lifter could not model read as one
-        // note instead of one comment per instruction.
-        if let Node::Stmt(Stmt::Unsupported { text, .. }) = &nodes[index] {
-            let mut merged = text.clone();
-            let mut count = 1;
-            while let Some(Node::Stmt(Stmt::Unsupported { text, .. })) = nodes.get(index + count) {
-                merged.push_str(", ");
-                merged.push_str(text);
-                count += 1;
-            }
-            indent(depth, out);
-            if count > 1 {
-                out.push_str(&format!(
-                    "/* unsupported ({} steps): {} */\n",
-                    count, merged
-                ));
-            } else {
-                out.push_str(&format!("/* unsupported: {} */\n", merged));
-            }
+        if let Some(count) = unsupported_run(&nodes[index..], depth, out) {
             index += count;
             continue;
         }
@@ -275,33 +154,9 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
             index += 1;
             continue;
         }
-        // A counter set before a loop that tests it and steps it last reads
-        // as a `for`.
-        if let Node::Stmt(init) = &nodes[index] {
-            let mut next = index + 1;
-            while let Some(Node::Stmt(stmt @ Stmt::Assign { .. })) = nodes.get(next) {
-                let Stmt::Assign {
-                    dest,
-                    value: Expr::Const(_),
-                    ..
-                } = init
-                else {
-                    break;
-                };
-                let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
-                if dest.width != 64 || writes.contains(&dest.index) || reads.contains(&dest.index) {
-                    break;
-                }
-                next += 1;
-            }
-            if let Some(looped) = nodes.get(next)
-                && let Some(text) = loops::for_loop(init, looped, &nodes[..next], depth, ctx)
-            {
-                render_nodes(&nodes[index + 1..next], depth, out, ctx);
-                out.push_str(&text);
-                index = next + 1;
-                continue;
-            }
+        if let Some(next) = counted_loop(nodes, index, depth, out, ctx) {
+            index = next;
+            continue;
         }
         // A call whose returned value the next statement takes reads as one
         // expression: `x = f(a)` or `return f(a)`.
@@ -341,30 +196,8 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
             index += 3;
             continue;
         }
-        if let (Some(Node::Stmt(call @ Stmt::Call { .. })), Some(Node::Stmt(next))) =
-            (nodes.get(index), nodes.get(index + 1))
-            && let Some(text) = fused_call(call, next, ctx)
-        {
-            indent(depth, out);
-            out.push_str(&text);
-            out.push('\n');
-            let at = match next {
-                Stmt::Ret { at: None, .. }
-                    if matches!(
-                        call,
-                        Stmt::Call {
-                            kind: velk_types::types::CallKind::Tail,
-                            ..
-                        }
-                    ) =>
-                {
-                    call.origin()
-                }
-                Stmt::Assign { at, .. } | Stmt::Store { at, .. } | Stmt::Ret { at, .. } => *at,
-                _ => None,
-            };
-            super::addresses::append(out, at, ctx.symbols.addresses);
-            index += 2;
+        if let Some(count) = call_with_reader(&nodes[index..], depth, out, ctx) {
+            index += count;
             continue;
         }
         if let (Some(Node::Stmt(call @ Stmt::Call { .. })), Some(next)) =
@@ -378,6 +211,239 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
         render_node(&nodes[index], depth, out, ctx);
         index += 1;
     }
+}
+
+/// Prints a compare-and-exchange at the head of `nodes`: the old value
+/// read, and the new one stored in its place when the old one was the
+/// expected one. Returns the number of nodes printed.
+fn compare_exchange(
+    nodes: &[Node],
+    depth: usize,
+    out: &mut String,
+    ctx: &Ctx<'_>,
+) -> Option<usize> {
+    let (
+        Some(Node::Stmt(Stmt::Assign {
+            dest,
+            value:
+                loaded @ Expr::Load {
+                    addr,
+                    width,
+                    signed: false,
+                },
+            ..
+        })),
+        Some(Node::Stmt(Stmt::Store {
+            addr: stored,
+            width: stored_width,
+            value:
+                Expr::Select {
+                    cond: velk_ir::ir::Cond::Eq,
+                    lhs,
+                    rhs: expected,
+                    then: replacement,
+                    els,
+                },
+            ..
+        })),
+    ) = (nodes.first(), nodes.get(1))
+    else {
+        return None;
+    };
+    if stored != addr.as_ref()
+        || stored_width != width
+        || expr::copy_address(addr, *width, ctx).is_some()
+        || !expr::fits(expected, u32::from(*width) * 8, ctx)
+        || !matches!(lhs.as_ref(), Expr::Reg { index: read, .. } if *read == dest.index)
+        || !matches!(els.as_ref(), Expr::Reg { index: read, .. } if *read == dest.index)
+    {
+        return None;
+    }
+    indent(depth, out);
+    let address = format!(
+        "({} *){}",
+        type_of(*width, false),
+        expr::print_value_at(addr, ctx, 64, false)
+            .within(12, false)
+            .text
+    );
+    let bits = u32::from(*width) * 8;
+    let expected = expr::print_value_at(expected, ctx, bits, false).address_integer();
+    let replacement = expr::print_value_at(replacement, ctx, bits, false).address_integer();
+    let call = int::Printed::new(
+        format!(
+            "__sync_val_compare_and_swap({address}, {}, {})",
+            expected.text, replacement.text
+        ),
+        int::Int::promoted(bits, false),
+        int::ALL,
+        13,
+    );
+    let pointer = ctx.pointer_types.get(&dest.index).map(String::as_str);
+    out.push_str(&format!(
+        "{} = {};\n",
+        ctx.register(dest.index, dest.width),
+        narrow_write(
+            dest.index,
+            dest.width,
+            conformed(loaded, call, pointer, ctx),
+            ctx
+        )
+    ));
+    super::addresses::append(
+        out,
+        merged_effect_origin(&nodes[..2]),
+        ctx.symbols.addresses,
+    );
+    Some(2)
+}
+
+/// Prints a value assigned only to be returned right away as returned; a
+/// constant also through the mask a narrow return puts on it. Returns the
+/// number of nodes printed.
+fn returned_assignment(
+    nodes: &[Node],
+    depth: usize,
+    out: &mut String,
+    ctx: &Ctx<'_>,
+) -> Option<usize> {
+    if let (
+        Some(Node::Stmt(Stmt::Assign { dest, value, .. })),
+        Some(Node::Stmt(Stmt::Ret {
+            value: returned,
+            at,
+        })),
+    ) = (nodes.first(), nodes.get(1))
+        && dest.index >= velk_ir::ir::VARIABLE_BASE
+        && !ctx.void_return
+        && let Some(value) = match returned {
+            Expr::Reg { index: read, width } if *read == dest.index => (dest.width == *width
+                || matches!(value, Expr::Const(c) if dest.width < 64 && *c >> dest.width == 0))
+            .then(|| value.clone()),
+            Expr::Bin {
+                op: BinOp::And,
+                lhs,
+                rhs,
+            } => match (lhs.as_ref(), rhs.as_ref(), value) {
+                (Expr::Reg { index: read, .. }, Expr::Const(mask), Expr::Const(c))
+                    if *read == dest.index =>
+                {
+                    Some(Expr::Const(c & mask))
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    {
+        indent(depth, out);
+        out.push_str(&render_stmt(&Stmt::Ret { value, at: *at }, ctx));
+        out.push('\n');
+        super::addresses::append(out, *at, ctx.symbols.addresses);
+        return Some(2);
+    }
+    None
+}
+
+/// Prints consecutive instructions the lifter could not model as one
+/// note instead of one comment per instruction. Returns the number of
+/// nodes printed.
+fn unsupported_run(nodes: &[Node], depth: usize, out: &mut String) -> Option<usize> {
+    let Some(Node::Stmt(Stmt::Unsupported { text, .. })) = nodes.first() else {
+        return None;
+    };
+    let mut merged = text.clone();
+    let mut count = 1;
+    while let Some(Node::Stmt(Stmt::Unsupported { text, .. })) = nodes.get(count) {
+        merged.push_str(", ");
+        merged.push_str(text);
+        count += 1;
+    }
+    indent(depth, out);
+    if count > 1 {
+        out.push_str(&format!(
+            "/* unsupported ({} steps): {} */\n",
+            count, merged
+        ));
+    } else {
+        out.push_str(&format!("/* unsupported: {} */\n", merged));
+    }
+    Some(count)
+}
+
+/// Prints a counter set before a loop that tests it and steps it last as
+/// a `for`, after the statements between the two. Returns the index of
+/// the node after the loop.
+fn counted_loop(
+    nodes: &[Node],
+    index: usize,
+    depth: usize,
+    out: &mut String,
+    ctx: &Ctx<'_>,
+) -> Option<usize> {
+    let Node::Stmt(init) = &nodes[index] else {
+        return None;
+    };
+    let mut next = index + 1;
+    while let Some(Node::Stmt(stmt @ Stmt::Assign { .. })) = nodes.get(next) {
+        let Stmt::Assign {
+            dest,
+            value: Expr::Const(_),
+            ..
+        } = init
+        else {
+            break;
+        };
+        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        if dest.width != 64 || writes.contains(&dest.index) || reads.contains(&dest.index) {
+            break;
+        }
+        next += 1;
+    }
+    if let Some(looped) = nodes.get(next)
+        && let Some(text) = loops::for_loop(init, looped, &nodes[..next], depth, ctx)
+    {
+        render_nodes(&nodes[index + 1..next], depth, out, ctx);
+        out.push_str(&text);
+        return Some(next + 1);
+    }
+    None
+}
+
+/// Prints a call and the statement after it as one line, when that
+/// statement only takes the call's result. Returns the number of nodes
+/// printed.
+fn call_with_reader(
+    nodes: &[Node],
+    depth: usize,
+    out: &mut String,
+    ctx: &Ctx<'_>,
+) -> Option<usize> {
+    if let (Some(Node::Stmt(call @ Stmt::Call { .. })), Some(Node::Stmt(next))) =
+        (nodes.first(), nodes.get(1))
+        && let Some(text) = fused_call(call, next, ctx)
+    {
+        indent(depth, out);
+        out.push_str(&text);
+        out.push('\n');
+        let at = match next {
+            Stmt::Ret { at: None, .. }
+                if matches!(
+                    call,
+                    Stmt::Call {
+                        kind: velk_types::types::CallKind::Tail,
+                        ..
+                    }
+                ) =>
+            {
+                call.origin()
+            }
+            Stmt::Assign { at, .. } | Stmt::Store { at, .. } | Stmt::Ret { at, .. } => *at,
+            _ => None,
+        };
+        super::addresses::append(out, at, ctx.symbols.addresses);
+        return Some(2);
+    }
+    None
 }
 
 /// `call` and the statement after it as one, when that statement only takes
@@ -457,12 +523,7 @@ pub(super) fn via_comment(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
     else {
         return comment;
     };
-    let name = |addr: u64| {
-        ctx.symbols
-            .functions
-            .get(&addr)
-            .map_or_else(|| format!("sub_{addr:x}"), |name| sanitize(name))
-    };
+    let name = |addr: u64| ctx.symbols.function_name(addr);
     comment.push_str(&match target {
         Some(_) => format!(" /* via {} */", via.describe(&name)),
         None => format!(" /* {} */", via.describe(&name)),

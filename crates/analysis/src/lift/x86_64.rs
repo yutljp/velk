@@ -28,10 +28,8 @@ use velk_arch::arch::x86::{RAX, RDX, RSP};
 
 use super::calls::bare;
 use super::flags::{Flags, Test};
-use super::{
-    Decoded, Machine, Write, call_through, flags, preserve_compare, reverse_bytes, rotate,
-};
-use velk_ir::ir::{BinOp, Block, Cond, EXCHANGE, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
+use super::{Decoded, Machine, Write, call_through, flags, reverse_bytes, rotate};
+use velk_ir::ir::{BinOp, Block, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
 use velk_loader::loader::Image;
 use velk_types::types::{CallKind, Precision};
 
@@ -46,13 +44,7 @@ const CONDITION_FLAGS: u32 = RflagsBits::CF
 pub(super) const DIRECTION: u16 = velk_ir::ir::TEMP_BASE + 0x4d;
 
 pub(super) struct Lifter<'a> {
-    stmts: Vec<Stmt>,
-    flags: flags::State,
-    /// Whether the instruction being lifted set `flags.pending`.
-    flags_written: bool,
-    /// Whether an operand of the instruction being lifted was one the lifter
-    /// cannot express, so that its effect would be lost.
-    incomplete: bool,
+    out: super::Emitter,
     /// What each instruction reads and writes, for the registers an
     /// unsupported one may change.
     info: iced_x86::InstructionInfoFactory,
@@ -68,10 +60,7 @@ pub(super) struct Lifter<'a> {
 impl<'a> Lifter<'a> {
     pub(super) fn new(image: &'a Image) -> Self {
         Self {
-            stmts: Vec::new(),
-            flags: flags::State::default(),
-            flags_written: false,
-            incomplete: false,
+            out: super::Emitter::default(),
             info: iced_x86::InstructionInfoFactory::new(),
             extra: Vec::new(),
             extended_dividend: None,
@@ -89,21 +78,19 @@ impl<'a> Lifter<'a> {
     }
 
     fn set_flags(&mut self, flags: Flags) {
-        self.flags.pending = Some(flags);
-        self.flags_written = true;
+        self.out.set_flags(Some(flags));
     }
 
     /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
-        self.flags.pending.as_ref().map_or(Test::Unknown, |flags| {
-            flags.test(cond, velk_base::target::Isa::X86_64)
-        })
+        self.out.test(cond, velk_base::target::Isa::X86_64)
     }
 
     /// The condition code `code` under the flags.
     fn condition_test(&self, code: ConditionCode) -> Test {
         let parity = |even| {
-            self.flags
+            self.out
+                .flags
                 .pending
                 .as_ref()
                 .map_or(Test::Unknown, |flags| flags.parity(even))
@@ -132,11 +119,9 @@ impl<'a> Lifter<'a> {
     }
 
     fn assign(&mut self, index: u16, width: u8, value: Expr) {
-        preserve_compare(
-            &mut self.flags.pending,
+        self.out.preserve(
             // A partial write keeps the register's other bits.
             Write::Register(index, matches!(width, 32 | 64).then_some(&value)),
-            &mut self.stmts,
         );
         let value = match width {
             32 => Expr::bin(BinOp::And, value, Expr::constant(0xffff_ffff)),
@@ -149,7 +134,7 @@ impl<'a> Lifter<'a> {
             }
             _ => value,
         };
-        self.stmts.push(Stmt::Assign {
+        self.out.stmts.push(Stmt::Assign {
             dest: RegRef { index, width: 64 },
             value,
             at: None,
@@ -262,6 +247,120 @@ fn return_address_register(image: &Image, target: u64) -> Option<u16> {
     Some(register)
 }
 
+/// A call. Returns whether it ends the block: a call through the slot
+/// of an import that does not return.
+fn call(lifter: &mut Lifter, ins: &Instruction, relocation_target: Option<u64>) -> bool {
+    if lifter.image.isa == velk_base::target::Isa::I386 && ins.op0_kind() == OpKind::NearBranch32 {
+        let target = resolved_target(ins, relocation_target);
+        let return_register = return_address_register(lifter.image, target);
+        if target == ins.next_ip() || return_register.is_some() {
+            stack_adjust(lifter, -4);
+            lifter.out.preserve(Write::Memory);
+            lifter.out.stmts.push(Stmt::Store {
+                addr: Lifter::read_reg(RSP, 32),
+                value: Expr::constant(ins.next_ip()),
+                width: 4,
+                at: None,
+            });
+            if let Some(register) = return_register {
+                lifter.assign(register, 32, Expr::constant(ins.next_ip()));
+                stack_adjust(lifter, 4);
+            }
+            return false;
+        }
+    }
+    // A call leaves the flags undefined: none of the compare before
+    // it is read after it.
+    lifter.out.flags.pending = None;
+    if matches!(
+        ins.op0_kind(),
+        OpKind::NearBranch16 | OpKind::NearBranch32 | OpKind::NearBranch64
+    ) {
+        let target = resolved_target(ins, relocation_target);
+        lifter
+            .out
+            .stmts
+            .push(bare(CallKind::Invoke, lifter.image, Some(target)));
+    } else if let Some(through) = operand(lifter, ins, 0) {
+        // A pointer the image fills itself is a call to its function.
+        if let Some(target) = super::pointer_target(lifter.image, &through) {
+            lifter
+                .out
+                .stmts
+                .push(bare(CallKind::Invoke, lifter.image, Some(target)));
+        } else {
+            let noreturn = super::import_called(lifter.image, &through)
+                .is_some_and(|summary| summary.noreturn);
+            let cleanup = velk_prototypes::prototypes::import_name(lifter.image, &through)
+                .and_then(|name| velk_prototypes::prototypes::i386_import(lifter.image, name))
+                .map_or(0, |properties| properties.1);
+            lifter
+                .out
+                .stmts
+                .push(call_through(CallKind::Invoke, lifter.image, through));
+            if cleanup != 0 {
+                stack_adjust(lifter, i64::from(cleanup));
+            }
+            if noreturn {
+                lifter.out.stmts.push(Stmt::Trap { at: None });
+                return true;
+            }
+        }
+    } else {
+        lifter
+            .out
+            .stmts
+            .push(bare(CallKind::Invoke, lifter.image, None));
+    }
+    lifter.assign(DIRECTION, 64, Expr::constant(0));
+    false
+}
+
+/// A jump: a branch where the instruction names its target, a tail call
+/// where it goes through a pointer to a function, and an indirect branch
+/// otherwise.
+fn jump(lifter: &mut Lifter, ins: &Instruction, relocation_target: Option<u64>) {
+    if relocation_target.is_some()
+        || matches!(
+            ins.op0_kind(),
+            OpKind::NearBranch16 | OpKind::NearBranch32 | OpKind::NearBranch64
+        )
+    {
+        // Whether a jump out of the function is a tail call is
+        // decided once its blocks are known.
+        lifter.out.stmts.push(Stmt::Br {
+            target: Some(resolved_target(ins, relocation_target)),
+            at: None,
+        });
+    } else if let Some(target) = operand(lifter, ins, 0) {
+        match super::pointer_target(lifter.image, &target) {
+            Some(target) => lifter.out.stmts.extend([
+                bare(CallKind::Tail, lifter.image, Some(target)),
+                Stmt::Ret {
+                    value: Expr::reg(velk_arch::arch::RETURN, 64),
+                    at: None,
+                },
+            ]),
+            // A jump through an import's slot calls it for the result.
+            None if let Some(summary) = super::import_called(lifter.image, &target) => {
+                lifter
+                    .out
+                    .stmts
+                    .push(call_through(CallKind::Tail, lifter.image, target));
+                lifter.out.stmts.push(if summary.noreturn {
+                    Stmt::Trap { at: None }
+                } else {
+                    Stmt::Ret {
+                        value: Lifter::read_reg(RAX, lifter.word_bits()),
+                        at: None,
+                    }
+                });
+            }
+            None => lifter.out.stmts.push(Stmt::BrIndirect { target, at: None }),
+        }
+    }
+}
+
 fn lift_instruction(
     lifter: &mut Lifter,
     ins: &Instruction,
@@ -281,7 +380,7 @@ fn lift_instruction(
         };
         match select(lifter, ins, source, current) {
             Some(value) => write_destination(lifter, ins, value),
-            None => lifter.stmts.push(Stmt::unsupported(format!(
+            None => lifter.out.stmts.push(Stmt::unsupported(format!(
                 "cmov without compare at 0x{:x}",
                 ins.ip()
             ))),
@@ -299,7 +398,7 @@ fn lift_instruction(
             .condition_test(ins.condition_code())
             .select(Expr::constant(1), Expr::constant(0))
         else {
-            lifter.stmts.push(Stmt::unsupported(format!(
+            lifter.out.stmts.push(Stmt::unsupported(format!(
                 "setcc without compare at 0x{:x}",
                 ins.ip()
             )));
@@ -362,6 +461,7 @@ fn lift_instruction(
                 }
             }
             _ => lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported(format!("imul at 0x{:x}", ins.ip()))),
         },
@@ -528,113 +628,16 @@ fn lift_instruction(
             }
         }
         Mnemonic::Call => {
-            if lifter.image.isa == velk_base::target::Isa::I386
-                && ins.op0_kind() == OpKind::NearBranch32
-            {
-                let target = resolved_target(ins, relocation_target);
-                let return_register = return_address_register(lifter.image, target);
-                if target == ins.next_ip() || return_register.is_some() {
-                    stack_adjust(lifter, -4);
-                    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
-                    lifter.stmts.push(Stmt::Store {
-                        addr: Lifter::read_reg(RSP, 32),
-                        value: Expr::constant(ins.next_ip()),
-                        width: 4,
-                        at: None,
-                    });
-                    if let Some(register) = return_register {
-                        lifter.assign(register, 32, Expr::constant(ins.next_ip()));
-                        stack_adjust(lifter, 4);
-                    }
-                    return false;
-                }
+            if call(lifter, ins, relocation_target) {
+                return true;
             }
-            // A call leaves the flags undefined: none of the compare before
-            // it is read after it.
-            lifter.flags.pending = None;
-            if matches!(
-                ins.op0_kind(),
-                OpKind::NearBranch16 | OpKind::NearBranch32 | OpKind::NearBranch64
-            ) {
-                let target = resolved_target(ins, relocation_target);
-                lifter
-                    .stmts
-                    .push(bare(CallKind::Invoke, lifter.image, Some(target)));
-            } else if let Some(through) = operand(lifter, ins, 0) {
-                // A pointer the image fills itself is a call to its function.
-                if let Some(target) = super::pointer_target(lifter.image, &through) {
-                    lifter
-                        .stmts
-                        .push(bare(CallKind::Invoke, lifter.image, Some(target)));
-                } else {
-                    let noreturn = super::import_called(lifter.image, &through)
-                        .is_some_and(|summary| summary.noreturn);
-                    let cleanup = velk_prototypes::prototypes::import_name(lifter.image, &through)
-                        .and_then(|name| {
-                            velk_prototypes::prototypes::i386_import(lifter.image, name)
-                        })
-                        .map_or(0, |properties| properties.1);
-                    lifter
-                        .stmts
-                        .push(call_through(CallKind::Invoke, lifter.image, through));
-                    if cleanup != 0 {
-                        stack_adjust(lifter, i64::from(cleanup));
-                    }
-                    if noreturn {
-                        lifter.stmts.push(Stmt::Trap { at: None });
-                        return true;
-                    }
-                }
-            } else {
-                lifter
-                    .stmts
-                    .push(bare(CallKind::Invoke, lifter.image, None));
-            }
-            lifter.assign(DIRECTION, 64, Expr::constant(0));
         }
         Mnemonic::Jmp => {
-            if relocation_target.is_some()
-                || matches!(
-                    ins.op0_kind(),
-                    OpKind::NearBranch16 | OpKind::NearBranch32 | OpKind::NearBranch64
-                )
-            {
-                // Whether a jump out of the function is a tail call is
-                // decided once its blocks are known.
-                lifter.stmts.push(Stmt::Br {
-                    target: Some(resolved_target(ins, relocation_target)),
-                    at: None,
-                });
-            } else if let Some(target) = operand(lifter, ins, 0) {
-                match super::pointer_target(lifter.image, &target) {
-                    Some(target) => lifter.stmts.extend([
-                        bare(CallKind::Tail, lifter.image, Some(target)),
-                        Stmt::Ret {
-                            value: Expr::reg(velk_arch::arch::RETURN, 64),
-                            at: None,
-                        },
-                    ]),
-                    // A jump through an import's slot calls it for the result.
-                    None if let Some(summary) = super::import_called(lifter.image, &target) => {
-                        lifter
-                            .stmts
-                            .push(call_through(CallKind::Tail, lifter.image, target));
-                        lifter.stmts.push(if summary.noreturn {
-                            Stmt::Trap { at: None }
-                        } else {
-                            Stmt::Ret {
-                                value: Lifter::read_reg(RAX, lifter.word_bits()),
-                                at: None,
-                            }
-                        });
-                    }
-                    None => lifter.stmts.push(Stmt::BrIndirect { target, at: None }),
-                }
-            }
+            jump(lifter, ins, relocation_target);
             return true;
         }
         Mnemonic::Ret => {
-            lifter.stmts.push(Stmt::Ret {
+            lifter.out.stmts.push(Stmt::Ret {
                 value: Lifter::read_reg(RAX, lifter.word_bits()),
                 at: None,
             });
@@ -664,8 +667,8 @@ fn lift_instruction(
             let value = stack_reads_before(value, u64::from(bytes));
             stack_adjust(lifter, -i64::from(bytes));
             let address = Lifter::read_reg(RSP, 64);
-            preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
-            lifter.stmts.push(Stmt::Store {
+            lifter.out.preserve(Write::Memory);
+            lifter.out.stmts.push(Stmt::Store {
                 addr: address,
                 value,
                 width: bytes,
@@ -805,7 +808,7 @@ fn lift_instruction(
                 || (ins.immediate8() == 0x80
                     && lifter.image.isa == velk_base::target::Isa::I386) =>
         {
-            lifter.stmts.push(Stmt::Call {
+            lifter.out.stmts.push(Stmt::Call {
                 kind: CallKind::Syscall,
                 target: None,
                 through: None,
@@ -842,11 +845,11 @@ fn lift_instruction(
             })
         }
         Mnemonic::Int if ins.immediate8() == 3 => {
-            lifter.stmts.push(Stmt::Trap { at: None });
+            lifter.out.stmts.push(Stmt::Trap { at: None });
             return true;
         }
         Mnemonic::Int3 | Mnemonic::Ud2 | Mnemonic::Hlt => {
-            lifter.stmts.push(Stmt::Trap { at: None });
+            lifter.out.stmts.push(Stmt::Trap { at: None });
             return true;
         }
         other => {
@@ -855,7 +858,7 @@ fn lift_instruction(
                 let cond = condition(ins.condition_code()).unwrap_or(Cond::Eq);
                 let target = resolved_target(ins, relocation_target);
                 let test = lifter.condition_test(ins.condition_code());
-                lifter.stmts.extend(test.branch(cond, target));
+                lifter.out.stmts.extend(test.branch(cond, target));
                 return true;
             }
             // Instructions that report on the processor write only the
@@ -868,7 +871,7 @@ fn lift_instruction(
                 Mnemonic::Std | Mnemonic::Cld => Some(Vec::new()),
                 _ => None,
             };
-            lifter.stmts.push(Stmt::Unsupported {
+            lifter.out.stmts.push(Stmt::Unsupported {
                 at: None,
                 text: format!("{other:?} at 0x{:x}", ins.ip()),
                 writes,
@@ -917,64 +920,29 @@ pub(super) fn decode_mode(
 impl Machine for Lifter<'_> {
     type Instruction = Instruction;
 
+    fn out(&mut self) -> &mut super::Emitter {
+        &mut self.out
+    }
+
     fn branch_target(&self, instruction: &Instruction, pc: u64) -> Option<u64> {
         branch_target(instruction, self.image.relocations.get(&pc).copied())
     }
 
     fn step(&mut self, instruction: &Instruction, pc: u64) -> bool {
         let relocation_target = self.image.relocations.get(&pc).copied();
-        self.flags_written = false;
-        self.incomplete = false;
-        let first = self.stmts.len();
-        let ended = lift_instruction(self, instruction, relocation_target);
-        if self.incomplete {
-            self.stmts.push(Stmt::unsupported(format!(
-                "{:?} operands at 0x{:x}",
-                instruction.mnemonic(),
-                instruction.ip()
-            )));
-        }
-        if self.stmts[first..]
-            .iter()
-            .any(|stmt| matches!(stmt, Stmt::Unsupported { writes: None, .. }))
-        {
-            let changed = written_registers(&mut self.info, instruction);
-            for stmt in &mut self.stmts[first..] {
-                if let Stmt::Unsupported { writes, .. } = stmt
-                    && writes.is_none()
-                {
-                    *writes = Some(changed.clone());
-                }
-            }
-        }
-        // Flags the instruction sets in a way not modelled are unknown.
-        let modified = instruction.rflags_modified() & CONDITION_FLAGS != 0;
-        if modified && !self.flags_written {
-            self.flags.pending = None;
-        }
-        self.flags.touched |= modified
-            || self.flags_written
-            || self.stmts[first..]
-                .iter()
-                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }));
-        for stmt in &mut self.stmts[first..] {
-            if !matches!(stmt, Stmt::Assign { dest, .. } if velk_ir::ir::is_temp(dest.index)) {
-                stmt.set_origin(Some(pc));
-            }
-        }
-        ended
+        lift_instruction(self, instruction, relocation_target)
     }
 
-    fn take_statements(&mut self) -> Vec<Stmt> {
-        std::mem::take(&mut self.stmts)
+    fn name(&self, instruction: &Instruction) -> String {
+        format!("{:?}", instruction.mnemonic())
     }
 
-    fn flags(&mut self) -> Option<&mut flags::State> {
-        Some(&mut self.flags)
+    fn written(&mut self, instruction: &Instruction) -> Option<Vec<u16>> {
+        Some(written_registers(&mut self.info, instruction))
     }
 
-    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
-        Some(&mut self.stmts)
+    fn sets_flags(&self, instruction: &Instruction) -> bool {
+        instruction.rflags_modified() & CONDITION_FLAGS != 0
     }
 
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<Flags>)> {

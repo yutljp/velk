@@ -2,7 +2,7 @@
 
 use super::{
     Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, destination, memory,
-    preserve_compare, register_width,
+    register_width,
 };
 use velk_ir::ir::MachineInstruction;
 
@@ -29,11 +29,11 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     };
     let first = usize::from(!load);
     if load && pair && ins.operands[0] == ins.operands[1] {
-        lifter.incomplete.set(true);
+        lifter.out.incomplete.set(true);
         return true;
     }
     let Some(bits) = register_width(ins.operands[first]) else {
-        lifter.incomplete.set(true);
+        lifter.out.incomplete.set(true);
         return true;
     };
     let width = if bytes == 0 { bits / 8 } else { bytes };
@@ -45,19 +45,19 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         let aliases_base = matches!(ins.operands[address_operand],
             Operand::RegPreIndex(index, _, _) if index != 31 && index == status.index);
         if aliases_value || aliases_base {
-            lifter.incomplete.set(true);
+            lifter.out.incomplete.set(true);
             return true;
         }
     }
     let Some(mem) = memory::memory(ins.operands[address_operand], 64) else {
-        lifter.incomplete.set(true);
+        lifter.out.incomplete.set(true);
         return true;
     };
     let mut inputs = vec![mem.address];
     if !load {
         for operand in &ins.operands[first..address_operand] {
             let Some(value) = lifter.operand(*operand, bits) else {
-                lifter.incomplete.set(true);
+                lifter.out.incomplete.set(true);
                 return true;
             };
             inputs.push(value);
@@ -70,15 +70,11 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
             width: 64,
         })
         .collect();
-    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
+    lifter.out.preserve(Write::Memory);
     for output in &outputs {
-        preserve_compare(
-            &mut lifter.flags.pending,
-            Write::Register(output.index, None),
-            &mut lifter.stmts,
-        );
+        lifter.out.preserve(Write::Register(output.index, None));
     }
-    lifter.stmts.push(Stmt::Machine {
+    lifter.out.stmts.push(Stmt::Machine {
         at: None,
         instruction: MachineInstruction::ArmExclusive {
             load,

@@ -63,272 +63,297 @@ impl State {
                 self.input_position += count;
                 Ok(Term::constant(count as u64))
             }
-            Operation::Fgets | Operation::Gets => {
-                let destination = match self.number(binary, convention, 0) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let maximum = if matches!(operation, Operation::Fgets) {
-                    let convention_number = match self.number(binary, convention, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let size = convention_number as u32 as i32;
-                    if size <= 0 {
-                        return Ok(Term::constant(0));
-                    }
-                    // Only the standard input stream is modeled.
-                    let stream = match self.number(binary, convention, 2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if stream == 0 || stream != self.stdin_stream {
-                        return Err(invalid("unsupported fgets stream").into());
-                    }
-                    size as usize - 1
-                } else {
-                    self.stdin.len().saturating_sub(self.input_position)
-                };
-                let input_start = self.input_position;
-                let mut bytes = Vec::new();
-                while bytes.len() < maximum {
-                    let Some(byte) = io::next_input(&self.stdin, &mut self.input_position) else {
-                        break;
-                    };
-                    if let Err(error) = self.tick() {
-                        return Err(error);
-                    }
-                    let newline =
-                        match self.test(format!("(= {} {})", byte.text, smt::constant(10))) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                    if !newline || matches!(operation, Operation::Fgets) {
-                        bytes.push(byte);
-                    }
-                    if newline {
-                        break;
-                    }
-                }
-                if bytes.is_empty()
-                    && (maximum != 0 || matches!(operation, Operation::Gets))
-                    && self.input_position == input_start
-                {
-                    return Ok(Term::constant(0));
-                }
-                bytes.push(Term::constant(0));
-                if let Err(error) = self.write_memory(binary, destination, &bytes) {
-                    return Err(error.into());
-                }
-                Ok(Term::constant(destination))
-            }
+            Operation::Fgets | Operation::Gets => self.line_input(binary, convention, operation),
             Operation::Scanf | Operation::Fscanf | Operation::Sscanf => {
-                let (input, format_index, source) = match operation {
-                    Operation::Sscanf => {
-                        let address = match self.number(binary, convention, 0) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        let input_bytes = match self.string(binary, address, self.model_bound()) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        (input_bytes, 1, ScanSource::String)
-                    }
-                    Operation::Fscanf => {
-                        let unsupported_stream = if self.stdin_stream == 0 {
-                            true
-                        } else {
-                            let stream = match self.number(binary, convention, 0) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error),
-                            };
-                            stream != self.stdin_stream
-                        };
-                        if unsupported_stream {
-                            return Err(invalid("unsupported fscanf stream").into());
-                        }
-                        (
-                            self.stdin[self.input_position..].to_vec(),
-                            1,
-                            ScanSource::Stdin,
-                        )
-                    }
-                    _ => (
-                        self.stdin[self.input_position..].to_vec(),
-                        0,
-                        ScanSource::Stdin,
-                    ),
-                };
-                let address = match self.number(binary, convention, format_index) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let format = match self.concrete_format(binary, address) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let (result, consumed) = match self.scan(
-                    binary,
-                    convention,
-                    &format,
-                    &input,
-                    format_index + 1,
-                    source,
-                ) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if !matches!(operation, Operation::Sscanf) {
-                    self.input_position += consumed;
-                }
-                Ok(Term::constant(result))
+                self.formatted_input(binary, convention, operation)
             }
             Operation::Puts | Operation::Printf => {
+                self.formatted_output(binary, convention, operation)
+            }
+            _ => Err(invalid("unsupported symbolic I/O import").into()),
+        }
+    }
+
+    /// Models `fgets` and `gets` on symbolic standard input.
+    fn line_input(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        operation: Operation,
+    ) -> Evaluation<Term> {
+        let destination = match self.number(binary, convention, 0) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let maximum = if matches!(operation, Operation::Fgets) {
+            let convention_number = match self.number(binary, convention, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let size = convention_number as u32 as i32;
+            if size <= 0 {
+                return Ok(Term::constant(0));
+            }
+            // Only the standard input stream is modeled.
+            let stream = match self.number(binary, convention, 2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if stream == 0 || stream != self.stdin_stream {
+                return Err(invalid("unsupported fgets stream").into());
+            }
+            size as usize - 1
+        } else {
+            self.stdin.len().saturating_sub(self.input_position)
+        };
+        let input_start = self.input_position;
+        let mut bytes = Vec::new();
+        while bytes.len() < maximum {
+            let Some(byte) = io::next_input(&self.stdin, &mut self.input_position) else {
+                break;
+            };
+            if let Err(error) = self.tick() {
+                return Err(error);
+            }
+            let newline = match self.test(format!("(= {} {})", byte.text, smt::constant(10))) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if !newline || matches!(operation, Operation::Fgets) {
+                bytes.push(byte);
+            }
+            if newline {
+                break;
+            }
+        }
+        if bytes.is_empty()
+            && (maximum != 0 || matches!(operation, Operation::Gets))
+            && self.input_position == input_start
+        {
+            return Ok(Term::constant(0));
+        }
+        bytes.push(Term::constant(0));
+        if let Err(error) = self.write_memory(binary, destination, &bytes) {
+            return Err(error.into());
+        }
+        Ok(Term::constant(destination))
+    }
+
+    /// Models the `scanf` family on symbolic standard input or a source string.
+    fn formatted_input(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        operation: Operation,
+    ) -> Evaluation<Term> {
+        let (input, format_index, source) = match operation {
+            Operation::Sscanf => {
                 let address = match self.number(binary, convention, 0) {
                     Ok(value) => value,
                     Err(error) => return Err(error),
                 };
-                if matches!(operation, Operation::Puts) {
+                let input_bytes = match self.string(binary, address, self.model_bound()) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                (input_bytes, 1, ScanSource::String)
+            }
+            Operation::Fscanf => {
+                let unsupported_stream = if self.stdin_stream == 0 {
+                    true
+                } else {
+                    let stream = match self.number(binary, convention, 0) {
+                        Ok(value) => value,
+                        Err(error) => return Err(error),
+                    };
+                    stream != self.stdin_stream
+                };
+                if unsupported_stream {
+                    return Err(invalid("unsupported fscanf stream").into());
+                }
+                (
+                    self.stdin[self.input_position..].to_vec(),
+                    1,
+                    ScanSource::Stdin,
+                )
+            }
+            _ => (
+                self.stdin[self.input_position..].to_vec(),
+                0,
+                ScanSource::Stdin,
+            ),
+        };
+        let address = match self.number(binary, convention, format_index) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let format = match self.concrete_format(binary, address) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let (result, consumed) = match self.scan(
+            binary,
+            convention,
+            &format,
+            &input,
+            format_index + 1,
+            source,
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if !matches!(operation, Operation::Sscanf) {
+            self.input_position += consumed;
+        }
+        Ok(Term::constant(result))
+    }
+
+    /// Models `puts` and `printf`: appends the text to the modelled standard
+    /// output.
+    fn formatted_output(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        operation: Operation,
+    ) -> Evaluation<Term> {
+        let address = match self.number(binary, convention, 0) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if matches!(operation, Operation::Puts) {
+            let bytes = match self.string(binary, address, self.model_bound()) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            self.write_output(1, bytes);
+            self.stdout.push(Term::constant(10));
+            return Ok(Term::constant(0));
+        }
+        let format = match self.concrete_format(binary, address) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let start = self.stdout.len();
+        let mut argument = 1;
+        let mut position = 0;
+        while position < format.len() {
+            if let Err(error) = self.tick() {
+                return Err(error);
+            }
+            let byte = format[position];
+            position += 1;
+            if byte != b'%' {
+                self.stdout.push(Term::constant(u64::from(byte)));
+                continue;
+            }
+            let Some(&conversion) = format.get(position) else {
+                return Err(invalid("unsupported printf trailing %").into());
+            };
+            position += 1;
+            if conversion == b'%' {
+                self.stdout.push(Term::constant(37));
+                continue;
+            }
+            let term = match self.argument(binary, convention, argument) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            argument += 1;
+            if let Err(error) = self.require_defined(
+                &term,
+                if conversion == b'c' {
+                    8
+                } else if conversion == b's' {
+                    64
+                } else {
+                    32
+                },
+            ) {
+                return Err(error.into());
+            }
+            match conversion {
+                b'c' => {
+                    let byte = match self.low(&term, 8) {
+                        Ok(value) => value,
+                        Err(error) => return Err(error.into()),
+                    };
+                    self.stdout.push(byte);
+                }
+                b's' => {
+                    let address = match self.resolve(term) {
+                        Ok(value) => value,
+                        Err(error) => return Err(error),
+                    };
                     let bytes = match self.string(binary, address, self.model_bound()) {
                         Ok(value) => value,
                         Err(error) => return Err(error),
                     };
-                    self.write_output(1, bytes);
-                    self.stdout.push(Term::constant(10));
-                    return Ok(Term::constant(0));
+                    self.stdout.extend(bytes);
                 }
-                let format = match self.concrete_format(binary, address) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let start = self.stdout.len();
-                let mut argument = 1;
-                let mut position = 0;
-                while position < format.len() {
-                    if let Err(error) = self.tick() {
-                        return Err(error);
-                    }
-                    let byte = format[position];
-                    position += 1;
-                    if byte != b'%' {
-                        self.stdout.push(Term::constant(u64::from(byte)));
-                        continue;
-                    }
-                    let Some(&conversion) = format.get(position) else {
-                        return Err(invalid("unsupported printf trailing %").into());
-                    };
-                    position += 1;
-                    if conversion == b'%' {
-                        self.stdout.push(Term::constant(37));
-                        continue;
-                    }
-                    let term = match self.argument(binary, convention, argument) {
+                b'd' | b'u' | b'x' => {
+                    let mut value = match self.low(&term, 32) {
                         Ok(value) => value,
-                        Err(error) => return Err(error),
+                        Err(error) => return Err(error.into()),
                     };
-                    argument += 1;
-                    if let Err(error) = self.require_defined(
-                        &term,
-                        if conversion == b'c' {
-                            8
-                        } else if conversion == b's' {
-                            64
-                        } else {
-                            32
-                        },
-                    ) {
-                        return Err(error.into());
+                    let negative = if conversion == b'd' {
+                        match self.test(format!(
+                            "(bvuge {} {})",
+                            value.text,
+                            smt::constant(1 << 31)
+                        )) {
+                            Ok(value) => value,
+                            Err(error) => return Err(error),
+                        }
+                    } else {
+                        false
+                    };
+                    if negative {
+                        self.stdout.push(Term::constant(45));
+                        value = match self.bind(smt::low(&format!("(bvneg {})", value.text), 32)) {
+                            Ok(value) => value,
+                            Err(error) => return Err(error.into()),
+                        };
                     }
-                    match conversion {
-                        b'c' => {
-                            let byte = match self.low(&term, 8) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            };
-                            self.stdout.push(byte);
+                    let base = if conversion == b'x' { 16 } else { 10 };
+                    let mut digits = Vec::new();
+                    loop {
+                        let remainder = format!("(bvurem {} {})", value.text, smt::constant(base));
+                        let digit_expression = format!(
+                            "(ite (bvult {remainder} {}) (bvadd {remainder} {}) (bvadd {remainder} {}))",
+                            smt::constant(10),
+                            smt::constant(48),
+                            smt::constant(87)
+                        );
+                        let digit = match self.bind(digit_expression) {
+                            Ok(value) => value,
+                            Err(error) => return Err(error.into()),
+                        };
+                        digits.push(digit);
+                        value = match self.bind(format!(
+                            "(bvudiv {} {})",
+                            value.text,
+                            smt::constant(base)
+                        )) {
+                            Ok(value) => value,
+                            Err(error) => return Err(error.into()),
+                        };
+                        let is_zero = match self.zero(&value) {
+                            Ok(value) => value,
+                            Err(error) => return Err(error),
+                        };
+                        if is_zero {
+                            break;
                         }
-                        b's' => {
-                            let address = match self.resolve(term) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error),
-                            };
-                            let bytes = match self.string(binary, address, self.model_bound()) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error),
-                            };
-                            self.stdout.extend(bytes);
+                        if let Err(error) = self.tick() {
+                            return Err(error);
                         }
-                        b'd' | b'u' | b'x' => {
-                            let mut value = match self.low(&term, 32) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            };
-                            let negative = if conversion == b'd' {
-                                match self.test(format!(
-                                    "(bvuge {} {})",
-                                    value.text,
-                                    smt::constant(1 << 31)
-                                )) {
-                                    Ok(value) => value,
-                                    Err(error) => return Err(error),
-                                }
-                            } else {
-                                false
-                            };
-                            if negative {
-                                self.stdout.push(Term::constant(45));
-                                value = match self
-                                    .bind(smt::low(&format!("(bvneg {})", value.text), 32))
-                                {
-                                    Ok(value) => value,
-                                    Err(error) => return Err(error.into()),
-                                };
-                            }
-                            let base = if conversion == b'x' { 16 } else { 10 };
-                            let mut digits = Vec::new();
-                            loop {
-                                let remainder =
-                                    format!("(bvurem {} {})", value.text, smt::constant(base));
-                                let digit_expression = format!(
-                                    "(ite (bvult {remainder} {}) (bvadd {remainder} {}) (bvadd {remainder} {}))",
-                                    smt::constant(10),
-                                    smt::constant(48),
-                                    smt::constant(87)
-                                );
-                                let digit = match self.bind(digit_expression) {
-                                    Ok(value) => value,
-                                    Err(error) => return Err(error.into()),
-                                };
-                                digits.push(digit);
-                                value = match self.bind(format!(
-                                    "(bvudiv {} {})",
-                                    value.text,
-                                    smt::constant(base)
-                                )) {
-                                    Ok(value) => value,
-                                    Err(error) => return Err(error.into()),
-                                };
-                                let is_zero = match self.zero(&value) {
-                                    Ok(value) => value,
-                                    Err(error) => return Err(error),
-                                };
-                                if is_zero {
-                                    break;
-                                }
-                                if let Err(error) = self.tick() {
-                                    return Err(error);
-                                }
-                            }
-                            self.stdout.extend(digits.into_iter().rev());
-                        }
-                        _ => return Err(invalid("unsupported symbolic printf conversion").into()),
                     }
+                    self.stdout.extend(digits.into_iter().rev());
                 }
-                Ok(Term::constant((self.stdout.len() - start) as u64))
+                _ => return Err(invalid("unsupported symbolic printf conversion").into()),
             }
-            _ => Err(invalid("unsupported symbolic I/O import").into()),
         }
+        Ok(Term::constant((self.stdout.len() - start) as u64))
     }
 
     fn scan(

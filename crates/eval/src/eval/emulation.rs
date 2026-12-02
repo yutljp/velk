@@ -227,47 +227,11 @@ fn run_with_recovery(
         },
         None => Vec::new(),
     };
-    // Caller-provided heap bytes are reserved before malloc starts allocating.
-    let mut heap_next = heap_base;
-    for &address in machine.memory.keys() {
-        if (heap_base..heap_base + HEAP_SIZE).contains(&address) {
-            heap_next = heap_next.max(address + 1);
-        }
-    }
-    for write in &options.memory {
-        let address = match write.address.value() {
-            Ok(address) => address,
-            Err(error) => return Err(error),
-        };
-        let size = write
-            .bytes
-            .as_ref()
-            .map_or(u64::from(write.width.unwrap_or(0)), |bytes| {
-                bytes.len() as u64
-            });
-        let end = address.saturating_add(size);
-        if size != 0 && address < heap_base + HEAP_SIZE && end > heap_base {
-            heap_next = heap_next.max(end.min(heap_base + HEAP_SIZE));
-        }
-    }
-    let mut files = options.files.clone();
-    if image.format != velk_base::target::Format::Pe {
-        let tracer_process_id = if options.anti_analysis.debugger_present {
-            options.anti_analysis.tracer_process_id
-        } else {
-            0
-        };
-        let status = format!(
-            "Name:\tprogram\nState:\tR (running)\nPid:\t1000\nPPid:\t{}\nTracerPid:\t{}\nUid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\n",
-            options.anti_analysis.parent_process_id, tracer_process_id
-        );
-        files
-            .entry("/proc/self/status".to_owned())
-            .or_insert_with(|| status.into_bytes());
-        files.entry("/proc/self/maps".to_owned()).or_insert_with(|| {
-        b"00400000-00401000 r-xp 00000000 00:00 0 [program]\n7fff0000-80000000 rw-p 00000000 00:00 0 [stack]\n".to_vec()
-    });
-    }
+    let heap_next = match reserved_heap_end(&machine, options, heap_base) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let files = process_files(image, options);
     let mut runner = Runner {
         files: match super::stdio::Files::new(files) {
             Ok(files) => files,
@@ -363,6 +327,58 @@ fn run_with_recovery(
     Ok(runner.report(stopped, &before, stack, &physical))
 }
 
+/// Returns the first heap address past the bytes that the options placed
+/// on the heap, so that allocation starts after them.
+fn reserved_heap_end(machine: &Machine<'_>, options: &Options, heap_base: u64) -> Result<u64> {
+    let mut heap_next = heap_base;
+    for &address in machine.memory.keys() {
+        if (heap_base..heap_base + HEAP_SIZE).contains(&address) {
+            heap_next = heap_next.max(address + 1);
+        }
+    }
+    for write in &options.memory {
+        let address = match write.address.value() {
+            Ok(address) => address,
+            Err(error) => return Err(error),
+        };
+        let size = write
+            .bytes
+            .as_ref()
+            .map_or(u64::from(write.width.unwrap_or(0)), |bytes| {
+                bytes.len() as u64
+            });
+        let end = address.saturating_add(size);
+        if size != 0 && address < heap_base + HEAP_SIZE && end > heap_base {
+            heap_next = heap_next.max(end.min(heap_base + HEAP_SIZE));
+        }
+    }
+    Ok(heap_next)
+}
+
+/// The files of the options, with process status files for a program that
+/// is not a Windows one.
+fn process_files(image: &Image, options: &Options) -> BTreeMap<String, Vec<u8>> {
+    let mut files = options.files.clone();
+    if image.format != velk_base::target::Format::Pe {
+        let tracer_process_id = if options.anti_analysis.debugger_present {
+            options.anti_analysis.tracer_process_id
+        } else {
+            0
+        };
+        let status = format!(
+            "Name:\tprogram\nState:\tR (running)\nPid:\t1000\nPPid:\t{}\nTracerPid:\t{}\nUid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\n",
+            options.anti_analysis.parent_process_id, tracer_process_id
+        );
+        files
+            .entry("/proc/self/status".to_owned())
+            .or_insert_with(|| status.into_bytes());
+        files.entry("/proc/self/maps".to_owned()).or_insert_with(|| {
+        b"00400000-00401000 r-xp 00000000 00:00 0 [program]\n7fff0000-80000000 rw-p 00000000 00:00 0 [stack]\n".to_vec()
+    });
+    }
+    files
+}
+
 fn initialize_registers(
     machine: &mut Machine<'_>,
     image: &Image,
@@ -380,12 +396,7 @@ fn initialize_registers(
     }
     let sp = velk_arch::arch::stack_pointer(image.isa);
     let width = velk_arch::arch::pointer_bytes(image.isa);
-    let stack = super::stack_top(image.isa)
-        - if matches!(image.isa, Isa::X86_64 | Isa::I386) {
-            u64::from(width)
-        } else {
-            0
-        };
+    let stack = super::stack_top(image.isa) - super::abi::return_address_bytes(image.isa);
     machine.registers.insert(sp, stack);
     let memory = machine
         .strict_memory
@@ -1030,11 +1041,7 @@ impl Runner<'_> {
     fn x86_instruction(&self) -> std::result::Result<iced_x86::Instruction, Stop> {
         if self.written(self.address) && self.passing_code(self.address) {
             let bytes = self.written_bytes(self.address, 15);
-            let bits = if self.program.image.isa == Isa::I386 {
-                32
-            } else {
-                64
-            };
+            let bits = x86_bits(self.program.image.isa);
             let instruction = iced_x86::Decoder::with_ip(
                 bits,
                 &bytes,
@@ -1266,74 +1273,8 @@ impl Runner<'_> {
                 outputs,
                 ..
             } => {
-                use velk_ir::ir::AtomicOp;
-
-                let mut args = Vec::with_capacity(inputs.len());
-                for input in inputs {
-                    let evaluated = match self.eval(input) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    args.push(evaluated);
-                }
-                if outputs.len() == 2 {
-                    let half = *width / 2;
-                    let upper = args[0].wrapping_add(u64::from(half));
-                    let low = self.machine.load(args[0], half);
-                    let high = self.machine.load(upper, half);
-                    if let Err(error) = self.memory_error() {
-                        return Err(error);
-                    }
-                    let bits = u32::from(half) * 8;
-                    if low == args[2] & super::mask(bits) && high == args[4] & super::mask(bits) {
-                        self.machine.store(args[0], args[1], half);
-                        self.machine.store(upper, args[3], half);
-                        if let Err(error) = self.memory_error() {
-                            return Err(error);
-                        }
-                    }
-                    self.assign_fact(outputs[0], Fact::constant(low));
-                    self.assign_fact(outputs[1], Fact::constant(high));
-                } else {
-                    let Some(&address) = args.first() else {
-                        return Err(Stop::Error("missing atomic memory address".to_owned()));
-                    };
-                    let old = self.machine.load(address, *width);
-                    if let Err(error) = self.memory_error() {
-                        return Err(error);
-                    }
-                    let operand = args.get(1).copied().unwrap_or(0);
-                    let value = match op {
-                        AtomicOp::Add => old.wrapping_add(operand),
-                        AtomicOp::Sub => old.wrapping_sub(operand),
-                        AtomicOp::And => old & operand,
-                        AtomicOp::Or => old | operand,
-                        AtomicOp::Xor => old ^ operand,
-                        AtomicOp::Exchange | AtomicOp::Store => operand,
-                        AtomicOp::CompareExchange
-                            if args.get(2).is_some_and(|expected| {
-                                old == expected & super::mask(u32::from(*width) * 8)
-                            }) =>
-                        {
-                            operand
-                        }
-                        AtomicOp::CompareExchange | AtomicOp::Load => old,
-                        AtomicOp::Min
-                        | AtomicOp::Max
-                        | AtomicOp::MinUnsigned
-                        | AtomicOp::MaxUnsigned => op
-                            .extreme(old, operand, u32::from(*width) * 8)
-                            .unwrap_or(old),
-                    } & super::mask(u32::from(*width) * 8);
-                    if *op != AtomicOp::Load && (*op != AtomicOp::CompareExchange || value != old) {
-                        self.machine.store(address, value, *width);
-                        if let Err(error) = self.memory_error() {
-                            return Err(error);
-                        }
-                    }
-                    if let Some(&dest) = outputs.first() {
-                        self.assign_fact(dest, Fact::constant(old));
-                    }
+                if let Err(error) = self.atomic(*op, *width, inputs, outputs) {
+                    return Err(error);
                 }
             }
             Stmt::Machine {
@@ -1408,6 +1349,84 @@ impl Runner<'_> {
             }
         }
         Ok(None)
+    }
+
+    /// Runs an atomic memory instruction: a load, store, exchange,
+    /// compare-and-exchange or read-modify-write.
+    fn atomic(
+        &mut self,
+        op: velk_ir::ir::AtomicOp,
+        width: u8,
+        inputs: &[Expr],
+        outputs: &[RegRef],
+    ) -> std::result::Result<(), Stop> {
+        use velk_ir::ir::AtomicOp;
+
+        let mut args = Vec::with_capacity(inputs.len());
+        for input in inputs {
+            let evaluated = match self.eval(input) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            args.push(evaluated);
+        }
+        if outputs.len() == 2 {
+            let half = width / 2;
+            let upper = args[0].wrapping_add(u64::from(half));
+            let low = self.machine.load(args[0], half);
+            let high = self.machine.load(upper, half);
+            if let Err(error) = self.memory_error() {
+                return Err(error);
+            }
+            let bits = u32::from(half) * 8;
+            if low == args[2] & super::mask(bits) && high == args[4] & super::mask(bits) {
+                self.machine.store(args[0], args[1], half);
+                self.machine.store(upper, args[3], half);
+                if let Err(error) = self.memory_error() {
+                    return Err(error);
+                }
+            }
+            self.assign_fact(outputs[0], Fact::constant(low));
+            self.assign_fact(outputs[1], Fact::constant(high));
+        } else {
+            let Some(&address) = args.first() else {
+                return Err(Stop::Error("missing atomic memory address".to_owned()));
+            };
+            let old = self.machine.load(address, width);
+            if let Err(error) = self.memory_error() {
+                return Err(error);
+            }
+            let operand = args.get(1).copied().unwrap_or(0);
+            let value = match op {
+                AtomicOp::Add => old.wrapping_add(operand),
+                AtomicOp::Sub => old.wrapping_sub(operand),
+                AtomicOp::And => old & operand,
+                AtomicOp::Or => old | operand,
+                AtomicOp::Xor => old ^ operand,
+                AtomicOp::Exchange | AtomicOp::Store => operand,
+                AtomicOp::CompareExchange
+                    if args.get(2).is_some_and(|expected| {
+                        old == expected & super::mask(u32::from(width) * 8)
+                    }) =>
+                {
+                    operand
+                }
+                AtomicOp::CompareExchange | AtomicOp::Load => old,
+                AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => op
+                    .extreme(old, operand, u32::from(width) * 8)
+                    .unwrap_or(old),
+            } & super::mask(u32::from(width) * 8);
+            if op != AtomicOp::Load && (op != AtomicOp::CompareExchange || value != old) {
+                self.machine.store(address, value, width);
+                if let Err(error) = self.memory_error() {
+                    return Err(error);
+                }
+            }
+            if let Some(&dest) = outputs.first() {
+                self.assign_fact(dest, Fact::constant(old));
+            }
+        }
+        Ok(())
     }
 
     fn call_statement(
@@ -2045,6 +2064,11 @@ impl Runner<'_> {
     }
 }
 
+/// The operand size, in bits, that the x86 decoder uses for `isa`.
+fn x86_bits(isa: Isa) -> u32 {
+    if isa == Isa::I386 { 32 } else { 64 }
+}
+
 pub(crate) fn x86_instruction_at(
     image: &Image,
     address: u64,
@@ -2056,7 +2080,7 @@ pub(crate) fn x86_instruction_at(
     let Some(bytes) = image.read_vaddr(address, available) else {
         return Err(format!("missing instruction bytes at 0x{address:x}"));
     };
-    let bits = if image.isa == Isa::I386 { 32 } else { 64 };
+    let bits = x86_bits(image.isa);
     let instruction =
         iced_x86::Decoder::with_ip(bits, bytes, address, iced_x86::DecoderOptions::NONE).decode();
     if instruction.is_invalid() {

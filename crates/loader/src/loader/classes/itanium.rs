@@ -51,7 +51,7 @@ fn descriptors(image: &Image, width: u64) -> BTreeMap<u64, Class> {
             let Some(address) = section.vaddr.checked_add(index as u64 * width) else {
                 break;
             };
-            let pointer = unsigned(chunk);
+            let pointer = crate::loader::image_reads::unsigned(chunk, /* little */ true);
             let kind = names.get(&address).or_else(|| {
                 pointer
                     .checked_sub(2 * width)
@@ -60,77 +60,15 @@ fn descriptors(image: &Image, width: u64) -> BTreeMap<u64, Class> {
             let Some(kind) = kind else {
                 continue;
             };
-            let kind = kind.trim_start_matches('_');
-            let multiple = kind == "ZTVN10__cxxabiv121__vmi_class_type_infoE";
-            let single = kind == "ZTVN10__cxxabiv120__si_class_type_infoE";
-            if !multiple && !single && kind != "ZTVN10__cxxabiv117__class_type_infoE" {
+            let Some(inheritance) = Inheritance::of_type_info(kind.trim_start_matches('_')) else {
                 continue;
-            }
+            };
             let Some(name) = type_name(image, address) else {
                 continue;
             };
-            let mut bases = Vec::new();
-            if single {
-                let Some(base) = address
-                    .checked_add(2 * width)
-                    .and_then(|at| crate::loader::image_reads::word(image, at, width))
-                else {
-                    continue;
-                };
-                let Some(name) = type_name(image, base) else {
-                    continue;
-                };
-                bases.push(Base {
-                    name,
-                    offset: Some(0),
-                    is_virtual: false,
-                    is_public: true,
-                    vtable_offset: None,
-                    vbtable: None,
-                });
-            }
-            if multiple {
-                let Some(count) = address
-                    .checked_add(2 * width + 4)
-                    .and_then(|at| crate::loader::image_reads::word(image, at, 4))
-                else {
-                    continue;
-                };
-                if count > 4096 {
-                    continue;
-                }
-                let mut valid = true;
-                for index in 0..count {
-                    let Some(at) = address.checked_add(2 * width + 8 + index * 2 * width) else {
-                        valid = false;
-                        break;
-                    };
-                    let (Some(base), Some(flags)) = (
-                        crate::loader::image_reads::word(image, at, width),
-                        crate::loader::image_reads::word(image, at.saturating_add(width), width),
-                    ) else {
-                        valid = false;
-                        break;
-                    };
-                    let Some(name) = type_name(image, base) else {
-                        valid = false;
-                        break;
-                    };
-                    let is_virtual = flags & 1 != 0;
-                    let offset = signed(flags, width) >> 8;
-                    bases.push(Base {
-                        name,
-                        offset: (!is_virtual).then_some(offset),
-                        is_virtual,
-                        is_public: flags & 2 != 0,
-                        vtable_offset: is_virtual.then_some(offset),
-                        vbtable: None,
-                    });
-                }
-                if !valid {
-                    continue;
-                }
-            }
+            let Some(bases) = bases(image, address, width, inheritance) else {
+                continue;
+            };
             classes.insert(
                 address,
                 Class {
@@ -145,6 +83,92 @@ fn descriptors(image: &Image, width: u64) -> BTreeMap<u64, Class> {
     classes
 }
 
+/// How the type information of a class says it inherits.
+#[derive(Clone, Copy)]
+enum Inheritance {
+    None,
+    Single,
+    /// Several bases, or a virtual one.
+    Multiple,
+}
+
+impl Inheritance {
+    /// The inheritance that the virtual table symbol of a type information
+    /// object stands for; `None` when the symbol is of no class.
+    fn of_type_info(vtable_symbol: &str) -> Option<Self> {
+        match vtable_symbol {
+            "ZTVN10__cxxabiv117__class_type_infoE" => Some(Self::None),
+            "ZTVN10__cxxabiv120__si_class_type_infoE" => Some(Self::Single),
+            "ZTVN10__cxxabiv121__vmi_class_type_infoE" => Some(Self::Multiple),
+            _ => None,
+        }
+    }
+}
+
+/// The base classes that the type information at `address` lists. `None`
+/// when one of them cannot be read or has no name.
+fn bases(image: &Image, address: u64, width: u64, inheritance: Inheritance) -> Option<Vec<Base>> {
+    let word = |at, width| crate::loader::image_reads::word(image, at, width);
+    match inheritance {
+        Inheritance::None => Some(Vec::new()),
+        Inheritance::Single => {
+            let Some(base) = address
+                .checked_add(2 * width)
+                .and_then(|at| word(at, width))
+            else {
+                return None;
+            };
+            let Some(name) = type_name(image, base) else {
+                return None;
+            };
+            Some(vec![Base {
+                name,
+                offset: Some(0),
+                is_virtual: false,
+                is_public: true,
+                vtable_offset: None,
+                vbtable: None,
+            }])
+        }
+        Inheritance::Multiple => {
+            let Some(count) = address
+                .checked_add(2 * width + 4)
+                .and_then(|at| word(at, 4))
+            else {
+                return None;
+            };
+            if count > 4096 {
+                return None;
+            }
+            let mut bases = Vec::new();
+            for index in 0..count {
+                let Some(at) = address.checked_add(2 * width + 8 + index * 2 * width) else {
+                    return None;
+                };
+                let (Some(base), Some(flags)) =
+                    (word(at, width), word(at.saturating_add(width), width))
+                else {
+                    return None;
+                };
+                let Some(name) = type_name(image, base) else {
+                    return None;
+                };
+                let is_virtual = flags & 1 != 0;
+                let offset = signed(flags, width) >> 8;
+                bases.push(Base {
+                    name,
+                    offset: (!is_virtual).then_some(offset),
+                    is_virtual,
+                    is_public: flags & 2 != 0,
+                    vtable_offset: is_virtual.then_some(offset),
+                    vbtable: None,
+                });
+            }
+            Some(bases)
+        }
+    }
+}
+
 fn attach_vtables(image: &Image, width: u64, classes: &mut BTreeMap<u64, Class>) {
     for section in &image.sections {
         if !section.loaded || section.executable || section.file_offset.is_none() {
@@ -154,7 +178,7 @@ fn attach_vtables(image: &Image, width: u64, classes: &mut BTreeMap<u64, Class>)
             continue;
         };
         for (index, chunk) in bytes.chunks_exact(width as usize).enumerate() {
-            let info = unsigned(chunk);
+            let info = crate::loader::image_reads::unsigned(chunk, /* little */ true);
             let Some(class) = classes.get_mut(&info) else {
                 continue;
             };
@@ -217,12 +241,6 @@ fn resolve_virtual_bases(image: &Image, width: u64, classes: &mut BTreeMap<u64, 
             }
         }
     }
-}
-
-fn unsigned(bytes: &[u8]) -> u64 {
-    let mut word = [0; 8];
-    word[..bytes.len()].copy_from_slice(bytes);
-    u64::from_le_bytes(word)
 }
 
 fn signed(value: u64, width: u64) -> i64 {

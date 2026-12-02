@@ -1,6 +1,6 @@
 use super::{
     BinOp, Block, Cond, Expr, Flags, Instruction, Lifter, Mnemonic, OpKind, RAX, RegRef, Stmt,
-    Write, load_at, preserve_compare,
+    Write, load_at,
 };
 
 pub(in crate::lift) const STRING_FLAGS: u16 = velk_ir::ir::TEMP_BASE + 0x4e;
@@ -119,13 +119,9 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
         Cmpsb | Cmpsw | Cmpsd | Cmpsq | Scasb | Scasw | Scasd | Scasq
     );
     let repeated = ins.has_rep_prefix() || ins.has_repne_prefix();
-    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
+    lifter.out.preserve(Write::Memory);
     for index in [rsi, rdi, rcx, RAX] {
-        preserve_compare(
-            &mut lifter.flags.pending,
-            Write::Register(index, None),
-            &mut lifter.stmts,
-        );
+        lifter.out.preserve(Write::Register(index, None));
     }
     let increment = Expr::Select {
         cond: Cond::Eq,
@@ -160,9 +156,9 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
             step.push(advance(rdi));
         }
         Lodsb | Lodsw | Lodsd | Lodsq => {
-            let before = lifter.stmts.len();
+            let before = lifter.out.stmts.len();
             lifter.assign(RAX, size * 8, load_at(source, size));
-            step.extend(lifter.stmts.drain(before..));
+            step.extend(lifter.out.stmts.drain(before..));
             step.push(advance(rsi));
         }
         _ => {
@@ -180,7 +176,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
         }
     }
     if !repeated {
-        lifter.stmts.extend(step);
+        lifter.out.stmts.extend(step);
         if comparing {
             lifter.set_flags(stored_flags());
         }
@@ -189,10 +185,10 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
     if comparing {
         // Only a zero count needs the incoming flags. A nonempty comparison
         // sets them before any following instruction can read them.
-        let initial = save_flags(lifter.flags.pending.as_ref(), lifter.image.isa);
+        let initial = save_flags(lifter.out.flags.pending.as_ref(), lifter.image.isa);
         for stmt in initial {
             if let Stmt::Assign { dest, value, .. } = stmt {
-                lifter.stmts.push(Stmt::Assign {
+                lifter.out.stmts.push(Stmt::Assign {
                     dest,
                     value: Expr::Select {
                         cond: Cond::Eq,
@@ -207,7 +203,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
         }
         lifter.set_flags(stored_flags());
     }
-    lifter.stmts.push(Stmt::Brif {
+    lifter.out.stmts.push(Stmt::Brif {
         cond: Cond::Eq,
         lhs: read(rcx),
         rhs: Expr::constant(0),
@@ -259,7 +255,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
             start: ins.ip() + 1,
             stmts: step,
         },
-        lifter.flags.pending.clone(),
+        lifter.out.flags.pending.clone(),
     ));
     true
 }

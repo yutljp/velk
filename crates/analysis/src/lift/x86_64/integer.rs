@@ -1,7 +1,6 @@
 use super::{
-    BinOp, Cond, ConditionCode, EXCHANGE, Expr, Flags, Instruction, Lifter, Mnemonic, OpKind,
-    Operation, RAX, RDX, RSP, RegRef, Stmt, Write, gpr, operand, operand_width, preserve_compare,
-    write_destination, write_operand,
+    BinOp, Cond, ConditionCode, Expr, Flags, Instruction, Lifter, Mnemonic, OpKind, Operation, RAX,
+    RDX, RSP, Stmt, gpr, operand, operand_width, write_destination, write_operand,
 };
 
 /// A division of the dividend in rdx:rax (or ah:al for bytes) by `divisor`
@@ -42,20 +41,7 @@ pub(super) fn wide_divide(lifter: &mut Lifter, signed: bool, width: u8, divisor:
 }
 
 pub(super) fn hold(lifter: &mut Lifter, value: Expr) -> Expr {
-    preserve_compare(
-        &mut lifter.flags.pending,
-        Write::Register(EXCHANGE, None),
-        &mut lifter.stmts,
-    );
-    lifter.stmts.push(Stmt::Assign {
-        dest: RegRef {
-            index: EXCHANGE,
-            width: 64,
-        },
-        value,
-        at: None,
-    });
-    Expr::reg(EXCHANGE, 64)
+    lifter.out.hold(value)
 }
 
 /// `xchg`, `xadd` and `cmpxchg`, whose destination is the first operand
@@ -66,7 +52,7 @@ pub(super) fn lift_exchange(lifter: &mut Lifter, instruction: &Instruction) {
         operand(lifter, instruction, 1),
         operand_width(instruction, 0),
     ) else {
-        lifter.stmts.push(Stmt::unsupported(format!(
+        lifter.out.stmts.push(Stmt::unsupported(format!(
             "{:?} at 0x{:x}",
             instruction.mnemonic(),
             instruction.ip()
@@ -131,7 +117,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
         operand(lifter, instruction, 0),
         operand_width(instruction, 0),
     ) else {
-        lifter.stmts.push(Stmt::unsupported(format!(
+        lifter.out.stmts.push(Stmt::unsupported(format!(
             "{:?} at 0x{:x}",
             instruction.mnemonic(),
             instruction.ip()
@@ -141,7 +127,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
     let bits = u64::from(width);
     match instruction.mnemonic() {
         // The result of swapping a 16-bit register is undefined.
-        Mnemonic::Bswap if width == 16 => lifter.stmts.push(Stmt::unsupported(format!(
+        Mnemonic::Bswap if width == 16 => lifter.out.stmts.push(Stmt::unsupported(format!(
             "bswap of a 16-bit register at 0x{:x}",
             instruction.ip()
         ))),
@@ -222,7 +208,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
             lifter.set_flags(Flags::carry(out));
             write_destination(lifter, instruction, rotated);
         }
-        Mnemonic::Rcl | Mnemonic::Rcr => lifter.stmts.push(Stmt::unsupported(format!(
+        Mnemonic::Rcl | Mnemonic::Rcr => lifter.out.stmts.push(Stmt::unsupported(format!(
             "{:?} on a carry not modelled at 0x{:x}",
             instruction.mnemonic(),
             instruction.ip()
@@ -245,6 +231,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
                 && instruction.op1_kind() == OpKind::Register =>
         {
             lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported(format!("bt at 0x{:x}", instruction.ip())));
         }
@@ -282,7 +269,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
                 return;
             };
             if width < 32 {
-                lifter.stmts.push(Stmt::unsupported(format!(
+                lifter.out.stmts.push(Stmt::unsupported(format!(
                     "{:?} at 0x{:x}",
                     instruction.mnemonic(),
                     instruction.ip()
@@ -300,7 +287,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
                     Expr::bin(from, source.clone(), back),
                 )
             };
-            lifter.flags.pending = None;
+            lifter.out.flags.pending = None;
             let value = match count {
                 Expr::Const(count) => match count & (bits - 1) {
                     0 => return,
@@ -333,7 +320,7 @@ pub(super) fn lift_mul_high(lifter: &mut Lifter, instruction: &Instruction, sign
         operand(lifter, instruction, 0),
         operand_width(instruction, 0),
     ) else {
-        lifter.incomplete = true;
+        lifter.out.incomplete.set(true);
         return;
     };
     let multiplicand = Lifter::read_reg(RAX, width);
@@ -512,7 +499,7 @@ pub(super) fn shift(lifter: &mut Lifter, instruction: &Instruction, op: BinOp) {
         }
         Expr::Const(count) if count != 0 => lifter.set_flags(Flags::result(shifted.clone())),
         Expr::Const(_) => {
-            if let Some(flags) = lifter.flags.pending.clone() {
+            if let Some(flags) = lifter.out.flags.pending.clone() {
                 lifter.set_flags(flags);
             }
         }
@@ -530,13 +517,7 @@ pub(super) fn shift(lifter: &mut Lifter, instruction: &Instruction, op: BinOp) {
                 } else {
                     shifted.clone()
                 };
-                let zero = Expr::Select {
-                    cond: Cond::Eq,
-                    lhs: Box::new(result),
-                    rhs: Box::new(Expr::constant(0)),
-                    then: Box::new(Expr::constant(1)),
-                    els: Box::new(Expr::constant(0)),
-                };
+                let zero = Expr::truth(Cond::Eq, result, Expr::constant(0));
                 lifter.set_flags(Flags::zero(Expr::Select {
                     cond: Cond::Eq,
                     lhs: Box::new(amount),
@@ -564,13 +545,7 @@ pub(super) fn lift_count(lifter: &mut Lifter, instruction: &Instruction) {
     let count = |op| Expr::apply(op, vec![source.clone()]);
     let zero = || Expr::constant(0);
     // One when the source is zero.
-    let empty = Expr::Select {
-        cond: Cond::Eq,
-        lhs: Box::new(source.clone()),
-        rhs: Box::new(zero()),
-        then: Box::new(Expr::constant(1)),
-        els: Box::new(zero()),
-    };
+    let empty = Expr::truth(Cond::Eq, source.clone(), zero());
     let (value, flags) = match instruction.mnemonic() {
         Mnemonic::Tzcnt => (
             count(Operation::CountTrailingZeros(width)),
@@ -639,7 +614,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
         return;
     };
     let Some(carry) = lifter.carry() else {
-        lifter.stmts.push(Stmt::unsupported(format!(
+        lifter.out.stmts.push(Stmt::unsupported(format!(
             "{:?} on a carry not modelled at 0x{:x}",
             instruction.mnemonic(),
             instruction.ip()
@@ -674,13 +649,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
         Expr::constant(velk_ir::ir::semantics::mask(u32::from(width))),
     );
     let bit = |value, shift| Expr::bin(BinOp::Shl, value, Expr::constant(shift));
-    let truth = |cond, lhs, rhs| Expr::Select {
-        cond,
-        lhs: Box::new(lhs),
-        rhs: Box::new(rhs),
-        then: Box::new(Expr::constant(1)),
-        els: Box::new(Expr::constant(0)),
-    };
+    let truth = Expr::truth;
     let sign = |value| {
         Expr::bin(
             BinOp::And,
@@ -722,7 +691,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
 /// `lahf`: sign, zero, adjust, parity and carry into bits 7, 6, 4, 2 and 0
 /// of `ah`, with bit 1 set; unsupported when the flags here leave one open.
 pub(super) fn lift_lahf(lifter: &mut Lifter, instruction: &Instruction) {
-    let bits = lifter.flags.pending.as_ref().and_then(|flags| {
+    let bits = lifter.out.flags.pending.as_ref().and_then(|flags| {
         flags
             .byte_tests(velk_base::target::Isa::X86_64)
             .into_iter()
@@ -734,7 +703,7 @@ pub(super) fn lift_lahf(lifter: &mut Lifter, instruction: &Instruction) {
             })
     });
     let Some(byte) = bits else {
-        lifter.stmts.push(Stmt::unsupported(format!(
+        lifter.out.stmts.push(Stmt::unsupported(format!(
             "lahf on flags not modelled at 0x{:x}",
             instruction.ip()
         )));

@@ -29,11 +29,10 @@ pub(crate) fn little_endian(image: &Image, order: &str) -> Result<bool> {
 }
 
 pub(crate) fn pointer_width(image: &Image) -> Result<u64> {
-    match image.isa {
-        Isa::I386 | Isa::Arm32 | Isa::Mips32 => Ok(4),
-        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 => Ok(8),
-        Isa::Unsupported => Err(error("image pointer width is unknown")),
+    if image.isa == Isa::Unsupported {
+        return Err(error("image pointer width is unknown"));
     }
+    Ok(u64::from(velk_arch::arch::pointer_bytes(image.isa)))
 }
 
 pub fn section_bytes<'image>(image: &'image Image, section: &Section) -> Option<&'image [u8]> {

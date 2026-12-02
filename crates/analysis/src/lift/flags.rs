@@ -24,6 +24,9 @@ pub(super) struct State {
     /// Whether an instruction since the block began may have changed the
     /// flags.
     pub touched: bool,
+    /// Whether the instruction being lifted has said how it leaves the
+    /// flags.
+    pub written: bool,
 }
 
 /// The operation whose result set the flags.
@@ -656,13 +659,7 @@ fn both(first: Test, second: Test) -> Test {
         (Test::Always, other) | (other, Test::Always) => other,
         (Test::Unknown, _) | (_, Test::Unknown) => Test::Unknown,
         (Test::Compare(c1, l1, r1), Test::Compare(c2, l2, r2)) => {
-            let inner = Expr::Select {
-                cond: c2,
-                lhs: Box::new(l2),
-                rhs: Box::new(r2),
-                then: Box::new(Expr::constant(1)),
-                els: Box::new(Expr::constant(0)),
-            };
+            let inner = Expr::truth(c2, l2, r2);
             let outer = Expr::Select {
                 cond: c1,
                 lhs: Box::new(l1),

@@ -342,42 +342,7 @@ impl State {
             return Ok(Term::constant(0));
         }
         if matches!(hook, Hook::Signal) {
-            if binary.image().format != velk_base::target::Format::Elf {
-                return Err(invalid("signal model requires Linux ELF").into());
-            }
-            let signal = match self.number(binary, convention, 0) {
-                Ok(signal) => signal as u32,
-                Err(error) => return Err(error),
-            };
-            if !(1..=64).contains(&signal) || matches!(signal, 9 | 19 | 32 | 33) {
-                return Err(invalid(format!("unsupported signal number {signal}")).into());
-            }
-            let handler = match self.argument(binary, convention, 1) {
-                Ok(handler) => handler,
-                Err(error) => return Err(error),
-            };
-            let bits = u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8;
-            if let Err(error) = self.require_defined(&handler, bits) {
-                return Err(error.into());
-            }
-            let mask = velk_ir::ir::semantics::mask(bits);
-            let invalid_handler = format!(
-                "(= (bvand {} {}) {})",
-                handler.text,
-                smt::constant(mask),
-                smt::constant(mask)
-            );
-            let mut invalid_constraints = self.constraints.clone();
-            invalid_constraints.push(invalid_handler);
-            match self.solver.borrow_mut().query(&invalid_constraints, None) {
-                Ok(None) => {}
-                Ok(Some(_)) => return Err(invalid("unsupported SIG_ERR handler").into()),
-                Err(error) => return Err(error.into()),
-            }
-            return Ok(self
-                .signal_handlers
-                .insert(signal, handler)
-                .unwrap_or_else(|| Term::constant(0)));
+            return self.signal_hook(binary, convention);
         }
         if matches!(hook, Hook::Alarm) {
             let seconds = match self.argument(binary, convention, 0) {
@@ -436,55 +401,7 @@ impl State {
                 }));
             }
             Hook::SystemCall => {
-                let number = match self.number(binary, convention, 0) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let (ptrace_number, parent_number, prctl_number) = match self.isa {
-                    velk_base::target::Isa::X86_64 => (101, 110, 157),
-                    velk_base::target::Isa::I386 => (26, 64, 172),
-                    velk_base::target::Isa::AArch64 => (117, 173, 167),
-                    _ => return Err(invalid("unsupported syscall architecture").into()),
-                };
-                if number == ptrace_number {
-                    let request = match self.number(binary, convention, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if request != 0 {
-                        return Err(invalid(format!("unsupported ptrace request {request}")).into());
-                    }
-                    if self.ptrace_traceme_count == 0
-                        && self.options.anti_analysis.ptrace_traceme_succeeds
-                    {
-                        self.ptrace_traceme_count = 1;
-                        return Ok(Term::constant(0));
-                    }
-                    return Ok(Term::constant(u64::MAX));
-                }
-                if number == parent_number {
-                    return Ok(Term::constant(u64::from(
-                        self.options.anti_analysis.parent_process_id,
-                    )));
-                }
-                if number == prctl_number {
-                    let convention_number = match self.number(binary, convention, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let operation = convention_number as u32;
-                    if operation != 4 {
-                        return Err(
-                            invalid(format!("unsupported prctl operation {operation}")).into()
-                        );
-                    }
-                    return Ok(Term::constant(if self.options.anti_analysis.dumpable {
-                        0
-                    } else {
-                        u64::MAX
-                    }));
-                }
-                return Err(invalid(format!("unsupported Linux syscall {number}")).into());
+                return self.system_call_hook(binary, convention);
             }
             _ => {}
         }
@@ -502,308 +419,18 @@ impl State {
             return self.find_substring(binary, convention, first);
         }
         match hook {
-            Hook::ComplementSpan => {
-                let reject = match self.number(binary, convention, 1) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let mut rejected = Vec::new();
-                let mut terminated = false;
-                for offset in 0..self.model_bound() {
-                    let byte = match self.byte(binary, reject, offset) {
-                        Ok(byte) => byte,
-                        Err(error) => return Err(error),
-                    };
-                    match self.zero(&byte) {
-                        Ok(true) => {
-                            terminated = true;
-                            break;
-                        }
-                        Ok(false) => rejected.push(byte),
-                        Err(error) => return Err(error),
-                    }
-                }
-                if !terminated {
-                    return Err(invalid("string exceeds symbolic model bound").into());
-                }
-                for offset in 0..self.model_bound() {
-                    let byte = match self.byte(binary, first, offset) {
-                        Ok(byte) => byte,
-                        Err(error) => return Err(error),
-                    };
-                    match self.zero(&byte) {
-                        Ok(true) => return Ok(Term::constant(offset as u64)),
-                        Ok(false) => {}
-                        Err(error) => return Err(error),
-                    }
-                    for candidate in &rejected {
-                        match self.test(format!("(= {} {})", byte.text, candidate.text)) {
-                            Ok(true) => return Ok(Term::constant(offset as u64)),
-                            Ok(false) => {}
-                            Err(error) => return Err(error),
-                        }
-                    }
-                }
-                Err(invalid("string exceeds symbolic model bound").into())
-            }
-            Hook::MemorySearch => {
-                let target = match self.argument(binary, convention, 1) {
-                    Ok(target) => target,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = self.require_defined(&target, 8) {
-                    return Err(error.into());
-                }
-                let target = match self.low(&target, 8) {
-                    Ok(target) => target,
-                    Err(error) => return Err(error.into()),
-                };
-                let count = match self.number(binary, convention, 2) {
-                    Ok(count) => count,
-                    Err(error) => return Err(error),
-                };
-                if count > 65536 {
-                    return Err(invalid("memory search exceeds model bound").into());
-                }
-                for offset in 0..count as usize {
-                    let Some(location) = first.checked_add(offset as u64) else {
-                        return Err(invalid("memory search address overflows").into());
-                    };
-                    let byte = match self.byte(binary, first, offset) {
-                        Ok(byte) => byte,
-                        Err(error) => return Err(error),
-                    };
-                    let found = match self.test(format!("(= {} {})", byte.text, target.text)) {
-                        Ok(found) => found,
-                        Err(error) => return Err(error),
-                    };
-                    if found {
-                        return Ok(Term::constant(location));
-                    }
-                }
-                Ok(Term::constant(0))
-            }
+            Hook::ComplementSpan => self.complement_span_hook(binary, convention, first),
             Hook::Length | Hook::LengthN | Hook::StringCopy | Hook::StringCopyN => {
-                let copying = matches!(hook, Hook::StringCopy | Hook::StringCopyN);
-                let source = if copying {
-                    match self.number(binary, convention, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                } else {
-                    first
-                };
-                let limited = matches!(hook, Hook::LengthN | Hook::StringCopyN);
-                let maximum = if limited {
-                    match self.number(binary, convention, if copying { 2 } else { 1 }) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                } else {
-                    self.model_bound() as u64
-                };
-                if maximum > 65536 {
-                    return Err(invalid("string operation exceeds model bound").into());
-                }
-                let mut bytes = Vec::new();
-                let mut ended = false;
-                for offset in 0..maximum as usize {
-                    let byte = if ended {
-                        Term::constant(0)
-                    } else {
-                        match self.byte(binary, source, offset) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        }
-                    };
-                    let zero = if ended {
-                        true
-                    } else {
-                        match self.zero(&byte) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        }
-                    };
-                    if copying {
-                        bytes.push(byte);
-                    }
-                    if zero {
-                        ended = true;
-                        if matches!(hook, Hook::Length | Hook::LengthN) {
-                            return Ok(Term::constant(offset as u64));
-                        }
-                        if !limited {
-                            break;
-                        }
-                    }
-                }
-                if !limited && !ended {
-                    return Err(invalid("string exceeds symbolic model bound").into());
-                }
-                if copying && let Err(error) = self.write_memory(binary, first, &bytes) {
-                    return Err(error.into());
-                }
-                Ok(Term::constant(if copying { first } else { maximum }))
+                self.length_hook(binary, convention, first, hook)
             }
             Hook::Compare
             | Hook::CompareN
             | Hook::MemoryCompare
             | Hook::CompareCase
-            | Hook::CompareCaseN => {
-                let second = match self.number(binary, convention, 1) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let maximum = if matches!(hook, Hook::Compare | Hook::CompareCase) {
-                    self.model_bound() as u64
-                } else {
-                    match self.number(binary, convention, 2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                };
-                if maximum > 65536 {
-                    return Err(invalid("comparison exceeds model bound").into());
-                }
-                for offset in 0..maximum as usize {
-                    let mut a = match self.byte(binary, first, offset) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let mut b = match self.byte(binary, second, offset) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if matches!(hook, Hook::CompareCase | Hook::CompareCaseN) {
-                        a = match self.ascii_lower_byte(&a) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        b = match self.ascii_lower_byte(&b) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                    }
-                    let differs = match self.test(format!("(not (= {} {}))", a.text, b.text)) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if differs {
-                        // C only specifies the sign of a nonzero comparison result.
-                        let sign_result = match self
-                            .bind(smt::low(&format!("(bvsub {} {})", a.text, b.text), 32))
-                        {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        };
-                        return Ok(sign_result);
-                    }
-                    if !matches!(hook, Hook::MemoryCompare) {
-                        let zero = match self.zero(&a) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if zero {
-                            return Ok(Term::constant(0));
-                        }
-                    }
-                }
-                if matches!(hook, Hook::Compare | Hook::CompareCase) {
-                    return Err(invalid("comparison exceeds string bound").into());
-                }
-                Ok(Term::constant(0))
-            }
-            Hook::Copy | Hook::Move | Hook::Set => {
-                let second = match self.argument(binary, convention, 1) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let count = match self.number(binary, convention, 2) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if count > 65536 {
-                    return Err(invalid("memory operation exceeds model bound").into());
-                }
-                let mut bytes = Vec::new();
-                if matches!(hook, Hook::Set) {
-                    for _ in 0..count {
-                        if let Err(error) = self.tick() {
-                            return Err(error);
-                        }
-                        let low_byte = match self.low(&second, 8) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        };
-                        bytes.push(low_byte);
-                    }
-                } else {
-                    let source = match self.resolve(second) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if matches!(hook, Hook::Copy)
-                        && count != 0
-                        && first < source.saturating_add(count)
-                        && source < first.saturating_add(count)
-                    {
-                        return Err(invalid("overlapping memcpy").into());
-                    }
-                    for offset in 0..count as usize {
-                        let byte = match self.byte(binary, source, offset) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        bytes.push(byte);
-                    }
-                }
-                if let Err(error) = self.write_memory(binary, first, &bytes) {
-                    return Err(error.into());
-                }
-                Ok(Term::constant(first))
-            }
+            | Hook::CompareCaseN => self.compare_hook(binary, convention, first, hook),
+            Hook::Copy | Hook::Move | Hook::Set => self.copy_hook(binary, convention, first, hook),
             Hook::Duplicate | Hook::DuplicateN => {
-                let mut bytes = Vec::new();
-                let mut ended = false;
-                let maximum = if matches!(hook, Hook::DuplicateN) {
-                    match self.number(binary, convention, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                } else {
-                    self.model_bound() as u64
-                };
-                if maximum > 65536 {
-                    return Err(invalid("string duplication exceeds model bound").into());
-                }
-                for offset in 0..maximum as usize {
-                    let byte = match self.byte(binary, first, offset) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let zero = match self.zero(&byte) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if zero {
-                        ended = true;
-                        break;
-                    }
-                    bytes.push(byte);
-                }
-                if matches!(hook, Hook::Duplicate) && !ended {
-                    return Err(invalid("string exceeds symbolic model bound").into());
-                }
-                bytes.push(Term::constant(0));
-                let allocation =
-                    match self.allocate_bytes(binary, bytes.len() as u64, Some(&bytes), false) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                match allocation {
-                    Some(address) => Ok(Term::constant(address)),
-                    None => Ok(Term::constant(0)),
-                }
+                self.duplicate_hook(binary, convention, first, hook)
             }
             Hook::Allocate | Hook::AllocateZero => {
                 let size = if matches!(hook, Hook::AllocateZero) {
@@ -831,52 +458,7 @@ impl State {
                     None => Ok(Term::constant(0)),
                 }
             }
-            Hook::Reallocate => {
-                let size = match self.number(binary, convention, 1) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if first == 0 {
-                    if size > 65536 {
-                        return Ok(Term::constant(0));
-                    }
-                    let allocation = match self.allocate_bytes(binary, size, None, false) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    return match allocation {
-                        Some(address) => Ok(Term::constant(address)),
-                        None => Ok(Term::constant(0)),
-                    };
-                }
-                let Some(old_size) = self.allocations.get(&first).copied() else {
-                    return Err(invalid("realloc of unallocated pointer").into());
-                };
-                if size == 0 {
-                    self.allocations.remove(&first);
-                    return Ok(Term::constant(0));
-                }
-                if size > 65536 {
-                    return Ok(Term::constant(0));
-                }
-                let copy_size = old_size.min(size) as usize;
-                let old_bytes = match self.read_memory(binary, first, copy_size) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error.into()),
-                };
-                let allocation = match self.allocate_bytes(binary, size, None, false) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let Some(address) = allocation else {
-                    return Ok(Term::constant(0));
-                };
-                if let Err(error) = self.write_memory(binary, address, &old_bytes) {
-                    return Err(error.into());
-                }
-                self.allocations.remove(&first);
-                Ok(Term::constant(address))
-            }
+            Hook::Reallocate => self.reallocate_hook(binary, convention, first),
             Hook::Free => {
                 if first != 0 && self.allocations.remove(&first).is_none() {
                     return Err(invalid("free of unallocated pointer").into());
@@ -889,92 +471,548 @@ impl State {
             | Hook::LongLongIntegerEnd
             | Hook::UnsignedIntegerEnd
             | Hook::UnsignedLongLongIntegerEnd => {
-                let text = match self.string(binary, first, self.model_bound()) {
+                self.integer_hook(binary, convention, first, hook)
+            }
+            _ => Err(invalid(format!("unsupported symbolic import: {name}")).into()),
+        }
+    }
+
+    /// Models `signal`: accepts a catchable signal number and a handler that is
+    /// not an invalid address, and returns the previous handler.
+    fn signal_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+    ) -> Evaluation<Term> {
+        if binary.image().format != velk_base::target::Format::Elf {
+            return Err(invalid("signal model requires Linux ELF").into());
+        }
+        let signal = match self.number(binary, convention, 0) {
+            Ok(signal) => signal as u32,
+            Err(error) => return Err(error),
+        };
+        if !(1..=64).contains(&signal) || matches!(signal, 9 | 19 | 32 | 33) {
+            return Err(invalid(format!("unsupported signal number {signal}")).into());
+        }
+        let handler = match self.argument(binary, convention, 1) {
+            Ok(handler) => handler,
+            Err(error) => return Err(error),
+        };
+        let bits = u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8;
+        if let Err(error) = self.require_defined(&handler, bits) {
+            return Err(error.into());
+        }
+        let mask = velk_ir::ir::semantics::mask(bits);
+        let invalid_handler = format!(
+            "(= (bvand {} {}) {})",
+            handler.text,
+            smt::constant(mask),
+            smt::constant(mask)
+        );
+        let mut invalid_constraints = self.constraints.clone();
+        invalid_constraints.push(invalid_handler);
+        match self.solver.borrow_mut().query(&invalid_constraints, None) {
+            Ok(None) => {}
+            Ok(Some(_)) => return Err(invalid("unsupported SIG_ERR handler").into()),
+            Err(error) => return Err(error.into()),
+        }
+        Ok(self
+            .signal_handlers
+            .insert(signal, handler)
+            .unwrap_or_else(|| Term::constant(0)))
+    }
+
+    /// Models the `syscall` library function for the process-inspection calls
+    /// that programs use to detect analysis.
+    fn system_call_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+    ) -> Evaluation<Term> {
+        let number = match self.number(binary, convention, 0) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let Some(numbers) = crate::eval::syscalls::library_call_numbers(self.isa) else {
+            return Err(invalid("unsupported syscall architecture").into());
+        };
+        if number == numbers.ptrace {
+            let request = match self.number(binary, convention, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if request != 0 {
+                return Err(invalid(format!("unsupported ptrace request {request}")).into());
+            }
+            if self.ptrace_traceme_count == 0 && self.options.anti_analysis.ptrace_traceme_succeeds
+            {
+                self.ptrace_traceme_count = 1;
+                return Ok(Term::constant(0));
+            }
+            return Ok(Term::constant(u64::MAX));
+        }
+        if number == numbers.getppid {
+            return Ok(Term::constant(u64::from(
+                self.options.anti_analysis.parent_process_id,
+            )));
+        }
+        if number == numbers.prctl {
+            let convention_number = match self.number(binary, convention, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let operation = convention_number as u32;
+            if operation != 4 {
+                return Err(invalid(format!("unsupported prctl operation {operation}")).into());
+            }
+            return Ok(Term::constant(if self.options.anti_analysis.dumpable {
+                0
+            } else {
+                u64::MAX
+            }));
+        }
+        Err(invalid(format!("unsupported Linux syscall {number}")).into())
+    }
+
+    /// Models `strcspn` on the string at `first`.
+    fn complement_span_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+    ) -> Evaluation<Term> {
+        let reject = match self.number(binary, convention, 1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let mut rejected = Vec::new();
+        let mut terminated = false;
+        for offset in 0..self.model_bound() {
+            let byte = match self.byte(binary, reject, offset) {
+                Ok(byte) => byte,
+                Err(error) => return Err(error),
+            };
+            match self.zero(&byte) {
+                Ok(true) => {
+                    terminated = true;
+                    break;
+                }
+                Ok(false) => rejected.push(byte),
+                Err(error) => return Err(error),
+            }
+        }
+        if !terminated {
+            return Err(invalid("string exceeds symbolic model bound").into());
+        }
+        for offset in 0..self.model_bound() {
+            let byte = match self.byte(binary, first, offset) {
+                Ok(byte) => byte,
+                Err(error) => return Err(error),
+            };
+            match self.zero(&byte) {
+                Ok(true) => return Ok(Term::constant(offset as u64)),
+                Ok(false) => {}
+                Err(error) => return Err(error),
+            }
+            for candidate in &rejected {
+                match self.test(format!("(= {} {})", byte.text, candidate.text)) {
+                    Ok(true) => return Ok(Term::constant(offset as u64)),
+                    Ok(false) => {}
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+        Err(invalid("string exceeds symbolic model bound").into())
+    }
+
+    /// Models the string length and string copy functions.
+    fn length_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+        hook: Hook,
+    ) -> Evaluation<Term> {
+        let copying = matches!(hook, Hook::StringCopy | Hook::StringCopyN);
+        let source = if copying {
+            match self.number(binary, convention, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            first
+        };
+        let limited = matches!(hook, Hook::LengthN | Hook::StringCopyN);
+        let maximum = if limited {
+            match self.number(binary, convention, if copying { 2 } else { 1 }) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            self.model_bound() as u64
+        };
+        if maximum > 65536 {
+            return Err(invalid("string operation exceeds model bound").into());
+        }
+        let mut bytes = Vec::new();
+        let mut ended = false;
+        for offset in 0..maximum as usize {
+            let byte = if ended {
+                Term::constant(0)
+            } else {
+                match self.byte(binary, source, offset) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                }
+            };
+            let zero = if ended {
+                true
+            } else {
+                match self.zero(&byte) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                }
+            };
+            if copying {
+                bytes.push(byte);
+            }
+            if zero {
+                ended = true;
+                if matches!(hook, Hook::Length | Hook::LengthN) {
+                    return Ok(Term::constant(offset as u64));
+                }
+                if !limited {
+                    break;
+                }
+            }
+        }
+        if !limited && !ended {
+            return Err(invalid("string exceeds symbolic model bound").into());
+        }
+        if copying && let Err(error) = self.write_memory(binary, first, &bytes) {
+            return Err(error.into());
+        }
+        Ok(Term::constant(if copying { first } else { maximum }))
+    }
+
+    /// Models the string and memory comparison functions.
+    fn compare_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+        hook: Hook,
+    ) -> Evaluation<Term> {
+        let second = match self.number(binary, convention, 1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let maximum = if matches!(hook, Hook::Compare | Hook::CompareCase) {
+            self.model_bound() as u64
+        } else {
+            match self.number(binary, convention, 2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        };
+        if maximum > 65536 {
+            return Err(invalid("comparison exceeds model bound").into());
+        }
+        for offset in 0..maximum as usize {
+            let mut a = match self.byte(binary, first, offset) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let mut b = match self.byte(binary, second, offset) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if matches!(hook, Hook::CompareCase | Hook::CompareCaseN) {
+                a = match self.ascii_lower_byte(&a) {
                     Ok(value) => value,
                     Err(error) => return Err(error),
                 };
-                let end_pointer = matches!(
-                    hook,
-                    Hook::IntegerEnd
-                        | Hook::LongLongIntegerEnd
-                        | Hook::UnsignedIntegerEnd
-                        | Hook::UnsignedLongLongIntegerEnd
-                );
-                let base = if end_pointer {
-                    match self.number(binary, convention, 2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                } else {
-                    10
-                };
-                if base != 0 && !(2..=36).contains(&base) {
-                    return Err(invalid("symbolic integer base is outside 0..=36 or 2..=36").into());
-                }
-                let long_bits = if matches!(
-                    binary.image().format,
-                    velk_base::target::Format::Pe | velk_base::target::Format::Coff
-                ) {
-                    32
-                } else {
-                    u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8
-                };
-                let integer_kind = match hook {
-                    Hook::Integer => IntegerKind::Strtol,
-                    Hook::LongInteger | Hook::IntegerEnd => IntegerKind::Strtol,
-                    Hook::LongLongIntegerEnd => IntegerKind::Strtoll,
-                    Hook::UnsignedIntegerEnd => IntegerKind::Strtoul,
-                    Hook::UnsignedLongLongIntegerEnd => IntegerKind::Strtoull,
-                    _ => unreachable!("integer hook was checked above"),
-                };
-                let parsed = match self.parse_integer(
-                    &text,
-                    base,
-                    integer_kind,
-                    IntegerModel::Exact,
-                    long_bits,
-                ) {
-                    Ok(parsed) => parsed,
+                b = match self.ascii_lower_byte(&b) {
+                    Ok(value) => value,
                     Err(error) => return Err(error),
                 };
-                if end_pointer {
-                    if let Err(error) = self.set_symbolic_errno(binary, &parsed.overflow) {
-                        return Err(error);
-                    }
-                    let end = match self.number(binary, convention, 1) {
+            }
+            let differs = match self.test(format!("(not (= {} {}))", a.text, b.text)) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if differs {
+                // C only specifies the sign of a nonzero comparison result.
+                let sign_result =
+                    match self.bind(smt::low(&format!("(bvsub {} {})", a.text, b.text), 32)) {
                         Ok(value) => value,
-                        Err(error) => return Err(error),
+                        Err(error) => return Err(error.into()),
                     };
-                    if end != 0 {
-                        let Some(address) = first.checked_add(if parsed.matched {
-                            parsed.consumed as u64
-                        } else {
-                            0
-                        }) else {
-                            return Err(invalid("strtol end pointer overflows").into());
-                        };
-                        if let Err(error) = self.store(
-                            binary.image(),
-                            end,
-                            &Term::constant(address),
-                            velk_arch::arch::pointer_bytes(self.isa),
-                        ) {
-                            return Err(error.into());
-                        }
-                    }
-                }
-                let return_bits = match hook {
-                    Hook::Integer => 32,
-                    Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd => long_bits,
-                    Hook::LongLongIntegerEnd | Hook::UnsignedLongLongIntegerEnd => 64,
-                    _ => unreachable!("integer hook was checked above"),
+                return Ok(sign_result);
+            }
+            if !matches!(hook, Hook::MemoryCompare) {
+                let zero = match self.zero(&a) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
                 };
-                match self.low(&parsed.value, return_bits) {
-                    Ok(value) => Ok(value),
-                    Err(error) => Err(error.into()),
+                if zero {
+                    return Ok(Term::constant(0));
                 }
             }
-            _ => Err(invalid(format!("unsupported symbolic import: {name}")).into()),
+        }
+        if matches!(hook, Hook::Compare | Hook::CompareCase) {
+            return Err(invalid("comparison exceeds string bound").into());
+        }
+        Ok(Term::constant(0))
+    }
+
+    /// Models `memcpy`, `memmove` and `memset`.
+    fn copy_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+        hook: Hook,
+    ) -> Evaluation<Term> {
+        let second = match self.argument(binary, convention, 1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let count = match self.number(binary, convention, 2) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if count > 65536 {
+            return Err(invalid("memory operation exceeds model bound").into());
+        }
+        let mut bytes = Vec::new();
+        if matches!(hook, Hook::Set) {
+            for _ in 0..count {
+                if let Err(error) = self.tick() {
+                    return Err(error);
+                }
+                let low_byte = match self.low(&second, 8) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+                bytes.push(low_byte);
+            }
+        } else {
+            let source = match self.resolve(second) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if matches!(hook, Hook::Copy)
+                && count != 0
+                && first < source.saturating_add(count)
+                && source < first.saturating_add(count)
+            {
+                return Err(invalid("overlapping memcpy").into());
+            }
+            for offset in 0..count as usize {
+                let byte = match self.byte(binary, source, offset) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                bytes.push(byte);
+            }
+        }
+        if let Err(error) = self.write_memory(binary, first, &bytes) {
+            return Err(error.into());
+        }
+        Ok(Term::constant(first))
+    }
+
+    /// Models `strdup` and `strndup`.
+    fn duplicate_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+        hook: Hook,
+    ) -> Evaluation<Term> {
+        let mut bytes = Vec::new();
+        let mut ended = false;
+        let maximum = if matches!(hook, Hook::DuplicateN) {
+            match self.number(binary, convention, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            self.model_bound() as u64
+        };
+        if maximum > 65536 {
+            return Err(invalid("string duplication exceeds model bound").into());
+        }
+        for offset in 0..maximum as usize {
+            let byte = match self.byte(binary, first, offset) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let zero = match self.zero(&byte) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if zero {
+                ended = true;
+                break;
+            }
+            bytes.push(byte);
+        }
+        if matches!(hook, Hook::Duplicate) && !ended {
+            return Err(invalid("string exceeds symbolic model bound").into());
+        }
+        bytes.push(Term::constant(0));
+        let allocation = match self.allocate_bytes(binary, bytes.len() as u64, Some(&bytes), false)
+        {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        match allocation {
+            Some(address) => Ok(Term::constant(address)),
+            None => Ok(Term::constant(0)),
+        }
+    }
+
+    /// Models `realloc` of the block at `first`.
+    fn reallocate_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+    ) -> Evaluation<Term> {
+        let size = match self.number(binary, convention, 1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if first == 0 {
+            if size > 65536 {
+                return Ok(Term::constant(0));
+            }
+            let allocation = match self.allocate_bytes(binary, size, None, false) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            return match allocation {
+                Some(address) => Ok(Term::constant(address)),
+                None => Ok(Term::constant(0)),
+            };
+        }
+        let Some(old_size) = self.allocations.get(&first).copied() else {
+            return Err(invalid("realloc of unallocated pointer").into());
+        };
+        if size == 0 {
+            self.allocations.remove(&first);
+            return Ok(Term::constant(0));
+        }
+        if size > 65536 {
+            return Ok(Term::constant(0));
+        }
+        let copy_size = old_size.min(size) as usize;
+        let old_bytes = match self.read_memory(binary, first, copy_size) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        let allocation = match self.allocate_bytes(binary, size, None, false) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let Some(address) = allocation else {
+            return Ok(Term::constant(0));
+        };
+        if let Err(error) = self.write_memory(binary, address, &old_bytes) {
+            return Err(error.into());
+        }
+        self.allocations.remove(&first);
+        Ok(Term::constant(address))
+    }
+
+    /// Models the functions that convert a decimal or prefixed string to an integer.
+    fn integer_hook(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        convention: Convention,
+        first: u64,
+        hook: Hook,
+    ) -> Evaluation<Term> {
+        let text = match self.string(binary, first, self.model_bound()) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let end_pointer = matches!(
+            hook,
+            Hook::IntegerEnd
+                | Hook::LongLongIntegerEnd
+                | Hook::UnsignedIntegerEnd
+                | Hook::UnsignedLongLongIntegerEnd
+        );
+        let base = if end_pointer {
+            match self.number(binary, convention, 2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            10
+        };
+        if base != 0 && !(2..=36).contains(&base) {
+            return Err(invalid("symbolic integer base is outside 0..=36 or 2..=36").into());
+        }
+        let long_bits = if matches!(
+            binary.image().format,
+            velk_base::target::Format::Pe | velk_base::target::Format::Coff
+        ) {
+            32
+        } else {
+            u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8
+        };
+        let integer_kind = match hook {
+            Hook::Integer => IntegerKind::Strtol,
+            Hook::LongInteger | Hook::IntegerEnd => IntegerKind::Strtol,
+            Hook::LongLongIntegerEnd => IntegerKind::Strtoll,
+            Hook::UnsignedIntegerEnd => IntegerKind::Strtoul,
+            Hook::UnsignedLongLongIntegerEnd => IntegerKind::Strtoull,
+            _ => unreachable!("integer hook was checked above"),
+        };
+        let parsed =
+            match self.parse_integer(&text, base, integer_kind, IntegerModel::Exact, long_bits) {
+                Ok(parsed) => parsed,
+                Err(error) => return Err(error),
+            };
+        if end_pointer {
+            if let Err(error) = self.set_symbolic_errno(binary, &parsed.overflow) {
+                return Err(error);
+            }
+            let end = match self.number(binary, convention, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if end != 0 {
+                let Some(address) = first.checked_add(if parsed.matched {
+                    parsed.consumed as u64
+                } else {
+                    0
+                }) else {
+                    return Err(invalid("strtol end pointer overflows").into());
+                };
+                if let Err(error) = self.store(
+                    binary.image(),
+                    end,
+                    &Term::constant(address),
+                    velk_arch::arch::pointer_bytes(self.isa),
+                ) {
+                    return Err(error.into());
+                }
+            }
+        }
+        let return_bits = match hook {
+            Hook::Integer => 32,
+            Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd => long_bits,
+            Hook::LongLongIntegerEnd | Hook::UnsignedLongLongIntegerEnd => 64,
+            _ => unreachable!("integer hook was checked above"),
+        };
+        match self.low(&parsed.value, return_bits) {
+            Ok(value) => Ok(value),
+            Err(error) => Err(error.into()),
         }
     }
 
@@ -1354,72 +1392,10 @@ impl State {
             && input.len() >= 11
             && matches!(model, IntegerModel::StdinToken(_))
         {
-            let Some(first) = input.first() else {
-                return Err(invalid("scanf integer input is unavailable").into());
-            };
-            let canonical = match self.test_with_preference(
-                format!(
-                    "(or (= {} {}) (= {} {}))",
-                    first.text,
-                    smt::constant(u64::from(b'+')),
-                    first.text,
-                    smt::constant(u64::from(b'-'))
-                ),
-                PredicatePreference::TrueFirst,
-            ) {
-                Ok(value) => value,
+            match self.canonical_scan_token(input, model) {
+                Ok(Some(parsed)) => return Ok(parsed),
+                Ok(None) => {}
                 Err(error) => return Err(error),
-            };
-            let token_ends = if canonical {
-                if let Some(next) = input.get(11) {
-                    let digit = match self.test_with_preference(
-                        format!(
-                            "(and (bvuge {} {}) (bvule {} {}))",
-                            next.text,
-                            smt::constant(48),
-                            next.text,
-                            smt::constant(57)
-                        ),
-                        PredicatePreference::FalseFirst,
-                    ) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    !digit
-                } else {
-                    true
-                }
-            } else {
-                false
-            };
-            if token_ends {
-                let source = match self.symbolic() {
-                    Ok(value) => value,
-                    Err(error) => return Err(error.into()),
-                };
-                let raw = format!("((_ extract 31 0) {})", source.text);
-                let IntegerModel::StdinToken(integer_type) = model else {
-                    return Err(invalid("invalid scanf integer model").into());
-                };
-                let value = match self.bind(if matches!(integer_type, ScanIntegerType::Signed) {
-                    smt::signed(&raw, 32)
-                } else {
-                    format!("((_ zero_extend 32) {raw})")
-                }) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error.into()),
-                };
-                return Ok(ParsedInteger {
-                    value,
-                    overflow: "false".to_owned(),
-                    consumed: 11,
-                    leading_whitespace: 0,
-                    sign: None,
-                    digits: 10,
-                    synthesized: true,
-                    canonical: true,
-                    matched: true,
-                });
             }
         }
         let (bits, unsigned) = match kind {
@@ -1506,6 +1482,184 @@ impl State {
             }
         }
         let start = position;
+        let digit_bytes = match self.leading_digits(input, start, base) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        position += digit_bytes.len();
+        let digits = position.saturating_sub(start);
+        let synthesized = matches!(model, IntegerModel::StdinToken(_))
+            && matches!(kind, IntegerKind::Scan)
+            && base == 10
+            && digits > 0;
+        if synthesized {
+            let source = match self.symbolic() {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            let raw = format!("((_ extract 31 0) {})", source.text);
+            let IntegerModel::StdinToken(integer_type) = model else {
+                return Err(invalid("invalid scanf integer model").into());
+            };
+            let integer_sign = if negative {
+                IntegerSign::Negative
+            } else {
+                IntegerSign::Nonnegative
+            };
+            self.constrain_scanned_integer(&raw, integer_sign, digits, integer_type);
+            let value = match self.bind(if matches!(integer_type, ScanIntegerType::Signed) {
+                smt::signed(&raw, 32)
+            } else {
+                format!("((_ zero_extend 32) {raw})")
+            }) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            return Ok(ParsedInteger {
+                value,
+                overflow: "false".to_owned(),
+                consumed: position,
+                leading_whitespace,
+                sign,
+                digits,
+                synthesized: true,
+                canonical: false,
+                matched: true,
+            });
+        }
+        let limit = if unsigned {
+            positive_limit
+        } else if negative {
+            negative_limit
+        } else {
+            positive_limit
+        };
+        let digit_limit = if matches!(kind, IntegerKind::Scan) {
+            u64::MAX
+        } else {
+            limit
+        };
+        let (value, overflow) = match self.accumulate_digits(digit_bytes, base, digit_limit) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let signed = if negative {
+            format!("(bvneg {})", value.text)
+        } else {
+            value.text
+        };
+        if matches!(kind, IntegerKind::Scan) {
+            match self.test(overflow.clone()) {
+                Ok(true) => return Err(invalid("scanf integer exceeds 64 bits").into()),
+                Ok(false) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        let result = match self.bind(if matches!(kind, IntegerKind::Scan) {
+            signed
+        } else {
+            format!("(ite {overflow} {} {signed})", smt::constant(limit))
+        }) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        if matches!(kind, IntegerKind::Scan) && base == 10 {
+            self.constrain_decimal_value(&result, negative, digits);
+        }
+        Ok(ParsedInteger {
+            value: result,
+            overflow,
+            consumed: position,
+            leading_whitespace,
+            sign,
+            digits,
+            synthesized: false,
+            canonical: false,
+            matched: digits > 0,
+        })
+    }
+
+    /// Recognises a signed ten-digit decimal token at the start of scanned
+    /// standard input and models its value as one fresh 32-bit symbol.
+    /// Returns `None` when the input does not start with such a token.
+    fn canonical_scan_token(
+        &mut self,
+        input: &[Term],
+        model: IntegerModel,
+    ) -> Evaluation<Option<ParsedInteger>> {
+        let Some(first) = input.first() else {
+            return Err(invalid("scanf integer input is unavailable").into());
+        };
+        let canonical = match self.test_with_preference(
+            format!(
+                "(or (= {} {}) (= {} {}))",
+                first.text,
+                smt::constant(u64::from(b'+')),
+                first.text,
+                smt::constant(u64::from(b'-'))
+            ),
+            PredicatePreference::TrueFirst,
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let token_ends = if canonical {
+            if let Some(next) = input.get(11) {
+                let digit = match self.test_with_preference(
+                    format!(
+                        "(and (bvuge {} {}) (bvule {} {}))",
+                        next.text,
+                        smt::constant(48),
+                        next.text,
+                        smt::constant(57)
+                    ),
+                    PredicatePreference::FalseFirst,
+                ) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                !digit
+            } else {
+                true
+            }
+        } else {
+            false
+        };
+        if token_ends {
+            let source = match self.symbolic() {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            let raw = format!("((_ extract 31 0) {})", source.text);
+            let IntegerModel::StdinToken(integer_type) = model else {
+                return Err(invalid("invalid scanf integer model").into());
+            };
+            let value = match self.bind(if matches!(integer_type, ScanIntegerType::Signed) {
+                smt::signed(&raw, 32)
+            } else {
+                format!("((_ zero_extend 32) {raw})")
+            }) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            return Ok(Some(ParsedInteger {
+                value,
+                overflow: "false".to_owned(),
+                consumed: 11,
+                leading_whitespace: 0,
+                sign: None,
+                digits: 10,
+                synthesized: true,
+                canonical: true,
+                matched: true,
+            }));
+        }
+        Ok(None)
+    }
+
+    /// Returns the bytes from `start` on that are digits in `base`.
+    fn leading_digits(&mut self, input: &[Term], start: usize, base: u64) -> Evaluation<Vec<Term>> {
+        let mut position = start;
         let mut digit_bytes = Vec::new();
         while let Some(byte) = input.get(position) {
             if let Err(error) = self.tick() {
@@ -1547,46 +1701,17 @@ impl State {
             digit_bytes.push(byte.clone());
             position += 1;
         }
-        let digits = position.saturating_sub(start);
-        let synthesized = matches!(model, IntegerModel::StdinToken(_))
-            && matches!(kind, IntegerKind::Scan)
-            && base == 10
-            && digits > 0;
-        if synthesized {
-            let source = match self.symbolic() {
-                Ok(value) => value,
-                Err(error) => return Err(error.into()),
-            };
-            let raw = format!("((_ extract 31 0) {})", source.text);
-            let IntegerModel::StdinToken(integer_type) = model else {
-                return Err(invalid("invalid scanf integer model").into());
-            };
-            let integer_sign = if negative {
-                IntegerSign::Negative
-            } else {
-                IntegerSign::Nonnegative
-            };
-            self.constrain_scanned_integer(&raw, integer_sign, digits, integer_type);
-            let value = match self.bind(if matches!(integer_type, ScanIntegerType::Signed) {
-                smt::signed(&raw, 32)
-            } else {
-                format!("((_ zero_extend 32) {raw})")
-            }) {
-                Ok(value) => value,
-                Err(error) => return Err(error.into()),
-            };
-            return Ok(ParsedInteger {
-                value,
-                overflow: "false".to_owned(),
-                consumed: position,
-                leading_whitespace,
-                sign,
-                digits,
-                synthesized: true,
-                canonical: false,
-                matched: true,
-            });
-        }
+        Ok(digit_bytes)
+    }
+
+    /// Combines digits into their value in `base`. Returns the value and the
+    /// condition under which the magnitude exceeds `limit`.
+    fn accumulate_digits(
+        &mut self,
+        digit_bytes: Vec<Term>,
+        base: u64,
+        limit: u64,
+    ) -> Evaluation<(Term, String)> {
         let mut value = Term::constant(0);
         let mut overflow = "false".to_owned();
         let mut maximum = Some(0u64);
@@ -1602,15 +1727,6 @@ impl State {
             let digit = match self.bind(digit_expression) {
                 Ok(value) => value,
                 Err(error) => return Err(error.into()),
-            };
-            let limit = if matches!(kind, IntegerKind::Scan) {
-                u64::MAX
-            } else if unsigned {
-                positive_limit
-            } else if negative {
-                negative_limit
-            } else {
-                positive_limit
             };
             maximum = maximum.and_then(|value| integer_bound(value, base));
             if maximum.is_none_or(|maximum| maximum > limit) {
@@ -1632,47 +1748,7 @@ impl State {
                 value.bits = 64 - maximum.leading_zeros();
             }
         }
-        let limit = if unsigned {
-            positive_limit
-        } else if negative {
-            negative_limit
-        } else {
-            positive_limit
-        };
-        let signed = if negative {
-            format!("(bvneg {})", value.text)
-        } else {
-            value.text
-        };
-        if matches!(kind, IntegerKind::Scan) {
-            match self.test(overflow.clone()) {
-                Ok(true) => return Err(invalid("scanf integer exceeds 64 bits").into()),
-                Ok(false) => {}
-                Err(error) => return Err(error),
-            }
-        }
-        let result = match self.bind(if matches!(kind, IntegerKind::Scan) {
-            signed
-        } else {
-            format!("(ite {overflow} {} {signed})", smt::constant(limit))
-        }) {
-            Ok(value) => value,
-            Err(error) => return Err(error.into()),
-        };
-        if matches!(kind, IntegerKind::Scan) && base == 10 {
-            self.constrain_decimal_value(&result, negative, digits);
-        }
-        Ok(ParsedInteger {
-            value: result,
-            overflow,
-            consumed: position,
-            leading_whitespace,
-            sign,
-            digits,
-            synthesized: false,
-            canonical: false,
-            matched: digits > 0,
-        })
+        Ok((value, overflow))
     }
 
     fn constrain_decimal_value(&mut self, value: &Term, negative: bool, digits: usize) {
@@ -1970,236 +2046,4 @@ fn case_conversion(value: &str, hook: Hook) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::emulation::{Executable, Loaded};
-    #[test]
-    fn smt_decimal_digit_after_range_check() {
-        if !smt::Proofs::available() {
-            return;
-        }
-        let mut proofs = smt::Proofs::default();
-        let decimal = format!(
-            "(and (bvuge r0 {}) (bvule r0 {}))",
-            smt::constant(48),
-            smt::constant(57)
-        );
-        let lower = format!("(bvor r0 {})", smt::constant(32));
-        let original = digit_value("r0", &decimal, &lower, 16);
-        let simplified = digit_value("r0", &decimal, &lower, 10);
-        proofs.predicate(
-            "decimal digit after range check",
-            &format!("(ite {decimal} {simplified} {original})"),
-            &original,
-        );
-        proofs.counterexample(
-            "hexadecimal letters need a different conversion",
-            &simplified,
-            &original,
-        );
-        proofs.check();
-    }
-
-    #[test]
-    fn smt_boolean_values_have_exactly_two_possible_values() {
-        if !smt::Proofs::available() {
-            return;
-        }
-        let mut proofs = smt::Proofs::default();
-        for condition in ["true", "false", "(= r0 r1)", "(bvult r0 r1)"] {
-            let value = boolean_value(condition);
-            proofs.predicate(
-                format!("Boolean domain {condition}"),
-                &format!(
-                    "(or (= {value} {}) (= {value} {}))",
-                    smt::constant(0),
-                    smt::constant(1)
-                ),
-                "true",
-            );
-            proofs.predicate(
-                format!("Boolean truth {condition}"),
-                &format!("(= {value} {})", smt::constant(1)),
-                condition,
-            );
-        }
-        proofs.counterexample(
-            "Boolean false remains feasible",
-            &boolean_value("false"),
-            &smt::constant(1),
-        );
-        proofs.check();
-    }
-
-    #[test]
-    fn i386_models_read_only_the_requested_stack_slots() {
-        use crate::symbolic::Options;
-        use velk_types::types::CallKind;
-
-        if !velk_smt::smt::Proofs::available() {
-            return;
-        }
-        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
-            .join("tests/fixtures/metrics/l0_arith.i386.O0.debug.elf");
-        let binary = Loaded::open(&path);
-        let address = *binary
-            .image()
-            .functions
-            .keys()
-            .next()
-            .expect("fixture function");
-        let mut state = State::new(&binary, &format!("0x{address:x}"), &Options::default())
-            .expect("i386 state");
-        let top = crate::eval::stack_top(velk_base::target::Isa::I386);
-        let stack = velk_arch::arch::stack_pointer(velk_base::target::Isa::I386);
-        state.registers.insert(stack, Term::constant(top - 8));
-        state.model_call_kind = CallKind::Tail;
-        state
-            .store(binary.image(), top - 4, &Term::constant(0x10000000), 4)
-            .expect("one pointer argument");
-        let Ok(length) = state.libc(&binary, "strlen", Convention::Cdecl) else {
-            panic!("one argument model must fit the last stack slot");
-        };
-        assert_eq!(length.concrete, Some(0));
-        state.model_call_kind = CallKind::Invoke;
-        state
-            .store(binary.image(), top - 8, &Term::constant(0x10000000), 4)
-            .expect("first argument");
-        state
-            .store(binary.image(), top - 4, &Term::constant(0), 4)
-            .expect("second argument");
-        let Ok(length) = state.libc(&binary, "strnlen", Convention::Cdecl) else {
-            panic!("two argument model must fit the last two stack slots");
-        };
-        assert_eq!(length.concrete, Some(0));
-        let unknown = state.libc(&binary, "unmodeled_input", Convention::Cdecl);
-        assert!(
-            matches!(unknown, Err(super::super::Failure::Error(error)) if error.to_string().contains("unsupported symbolic import: unmodeled_input"))
-        );
-    }
-
-    #[test]
-    fn smt_integer_digit_bounds() {
-        use velk_smt::smt::Proofs;
-        if !Proofs::available() {
-            return;
-        }
-        let mut proofs = Proofs::default();
-        for base in [10, 16] {
-            let mut maximum = 0u64;
-            while let Some(next) = integer_bound(maximum, base) {
-                let assumption = format!(
-                    "(and (bvule r0 {}) (bvult r1 {}))",
-                    smt::constant(maximum),
-                    smt::constant(base)
-                );
-                let sum = format!(
-                    "(bvadd (bvmul ((_ zero_extend 64) r0) (_ bv{base} 128)) ((_ zero_extend 64) r1))"
-                );
-                proofs.predicate(
-                    format!("integer digit bound {base} {maximum}"),
-                    &format!("(=> {assumption} (bvule {sum} (_ bv{next} 128)))"),
-                    "true",
-                );
-                maximum = next;
-            }
-        }
-        let decimal = format!(
-            "(and (bvuge r0 {}) (bvule r0 {}))",
-            smt::constant(48),
-            smt::constant(57)
-        );
-        let digit = format!("(bvsub r0 {})", smt::constant(48));
-        let original = format!(
-            "(ite {decimal} {digit} (bvsub (bvor r0 {}) {}))",
-            smt::constant(32),
-            smt::constant(87)
-        );
-        proofs.predicate(
-            "decimal digit conversion",
-            &format!("(=> {decimal} (= {digit} {original}))"),
-            "true",
-        );
-        proofs.counterexample(
-            "decimal digit bound requires all nine values",
-            &format!("(=> {decimal} (bvule {digit} {}))", smt::constant(8)),
-            "true",
-        );
-        proofs.check();
-    }
-
-    #[test]
-    fn smt_integer_overflow_matches_wide_arithmetic() {
-        use velk_smt::smt::Proofs;
-        if !Proofs::available() {
-            return;
-        }
-        let mut proofs = Proofs::default();
-        for base in [10, 16] {
-            for limit in [
-                i16::MAX as u64,
-                1u64 << 15,
-                u16::MAX as u64,
-                u32::MAX as u64,
-                i32::MAX as u64,
-                1u64 << 31,
-                i64::MAX as u64,
-                1u64 << 63,
-                u64::MAX,
-            ] {
-                for digit in 0..base {
-                    let reference = format!(
-                        "(bvugt (bvadd (bvmul ((_ zero_extend 64) r0) (_ bv{base} 128)) (_ bv{digit} 128)) (_ bv{limit} 128))"
-                    );
-                    proofs.predicate(
-                        format!("overflow {base} {limit} {digit}"),
-                        &integer_overflow("r0", &smt::constant(digit), base, limit),
-                        &reference,
-                    );
-                }
-            }
-        }
-        proofs.counterexample(
-            "overflow occurs before wrapped sum",
-            &integer_overflow("r0", &smt::constant(9), 10, i64::MAX as u64),
-            "false",
-        );
-        proofs.check();
-    }
-
-    #[test]
-    fn smt_ascii_case_conversion() {
-        use velk_smt::smt::Proofs;
-        if !Proofs::available() {
-            return;
-        }
-        let mut proofs = Proofs::default();
-        let value = smt::low("r0", 32);
-        for hook in [Hook::Upper, Hook::Lower] {
-            let mut reference = value.clone();
-            for byte in 0u8..=127 {
-                let converted = if matches!(hook, Hook::Upper) {
-                    byte.to_ascii_uppercase()
-                } else {
-                    byte.to_ascii_lowercase()
-                };
-                reference = format!(
-                    "(ite (= {value} {}) {} {reference})",
-                    smt::constant(u64::from(byte)),
-                    smt::constant(u64::from(converted))
-                );
-            }
-            proofs.predicate(
-                "ASCII case mapping",
-                &case_conversion(&value, hook),
-                &reference,
-            );
-        }
-        proofs.counterexample(
-            "case conversion changes lowercase",
-            &case_conversion(&smt::constant(97), Hook::Upper),
-            &smt::constant(97),
-        );
-        proofs.check();
-    }
-}
+mod tests;

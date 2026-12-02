@@ -451,6 +451,143 @@ impl Runner<'_> {
                 .memory
                 .insert(header.base + offset as u64, byte);
         }
+        let (modules, exports) = match self.load_modules(&header, width) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let peb = self.allocate(0x400);
+        let ldr = self.allocate(0x80);
+        let parameters = self.allocate(0x100);
+        if peb == 0 || ldr == 0 || parameters == 0 {
+            return Err("Windows process state allocation failed".to_owned());
+        }
+        self.setup_store(parameters, 0x100, 4);
+        self.setup_store(parameters + 4, 0x100, 4);
+        self.setup_store(parameters + 8, 1, 4);
+        for (index, handle) in super::io::STANDARD.into_iter().enumerate() {
+            let offset = if width == 8 { 0x20 } else { 0x18 };
+            self.setup_store(
+                parameters + offset + index as u64 * u64::from(width),
+                handle,
+                width,
+            );
+        }
+        let teb = self
+            .machine
+            .strict_memory
+            .as_ref()
+            .expect("strict memory")
+            .tls_base;
+        let stack_end = crate::eval::stack_top(self.program.image.isa) + 0x1000;
+        for (address, value) in [
+            (teb, if width == 4 { u64::from(u32::MAX) } else { 0 }),
+            (teb + u64::from(width), stack_end),
+            (teb + u64::from(width) * 2, stack_end - (1 << 20)),
+            (teb + u64::from(width) * 6, teb),
+            (teb + u64::from(width) * 12, peb),
+            (teb + u64::from(width) * 8, 1000),
+            (teb + u64::from(width) * 9, 1001),
+            (peb + u64::from(width) * 2, header.base),
+            (peb + u64::from(width) * 3, ldr),
+            (peb + u64::from(width) * 4, parameters),
+            (peb + u64::from(width) * 6, self.heap_base),
+        ] {
+            self.setup_store(address, value, width);
+        }
+        self.setup_store(
+            peb + 2,
+            u64::from(self.options.anti_analysis.debugger_present),
+            1,
+        );
+        let flags = peb + if width == 8 { 0xbc } else { 0x68 };
+        self.setup_store(flags, 0, 4);
+        let memory = self.machine.strict_memory.as_mut().expect("strict memory");
+        memory.watch_read(peb + 2, 1, "PEB.BeingDebugged");
+        memory.watch_read(flags, 4, "PEB.NtGlobalFlag");
+        self.setup_store(ldr, if width == 8 { 0x58 } else { 0x30 }, 4);
+        self.setup_store(ldr + 4, 1, 1);
+        if let Err(error) = self.setup_module_list(ldr, &modules, width) {
+            return Err(error);
+        }
+        let image_name = parameters + if width == 8 { 0x60 } else { 0x38 };
+        if let Err(error) = self.setup_unicode(image_name, &self.options.windows.image_path) {
+            return Err(error);
+        }
+        let command_wide = match self.setup_unicode(
+            image_name + u64::from(width) * 2,
+            &self.options.windows.command_line,
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let command_ansi = if self.options.windows.command_line.is_ascii() {
+            let mut bytes = self.options.windows.command_line.as_bytes().to_vec();
+            bytes.push(0);
+            match self.setup_bytes(&bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            0
+        };
+        let environment = match self.setup_environment(parameters, width) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let callbacks = match self.setup_static_tls(header.tls, teb) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let heap = match self.setup_bytes(&[0; 64]) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        self.setup_store(peb + if width == 8 { 0x30 } else { 0x18 }, heap, width);
+        let registry = match super::registry::contents(&self.options.windows.registry) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        self.windows = Some(Process {
+            modules,
+            exports,
+            callbacks,
+            detaching: false,
+            crt_closed: false,
+            crt_exiting: false,
+            exit_handlers: Vec::new(),
+            exception_active: false,
+            instruction_state: None,
+            tls_directory: header.tls,
+            threads: BTreeMap::new(),
+            active_thread: None,
+            teb,
+            next_thread_id: 1002,
+            command_line: [command_ansi, command_wide],
+            environment_bytes: environment,
+            environment_blocks: BTreeSet::new(),
+            elapsed: 0,
+            tls_used: [false; 64],
+            heap,
+            heap_blocks: BTreeMap::new(),
+            virtual_allocations: BTreeMap::new(),
+            file_handles: BTreeMap::new(),
+            standard_handles: [true; 3],
+            crt_output: [Vec::new(), Vec::new()],
+            crt_buffering: [None, None],
+            registry,
+            registry_handles: BTreeMap::new(),
+        });
+        Ok(())
+    }
+
+    /// Maps a modelled module for each imported library and for the three
+    /// system libraries, and points every import slot at its function. Returns
+    /// the modules, the program first, and the functions by address.
+    fn load_modules(
+        &mut self,
+        header: &Headers,
+        width: u8,
+    ) -> Result<(Vec<Module>, BTreeMap<u64, Export>), String> {
         let mut modules = vec![Module {
             name: module_name(&self.options.windows.image_path),
             path: self.options.windows.image_path.clone(),
@@ -537,64 +674,19 @@ impl Runner<'_> {
             }
             self.setup_store(slot, address, width);
         }
-        let main_exports = match self.main_exports(&header) {
+        let main_exports = match self.main_exports(header) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
         modules[0].exports = main_exports;
-        let peb = self.allocate(0x400);
-        let ldr = self.allocate(0x80);
-        let parameters = self.allocate(0x100);
-        if peb == 0 || ldr == 0 || parameters == 0 {
-            return Err("Windows process state allocation failed".to_owned());
-        }
-        self.setup_store(parameters, 0x100, 4);
-        self.setup_store(parameters + 4, 0x100, 4);
-        self.setup_store(parameters + 8, 1, 4);
-        for (index, handle) in super::io::STANDARD.into_iter().enumerate() {
-            let offset = if width == 8 { 0x20 } else { 0x18 };
-            self.setup_store(
-                parameters + offset + index as u64 * u64::from(width),
-                handle,
-                width,
-            );
-        }
-        let teb = self
-            .machine
-            .strict_memory
-            .as_ref()
-            .expect("strict memory")
-            .tls_base;
-        let stack_end = crate::eval::stack_top(self.program.image.isa) + 0x1000;
-        for (address, value) in [
-            (teb, if width == 4 { u64::from(u32::MAX) } else { 0 }),
-            (teb + u64::from(width), stack_end),
-            (teb + u64::from(width) * 2, stack_end - (1 << 20)),
-            (teb + u64::from(width) * 6, teb),
-            (teb + u64::from(width) * 12, peb),
-            (teb + u64::from(width) * 8, 1000),
-            (teb + u64::from(width) * 9, 1001),
-            (peb + u64::from(width) * 2, header.base),
-            (peb + u64::from(width) * 3, ldr),
-            (peb + u64::from(width) * 4, parameters),
-            (peb + u64::from(width) * 6, self.heap_base),
-        ] {
-            self.setup_store(address, value, width);
-        }
-        self.setup_store(
-            peb + 2,
-            u64::from(self.options.anti_analysis.debugger_present),
-            1,
-        );
-        let flags = peb + if width == 8 { 0xbc } else { 0x68 };
-        self.setup_store(flags, 0, 4);
-        let memory = self.machine.strict_memory.as_mut().expect("strict memory");
-        memory.watch_read(peb + 2, 1, "PEB.BeingDebugged");
-        memory.watch_read(flags, 4, "PEB.NtGlobalFlag");
-        self.setup_store(ldr, if width == 8 { 0x58 } else { 0x30 }, 4);
-        self.setup_store(ldr + 4, 1, 1);
+        Ok((modules, exports))
+    }
+
+    /// Writes one loader entry for each module and links the entries into the
+    /// three module lists at `ldr`.
+    fn setup_module_list(&mut self, ldr: u64, modules: &[Module], width: u8) -> Result<(), String> {
         let mut entries = Vec::new();
-        for module in &modules {
+        for module in modules {
             let entry = self.allocate(0x100);
             if entry == 0 {
                 return Err("Windows loader entry allocation failed".to_owned());
@@ -636,27 +728,12 @@ impl Runner<'_> {
                 );
             }
         }
-        let image_name = parameters + if width == 8 { 0x60 } else { 0x38 };
-        if let Err(error) = self.setup_unicode(image_name, &self.options.windows.image_path) {
-            return Err(error);
-        }
-        let command_wide = match self.setup_unicode(
-            image_name + u64::from(width) * 2,
-            &self.options.windows.command_line,
-        ) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let command_ansi = if self.options.windows.command_line.is_ascii() {
-            let mut bytes = self.options.windows.command_line.as_bytes().to_vec();
-            bytes.push(0);
-            match self.setup_bytes(&bytes) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            }
-        } else {
-            0
-        };
+        Ok(())
+    }
+
+    /// Writes the environment block and stores its address in the process
+    /// parameters. Returns the bytes of the block.
+    fn setup_environment(&mut self, parameters: u64, width: u8) -> Result<Vec<u8>, String> {
         let mut environment = Vec::new();
         let mut variables = BTreeMap::new();
         for (name, value) in &self.options.windows.environment {
@@ -691,50 +768,7 @@ impl Runner<'_> {
             environment_pointer,
             width,
         );
-        let callbacks = match self.setup_static_tls(header.tls, teb) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let heap = match self.setup_bytes(&[0; 64]) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        self.setup_store(peb + if width == 8 { 0x30 } else { 0x18 }, heap, width);
-        let registry = match super::registry::contents(&self.options.windows.registry) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        self.windows = Some(Process {
-            modules,
-            exports,
-            callbacks,
-            detaching: false,
-            crt_closed: false,
-            crt_exiting: false,
-            exit_handlers: Vec::new(),
-            exception_active: false,
-            instruction_state: None,
-            tls_directory: header.tls,
-            threads: BTreeMap::new(),
-            active_thread: None,
-            teb,
-            next_thread_id: 1002,
-            command_line: [command_ansi, command_wide],
-            environment_bytes: environment,
-            environment_blocks: BTreeSet::new(),
-            elapsed: 0,
-            tls_used: [false; 64],
-            heap,
-            heap_blocks: BTreeMap::new(),
-            virtual_allocations: BTreeMap::new(),
-            file_handles: BTreeMap::new(),
-            standard_handles: [true; 3],
-            crt_output: [Vec::new(), Vec::new()],
-            crt_buffering: [None, None],
-            registry,
-            registry_handles: BTreeMap::new(),
-        });
-        Ok(())
+        Ok(environment)
     }
 
     fn image_word(&self, address: u64, width: u8) -> Result<u64, String> {

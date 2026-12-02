@@ -62,6 +62,29 @@ impl Taken for Names<'_> {
     }
 }
 
+/// The first of `v1`, `v2`, ... that `reserved` does not hold, taken.
+pub(super) fn variable_name(reserved: &mut impl Taken) -> String {
+    for index in 1usize.. {
+        let name = format!("v{index}");
+        if reserved.take(name.clone()) {
+            return name;
+        }
+    }
+    unreachable!("all variable names are reserved")
+}
+
+/// `base`, or `base` with the first numeric suffix that makes it a name
+/// `reserved` does not hold, taken.
+pub(super) fn vacant_name(base: &str, reserved: &mut impl Taken) -> String {
+    let mut name = base.to_owned();
+    let mut suffix = 2;
+    while !reserved.take(name.clone()) {
+        name = format!("{base}_{suffix}");
+        suffix += 1;
+    }
+    name
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

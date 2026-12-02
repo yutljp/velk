@@ -116,31 +116,14 @@ pub(in crate::loader) fn apply(
                 Err(error) => return Err(format!("import {}: {error}", imports.len())),
             }
         }
-        let mut definitions = BTreeMap::new();
-        if imports
+        let definitions = if imports
             .iter()
             .any(|import| import.dylib == object::macho::BIND_SPECIAL_DYLIB_SELF)
         {
-            use object::ObjectSymbol as _;
-            for symbol in file.symbols() {
-                if !symbol.is_undefined()
-                    && let Ok(name) = symbol.name_bytes()
-                {
-                    definitions.insert(name.to_vec(), symbol.address());
-                }
-            }
-            if let Ok(exports) = file.exports() {
-                for export in crate::loader::limited_exports(exports.into_iter()).flatten() {
-                    if let (
-                        object::read::NameOrOrdinal::Name(name),
-                        object::read::ExportTarget::Address { address },
-                    ) = (export.name(), export.target())
-                    {
-                        definitions.insert(name.to_vec(), address);
-                    }
-                }
-            }
-        }
+            own_definitions(file)
+        } else {
+            BTreeMap::new()
+        };
         let mut starts = match fixups.segments(endian) {
             Ok(starts) => starts,
             Err(error) => return Err(format!("segment starts: {error}")),
@@ -253,6 +236,32 @@ pub(in crate::loader) fn apply(
         }
     }
     Ok(bindings)
+}
+
+/// The addresses of the symbols and exports the file defines itself, by
+/// name; an export takes the place of a symbol of its name.
+fn own_definitions(file: &object::File<'_>) -> BTreeMap<Vec<u8>, u64> {
+    use object::ObjectSymbol as _;
+    let mut definitions = BTreeMap::new();
+    for symbol in file.symbols() {
+        if !symbol.is_undefined()
+            && let Ok(name) = symbol.name_bytes()
+        {
+            definitions.insert(name.to_vec(), symbol.address());
+        }
+    }
+    if let Ok(exports) = file.exports() {
+        for export in crate::loader::limited_exports(exports.into_iter()).flatten() {
+            if let (
+                object::read::NameOrOrdinal::Name(name),
+                object::read::ExportTarget::Address { address },
+            ) = (export.name(), export.target())
+            {
+                definitions.insert(name.to_vec(), address);
+            }
+        }
+    }
+    definitions
 }
 
 fn valid_segment_geometry(

@@ -327,87 +327,8 @@ impl State {
 /// Recover only a complete, nonescaping list whose argument access paths agree
 /// for every reachable register offset, including the exhausted state.
 pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
-    if (!ir.variadic && symbols.variadic_functions.get(&ir.addr) != Some(&ir.params.len()))
-        || !ir.stack_params.is_empty()
-        || !ir.landing_pads.is_empty()
-        || (ir.ret_type.integer().is_none() && !ir.ret_type.is_sse_float())
-        || ir.params.is_empty()
-        || ir.blocks.is_empty()
-        || ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-            !matches!(
-                stmt,
-                Stmt::Assign { .. }
-                    | Stmt::Store { .. }
-                    | Stmt::Br {
-                        target: Some(_),
-                        ..
-                    }
-                    | Stmt::Brif { .. }
-                    | Stmt::Ret { .. }
-            )
-        })
-    {
+    if !recoverable_shape(ir, symbols) {
         return None;
-    }
-    if ir.params.iter().any(|param| param.name == "va_list")
-        || ["va_list", "va_start", "va_arg", "va_end", "va_copy"]
-            .iter()
-            .any(|name| {
-                symbols.reserved_names.contains(*name)
-                    || ir
-                        .name
-                        .as_ref()
-                        .is_some_and(|function| velk_types::types::sanitize(function) == *name)
-            })
-    {
-        return None;
-    }
-    if ir.declared_signature.as_ref().is_some_and(|signature| {
-        (signature.ret.integer().is_none() && !signature.ret.is_sse_float())
-            || signature
-                .params
-                .iter()
-                .any(|(_, ty)| !matches!(ty.integer(), Some((32 | 64, _))))
-    }) {
-        return None;
-    }
-    for (index, block) in ir.blocks.iter().enumerate() {
-        for stmt in &block.stmts {
-            match stmt {
-                Stmt::Br {
-                    target: Some(target),
-                    ..
-                }
-                | Stmt::Brif { target, .. }
-                    if !ir.blocks.iter().any(|block| block.start == *target) =>
-                {
-                    return None;
-                }
-                Stmt::Ret {
-                    value:
-                        Expr::Apply {
-                            op: velk_ir::ir::Operation::Results,
-                            ..
-                        },
-                    ..
-                } => return None,
-                _ => {}
-            }
-        }
-        if index + 1 == ir.blocks.len()
-            && !matches!(
-                block.stmts.last(),
-                Some(
-                    Stmt::Ret { .. }
-                        | Stmt::Br {
-                            target: Some(_),
-                            ..
-                        }
-                )
-            )
-        {
-            return None;
-        }
     }
     let layout = match (ir.isa, ir.convention, symbols.target_format) {
         (Isa::X86_64, Convention::SysV, Some(Format::Elf | Format::MachO | Format::Raw)) => {
@@ -440,58 +361,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     else {
         return None;
     };
-    // Propagate frame addresses only when their definition is unique.
-    let mut aliases = Vec::new();
-    let entry_blocks = if matches!(layout, Layout::SysV) { 3 } else { 1 };
-    let entry_contents = ir.blocks.iter().enumerate().take(entry_blocks);
-    for (block, contents) in entry_contents {
-        if block == 1 && matches!(layout, Layout::SysV) {
-            continue;
-        }
-        for (position, stmt) in contents.stmts.iter().enumerate() {
-            if let Stmt::Assign { dest, value, .. } = stmt
-                && dest.width == 64
-                && slot(value, sp).is_some()
-                && ir
-                    .blocks
-                    .iter()
-                    .flat_map(|block| &block.stmts)
-                    .filter(|stmt| {
-                        velk_ir::ir::visit::statement_registers(stmt)
-                            .0
-                            .contains(&dest.index)
-                    })
-                    .count()
-                    == 1
-            {
-                if ir
-                    .blocks
-                    .iter()
-                    .enumerate()
-                    .take(block + 1)
-                    .any(|(b, contents)| {
-                        contents.stmts.iter().enumerate().any(|(p, stmt)| {
-                            (b < block || p < position)
-                                && velk_ir::ir::visit::statement_reads(stmt).contains(&dest.index)
-                        })
-                    })
-                {
-                    continue;
-                }
-                aliases.push((dest.index, value.clone()));
-            }
-        }
-    }
-    for stmt in candidate
-        .blocks
-        .iter_mut()
-        .flat_map(|block| &mut block.stmts)
-    {
-        velk_ir::ir::visit::replace_reads(stmt, &aliases);
-        for expr in stmt.operands_mut() {
-            normalize_frame(expr, sp);
-        }
-    }
+    propagate_frame_addresses(ir, &mut candidate, layout, sp);
     let saves = velk_analysis::analysis::variadic::register_saves(&candidate);
     if !matches!(layout, Layout::Apple) && saves.is_none() {
         return None;
@@ -521,49 +391,9 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     {
         return None;
     }
-    let mut initial = State::default();
-    let dummy = List {
-        floating: false,
-        layout,
-        base: 0,
-        sp,
-        named: ir.params.len() as i64,
+    let Some(initial) = initial_state(ir, &candidate, layout, sp, init_blocks, register) else {
+        return None;
     };
-    for block in candidate.blocks.iter().take(init_blocks) {
-        for stmt in &block.stmts {
-            match stmt {
-                Stmt::Assign { dest, value, .. } => {
-                    let Some(value) = initial.eval(value, &dummy, None, register) else {
-                        return None;
-                    };
-                    let value = match dest.width {
-                        32 => Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff)),
-                        64 => value,
-                        _ => return None,
-                    };
-                    initial.regs.insert(dest.index, value);
-                }
-                Stmt::Store {
-                    addr, value, width, ..
-                } => {
-                    let Some(addr) = initial.eval(addr, &dummy, None, register) else {
-                        return None;
-                    };
-                    let Some(offset) = slot(&addr, sp) else {
-                        return None;
-                    };
-                    let Some(value) = initial.eval(value, &dummy, None, register) else {
-                        return None;
-                    };
-                    if initial.store(offset, *width, value).is_none() {
-                        return None;
-                    }
-                }
-                Stmt::Brif { .. } | Stmt::Br { .. } => {}
-                _ => return None,
-            }
-        }
-    }
     let incoming = address(sp, layout.descriptor().stack);
     for (&(stack, width), value) in &initial.memory {
         if width != 8 || *value != incoming {
@@ -652,23 +482,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
             {
                 continue;
             }
-            let mut reserved = super::names::Names::over(
-                [
-                    &symbols.reserved_names,
-                    &symbols.written().functions,
-                    &symbols.written().data,
-                    &symbols.written().import_slots,
-                ],
-                [],
-            );
-            reserved.extend(ir.debug_registers.iter().map(|(_, name)| name.clone()));
-            reserved.extend(ir.params.iter().map(|param| param.name.clone()));
-            reserved.extend(ir.debug_locals.iter().map(|local| local.name.clone()));
-            for index in &used {
-                reserved.insert(velk_ir::ir::reg_name(ir.isa, *index, 64));
-            }
-            let name = super::vacant_name("varargs", &mut reserved);
-            let result = super::vacant_name("variadic_result", &mut reserved);
+            let (name, result) = list_names(ir, symbols, &used);
             let Some(last) = ir.params.last().map(|param| param.name.clone()) else {
                 continue;
             };
@@ -683,6 +497,232 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
         }
     }
     None
+}
+
+/// Whether the function has a shape recovery handles: only plain
+/// statements, integer parameters, a scalar result, branches that stay inside
+/// it, and no name that clashes with those of the argument list macros.
+fn recoverable_shape(ir: &FunctionIr, symbols: &Symbols) -> bool {
+    if (!ir.variadic && symbols.variadic_functions.get(&ir.addr) != Some(&ir.params.len()))
+        || !ir.stack_params.is_empty()
+        || !ir.landing_pads.is_empty()
+        || (ir.ret_type.integer().is_none() && !ir.ret_type.is_sse_float())
+        || ir.params.is_empty()
+        || ir.blocks.is_empty()
+        || ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
+            !matches!(
+                stmt,
+                Stmt::Assign { .. }
+                    | Stmt::Store { .. }
+                    | Stmt::Br {
+                        target: Some(_),
+                        ..
+                    }
+                    | Stmt::Brif { .. }
+                    | Stmt::Ret { .. }
+            )
+        })
+    {
+        return false;
+    }
+    if ir.params.iter().any(|param| param.name == "va_list")
+        || ["va_list", "va_start", "va_arg", "va_end", "va_copy"]
+            .iter()
+            .any(|name| {
+                symbols.reserved_names.contains(*name)
+                    || ir
+                        .name
+                        .as_ref()
+                        .is_some_and(|function| velk_types::types::sanitize(function) == *name)
+            })
+    {
+        return false;
+    }
+    if ir.declared_signature.as_ref().is_some_and(|signature| {
+        (signature.ret.integer().is_none() && !signature.ret.is_sse_float())
+            || signature
+                .params
+                .iter()
+                .any(|(_, ty)| !matches!(ty.integer(), Some((32 | 64, _))))
+    }) {
+        return false;
+    }
+    for (index, block) in ir.blocks.iter().enumerate() {
+        for stmt in &block.stmts {
+            match stmt {
+                Stmt::Br {
+                    target: Some(target),
+                    ..
+                }
+                | Stmt::Brif { target, .. }
+                    if !ir.blocks.iter().any(|block| block.start == *target) =>
+                {
+                    return false;
+                }
+                Stmt::Ret {
+                    value:
+                        Expr::Apply {
+                            op: velk_ir::ir::Operation::Results,
+                            ..
+                        },
+                    ..
+                } => return false,
+                _ => {}
+            }
+        }
+        if index + 1 == ir.blocks.len()
+            && !matches!(
+                block.stmts.last(),
+                Some(
+                    Stmt::Ret { .. }
+                        | Stmt::Br {
+                            target: Some(_),
+                            ..
+                        }
+                )
+            )
+        {
+            return false;
+        }
+    }
+    true
+}
+
+/// Replaces in `candidate` the reads of each register that the entry
+/// blocks of `ir` set once to a frame address with that address, and writes
+/// every frame address in one form.
+fn propagate_frame_addresses(ir: &FunctionIr, candidate: &mut FunctionIr, layout: Layout, sp: u16) {
+    // Propagate frame addresses only when their definition is unique.
+    let mut aliases = Vec::new();
+    let entry_blocks = if matches!(layout, Layout::SysV) { 3 } else { 1 };
+    let entry_contents = ir.blocks.iter().enumerate().take(entry_blocks);
+    for (block, contents) in entry_contents {
+        if block == 1 && matches!(layout, Layout::SysV) {
+            continue;
+        }
+        for (position, stmt) in contents.stmts.iter().enumerate() {
+            if let Stmt::Assign { dest, value, .. } = stmt
+                && dest.width == 64
+                && slot(value, sp).is_some()
+                && ir
+                    .blocks
+                    .iter()
+                    .flat_map(|block| &block.stmts)
+                    .filter(|stmt| {
+                        velk_ir::ir::visit::statement_registers(stmt)
+                            .0
+                            .contains(&dest.index)
+                    })
+                    .count()
+                    == 1
+            {
+                if ir
+                    .blocks
+                    .iter()
+                    .enumerate()
+                    .take(block + 1)
+                    .any(|(b, contents)| {
+                        contents.stmts.iter().enumerate().any(|(p, stmt)| {
+                            (b < block || p < position)
+                                && velk_ir::ir::visit::statement_reads(stmt).contains(&dest.index)
+                        })
+                    })
+                {
+                    continue;
+                }
+                aliases.push((dest.index, value.clone()));
+            }
+        }
+    }
+    for stmt in candidate
+        .blocks
+        .iter_mut()
+        .flat_map(|block| &mut block.stmts)
+    {
+        velk_ir::ir::visit::replace_reads(stmt, &aliases);
+        for expr in stmt.operands_mut() {
+            normalize_frame(expr, sp);
+        }
+    }
+}
+
+/// The registers and frame bytes as the first blocks of `candidate` leave
+/// them, or nothing when a statement there is not understood.
+fn initial_state(
+    ir: &FunctionIr,
+    candidate: &FunctionIr,
+    layout: Layout,
+    sp: u16,
+    init_blocks: usize,
+    register: u16,
+) -> Option<State> {
+    let mut initial = State::default();
+    let dummy = List {
+        floating: false,
+        layout,
+        base: 0,
+        sp,
+        named: ir.params.len() as i64,
+    };
+    for block in candidate.blocks.iter().take(init_blocks) {
+        for stmt in &block.stmts {
+            match stmt {
+                Stmt::Assign { dest, value, .. } => {
+                    let Some(value) = initial.eval(value, &dummy, None, register) else {
+                        return None;
+                    };
+                    let value = match dest.width {
+                        32 => Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff)),
+                        64 => value,
+                        _ => return None,
+                    };
+                    initial.regs.insert(dest.index, value);
+                }
+                Stmt::Store {
+                    addr, value, width, ..
+                } => {
+                    let Some(addr) = initial.eval(addr, &dummy, None, register) else {
+                        return None;
+                    };
+                    let Some(offset) = slot(&addr, sp) else {
+                        return None;
+                    };
+                    let Some(value) = initial.eval(value, &dummy, None, register) else {
+                        return None;
+                    };
+                    if initial.store(offset, *width, value).is_none() {
+                        return None;
+                    }
+                }
+                Stmt::Brif { .. } | Stmt::Br { .. } => {}
+                _ => return None,
+            }
+        }
+    }
+    Some(initial)
+}
+
+/// Names nothing else in the function uses, for the argument list and
+/// for the result variable.
+fn list_names(ir: &FunctionIr, symbols: &Symbols, used: &HashSet<u16>) -> (String, String) {
+    let mut reserved = super::names::Names::over(
+        [
+            &symbols.reserved_names,
+            &symbols.written().functions,
+            &symbols.written().data,
+            &symbols.written().import_slots,
+        ],
+        [],
+    );
+    reserved.extend(ir.debug_registers.iter().map(|(_, name)| name.clone()));
+    reserved.extend(ir.params.iter().map(|param| param.name.clone()));
+    reserved.extend(ir.debug_locals.iter().map(|local| local.name.clone()));
+    for index in used {
+        reserved.insert(velk_ir::ir::reg_name(ir.isa, *index, 64));
+    }
+    let name = super::vacant_name("varargs", &mut reserved);
+    let result = super::vacant_name("variadic_result", &mut reserved);
+    (name, result)
 }
 
 fn valid_initial(ir: &FunctionIr, initial: &State, list: &List) -> bool {
@@ -918,6 +958,126 @@ fn trace(ir: &FunctionIr, list: &List, start: usize, offset: i64, register: u16)
     None
 }
 
+/// Adds to `positions` each block that only branches into the expansion
+/// between `start` and `stop`: a path no valid offset takes can still
+/// enter it, and the checks for outside predecessors must count it.
+fn add_empty_paths(
+    ir: &FunctionIr,
+    start: usize,
+    stop: (usize, usize),
+    positions: &mut HashSet<(usize, usize)>,
+) {
+    // A branch block that no valid offset takes can still enter the expansion.
+    // Include these empty paths in the checks for external predecessors.
+    let mut targets: HashSet<u64> = positions
+        .iter()
+        .filter(|(block, _)| *block != start)
+        .map(|(block, _)| ir.blocks[*block].start)
+        .chain(std::iter::once(ir.blocks[stop.0].start))
+        .collect();
+    loop {
+        let before = positions.len();
+        for (block, contents) in ir.blocks.iter().enumerate() {
+            if block == 0 || block == start || block == stop.0 {
+                continue;
+            }
+            if let [
+                Stmt::Br {
+                    target: Some(target),
+                    ..
+                },
+            ] = contents.stmts.as_slice()
+                && targets.contains(target)
+            {
+                positions.insert((block, 0));
+                targets.insert(contents.start);
+            }
+        }
+        if positions.len() == before {
+            break;
+        }
+    }
+}
+
+impl Access {
+    /// Whether a statement outside the expansion reads a register or a
+    /// stack slot that only the expansion defines.
+    fn used_outside(&self, ir: &FunctionIr, list: &List) -> bool {
+        // Every deleted definition must be used entirely inside the expansion.
+        let temporaries: Vec<_> = self
+            .writes
+            .iter()
+            .filter(|(offset, _)| !list.fields().iter().any(|(field, _)| field == offset))
+            .copied()
+            .collect();
+        for (b, block) in ir.blocks.iter().enumerate() {
+            for (p, stmt) in block.stmts.iter().enumerate() {
+                if self.positions.contains(&(b, p)) {
+                    continue;
+                }
+                let stmt = if (b, p) == self.stop {
+                    &self.replacement
+                } else {
+                    stmt
+                };
+                if velk_ir::ir::visit::statement_reads(stmt)
+                    .iter()
+                    .any(|index| self.registers.contains(index))
+                {
+                    return true;
+                }
+                if stmt
+                    .operands()
+                    .iter()
+                    .any(|expr| references_ranges(expr, list.sp, &temporaries))
+                {
+                    return true;
+                }
+                if stmt
+                    .operands()
+                    .iter()
+                    .any(|expr| reads_slots(expr, list.sp, &self.writes))
+                {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+}
+
+/// Whether a removed block or the block the expansion stops in has a
+/// predecessor outside `start` and the removed blocks.
+fn entered_from_outside(
+    ir: &FunctionIr,
+    start: usize,
+    stop: usize,
+    removed: &HashSet<usize>,
+) -> bool {
+    let predecessors = velk_ir::ir::cfg::predecessor_counts(ir);
+    let removed_and_stop = removed.iter().copied().chain(std::iter::once(stop));
+    for block in removed_and_stop {
+        if block == start {
+            return true;
+        }
+        let internal = removed
+            .iter()
+            .copied()
+            .chain(std::iter::once(start))
+            .filter(|pred| velk_ir::ir::cfg::successors(ir, *pred).contains(&block))
+            .count();
+        if predecessors
+            .get(&ir.blocks[block].start)
+            .copied()
+            .unwrap_or(0)
+            != internal
+        {
+            return true;
+        }
+    }
+    false
+}
+
 fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16) -> bool {
     if matches!(list.layout, Layout::Apple) {
         return recover_apple(ir, list, start, register);
@@ -954,70 +1114,22 @@ fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16)
         .collect();
     let stop = first.stop;
     let replacement = first.replacement.clone();
-    // A branch block that no valid offset takes can still enter the expansion.
-    // Include these empty paths in the checks for external predecessors.
-    let mut targets: HashSet<u64> = positions
-        .iter()
-        .filter(|(block, _)| *block != start)
-        .map(|(block, _)| ir.blocks[*block].start)
-        .chain(std::iter::once(ir.blocks[stop.0].start))
-        .collect();
-    loop {
-        let before = positions.len();
-        for (block, contents) in ir.blocks.iter().enumerate() {
-            if block == 0 || block == start || block == stop.0 {
-                continue;
-            }
-            if let [
-                Stmt::Br {
-                    target: Some(target),
-                    ..
-                },
-            ] = contents.stmts.as_slice()
-                && targets.contains(target)
-            {
-                positions.insert((block, 0));
-                targets.insert(contents.start);
-            }
-        }
-        if positions.len() == before {
-            break;
-        }
+    add_empty_paths(ir, start, stop, &mut positions);
+    let expansion = Access {
+        positions,
+        stop,
+        replacement,
+        writes,
+        registers,
+    };
+    if expansion.used_outside(ir, list) {
+        return false;
     }
-    // Every deleted definition must be used entirely inside the expansion.
-    let temporaries: Vec<_> = writes
-        .iter()
-        .filter(|(offset, _)| !list.fields().iter().any(|(field, _)| field == offset))
-        .copied()
-        .collect();
-    for (b, block) in ir.blocks.iter().enumerate() {
-        for (p, stmt) in block.stmts.iter().enumerate() {
-            if positions.contains(&(b, p)) {
-                continue;
-            }
-            let stmt = if (b, p) == stop { &replacement } else { stmt };
-            if velk_ir::ir::visit::statement_reads(stmt)
-                .iter()
-                .any(|index| registers.contains(index))
-            {
-                return false;
-            }
-            if stmt
-                .operands()
-                .iter()
-                .any(|expr| references_ranges(expr, list.sp, &temporaries))
-            {
-                return false;
-            }
-            if stmt
-                .operands()
-                .iter()
-                .any(|expr| reads_slots(expr, list.sp, &writes))
-            {
-                return false;
-            }
-        }
-    }
+    let Access {
+        positions,
+        replacement,
+        ..
+    } = expansion;
     let removed: HashSet<_> = positions
         .iter()
         .map(|(block, _)| *block)
@@ -1033,26 +1145,8 @@ fn recover_access(ir: &mut FunctionIr, list: &List, start: usize, register: u16)
             return false;
         }
     }
-    let predecessors = velk_ir::ir::cfg::predecessor_counts(ir);
-    let removed_and_stop = removed.iter().copied().chain(std::iter::once(stop.0));
-    for block in removed_and_stop {
-        if block == start {
-            return false;
-        }
-        let internal = removed
-            .iter()
-            .copied()
-            .chain(std::iter::once(start))
-            .filter(|pred| velk_ir::ir::cfg::successors(ir, *pred).contains(&block))
-            .count();
-        if predecessors
-            .get(&ir.blocks[block].start)
-            .copied()
-            .unwrap_or(0)
-            != internal
-        {
-            return false;
-        }
+    if entered_from_outside(ir, start, stop.0, &removed) {
+        return false;
     }
     let target = ir.blocks[stop.0].start;
     ir.blocks[stop.0].stmts[stop.1] = replacement;

@@ -15,7 +15,6 @@ pub(super) enum Mode {
 pub(super) struct Located<M> {
     inner: M,
     mode: Mode,
-    pending: Vec<Stmt>,
     address: u64,
 }
 
@@ -24,7 +23,6 @@ impl<M: Machine> Located<M> {
         Self {
             inner,
             mode,
-            pending: Vec::new(),
             address: 0,
         }
     }
@@ -48,51 +46,44 @@ impl<M: Machine> Machine for Located<M> {
         self.inner.branch_target(instruction, pc)
     }
 
+    fn out(&mut self) -> &mut super::Emitter {
+        self.inner.out()
+    }
+
+    fn origin(&self, instruction: &Self::Instruction, pc: u64) -> u64 {
+        self.inner.origin(instruction, pc)
+    }
+
+    fn name(&self, instruction: &Self::Instruction) -> String {
+        self.inner.name(instruction)
+    }
+
+    fn written(&mut self, instruction: &Self::Instruction) -> Option<Vec<u16>> {
+        self.inner.written(instruction)
+    }
+
+    fn sets_flags(&self, instruction: &Self::Instruction) -> bool {
+        self.inner.sets_flags(instruction)
+    }
+
+    fn reads_flags(&self, instruction: &Self::Instruction) -> bool {
+        self.inner.reads_flags(instruction)
+    }
+
     fn step(&mut self, instruction: &Self::Instruction, pc: u64) -> bool {
-        if self.mode == Mode::Analysis {
-            return self.inner.step(instruction, pc);
+        if self.mode == Mode::Execution {
+            self.inner.out().stmts.push(marker(pc));
+            self.address = pc;
         }
-        self.pending.extend(self.inner.take_statements());
-        self.pending.push(marker(pc));
-        self.address = pc;
-        let ends = self.inner.step(instruction, pc);
-        self.pending.extend(self.inner.take_statements());
-        ends
+        self.inner.step(instruction, pc)
     }
 
-    fn take_statements(&mut self) -> Vec<Stmt> {
-        if self.mode == Mode::Analysis {
-            return self.inner.take_statements();
-        }
-        self.pending.extend(self.inner.take_statements());
-        std::mem::take(&mut self.pending)
-    }
-
-    fn block_ended(&mut self) {
-        self.inner.block_ended();
-    }
-    fn block_split(&mut self) {
-        self.inner.block_split();
-    }
     fn enter_block(&mut self) {
         self.inner.enter_block();
-    }
-    fn flags(&mut self) -> Option<&mut flags::State> {
-        self.inner.flags()
     }
 
     fn rules(&self) -> super::constants::Rules {
         self.inner.rules()
-    }
-
-    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
-        if self.mode == Mode::Analysis {
-            return self.inner.bare_calls();
-        }
-        self.inner
-            .bare_calls()
-            .is_some()
-            .then_some(&mut self.pending)
     }
 
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<flags::Flags>)> {

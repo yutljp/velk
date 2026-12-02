@@ -75,27 +75,24 @@ impl Machine for Adapter<'_, '_> {
         self.runner.argument(index, self.convention, self.kind)
     }
     fn indirect_result(&mut self) -> Result<u64, Stop> {
-        if self.runner.program.image.isa == velk_base::target::Isa::AArch64 {
-            self.runner.eval(&velk_ir::ir::Expr::reg(8, 64))
-        } else {
-            self.argument(0)
+        match crate::eval::abi::indirect_result_register(self.isa()) {
+            Some(register) => self.runner.eval(&velk_ir::ir::Expr::reg(register, 64)),
+            None => self.argument(0),
         }
     }
-    fn indirect_result_argument_offset(&self) -> usize {
-        if self.runner.program.image.isa == velk_base::target::Isa::AArch64 {
-            0
-        } else {
-            1
-        }
+    fn isa(&self) -> velk_base::target::Isa {
+        self.runner.program.image.isa
+    }
+    fn format(&self) -> velk_base::target::Format {
+        self.runner.program.image.format
     }
     fn locale(&self) -> Option<cxx::Locale> {
         self.runner.cxx_locale
     }
     fn character_result(&self, byte: u8) -> Result<u64, Stop> {
         // Darwin's arm64 ABI extends signed char results to 32 bits.
-        if self.runner.program.image.isa == velk_base::target::Isa::AArch64
-            && self.runner.program.image.format == velk_base::target::Format::MachO
-        {
+        let image = &self.runner.program.image;
+        if velk_base::target::apple_arm64(image.isa, image.format) {
             Ok(u64::from(i32::from(byte as i8) as u32))
         } else {
             Ok(u64::from(byte))
@@ -134,9 +131,6 @@ impl Machine for Adapter<'_, '_> {
             }
         }
         Ok(())
-    }
-    fn alternate_string_layout(&self) -> bool {
-        self.runner.program.image.format == velk_base::target::Format::MachO
     }
     fn character(&mut self, index: usize) -> Result<u8, Stop> {
         let argument = match self.argument(index) {
@@ -208,108 +202,10 @@ impl Machine for Adapter<'_, '_> {
         self.runner.emit(1, &bytes)
     }
     fn integer(&mut self, signed: bool, bits: u8, direction: Direction) -> Result<(), Stop> {
-        if matches!(direction, Direction::Output) {
-            let value = match self.argument(1) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let shift = 64 - bits;
-            let text = if signed {
-                ((value.wrapping_shl(shift.into()) as i64) >> shift).to_string()
-            } else {
-                (value & (u64::MAX >> shift)).to_string()
-            };
-            return self.output(text.into_bytes());
+        match direction {
+            Direction::Input => self.input_integer(signed, bits),
+            Direction::Output => self.output_integer(signed, bits),
         }
-        let stream = match self.argument(0) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let destination = match self.argument(1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        loop {
-            let next_byte = match self.input(false) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if !next_byte.is_some_and(|byte| byte.is_ascii_whitespace()) {
-                break;
-            }
-
-            if let Err(error) = self.input(true) {
-                return Err(error);
-            }
-        }
-        let next_byte = match self.input(false) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let Some(first) = next_byte else {
-            if let Err(error) = self.set_stream_state(stream, true, 4) {
-                return Err(error);
-            }
-            return Ok(());
-        };
-        let negative = first == b'-';
-        if (negative || first == b'+')
-            && let Err(error) = self.input(true)
-        {
-            return Err(error);
-        }
-        let limit = if signed {
-            (1u64 << (bits - 1)) - u64::from(!negative)
-        } else {
-            u64::MAX >> (64 - bits)
-        };
-        let mut value = 0u64;
-        let mut count = 0;
-        let mut overflow = false;
-        loop {
-            let byte = match self.input(false) {
-                Ok(Some(byte)) => byte,
-                Ok(None) => break,
-                Err(error) => return Err(error),
-            };
-
-            if !byte.is_ascii_digit() {
-                break;
-            }
-            let digit = u64::from(byte - b'0');
-            if !overflow && (digit > limit || value > (limit - digit.min(limit)) / 10) {
-                value = limit;
-                overflow = true;
-            } else if !overflow {
-                value = value * 10 + digit;
-            }
-            count += 1;
-            if let Err(error) = self.input(true) {
-                return Err(error);
-            }
-        }
-        if count == 0 {
-            if let Err(error) = self.set_stream_state(stream, true, 4) {
-                return Err(error);
-            }
-            if let Err(error) =
-                self.write(destination, &0u64.to_le_bytes()[..usize::from(bits / 8)])
-            {
-                return Err(error);
-            }
-            return Ok(());
-        }
-        if overflow && let Err(error) = self.set_stream_state(stream, true, 4) {
-            return Err(error);
-        }
-        if negative {
-            value = if overflow && !signed {
-                limit
-            } else {
-                value.wrapping_neg()
-            };
-        }
-        self.write(destination, &value.to_le_bytes()[..usize::from(bits / 8)])
     }
     fn compare(&mut self, left: &[u8], right: &[u8], layout: Layout) -> Result<u64, Stop> {
         for (&left, &right) in left.iter().zip(right) {
@@ -408,5 +304,118 @@ impl Machine for Adapter<'_, '_> {
             Some(call @ (Call::Endl | Call::Flush)) => Ok(call),
             _ => Err(self.error("unsupported C++ stream manipulator")),
         }
+    }
+}
+
+impl Adapter<'_, '_> {
+    /// Reads a decimal integer of `bits` bits from standard input into the
+    /// second argument, and marks the stream failed when none is there or it
+    /// does not fit.
+    fn input_integer(&mut self, signed: bool, bits: u8) -> Result<(), Stop> {
+        let stream = match self.argument(0) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let destination = match self.argument(1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        loop {
+            let next_byte = match self.input(false) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if !next_byte.is_some_and(|byte| byte.is_ascii_whitespace()) {
+                break;
+            }
+
+            if let Err(error) = self.input(true) {
+                return Err(error);
+            }
+        }
+        let next_byte = match self.input(false) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let Some(first) = next_byte else {
+            if let Err(error) = self.set_stream_state(stream, true, 4) {
+                return Err(error);
+            }
+            return Ok(());
+        };
+        let negative = first == b'-';
+        if (negative || first == b'+')
+            && let Err(error) = self.input(true)
+        {
+            return Err(error);
+        }
+        let limit = if signed {
+            (1u64 << (bits - 1)) - u64::from(!negative)
+        } else {
+            u64::MAX >> (64 - bits)
+        };
+        let mut value = 0u64;
+        let mut count = 0;
+        let mut overflow = false;
+        loop {
+            let byte = match self.input(false) {
+                Ok(Some(byte)) => byte,
+                Ok(None) => break,
+                Err(error) => return Err(error),
+            };
+
+            if !byte.is_ascii_digit() {
+                break;
+            }
+            let digit = u64::from(byte - b'0');
+            if !overflow && (digit > limit || value > (limit - digit.min(limit)) / 10) {
+                value = limit;
+                overflow = true;
+            } else if !overflow {
+                value = value * 10 + digit;
+            }
+            count += 1;
+            if let Err(error) = self.input(true) {
+                return Err(error);
+            }
+        }
+        if count == 0 {
+            if let Err(error) = self.set_stream_state(stream, true, 4) {
+                return Err(error);
+            }
+            if let Err(error) =
+                self.write(destination, &0u64.to_le_bytes()[..usize::from(bits / 8)])
+            {
+                return Err(error);
+            }
+            return Ok(());
+        }
+        if overflow && let Err(error) = self.set_stream_state(stream, true, 4) {
+            return Err(error);
+        }
+        if negative {
+            value = if overflow && !signed {
+                limit
+            } else {
+                value.wrapping_neg()
+            };
+        }
+        self.write(destination, &value.to_le_bytes()[..usize::from(bits / 8)])
+    }
+
+    /// Writes the second argument to standard output as a decimal integer of
+    /// `bits` bits.
+    fn output_integer(&mut self, signed: bool, bits: u8) -> Result<(), Stop> {
+        let value = match self.argument(1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let shift = 64 - bits;
+        let text = if signed {
+            ((value.wrapping_shl(shift.into()) as i64) >> shift).to_string()
+        } else {
+            (value & (u64::MAX >> shift)).to_string()
+        };
+        self.output(text.into_bytes())
     }
 }

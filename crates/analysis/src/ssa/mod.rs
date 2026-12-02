@@ -511,9 +511,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &velk_loader::loader
             let Some(format) = c_string(image, *address) else {
                 continue;
             };
-            if image.isa == velk_base::target::Isa::AArch64
-                && image.format == velk_base::target::Format::MachO
-            {
+            if velk_base::target::apple_arm64(image.isa, image.format) {
                 // Apple places unnamed arguments in eight-byte stack slots, even
                 // when unused integer argument registers remain.
                 let conversions =

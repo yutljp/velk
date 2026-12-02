@@ -152,74 +152,7 @@ impl Index {
                         name: name(image, target),
                     })
                 };
-                if let Stmt::Call {
-                    target,
-                    kind,
-                    through,
-                    via,
-                    ..
-                } = stmt
-                {
-                    if let Some(target) = target {
-                        add(
-                            *target,
-                            if *kind == CallKind::Tail {
-                                Kind::TailCall
-                            } else if via.is_some() {
-                                Kind::ResolvedCall
-                            } else {
-                                Kind::Call
-                            },
-                        );
-                        // Linkage stubs name the same import as their slot.
-                        // Keep the stub edge as well as the import use.
-                        if let Some(function) = image.functions.get(target)
-                            && function.sources.contains(&crate::loader::NameSource::Plt)
-                            && let Some(name) = &function.name
-                        {
-                            for (slot, imported) in &image.imports {
-                                if imported == name {
-                                    add(*slot, Kind::ResolvedCall);
-                                }
-                            }
-                        }
-                    } else if let Some(through) = through {
-                        let resolved = crate::analysis::navigation::resolve(through, &values);
-                        match &resolved {
-                            Expr::Const(target) => add(
-                                *target,
-                                if *kind == CallKind::Tail {
-                                    Kind::TailCall
-                                } else {
-                                    Kind::ResolvedCall
-                                },
-                            ),
-                            Expr::Load { addr, .. } => {
-                                if let Expr::Const(slot) = addr.as_ref()
-                                    && image.imports.contains_key(slot)
-                                {
-                                    add(
-                                        *slot,
-                                        if *kind == CallKind::Tail {
-                                            Kind::TailCall
-                                        } else {
-                                            Kind::ResolvedCall
-                                        },
-                                    );
-                                }
-                            }
-                            _ => {}
-                        }
-                    }
-                    if let Some(via) = via {
-                        if via.table == crate::ir::Table::Pointer {
-                            add(via.slot, Kind::Read);
-                        }
-                        for target in &via.candidates {
-                            add(*target, Kind::CandidateCall);
-                        }
-                    }
-                }
+                add_call_references(stmt, image, &values, &mut add);
                 if let Stmt::Switch { cases, default, .. } = stmt {
                     for target in cases.iter().map(|(_, target)| target).chain(default) {
                         add(*target, Kind::JumpTable);
@@ -407,6 +340,76 @@ fn name(image: &Image, target: u64) -> Option<String> {
         .cloned()
         .or_else(|| image.functions.get(&target).and_then(|f| f.name.clone()))
         .or_else(|| image.data_symbols.get(&target).cloned())
+}
+
+/// Adds the references a call makes: its target, the import slot that a
+/// linkage stub stands for, and the slot and candidates of a call through a
+/// table. Other statements add nothing.
+fn add_call_references(
+    stmt: &Stmt,
+    image: &Image,
+    values: &std::collections::HashMap<u16, Expr>,
+    add: &mut impl FnMut(u64, Kind),
+) {
+    let Stmt::Call {
+        target,
+        kind,
+        through,
+        via,
+        ..
+    } = stmt
+    else {
+        return;
+    };
+    let resolved = if *kind == CallKind::Tail {
+        Kind::TailCall
+    } else {
+        Kind::ResolvedCall
+    };
+    if let Some(target) = target {
+        add(
+            *target,
+            if *kind == CallKind::Tail {
+                Kind::TailCall
+            } else if via.is_some() {
+                Kind::ResolvedCall
+            } else {
+                Kind::Call
+            },
+        );
+        // Linkage stubs name the same import as their slot.
+        // Keep the stub edge as well as the import use.
+        if let Some(function) = image.functions.get(target)
+            && function.sources.contains(&crate::loader::NameSource::Plt)
+            && let Some(name) = &function.name
+        {
+            for (slot, imported) in &image.imports {
+                if imported == name {
+                    add(*slot, Kind::ResolvedCall);
+                }
+            }
+        }
+    } else if let Some(through) = through {
+        match &crate::analysis::navigation::resolve(through, values) {
+            Expr::Const(target) => add(*target, resolved),
+            Expr::Load { addr, .. } => {
+                if let Expr::Const(slot) = addr.as_ref()
+                    && image.imports.contains_key(slot)
+                {
+                    add(*slot, resolved);
+                }
+            }
+            _ => {}
+        }
+    }
+    if let Some(via) = via {
+        if via.table == crate::ir::Table::Pointer {
+            add(via.slot, Kind::Read);
+        }
+        for target in &via.candidates {
+            add(*target, Kind::CandidateCall);
+        }
+    }
 }
 
 fn add_expression_references(

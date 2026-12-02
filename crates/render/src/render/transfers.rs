@@ -580,18 +580,40 @@ fn ordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
     {
         return None;
     }
-    let record = copyable_record_type(loads[0].1, destination, bytes, ctx);
-    let direct = disjoint(loads[0].1, destination, bytes)
-        || whole_elements(loads[0].1, destination, bytes, ctx);
-    let source_value = loads[0].1;
+    print_copy(
+        loads[0].1,
+        destination,
+        bytes,
+        loads.len(),
+        &intervening_statements,
+        ctx,
+    )
+}
+
+/// Prints the copy of `bytes` bytes from `source` to `destination` that
+/// replaces `words` loads, their stores and the statements between them:
+/// as a structure assignment where both are one record, else as a call,
+/// through a temporary when statements run between the reads and writes.
+fn print_copy(
+    source: &Expr,
+    destination: &Expr,
+    bytes: u64,
+    words: usize,
+    intervening_statements: &[&Stmt],
+    ctx: &Ctx<'_>,
+) -> Option<Transfer> {
+    let record = copyable_record_type(source, destination, bytes, ctx);
+    let direct =
+        disjoint(source, destination, bytes) || whole_elements(source, destination, bytes, ctx);
+    let source_value = source;
     let destination_value = destination;
-    let Some(source) = copy_address(loads[0].1, bytes, View::Unsigned(1), ctx) else {
+    let Some(source) = copy_address(source, bytes, View::Unsigned(1), ctx) else {
         return None;
     };
     let Some(destination) = copy_address(destination, bytes, View::Unsigned(1), ctx) else {
         return None;
     };
-    let consumed = loads.len() * 2 + intervening_statements.len();
+    let consumed = words * 2 + intervening_statements.len();
     if !intervening_statements.is_empty() {
         let statements = intervening_statements
             .iter()
@@ -758,23 +780,9 @@ fn reordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
     let text = format!("__builtin_memmove({destination}, {source}, {bytes});");
     let new_casts = super::cost::transfer_casts(&text);
     if new_casts != 0 {
-        let mut original_casts = 0;
-        let mut position = 0;
-        while position < consumed {
-            let remaining = &nodes[position..consumed];
-            if let Some((count, text)) = super::aggregates::render(remaining, ctx).or_else(|| {
-                self::ordered_copy(remaining, ctx)
-                    .map(|transfer| (transfer.consumed, transfer.text))
-            }) {
-                original_casts += super::cost::transfer_casts(&text);
-                position += count;
-            } else if let Node::Stmt(stmt) = &nodes[position] {
-                original_casts += super::cost::transfer_casts(&super::render_stmt(stmt, ctx));
-                position += 1;
-            } else {
-                return None;
-            }
-        }
+        let Some(original_casts) = casts_without_reordering(&nodes[..consumed], ctx) else {
+            return None;
+        };
         if new_casts > original_casts {
             return None;
         }
@@ -784,6 +792,29 @@ fn reordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
         text,
         function: Some(memory_function("memmove", bytes)),
     })
+}
+
+/// The casts `nodes` print with when no reordered copy replaces them:
+/// each run as an aggregate or an ordered copy where it is one, else
+/// statement by statement. `None` where a node is no statement.
+fn casts_without_reordering(nodes: &[Node], ctx: &Ctx<'_>) -> Option<usize> {
+    let mut casts = 0;
+    let mut position = 0;
+    while position < nodes.len() {
+        let remaining = &nodes[position..];
+        if let Some((count, text)) = super::aggregates::render(remaining, ctx).or_else(|| {
+            ordered_copy(remaining, ctx).map(|transfer| (transfer.consumed, transfer.text))
+        }) {
+            casts += super::cost::transfer_casts(&text);
+            position += count;
+        } else if let Node::Stmt(stmt) = &nodes[position] {
+            casts += super::cost::transfer_casts(&super::render_stmt(stmt, ctx));
+            position += 1;
+        } else {
+            return None;
+        }
+    }
+    Some(casts)
 }
 
 fn eligible_load(dest: &velk_ir::ir::RegRef, value: &Expr, ctx: &Ctx<'_>) -> bool {

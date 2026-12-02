@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashSet};
 
 use super::Symbols;
-use super::function::vacant_name;
+use super::names::vacant_name;
 use velk_ir::ir::{Expr, FunctionIr, Stmt};
 use velk_types::types::{CType, Convention};
 

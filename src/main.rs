@@ -77,15 +77,9 @@ fn open_binary(
     Ok(binary)
 }
 
-fn main() -> ExitCode {
-    #[cfg(unix)]
-    exit_on_closed_pipe();
-    let cli = match cli::parse() {
-        Ok(cli) => cli,
-        Err(code) => return code,
-    };
-    let project = cli.project.clone();
-    let input_options = velk::service::OpenOptions {
+/// The options the command line gives for opening the input.
+fn open_options(cli: &cli::Cli) -> velk::service::OpenOptions {
+    velk::service::OpenOptions {
         cache: cli.cache.clone().map(|value| {
             if value == "off" {
                 velk::service::CacheLocation::Enabled(false)
@@ -104,29 +98,12 @@ fn main() -> ExitCode {
             stop_address: cli.unpack_at.map(velk::addr::format),
             ..velk::unpack::Options::default()
         }),
-    };
-    let signature_options = velk::service::SignatureOptions {
-        defaults: !cli.no_default_signatures,
-        files: cli.signatures.clone(),
-    };
-    if let Some(destination) = &cli.save_unpacked {
-        let saved = match cli.input.as_deref() {
-            Some(path) => {
-                match open_binary(path, project.as_deref(), &input_options, &signature_options) {
-                    Ok(binary) => binary.image().save_unpacked(destination),
-                    Err(error) => Err(error),
-                }
-            }
-            None => Err(Error::Packed(
-                "saving requires an input executable".to_owned(),
-            )),
-        };
-        if let Err(error) = saved {
-            eprintln!("error: {error}");
-            return ExitCode::FAILURE;
-        }
     }
-    let operation = if cli.annotate {
+}
+
+/// The annotation operation the command line asks for, if any.
+fn annotation_command(cli: &cli::Cli) -> Option<velk::project::cli::Command> {
+    if cli.annotate {
         Some(velk::project::cli::Command::Set {
             json: cli.function.clone().unwrap_or_default(),
         })
@@ -152,7 +129,40 @@ fn main() -> ExitCode {
         })
     } else {
         None
+    }
+}
+
+fn main() -> ExitCode {
+    #[cfg(unix)]
+    exit_on_closed_pipe();
+    let cli = match cli::parse() {
+        Ok(cli) => cli,
+        Err(code) => return code,
     };
+    let project = cli.project.clone();
+    let input_options = open_options(&cli);
+    let signature_options = velk::service::SignatureOptions {
+        defaults: !cli.no_default_signatures,
+        files: cli.signatures.clone(),
+    };
+    if let Some(destination) = &cli.save_unpacked {
+        let saved = match cli.input.as_deref() {
+            Some(path) => {
+                match open_binary(path, project.as_deref(), &input_options, &signature_options) {
+                    Ok(binary) => binary.image().save_unpacked(destination),
+                    Err(error) => Err(error),
+                }
+            }
+            None => Err(Error::Packed(
+                "saving requires an input executable".to_owned(),
+            )),
+        };
+        if let Err(error) = saved {
+            eprintln!("error: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
+    let operation = annotation_command(&cli);
     if let Some(command) = operation {
         return match velk::project::cli::execute(velk::project::cli::Cli {
             binary: cli.input.expect("clap requires input"),

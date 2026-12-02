@@ -1,5 +1,6 @@
 //! Linux system calls with deterministic standard stream models.
 
+use velk_base::target::Isa;
 use velk_types::types::Convention;
 
 #[derive(Clone, Copy)]
@@ -31,4 +32,31 @@ pub(super) fn operation(convention: Convention, number: u64) -> Option<Operation
         | (Convention::SyscallMips, 4125) => Some(Protect),
         _ => None,
     }
+}
+
+/// Linux numbers of the system calls that the `syscall` library function is
+/// modelled for.
+#[derive(Clone, Copy)]
+pub(super) struct LibraryCallNumbers {
+    pub(super) ptrace: u64,
+    pub(super) getppid: u64,
+    pub(super) prctl: u64,
+    pub(super) mprotect: u64,
+}
+
+/// Returns the numbers used on `isa`, or `None` where the `syscall` library
+/// function is not modelled.
+pub(super) fn library_call_numbers(isa: Isa) -> Option<LibraryCallNumbers> {
+    let (ptrace, getppid, prctl, mprotect) = match isa {
+        Isa::X86_64 => (101, 110, 157, 10),
+        Isa::I386 => (26, 64, 172, 125),
+        Isa::AArch64 => (117, 173, 167, 226),
+        Isa::Arm32 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => return None,
+    };
+    Some(LibraryCallNumbers {
+        ptrace,
+        getppid,
+        prctl,
+        mprotect,
+    })
 }

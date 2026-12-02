@@ -120,6 +120,43 @@ fn globals(left: &Snapshot, right: &Snapshot, pairs: &[Pair]) -> BTreeMap<u64, u
     result
 }
 
+/// Where a comment at `address` of the first binary belongs in the second:
+/// at the function paired with the one it starts, or at the same offset in
+/// a paired function of identical bytes. `None` unless exactly one place
+/// is found.
+fn comment_address(address: u64, left: &Snapshot, right: &Snapshot, pairs: &[Pair]) -> Option<u64> {
+    let mut destinations = BTreeSet::new();
+    for pair in pairs {
+        let first_entry = &left.entries[pair.first];
+        let second_entry = &right.entries[pair.second];
+        if address == first_entry.function.addr {
+            destinations.insert(second_entry.function.addr);
+            continue;
+        }
+        if left.isa != right.isa
+            || first_entry.bytes.is_none()
+            || first_entry.bytes != second_entry.bytes
+        {
+            continue;
+        }
+        let Some(offset) = address.checked_sub(first_entry.function.addr) else {
+            continue;
+        };
+        let Some(bytes) = &first_entry.bytes else {
+            continue;
+        };
+        if usize::try_from(offset).is_ok_and(|offset| offset < bytes.len())
+            && let Some(mapped) = second_entry.function.addr.checked_add(offset)
+        {
+            destinations.insert(mapped);
+        }
+    }
+    match destinations.len() {
+        1 => destinations.first().copied(),
+        _ => None,
+    }
+}
+
 fn target(
     source: &Target,
     left: &Snapshot,
@@ -128,38 +165,8 @@ fn target(
     globals: &BTreeMap<u64, u64>,
 ) -> Option<Target> {
     if let Target::Comment { address } = source {
-        let mut destinations = BTreeSet::new();
-        for pair in pairs {
-            let first_entry = &left.entries[pair.first];
-            let second_entry = &right.entries[pair.second];
-            if *address == first_entry.function.addr {
-                destinations.insert(second_entry.function.addr);
-                continue;
-            }
-            if left.isa != right.isa
-                || first_entry.bytes.is_none()
-                || first_entry.bytes != second_entry.bytes
-            {
-                continue;
-            }
-            let Some(offset) = address.checked_sub(first_entry.function.addr) else {
-                continue;
-            };
-            let Some(bytes) = &first_entry.bytes else {
-                continue;
-            };
-            if usize::try_from(offset).is_ok_and(|offset| offset < bytes.len())
-                && let Some(mapped) = second_entry.function.addr.checked_add(offset)
-            {
-                destinations.insert(mapped);
-            }
-        }
-        return match destinations.len() {
-            1 => Some(Target::Comment {
-                address: *destinations.first().expect("one destination exists"),
-            }),
-            _ => None,
-        };
+        return comment_address(*address, left, right, pairs)
+            .map(|address| Target::Comment { address });
     }
     let address = match source {
         Target::Function { address } => *address,

@@ -37,27 +37,18 @@ pub(super) fn callees(input: &Input<'_>) -> String {
         }
     }
     for (address, ty) in &symbols.function_returns {
-        let name = symbols
-            .functions
-            .get(address)
-            .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+        let name = symbols.function_name(*address);
         call_returns.insert(name, ty);
     }
     for (address, ty) in &ir.callee_float_returns {
-        let name = symbols
-            .functions
-            .get(address)
-            .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+        let name = symbols.function_name(*address);
         call_returns.entry(name).or_insert(ty);
     }
     let results: Vec<(String, CType)> = ir
         .callee_results
         .iter()
         .map(|(address, count)| {
-            let name = symbols
-                .functions
-                .get(address)
-                .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+            let name = symbols.function_name(*address);
             (
                 name,
                 CType::Named(crate::render::results::type_name(*count)),
@@ -73,10 +64,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
         .callee_signatures
         .iter()
         .filter_map(|(target, signature)| {
-            let callee = symbols
-                .functions
-                .get(target)
-                .map_or_else(|| format!("sub_{target:x}"), |name| sanitize(name));
+            let callee = symbols.function_name(*target);
             if callee == input.own || !mentions.contains(&callee) {
                 return None;
             }
@@ -179,10 +167,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                 .unused_parameters
                 .iter()
                 .find_map(|(address, types)| {
-                    let name = symbols
-                        .functions
-                        .get(address)
-                        .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+                    let name = symbols.function_name(*address);
                     (name == *taken).then_some(types)
                 })
             {
@@ -203,8 +188,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                 return format!("{prototype};\n");
             }
             if let Some((address, types)) = symbols.function_parameters.iter().find(|(address, _)| {
-                let name = symbols.functions.get(address).map_or_else(
-                    || format!("sub_{address:x}"), |name| sanitize(name));
+                let name = symbols.function_name(**address);
                 name == *taken
             }) {
                 let ret = call_returns.get(taken).copied().unwrap_or(&CType::U64);

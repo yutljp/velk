@@ -95,6 +95,7 @@ pub(super) fn lift_load(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Opc
     let literal = if let Operand::PCOffset(offset) = ops[1] {
         let Some(address) = pc.checked_add_signed(offset) else {
             lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported("literal load address overflow"));
             return;
@@ -116,6 +117,7 @@ pub(super) fn lift_load(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Opc
     if let Some((slot, bits)) = simd(ops[0]) {
         let Some(mem) = load_memory((bits / 8) as u8) else {
             lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported("load address".to_owned()));
             return;
@@ -145,6 +147,7 @@ pub(super) fn lift_load(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Opc
     };
     let Some(mem) = load_memory(dest.width / 8) else {
         lifter
+            .out
             .stmts
             .push(Stmt::unsupported("load address".to_owned()));
         return;
@@ -162,6 +165,7 @@ pub(super) fn lift_store(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Op
     if let Some((slot, bits)) = simd(ops[0]) {
         let Some(mem) = memory(ops[1], (bits / 8) as u8) else {
             lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported("store address".to_owned()));
             return;
@@ -177,6 +181,7 @@ pub(super) fn lift_store(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Op
             Some(bits) => bits / 8,
             None => {
                 lifter
+                    .out
                     .stmts
                     .push(Stmt::unsupported("SIMD store".to_owned()));
                 return;
@@ -189,11 +194,12 @@ pub(super) fn lift_store(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Op
     };
     let Some(mem) = memory(ops[1], width) else {
         lifter
+            .out
             .stmts
             .push(Stmt::unsupported("store address".to_owned()));
         return;
     };
-    lifter.stmts.push(Stmt::Store {
+    lifter.out.stmts.push(Stmt::Store {
         addr: mem.address,
         value,
         width,
@@ -231,7 +237,7 @@ pub(super) fn lift_pair(lifter: &mut Lifter, ops: [Operand; 4], store: MemoryAcc
     let (Some(first_bits), Some(second_bits)) = (register_width(ops[0]), register_width(ops[1]))
     else {
         // A vector pair touches registers the scalar IR does not model.
-        lifter.stmts.push(Stmt::unsupported(if store {
+        lifter.out.stmts.push(Stmt::unsupported(if store {
             "SIMD vector pair store".to_owned()
         } else {
             "SIMD vector pair load".to_owned()
@@ -255,13 +261,13 @@ pub(super) fn lift_pair(lifter: &mut Lifter, ops: [Operand; 4], store: MemoryAcc
         ) else {
             return;
         };
-        lifter.stmts.push(Stmt::Store {
+        lifter.out.stmts.push(Stmt::Store {
             addr: mem.address,
             value: a,
             width,
             at: None,
         });
-        lifter.stmts.push(Stmt::Store {
+        lifter.out.stmts.push(Stmt::Store {
             addr: second_address,
             value: b,
             width,

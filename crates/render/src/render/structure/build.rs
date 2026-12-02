@@ -313,204 +313,8 @@ impl Structurer<'_> {
             }
 
             match last {
-                Stmt::Brif {
-                    cond,
-                    lhs,
-                    rhs,
-                    target,
-                    ..
-                } => {
-                    let destination = self.block_index(*target);
-                    let fallthrough = index + 1;
-
-                    if let Some(destination) = destination {
-                        // do-while: conditional branch back to this block.
-                        if destination == index {
-                            let mut body =
-                                self.statement_nodes(&block.stmts[..block.stmts.len() - 1]);
-                            let exit = self.blocks.get(index + 1).map(|block| block.start);
-                            rewrite_loop_exits(&mut body, exit, Some(block.start));
-                            out.push(Node::DoWhile {
-                                cond: *cond,
-                                lhs: lhs.clone(),
-                                rhs: rhs.clone(),
-                                body,
-                                at: last.origin(),
-                            });
-                            index += 1;
-                            continue;
-                        }
-
-                        if destination > index && destination < to && fallthrough < to {
-                            // while: header branch exits forward, body loops back
-                            // from the block just before the exit.
-                            if let Some(latch) = self.latch(fallthrough, destination, block.start)
-                                && latch + 1 == destination
-                            {
-                                let mut body = self.emit(fallthrough, latch);
-                                body.extend(self.block_without_terminator(latch));
-                                let prefix =
-                                    self.statement_nodes(&block.stmts[..block.stmts.len() - 1]);
-                                // `Node::While` carries the continue predicate,
-                                // the inverse of the header's exit test.
-                                // Registers read by other blocks must stay assigned.
-                                let other_reads: std::collections::HashSet<u16> = self
-                                    .blocks
-                                    .iter()
-                                    .enumerate()
-                                    .filter(|(other, _)| *other != index)
-                                    .flat_map(|(_, other)| other.stmts.iter())
-                                    .flat_map(velk_ir::ir::visit::statement_reads)
-                                    .collect();
-                                let (prefix, lhs, rhs) =
-                                    fold_header(prefix, lhs, rhs, &body, &other_reads);
-                                rewrite_loop_exits(
-                                    &mut body,
-                                    self.blocks.get(destination).map(|block| block.start),
-                                    Some(block.start),
-                                );
-                                out.push(Node::While {
-                                    prefix,
-                                    cond: cond.invert(),
-                                    lhs,
-                                    rhs,
-                                    body,
-                                    at: last.origin(),
-                                });
-                                index = destination;
-                                continue;
-                            }
-
-                            // if-then: the branch skips a straight-line
-                            // region that falls into the target.
-                            if destination > fallthrough
-                                && self.region_falls_into(fallthrough, destination)
-                            {
-                                out.extend(
-                                    self.statement_nodes(&block.stmts[..block.stmts.len() - 1]),
-                                );
-                                let then = self.emit(fallthrough, destination);
-                                out.push(Node::If {
-                                    cond: cond.invert(),
-                                    lhs: lhs.clone(),
-                                    rhs: rhs.clone(),
-                                    then,
-                                    els: Vec::new(),
-                                    at: last.origin(),
-                                });
-                                index = destination;
-                                continue;
-                            }
-
-                            // if/else: the fallthrough block jumps past the
-                            // target region to the join. Only blocks that just
-                            // return, inlined where they are reached, may lie
-                            // between.
-                            if let Some(join) = self.terminal_edge(fallthrough, to)
-                                && join > destination
-                                && destination > fallthrough
-                                && (fallthrough + 1..destination)
-                                    .all(|between| self.can_inline_return(between))
-                            {
-                                let cond = cond.invert();
-                                out.extend(
-                                    self.statement_nodes(&block.stmts[..block.stmts.len() - 1]),
-                                );
-                                let then = self.block_without_terminator(fallthrough);
-                                let els = self.emit(destination, join);
-                                out.push(Node::If {
-                                    cond,
-                                    lhs: lhs.clone(),
-                                    rhs: rhs.clone(),
-                                    then,
-                                    els,
-                                    at: last.origin(),
-                                });
-                                index = join;
-                                continue;
-                            }
-
-                            // if/else: both arms converge on the same forward join.
-                            let join_fallthrough = self.terminal_edge(fallthrough, to);
-                            let join_target = self.terminal_edge(destination, to);
-                            if let (Some(fallthrough_join), Some(target_join)) =
-                                (join_fallthrough, join_target)
-                                && fallthrough_join == target_join
-                                && fallthrough_join == destination + 1
-                                && destination == fallthrough + 1
-                            {
-                                out.extend(
-                                    self.statement_nodes(&block.stmts[..block.stmts.len() - 1]),
-                                );
-                                let then = self.emit(destination, fallthrough_join);
-                                let els = self.emit(fallthrough, destination);
-                                out.push(Node::If {
-                                    cond: *cond,
-                                    lhs: lhs.clone(),
-                                    rhs: rhs.clone(),
-                                    then,
-                                    els,
-                                    at: last.origin(),
-                                });
-                                index = fallthrough_join;
-                                continue;
-                            }
-
-                            // A loop no other shape covered, closed by an
-                            // unconditional back edge: labels inside are kept
-                            // so the remaining `goto`s still resolve.
-                            if let Some(latch) = self.back_edge_latch(index, to) {
-                                let mut body = self.emit(index, latch);
-                                body.extend(self.block_without_terminator(latch));
-                                out.push(Node::Forever { body });
-                                index = latch + 1;
-                                continue;
-                            }
-
-                            // if/else where both arms terminate and the target is the last block.
-                            if destination + 1 == to
-                                && join_fallthrough.is_none()
-                                && join_target.is_none()
-                                && self.prevents_fallthrough(destination - 1)
-                            {
-                                out.extend(
-                                    self.statement_nodes(&block.stmts[..block.stmts.len() - 1]),
-                                );
-                                let then = self.emit(destination, to);
-                                let els = self.emit(fallthrough, destination);
-                                out.push(Node::If {
-                                    cond: *cond,
-                                    lhs: lhs.clone(),
-                                    rhs: rhs.clone(),
-                                    then,
-                                    els,
-                                    at: last.origin(),
-                                });
-                                index = to;
-                                continue;
-                            }
-                        }
-
-                        // early return: branch straight into a returning block.
-                        if let Some(stmts) = self.return_block(destination)
-                            && destination != index
-                        {
-                            out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
-                            out.push(Node::If {
-                                cond: *cond,
-                                lhs: lhs.clone(),
-                                rhs: rhs.clone(),
-                                then: self.statement_nodes(&stmts),
-                                els: Vec::new(),
-                                at: last.origin(),
-                            });
-                            index += 1;
-                            continue;
-                        }
-                    }
-
-                    out.extend(self.statement_nodes(&block.stmts));
-                    index += 1;
+                Stmt::Brif { .. } => {
+                    index = self.emit_branch(index, to, &mut out);
                 }
                 Stmt::Br {
                     target: Some(target),
@@ -553,6 +357,193 @@ impl Structurer<'_> {
         }
 
         out
+    }
+
+    /// Emits the block at `index`, which ends in a conditional branch, as
+    /// the loop or conditional it opens, or as plain statements. Returns
+    /// the index of the next block to emit.
+    fn emit_branch(&mut self, index: usize, to: usize, out: &mut Vec<Node>) -> usize {
+        let block = &self.blocks[index];
+        let Some(
+            last @ Stmt::Brif {
+                cond,
+                lhs,
+                rhs,
+                target,
+                ..
+            },
+        ) = block.stmts.last()
+        else {
+            unreachable!("the block ends in a conditional branch");
+        };
+        let destination = self.block_index(*target);
+        let fallthrough = index + 1;
+
+        if let Some(destination) = destination {
+            // do-while: conditional branch back to this block.
+            if destination == index {
+                let mut body = self.statement_nodes(&block.stmts[..block.stmts.len() - 1]);
+                let exit = self.blocks.get(index + 1).map(|block| block.start);
+                rewrite_loop_exits(&mut body, exit, Some(block.start));
+                out.push(Node::DoWhile {
+                    cond: *cond,
+                    lhs: lhs.clone(),
+                    rhs: rhs.clone(),
+                    body,
+                    at: last.origin(),
+                });
+                return index + 1;
+            }
+
+            if destination > index && destination < to && fallthrough < to {
+                // while: header branch exits forward, body loops back
+                // from the block just before the exit.
+                if let Some(latch) = self.latch(fallthrough, destination, block.start)
+                    && latch + 1 == destination
+                {
+                    let mut body = self.emit(fallthrough, latch);
+                    body.extend(self.block_without_terminator(latch));
+                    let prefix = self.statement_nodes(&block.stmts[..block.stmts.len() - 1]);
+                    // `Node::While` carries the continue predicate,
+                    // the inverse of the header's exit test.
+                    // Registers read by other blocks must stay assigned.
+                    let other_reads: std::collections::HashSet<u16> = self
+                        .blocks
+                        .iter()
+                        .enumerate()
+                        .filter(|(other, _)| *other != index)
+                        .flat_map(|(_, other)| other.stmts.iter())
+                        .flat_map(velk_ir::ir::visit::statement_reads)
+                        .collect();
+                    let (prefix, lhs, rhs) = fold_header(prefix, lhs, rhs, &body, &other_reads);
+                    rewrite_loop_exits(
+                        &mut body,
+                        self.blocks.get(destination).map(|block| block.start),
+                        Some(block.start),
+                    );
+                    out.push(Node::While {
+                        prefix,
+                        cond: cond.invert(),
+                        lhs,
+                        rhs,
+                        body,
+                        at: last.origin(),
+                    });
+                    return destination;
+                }
+
+                // if-then: the branch skips a straight-line
+                // region that falls into the target.
+                if destination > fallthrough && self.region_falls_into(fallthrough, destination) {
+                    out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
+                    let then = self.emit(fallthrough, destination);
+                    out.push(Node::If {
+                        cond: cond.invert(),
+                        lhs: lhs.clone(),
+                        rhs: rhs.clone(),
+                        then,
+                        els: Vec::new(),
+                        at: last.origin(),
+                    });
+                    return destination;
+                }
+
+                // if/else: the fallthrough block jumps past the
+                // target region to the join. Only blocks that just
+                // return, inlined where they are reached, may lie
+                // between.
+                if let Some(join) = self.terminal_edge(fallthrough, to)
+                    && join > destination
+                    && destination > fallthrough
+                    && (fallthrough + 1..destination).all(|between| self.can_inline_return(between))
+                {
+                    let cond = cond.invert();
+                    out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
+                    let then = self.block_without_terminator(fallthrough);
+                    let els = self.emit(destination, join);
+                    out.push(Node::If {
+                        cond,
+                        lhs: lhs.clone(),
+                        rhs: rhs.clone(),
+                        then,
+                        els,
+                        at: last.origin(),
+                    });
+                    return join;
+                }
+
+                // if/else: both arms converge on the same forward join.
+                let join_fallthrough = self.terminal_edge(fallthrough, to);
+                let join_target = self.terminal_edge(destination, to);
+                if let (Some(fallthrough_join), Some(target_join)) = (join_fallthrough, join_target)
+                    && fallthrough_join == target_join
+                    && fallthrough_join == destination + 1
+                    && destination == fallthrough + 1
+                {
+                    out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
+                    let then = self.emit(destination, fallthrough_join);
+                    let els = self.emit(fallthrough, destination);
+                    out.push(Node::If {
+                        cond: *cond,
+                        lhs: lhs.clone(),
+                        rhs: rhs.clone(),
+                        then,
+                        els,
+                        at: last.origin(),
+                    });
+                    return fallthrough_join;
+                }
+
+                // A loop no other shape covered, closed by an
+                // unconditional back edge: labels inside are kept
+                // so the remaining `goto`s still resolve.
+                if let Some(latch) = self.back_edge_latch(index, to) {
+                    let mut body = self.emit(index, latch);
+                    body.extend(self.block_without_terminator(latch));
+                    out.push(Node::Forever { body });
+                    return latch + 1;
+                }
+
+                // if/else where both arms terminate and the target is the last block.
+                if destination + 1 == to
+                    && join_fallthrough.is_none()
+                    && join_target.is_none()
+                    && self.prevents_fallthrough(destination - 1)
+                {
+                    out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
+                    let then = self.emit(destination, to);
+                    let els = self.emit(fallthrough, destination);
+                    out.push(Node::If {
+                        cond: *cond,
+                        lhs: lhs.clone(),
+                        rhs: rhs.clone(),
+                        then,
+                        els,
+                        at: last.origin(),
+                    });
+                    return to;
+                }
+            }
+
+            // early return: branch straight into a returning block.
+            if let Some(stmts) = self.return_block(destination)
+                && destination != index
+            {
+                out.extend(self.statement_nodes(&block.stmts[..block.stmts.len() - 1]));
+                out.push(Node::If {
+                    cond: *cond,
+                    lhs: lhs.clone(),
+                    rhs: rhs.clone(),
+                    then: self.statement_nodes(&stmts),
+                    els: Vec::new(),
+                    at: last.origin(),
+                });
+                return index + 1;
+            }
+        }
+
+        out.extend(self.statement_nodes(&block.stmts));
+        index + 1
     }
 
     fn emit_switch(

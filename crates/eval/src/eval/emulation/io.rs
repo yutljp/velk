@@ -8,7 +8,6 @@ mod ucrt;
 
 use arguments::Arguments;
 
-use velk_base::target::Isa;
 use velk_types::types::{CallKind, Convention};
 
 use super::{HEAP_SIZE, Runner, Stop};
@@ -298,8 +297,7 @@ impl Runner<'_> {
             args.index = 1;
         }
         if !uses_va_list
-            && self.program.image.isa == Isa::AArch64
-            && self.program.image.format == velk_base::target::Format::MachO
+            && velk_base::target::apple_arm64(self.program.image.isa, self.program.image.format)
             && matches!(
                 operation,
                 Printf | Fprintf | Sprintf | Snprintf | Scanf | Fscanf | Sscanf
@@ -322,75 +320,7 @@ impl Runner<'_> {
         };
         match operation {
             Printf | Fprintf | Sprintf | Snprintf => {
-                let mut capacity = None;
-                let mut stream = 1;
-                let format = match operation {
-                    Printf => first,
-                    Fprintf => {
-                        stream = match self.stream(first, /* input */ false) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        }
-                    }
-                    Sprintf => match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    },
-                    Snprintf => {
-                        let value = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        capacity = Some(value);
-                        match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        }
-                    }
-                    _ => unreachable!(),
-                };
-                if uses_va_list {
-                    let list = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if let Err(error) = args.set_list(self, list) {
-                        return Err(error);
-                    }
-                }
-                let format = match self.bytes_at(format, None) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let bytes = match self.format_output(&format, &mut args) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if matches!(operation, Sprintf | Snprintf) {
-                    let size = capacity.unwrap_or(bytes.len() as u64 + 1);
-                    if size != 0 {
-                        let count = bytes.len().min((size - 1).min(HEAP_SIZE) as usize);
-                        if let Err(error) = self.store_bytes(first, &bytes[..count]) {
-                            return Err(error);
-                        }
-                        let end_address = match address(first, count) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = self.store_bytes(end_address, &[0]) {
-                            return Err(error);
-                        }
-                    }
-                } else {
-                    if let Err(error) = self.windows_crt_write(stream, &bytes) {
-                        return Err(error);
-                    }
-                }
-                Ok(bytes.len() as u64)
+                self.print_hook(operation, first, &mut args, pointer_bytes, uses_va_list)
             }
             Puts | Fputs | Putchar => {
                 let mut bytes = if matches!(operation, Putchar) {
@@ -425,210 +355,12 @@ impl Runner<'_> {
                     0
                 })
             }
-            Write | Fwrite => {
-                let (base, count, result, stream) = if matches!(operation, Write) {
-                    let fd = first as u32 as i32;
-                    if !matches!(fd, 1 | 2) {
-                        return Err(error(format!("unsupported write fd {fd}")));
-                    }
-                    let base = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let count = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    (base, count, count, fd as usize)
-                } else {
-                    let size = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let count = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let argument = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let stream = match self.stream(argument, /* input */ false) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let Some(total) = size.checked_mul(count) else {
-                        return Err(error("fwrite size overflows"));
-                    };
-                    (first, total, if size == 0 { 0 } else { count }, stream)
-                };
-                if let Err(error) = self.check_memory_range(base, count, /* write */ false) {
-                    return Err(error);
-                }
-                let bytes = match self.bytes_at(base, Some(count as usize)) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if matches!(operation, Fwrite) {
-                    if let Err(error) = self.windows_crt_write(stream, &bytes) {
-                        return Err(error);
-                    }
-                } else {
-                    if let Err(error) = self.emit(stream, &bytes) {
-                        return Err(error);
-                    }
-                }
-                Ok(result)
-            }
+            Write | Fwrite => self.write_hook(operation, first, &mut args, pointer_bytes),
             Read | Fread | Fgets | Gets => {
-                let (base, limit, size) = match operation {
-                    Read => {
-                        let fd = first as u32 as i32;
-                        if fd != 0 && !self.options.stdin_descriptors.contains(&(fd as u32)) {
-                            return Err(error(format!("unsupported read fd {fd}")));
-                        }
-                        let argument = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        let pointer_bytes_argument = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        (argument, pointer_bytes_argument, 1)
-                    }
-                    Fread => {
-                        let size = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        let count = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        let argument = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = self.stream(argument, /* input */ true) {
-                            return Err(error);
-                        }
-                        let Some(total) = size.checked_mul(count) else {
-                            return Err(error("fread size overflows"));
-                        };
-                        (first, total, size)
-                    }
-                    Fgets => {
-                        let argument = match args.next(self, 4) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        let limit = argument as u32 as i32;
-                        let argument = match args.next(self, pointer_bytes) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = self.stream(argument, /* input */ true) {
-                            return Err(error);
-                        }
-                        if limit <= 0 {
-                            return Ok(0);
-                        }
-                        if limit == 1 {
-                            if let Err(error) = self.store_bytes(first, &[0]) {
-                                return Err(error);
-                            }
-                            return Ok(first);
-                        }
-                        (first, (limit - 1) as u64, 1)
-                    }
-                    Gets => (first, HEAP_SIZE, 1),
-                    _ => unreachable!(),
-                };
-                if limit > HEAP_SIZE {
-                    return Err(error("input operation exceeds 16 MiB"));
-                }
-                if limit == 0 {
-                    return Ok(0);
-                }
-                let line = matches!(operation, Fgets | Gets);
-                let input_start = self.input_position;
-                let mut bytes = Vec::new();
-                while bytes.len() < limit as usize {
-                    let Some(&byte) = self.input.get(self.input_position) else {
-                        break;
-                    };
-                    if let Err(error) = self.tick() {
-                        return Err(error);
-                    }
-                    self.input_position += 1;
-                    if byte == b'\n' && matches!(operation, Gets) {
-                        break;
-                    }
-                    bytes.push(byte);
-                    if line && byte == b'\n' {
-                        break;
-                    }
-                }
-                if line && bytes.is_empty() && self.input_position == input_start {
-                    return Ok(0);
-                }
-                let count = bytes.len();
-                if line {
-                    bytes.push(0);
-                }
-                if let Err(error) = self.store_bytes(base, &bytes) {
-                    return Err(error);
-                }
-                Ok(if line {
-                    base
-                } else {
-                    (count as u64).checked_div(size).unwrap_or(0)
-                })
+                self.read_hook(operation, first, &mut args, pointer_bytes)
             }
             Scanf | Fscanf | Sscanf => {
-                let format = if matches!(operation, Scanf) {
-                    first
-                } else {
-                    match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                };
-                if matches!(operation, Fscanf)
-                    && let Err(error) = self.stream(first, /* input */ true)
-                {
-                    return Err(error);
-                }
-                if uses_va_list {
-                    let list = match args.next(self, pointer_bytes) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if let Err(error) = args.set_list(self, list) {
-                        return Err(error);
-                    }
-                }
-                let format = match self.bytes_at(format, None) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let input = if matches!(operation, Sscanf) {
-                    match self.bytes_at(first, None) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                } else {
-                    self.input[self.input_position..].to_vec()
-                };
-                let (result, consumed) = match self.scan_input(&format, &input, &mut args) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if !matches!(operation, Sscanf) {
-                    self.input_position += consumed;
-                }
-                Ok(result)
+                self.scan_hook(operation, first, &mut args, pointer_bytes, uses_va_list)
             }
             Open | Close | Fopen | Fclose | Fflush | Setvbuf | Setbuf | Fileno | Feof | Ferror => {
                 unreachable!()
@@ -637,5 +369,320 @@ impl Runner<'_> {
                 unreachable!()
             }
         }
+    }
+
+    /// Models the `printf` family: formats the arguments and writes the text to
+    /// the stream or the destination buffer.
+    fn print_hook(
+        &mut self,
+        operation: Operation,
+        first: u64,
+        args: &mut Arguments,
+        pointer_bytes: u8,
+        uses_va_list: bool,
+    ) -> Result<u64, Stop> {
+        use Operation::*;
+        let mut capacity = None;
+        let mut stream = 1;
+        let format = match operation {
+            Printf => first,
+            Fprintf => {
+                stream = match self.stream(first, /* input */ false) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                }
+            }
+            Sprintf => match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            },
+            Snprintf => {
+                let value = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                capacity = Some(value);
+                match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                }
+            }
+            _ => unreachable!(),
+        };
+        if uses_va_list {
+            let list = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = args.set_list(self, list) {
+                return Err(error);
+            }
+        }
+        let format = match self.bytes_at(format, None) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let bytes = match self.format_output(&format, args) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if matches!(operation, Sprintf | Snprintf) {
+            let size = capacity.unwrap_or(bytes.len() as u64 + 1);
+            if size != 0 {
+                let count = bytes.len().min((size - 1).min(HEAP_SIZE) as usize);
+                if let Err(error) = self.store_bytes(first, &bytes[..count]) {
+                    return Err(error);
+                }
+                let end_address = match address(first, count) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                if let Err(error) = self.store_bytes(end_address, &[0]) {
+                    return Err(error);
+                }
+            }
+        } else {
+            if let Err(error) = self.windows_crt_write(stream, &bytes) {
+                return Err(error);
+            }
+        }
+        Ok(bytes.len() as u64)
+    }
+
+    /// Models `write` and `fwrite`.
+    fn write_hook(
+        &mut self,
+        operation: Operation,
+        first: u64,
+        args: &mut Arguments,
+        pointer_bytes: u8,
+    ) -> Result<u64, Stop> {
+        use Operation::*;
+        let (base, count, result, stream) = if matches!(operation, Write) {
+            let fd = first as u32 as i32;
+            if !matches!(fd, 1 | 2) {
+                return Err(error(format!("unsupported write fd {fd}")));
+            }
+            let base = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let count = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            (base, count, count, fd as usize)
+        } else {
+            let size = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let count = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let argument = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let stream = match self.stream(argument, /* input */ false) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let Some(total) = size.checked_mul(count) else {
+                return Err(error("fwrite size overflows"));
+            };
+            (first, total, if size == 0 { 0 } else { count }, stream)
+        };
+        if let Err(error) = self.check_memory_range(base, count, /* write */ false) {
+            return Err(error);
+        }
+        let bytes = match self.bytes_at(base, Some(count as usize)) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if matches!(operation, Fwrite) {
+            if let Err(error) = self.windows_crt_write(stream, &bytes) {
+                return Err(error);
+            }
+        } else {
+            if let Err(error) = self.emit(stream, &bytes) {
+                return Err(error);
+            }
+        }
+        Ok(result)
+    }
+
+    /// Models `read`, `fread`, `fgets` and `gets` from the configured input.
+    fn read_hook(
+        &mut self,
+        operation: Operation,
+        first: u64,
+        args: &mut Arguments,
+        pointer_bytes: u8,
+    ) -> Result<u64, Stop> {
+        use Operation::*;
+        let (base, limit, size) = match operation {
+            Read => {
+                let fd = first as u32 as i32;
+                if fd != 0 && !self.options.stdin_descriptors.contains(&(fd as u32)) {
+                    return Err(error(format!("unsupported read fd {fd}")));
+                }
+                let argument = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                let pointer_bytes_argument = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                (argument, pointer_bytes_argument, 1)
+            }
+            Fread => {
+                let size = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                let count = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                let argument = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                if let Err(error) = self.stream(argument, /* input */ true) {
+                    return Err(error);
+                }
+                let Some(total) = size.checked_mul(count) else {
+                    return Err(error("fread size overflows"));
+                };
+                (first, total, size)
+            }
+            Fgets => {
+                let argument = match args.next(self, 4) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                let limit = argument as u32 as i32;
+                let argument = match args.next(self, pointer_bytes) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                if let Err(error) = self.stream(argument, /* input */ true) {
+                    return Err(error);
+                }
+                if limit <= 0 {
+                    return Ok(0);
+                }
+                if limit == 1 {
+                    if let Err(error) = self.store_bytes(first, &[0]) {
+                        return Err(error);
+                    }
+                    return Ok(first);
+                }
+                (first, (limit - 1) as u64, 1)
+            }
+            Gets => (first, HEAP_SIZE, 1),
+            _ => unreachable!(),
+        };
+        if limit > HEAP_SIZE {
+            return Err(error("input operation exceeds 16 MiB"));
+        }
+        if limit == 0 {
+            return Ok(0);
+        }
+        let line = matches!(operation, Fgets | Gets);
+        let input_start = self.input_position;
+        let mut bytes = Vec::new();
+        while bytes.len() < limit as usize {
+            let Some(&byte) = self.input.get(self.input_position) else {
+                break;
+            };
+            if let Err(error) = self.tick() {
+                return Err(error);
+            }
+            self.input_position += 1;
+            if byte == b'\n' && matches!(operation, Gets) {
+                break;
+            }
+            bytes.push(byte);
+            if line && byte == b'\n' {
+                break;
+            }
+        }
+        if line && bytes.is_empty() && self.input_position == input_start {
+            return Ok(0);
+        }
+        let count = bytes.len();
+        if line {
+            bytes.push(0);
+        }
+        if let Err(error) = self.store_bytes(base, &bytes) {
+            return Err(error);
+        }
+        Ok(if line {
+            base
+        } else {
+            (count as u64).checked_div(size).unwrap_or(0)
+        })
+    }
+
+    /// Models the `scanf` family on the configured input or a source string.
+    fn scan_hook(
+        &mut self,
+        operation: Operation,
+        first: u64,
+        args: &mut Arguments,
+        pointer_bytes: u8,
+        uses_va_list: bool,
+    ) -> Result<u64, Stop> {
+        use Operation::*;
+        let format = if matches!(operation, Scanf) {
+            first
+        } else {
+            match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        };
+        if matches!(operation, Fscanf)
+            && let Err(error) = self.stream(first, /* input */ true)
+        {
+            return Err(error);
+        }
+        if uses_va_list {
+            let list = match args.next(self, pointer_bytes) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = args.set_list(self, list) {
+                return Err(error);
+            }
+        }
+        let format = match self.bytes_at(format, None) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let input = if matches!(operation, Sscanf) {
+            match self.bytes_at(first, None) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            self.input[self.input_position..].to_vec()
+        };
+        let (result, consumed) = match self.scan_input(&format, &input, args) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if !matches!(operation, Sscanf) {
+            self.input_position += consumed;
+        }
+        Ok(result)
     }
 }

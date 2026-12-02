@@ -535,60 +535,73 @@ impl Runner<'_> {
                     velk_analysis::ssa::ranges::Fact::constant(value >> 32),
                 );
             }
-            if convention == Convention::Stdcall {
-                // A function with no model here pops what its prototype
-                // says it takes.
-                let cleanup = if signature(&export).is_some() {
-                    arguments.len() as u64 * 4
-                } else {
-                    velk_prototypes::prototypes::i386_import(&self.program.image, &qualified)
-                        .map_or(0, |(_, bytes)| u64::from(bytes))
-                };
-                self.return_cleanup = cleanup;
-                // Known imported calls already have a stack adjustment in their lifted IR.
-                let lifted_cleanup = original
-                    .and_then(|address| {
-                        velk_analysis::lift::callee_cleanup(&self.program.image, address)
-                    })
-                    .or_else(|| match through {
-                        Some(Expr::Load { addr, .. }) => match addr.as_ref() {
-                            Expr::Const(slot) => self
-                                .program
-                                .image
-                                .imports
-                                .get(slot)
-                                .and_then(|name| {
-                                    velk_prototypes::prototypes::i386_import(
-                                        &self.program.image,
-                                        name,
-                                    )
-                                })
-                                .map(|(_, bytes)| bytes),
-                            _ => None,
-                        },
-                        _ => None,
-                    })
-                    .unwrap_or(0);
-                if kind == CallKind::Invoke && lifted_cleanup == 0 && cleanup != 0 {
-                    let sp = velk_arch::arch::stack_pointer(self.program.image.isa);
-                    let stack = self.machine.register(sp);
-                    let Some(stack) = stack
-                        .checked_add(cleanup)
-                        .filter(|stack| *stack < 1u64 << 32)
-                    else {
-                        return Some(Err(Stop::Error("Windows call stack overflows".to_owned())));
-                    };
-                    self.machine.assign(
-                        RegRef {
-                            index: sp,
-                            width: 32,
-                        },
-                        stack,
-                    );
-                }
+            if convention == Convention::Stdcall
+                && let Err(stop) =
+                    self.stdcall_cleanup(&export, arguments.len(), original, through, kind)
+            {
+                return Some(Err(stop));
             }
         }
         Some(Ok(()))
+    }
+
+    /// Records how many argument bytes a 32-bit stdcall function pops when it
+    /// returns, and pops them here when the lifted call does not.
+    fn stdcall_cleanup(
+        &mut self,
+        export: &Export,
+        argument_count: usize,
+        original: Option<u64>,
+        through: Option<&Expr>,
+        kind: CallKind,
+    ) -> Result<(), Stop> {
+        let qualified = format!("{}!{}", export.dll, export.name);
+        // A function with no model here pops what its prototype
+        // says it takes.
+        let cleanup = if signature(export).is_some() {
+            argument_count as u64 * 4
+        } else {
+            velk_prototypes::prototypes::i386_import(&self.program.image, &qualified)
+                .map_or(0, |(_, bytes)| u64::from(bytes))
+        };
+        self.return_cleanup = cleanup;
+        // Known imported calls already have a stack adjustment in their lifted IR.
+        let lifted_cleanup = original
+            .and_then(|address| velk_analysis::lift::callee_cleanup(&self.program.image, address))
+            .or_else(|| match through {
+                Some(Expr::Load { addr, .. }) => match addr.as_ref() {
+                    Expr::Const(slot) => self
+                        .program
+                        .image
+                        .imports
+                        .get(slot)
+                        .and_then(|name| {
+                            velk_prototypes::prototypes::i386_import(&self.program.image, name)
+                        })
+                        .map(|(_, bytes)| bytes),
+                    _ => None,
+                },
+                _ => None,
+            })
+            .unwrap_or(0);
+        if kind == CallKind::Invoke && lifted_cleanup == 0 && cleanup != 0 {
+            let sp = velk_arch::arch::stack_pointer(self.program.image.isa);
+            let stack = self.machine.register(sp);
+            let Some(stack) = stack
+                .checked_add(cleanup)
+                .filter(|stack| *stack < 1u64 << 32)
+            else {
+                return Err(Stop::Error("Windows call stack overflows".to_owned()));
+            };
+            self.machine.assign(
+                RegRef {
+                    index: sp,
+                    width: 32,
+                },
+                stack,
+            );
+        }
+        Ok(())
     }
 
     fn windows_api(&mut self, name: &str, args: &[u64]) -> Result<u64, Stop> {

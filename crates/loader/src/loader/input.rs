@@ -97,6 +97,29 @@ fn deserialize_address<'de, D: serde::Deserializer<'de>>(
     word.value().map_err(serde::de::Error::custom)
 }
 
+impl RawArchitecture {
+    /// The instruction set that decodes the code.
+    fn isa(self) -> Isa {
+        match self {
+            RawArchitecture::X86_64 => Isa::X86_64,
+            RawArchitecture::I386 => Isa::I386,
+            RawArchitecture::Aarch64 => Isa::AArch64,
+            RawArchitecture::Arm32 | RawArchitecture::Thumb => Isa::Arm32,
+            RawArchitecture::Riscv64 => Isa::RiscV64,
+            RawArchitecture::Mips32 => Isa::Mips32,
+        }
+    }
+
+    /// The number of bytes every instruction address is a multiple of.
+    fn instruction_alignment(self) -> u64 {
+        match self {
+            RawArchitecture::Aarch64 | RawArchitecture::Arm32 | RawArchitecture::Mips32 => 4,
+            RawArchitecture::Thumb | RawArchitecture::Riscv64 => 2,
+            RawArchitecture::X86_64 | RawArchitecture::I386 => 1,
+        }
+    }
+}
+
 fn deserialize_entries<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<Vec<u64>, D::Error> {
@@ -133,14 +156,7 @@ pub(super) fn load_raw(
             "the file has a recognized header; open it without raw options".to_owned(),
         ));
     }
-    let isa = match options.arch {
-        RawArchitecture::X86_64 => Isa::X86_64,
-        RawArchitecture::I386 => Isa::I386,
-        RawArchitecture::Aarch64 => Isa::AArch64,
-        RawArchitecture::Arm32 | RawArchitecture::Thumb => Isa::Arm32,
-        RawArchitecture::Riscv64 => Isa::RiscV64,
-        RawArchitecture::Mips32 => Isa::Mips32,
-    };
+    let isa = options.arch.isa();
     let Some(end) = options.base.checked_add(bytes.len() as u64) else {
         return Err(Error::Raw(
             "load address plus file size overflows".to_owned(),
@@ -151,11 +167,7 @@ pub(super) fn load_raw(
             "image exceeds the 32-bit address space".to_owned(),
         ));
     }
-    let alignment = match options.arch {
-        RawArchitecture::Aarch64 | RawArchitecture::Arm32 | RawArchitecture::Mips32 => 4,
-        RawArchitecture::Thumb | RawArchitecture::Riscv64 => 2,
-        _ => 1,
-    };
+    let alignment = options.arch.instruction_alignment();
     if !options.base.is_multiple_of(alignment) {
         return Err(Error::Raw(format!(
             "load address must be aligned to {alignment} bytes"

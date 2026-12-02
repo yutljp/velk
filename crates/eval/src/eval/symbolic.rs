@@ -162,28 +162,8 @@ impl State {
         start: &str,
         options: &Options,
     ) -> Result<Self> {
-        if options.address_limit == 0 || options.address_limit > 256 || options.path_limit == 0 {
-            return Err(invalid(
-                "addressLimit must be 1..256 and pathLimit must be positive",
-            ));
-        }
-        let total = options.stdin.saturating_add(
-            options
-                .argv
-                .iter()
-                .copied()
-                .fold(0usize, usize::saturating_add),
-        );
-        let total = options
-            .memory
-            .iter()
-            .fold(total, |total, range| total.saturating_add(range.size));
-        let total = options
-            .files
-            .values()
-            .fold(total, |n, bytes| n.saturating_add(bytes.len()));
-        if total.saturating_add(options.argv.len()) > 65536 {
-            return Err(invalid("symbolic byte inputs exceed 65536"));
+        if let Err(error) = Self::check_options(options) {
+            return Err(error);
         }
         let image = binary.image();
         if !matches!(image.isa, Isa::I386 | Isa::X86_64 | Isa::AArch64)
@@ -252,239 +232,18 @@ impl State {
             model_call_kind: CallKind::Invoke,
             branch_observations: None,
         };
-        let memory = match state.mapped_memory(image) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let initial = match crate::emulation::tls::initial(image, &memory, options.canary.as_ref())
-        {
-            Ok(initial) => initial,
-            Err(error) => return Err(invalid(error)),
-        };
-        for (address, byte) in initial {
-            state
-                .memory
-                .insert(address, Term::constant(u64::from(byte)));
-        }
         let physical = super::emulation::physical_registers(image.isa);
-        for &register in &physical {
-            state.registers.insert(register, Term::constant(0));
-        }
-        if let Some(register) = crate::emulation::tls::register(image) {
-            state
-                .registers
-                .insert(register, Term::constant(memory.tls_base));
-        }
-        let stack = super::stack_top(image.isa)
-            - match image.isa {
-                Isa::X86_64 => 8,
-                Isa::I386 => 4,
-                _ => 0,
-            };
-        state.registers.insert(
-            velk_arch::arch::stack_pointer(image.isa),
-            Term::constant(stack),
-        );
-        state
-            .registers
-            .insert(velk_analysis::lift::execution::DIRECTION, Term::constant(0));
-        for (&index, value) in &options.register_values {
-            if !physical.contains(&index) {
-                return Err(invalid(format!("unknown physical register {index}")));
-            }
-            let initial = match value.value() {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            state.registers.insert(index, Term::constant(initial));
-        }
-        let convention = velk_analysis::lift::convention_of(image, address);
-        for (index, value) in options.argument_values.iter().enumerate() {
-            let argument_number = match value.value() {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let term = Term::constant(argument_number);
-            state.arguments.insert(index, term.clone());
-            if let Err(error) = state.initialize_argument(binary, index, term, stack) {
-                return Err(error);
-            }
-        }
-        for &index in &options.arguments {
-            let term = match state.symbolic() {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            state.arguments.insert(index, term.clone());
-            if let Err(error) = state.initialize_argument(binary, index, term, stack) {
-                return Err(error);
-            }
-        }
-        for &index in &options.registers {
-            if !physical.contains(&index) {
-                return Err(invalid("symbolic inputs require physical registers"));
-            }
-            let term = match state.symbolic() {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            state.input_registers.insert(index, term.clone());
-            for (&argument, value) in &mut state.arguments {
-                if convention.arguments().get(argument) == Some(&index) {
-                    *value = term.clone();
-                }
-            }
-            state.registers.insert(index, term);
-        }
-        for range in &options.memory {
-            let address = match range.address.value() {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            for offset in 0..range.size {
-                let Some(at) = address.checked_add(offset as u64) else {
-                    return Err(invalid("symbolic memory range overflows"));
-                };
-                let byte = match state.symbolic_byte() {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = state.write_memory(binary, at, std::slice::from_ref(&byte)) {
-                    return Err(error);
-                }
-                state.input_memory.insert(at, byte);
-            }
-        }
-        for (path, bytes) in &options.files {
-            let mut terms = Vec::new();
-            for _ in bytes {
-                let byte = match state.symbolic_byte() {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                terms.push(byte);
-            }
-            state.input_files.insert(path.clone(), terms);
-        }
-        state.files = match super::stdio::Files::new(state.input_files.clone()).map_err(invalid) {
+        let stack = match state.initialize_registers(image, options, &physical) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        for _ in 0..options.stdin {
-            let byte = match state.symbolic_byte() {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            state.stdin.push(byte);
+        if let Err(error) = state.initialize_inputs(binary, options, &physical, stack) {
+            return Err(error);
         }
-        if !options.argv.is_empty() {
-            if !options.arguments.is_empty() || !options.argument_values.is_empty() {
-                return Err(invalid("argv and scalar arguments are mutually exclusive"));
-            }
-            let memory = match state.mapped_memory(image) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let heap_end = match memory
-                .heap_base
-                .checked_add(crate::emulation::HEAP_SIZE)
-                .ok_or_else(|| invalid("heap address overflows"))
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let mut base = memory.heap_base;
-            for &address in state.memory.keys() {
-                if (memory.heap_base..heap_end).contains(&address) {
-                    let end = match address
-                        .checked_add(1)
-                        .ok_or_else(|| invalid("heap input range overflows"))
-                    {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    base = base.max(end);
-                }
-            }
-            let width = velk_arch::arch::pointer_bytes(image.isa);
-            let strings = options
-                .argv
-                .iter()
-                .copied()
-                .fold(options.argv.len(), usize::saturating_add);
-            let required = (options.argv.len() + 1)
-                .saturating_mul(width as usize)
-                .saturating_add(strings);
-            if base
-                .checked_add(required as u64)
-                .is_none_or(|end| end > heap_end)
-            {
-                return Err(invalid("argv exceeds heap capacity"));
-            }
-            let mut address = match base
-                .checked_add((options.argv.len() as u64 + 1).saturating_mul(u64::from(width)))
-                .ok_or_else(|| invalid("argv table overflows"))
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            for (index, &length) in options.argv.iter().enumerate() {
-                if let Err(error) = state.store(
-                    image,
-                    base + index as u64 * u64::from(width),
-                    &Term::constant(address),
-                    width,
-                ) {
-                    return Err(error);
-                }
-                let mut bytes = Vec::new();
-                for _ in 0..length {
-                    let byte = match state.symbolic_byte() {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    state
-                        .constraints
-                        .push(format!("(not (= {} {}))", byte.text, smt::constant(0)));
-                    state.memory.insert(address, byte.clone());
-                    bytes.push(byte);
-                    address = match address
-                        .checked_add(1)
-                        .ok_or_else(|| invalid("argv address overflows"))
-                    {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                }
-                state.memory.insert(address, Term::constant(0));
-                address = match address
-                    .checked_add(1)
-                    .ok_or_else(|| invalid("argv terminator overflows"))
-                {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                state.argv.push(bytes);
-            }
-            if let Err(error) = state.store(
-                image,
-                base + options.argv.len() as u64 * u64::from(width),
-                &Term::constant(0),
-                width,
-            ) {
-                return Err(error);
-            }
-            if let Err(error) = state.initialize_argument(
-                binary,
-                0,
-                Term::constant(options.argv.len() as u64),
-                stack,
-            ) {
-                return Err(error);
-            }
-            if let Err(error) = state.initialize_argument(binary, 1, Term::constant(base), stack) {
-                return Err(error);
-            }
+        if !options.argv.is_empty()
+            && let Err(error) = state.initialize_argv(binary, options, stack)
+        {
+            return Err(error);
         }
         if let Err(error) = state.initialize_streams(binary) {
             return Err(error);
@@ -496,6 +255,287 @@ impl State {
             };
         }
         Ok(state)
+    }
+
+    /// Rejects option values outside the limits of the symbolic model.
+    fn check_options(options: &Options) -> Result<()> {
+        if options.address_limit == 0 || options.address_limit > 256 || options.path_limit == 0 {
+            return Err(invalid(
+                "addressLimit must be 1..256 and pathLimit must be positive",
+            ));
+        }
+        let total = options.stdin.saturating_add(
+            options
+                .argv
+                .iter()
+                .copied()
+                .fold(0usize, usize::saturating_add),
+        );
+        let total = options
+            .memory
+            .iter()
+            .fold(total, |total, range| total.saturating_add(range.size));
+        let total = options
+            .files
+            .values()
+            .fold(total, |n, bytes| n.saturating_add(bytes.len()));
+        if total.saturating_add(options.argv.len()) > 65536 {
+            return Err(invalid("symbolic byte inputs exceed 65536"));
+        }
+        Ok(())
+    }
+
+    /// Writes the initial thread block and gives every machine register its
+    /// entry value. Returns the stack pointer at entry.
+    fn initialize_registers(
+        &mut self,
+        image: &Image,
+        options: &Options,
+        physical: &[u16],
+    ) -> Result<u64> {
+        let memory = match self.mapped_memory(image) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let initial = match crate::emulation::tls::initial(image, &memory, options.canary.as_ref())
+        {
+            Ok(initial) => initial,
+            Err(error) => return Err(invalid(error)),
+        };
+        for (address, byte) in initial {
+            self.memory.insert(address, Term::constant(u64::from(byte)));
+        }
+        for &register in physical {
+            self.registers.insert(register, Term::constant(0));
+        }
+        if let Some(register) = crate::emulation::tls::register(image) {
+            self.registers
+                .insert(register, Term::constant(memory.tls_base));
+        }
+        let stack = super::stack_top(image.isa) - super::abi::return_address_bytes(image.isa);
+        self.registers.insert(
+            velk_arch::arch::stack_pointer(image.isa),
+            Term::constant(stack),
+        );
+        self.registers
+            .insert(velk_analysis::lift::execution::DIRECTION, Term::constant(0));
+        for (&index, value) in &options.register_values {
+            if !physical.contains(&index) {
+                return Err(invalid(format!("unknown physical register {index}")));
+            }
+            let initial = match value.value() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            self.registers.insert(index, Term::constant(initial));
+        }
+        Ok(stack)
+    }
+
+    /// Places the arguments, registers, memory ranges, files and standard input
+    /// that the options name, as given values or as fresh symbols.
+    fn initialize_inputs(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        options: &Options,
+        physical: &[u16],
+        stack: u64,
+    ) -> Result<()> {
+        for (index, value) in options.argument_values.iter().enumerate() {
+            let argument_number = match value.value() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let term = Term::constant(argument_number);
+            self.arguments.insert(index, term.clone());
+            if let Err(error) = self.initialize_argument(binary, index, term, stack) {
+                return Err(error);
+            }
+        }
+        for &index in &options.arguments {
+            let term = match self.symbolic() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            self.arguments.insert(index, term.clone());
+            if let Err(error) = self.initialize_argument(binary, index, term, stack) {
+                return Err(error);
+            }
+        }
+        for &index in &options.registers {
+            if !physical.contains(&index) {
+                return Err(invalid("symbolic inputs require physical registers"));
+            }
+            let term = match self.symbolic() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            self.input_registers.insert(index, term.clone());
+            for (&argument, value) in &mut self.arguments {
+                if self.convention.arguments().get(argument) == Some(&index) {
+                    *value = term.clone();
+                }
+            }
+            self.registers.insert(index, term);
+        }
+        for range in &options.memory {
+            let address = match range.address.value() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            for offset in 0..range.size {
+                let Some(at) = address.checked_add(offset as u64) else {
+                    return Err(invalid("symbolic memory range overflows"));
+                };
+                let byte = match self.symbolic_byte() {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                if let Err(error) = self.write_memory(binary, at, std::slice::from_ref(&byte)) {
+                    return Err(error);
+                }
+                self.input_memory.insert(at, byte);
+            }
+        }
+        for (path, bytes) in &options.files {
+            let mut terms = Vec::new();
+            for _ in bytes {
+                let byte = match self.symbolic_byte() {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                terms.push(byte);
+            }
+            self.input_files.insert(path.clone(), terms);
+        }
+        self.files = match super::stdio::Files::new(self.input_files.clone()).map_err(invalid) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        for _ in 0..options.stdin {
+            let byte = match self.symbolic_byte() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            self.stdin.push(byte);
+        }
+        Ok(())
+    }
+
+    /// Builds the argument vector on the heap with symbolic strings of the
+    /// requested lengths, and passes its count and address as the first two
+    /// arguments.
+    fn initialize_argv(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        options: &Options,
+        stack: u64,
+    ) -> Result<()> {
+        let image = binary.image();
+        if !options.arguments.is_empty() || !options.argument_values.is_empty() {
+            return Err(invalid("argv and scalar arguments are mutually exclusive"));
+        }
+        let memory = match self.mapped_memory(image) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let heap_end = match memory
+            .heap_base
+            .checked_add(crate::emulation::HEAP_SIZE)
+            .ok_or_else(|| invalid("heap address overflows"))
+        {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let mut base = memory.heap_base;
+        for &address in self.memory.keys() {
+            if (memory.heap_base..heap_end).contains(&address) {
+                let end = match address
+                    .checked_add(1)
+                    .ok_or_else(|| invalid("heap input range overflows"))
+                {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                base = base.max(end);
+            }
+        }
+        let width = velk_arch::arch::pointer_bytes(image.isa);
+        let strings = options
+            .argv
+            .iter()
+            .copied()
+            .fold(options.argv.len(), usize::saturating_add);
+        let required = (options.argv.len() + 1)
+            .saturating_mul(width as usize)
+            .saturating_add(strings);
+        if base
+            .checked_add(required as u64)
+            .is_none_or(|end| end > heap_end)
+        {
+            return Err(invalid("argv exceeds heap capacity"));
+        }
+        let mut address = match base
+            .checked_add((options.argv.len() as u64 + 1).saturating_mul(u64::from(width)))
+            .ok_or_else(|| invalid("argv table overflows"))
+        {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        for (index, &length) in options.argv.iter().enumerate() {
+            if let Err(error) = self.store(
+                image,
+                base + index as u64 * u64::from(width),
+                &Term::constant(address),
+                width,
+            ) {
+                return Err(error);
+            }
+            let mut bytes = Vec::new();
+            for _ in 0..length {
+                let byte = match self.symbolic_byte() {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                self.constraints
+                    .push(format!("(not (= {} {}))", byte.text, smt::constant(0)));
+                self.memory.insert(address, byte.clone());
+                bytes.push(byte);
+                address = match address
+                    .checked_add(1)
+                    .ok_or_else(|| invalid("argv address overflows"))
+                {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+            }
+            self.memory.insert(address, Term::constant(0));
+            address = match address
+                .checked_add(1)
+                .ok_or_else(|| invalid("argv terminator overflows"))
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            self.argv.push(bytes);
+        }
+        if let Err(error) = self.store(
+            image,
+            base + options.argv.len() as u64 * u64::from(width),
+            &Term::constant(0),
+            width,
+        ) {
+            return Err(error);
+        }
+        if let Err(error) =
+            self.initialize_argument(binary, 0, Term::constant(options.argv.len() as u64), stack)
+        {
+            return Err(error);
+        }
+        if let Err(error) = self.initialize_argument(binary, 1, Term::constant(base), stack) {
+            return Err(error);
+        }
+        Ok(())
     }
 
     /// Creates an unconstrained 64-bit value in this state's solver session.
@@ -1545,282 +1585,8 @@ impl State {
                 outputs,
                 ..
             } => {
-                use velk_ir::ir::AtomicOp;
-
-                if !(1..=8).contains(width) {
-                    return Err(invalid("invalid atomic memory width").into());
-                }
-                let mut args = Vec::with_capacity(inputs.len());
-                for input in inputs {
-                    let evaluated = match self.eval(binary, input) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    args.push(evaluated);
-                }
-                let address = match args.first() {
-                    Some(address) => match self.resolve(address.clone()) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    },
-                    None => return Err(invalid("missing atomic memory address").into()),
-                };
-                if outputs.len() == 2 {
-                    let half = *width / 2;
-                    if half == 0 || args.len() < 5 {
-                        return Err(invalid("invalid paired atomic operands").into());
-                    }
-                    let Some(upper) = address.checked_add(u64::from(half)) else {
-                        return Err(invalid("atomic memory address overflows").into());
-                    };
-                    let low = match self.eval(
-                        binary,
-                        &Expr::Load {
-                            addr: Box::new(Expr::Const(address)),
-                            width: half,
-                            signed: false,
-                        },
-                    ) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let high = match self.eval(
-                        binary,
-                        &Expr::Load {
-                            addr: Box::new(Expr::Const(upper)),
-                            width: half,
-                            signed: false,
-                        },
-                    ) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let bits = u32::from(half) * 8;
-                    let low_expected = match self.low(&args[2], bits) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                    let high_expected = match self.low(&args[4], bits) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                    if let Err(error) = self.require_defined(&low, bits) {
-                        return Err(error.into());
-                    }
-                    if let Err(error) = self.require_defined(&high, bits) {
-                        return Err(error.into());
-                    }
-                    if let Err(error) = self.require_defined(&low_expected, bits) {
-                        return Err(error.into());
-                    }
-                    if let Err(error) = self.require_defined(&high_expected, bits) {
-                        return Err(error.into());
-                    }
-                    let matches = match (
-                        low.concrete,
-                        high.concrete,
-                        low_expected.concrete,
-                        high_expected.concrete,
-                    ) {
-                        (Some(low), Some(high), Some(low_expected), Some(high_expected)) => {
-                            Some(low == low_expected && high == high_expected)
-                        }
-                        _ => None,
-                    };
-                    if matches != Some(false) {
-                        if matches == Some(true) {
-                            if let Err(error) = self.store(binary.image(), address, &args[1], half)
-                            {
-                                return Err(error.into());
-                            }
-                            if let Err(error) = self.store(binary.image(), upper, &args[3], half) {
-                                return Err(error.into());
-                            }
-                        } else {
-                            let low_replacement = match self.low(&args[1], bits) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            };
-                            let high_replacement = match self.low(&args[3], bits) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            };
-                            let condition = format!(
-                                "(and (= {} {}) (= {} {}))",
-                                low.text, low_expected.text, high.text, high_expected.text
-                            );
-                            let low_half = match self.bind(format!(
-                                "(ite {condition} {} {})",
-                                low_replacement.text, low.text
-                            )) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            };
-                            let high_half = match self.bind(format!(
-                                "(ite {condition} {} {})",
-                                high_replacement.text, high.text
-                            )) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            };
-                            if let Err(error) = self.store(binary.image(), address, &low_half, half)
-                            {
-                                return Err(error.into());
-                            }
-                            if let Err(error) = self.store(binary.image(), upper, &high_half, half)
-                            {
-                                return Err(error.into());
-                            }
-                        }
-                    }
-                    let low_result = match self.low(&low, u32::from(outputs[0].width)) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                    let high_result = match self.low(&high, u32::from(outputs[1].width)) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                    self.registers.insert(outputs[0].index, low_result);
-                    self.registers.insert(outputs[1].index, high_result);
-                } else {
-                    let bits = u32::from(*width) * 8;
-                    let evaluated = match self.eval(
-                        binary,
-                        &Expr::Load {
-                            addr: Box::new(Expr::Const(address)),
-                            width: *width,
-                            signed: false,
-                        },
-                    ) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let old = match self.low(&evaluated, bits) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                    let operand = match args.get(1) {
-                        Some(operand) => match self.low(operand, bits) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        },
-                        None => Term::constant(0),
-                    };
-                    if let Err(error) = self.require_defined(&old, bits) {
-                        return Err(error.into());
-                    }
-                    if let Err(error) = self.require_defined(&operand, bits) {
-                        return Err(error.into());
-                    }
-                    let expected = match args.get(2) {
-                        Some(expected) => match self.low(expected, bits) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        },
-                        None => Term::constant(0),
-                    };
-                    if let Err(error) = self.require_defined(&expected, bits) {
-                        return Err(error.into());
-                    }
-                    if let Some(output) = outputs.first() {
-                        let result = match self.low(&old, u32::from(output.width)) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        };
-                        self.registers.insert(output.index, result);
-                    }
-                    let value = match (op, old.concrete, operand.concrete) {
-                        (AtomicOp::Add, Some(old), Some(operand)) => {
-                            Some(old.wrapping_add(operand))
-                        }
-                        (AtomicOp::Sub, Some(old), Some(operand)) => {
-                            Some(old.wrapping_sub(operand))
-                        }
-                        (AtomicOp::And, Some(old), Some(operand)) => Some(old & operand),
-                        (AtomicOp::Or, Some(old), Some(operand)) => Some(old | operand),
-                        (AtomicOp::Xor, Some(old), Some(operand)) => Some(old ^ operand),
-                        (AtomicOp::Exchange | AtomicOp::Store, _, Some(operand)) => Some(operand),
-                        (AtomicOp::Load, Some(old), _) => Some(old),
-                        (
-                            AtomicOp::Min
-                            | AtomicOp::Max
-                            | AtomicOp::MinUnsigned
-                            | AtomicOp::MaxUnsigned,
-                            Some(old),
-                            Some(operand),
-                        ) => op.extreme(old, operand, bits),
-                        _ => None,
-                    };
-                    let value = if matches!(op, AtomicOp::CompareExchange) {
-                        match (old.concrete, expected.concrete) {
-                            (Some(old_value), Some(expected_value))
-                                if old_value == expected_value =>
-                            {
-                                operand
-                            }
-                            (Some(_), Some(_)) => old,
-                            _ => match self.bind(smt::low(
-                                &format!(
-                                    "(ite (= {} {}) {} {})",
-                                    old.text, expected.text, operand.text, old.text
-                                ),
-                                bits,
-                            )) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error.into()),
-                            },
-                        }
-                    } else if let Some(value) = value {
-                        Term::constant(value & semantics::mask(bits))
-                    } else {
-                        let expression = match op {
-                            AtomicOp::Add => format!("(bvadd {} {})", old.text, operand.text),
-                            AtomicOp::Sub => format!("(bvsub {} {})", old.text, operand.text),
-                            AtomicOp::And => format!("(bvand {} {})", old.text, operand.text),
-                            AtomicOp::Or => format!("(bvor {} {})", old.text, operand.text),
-                            AtomicOp::Xor => format!("(bvxor {} {})", old.text, operand.text),
-                            AtomicOp::Exchange | AtomicOp::Store => operand.text,
-                            AtomicOp::CompareExchange => format!(
-                                "(ite (= {} {}) {} {})",
-                                old.text, expected.text, operand.text, old.text
-                            ),
-                            AtomicOp::Load => old.text,
-                            AtomicOp::Min | AtomicOp::Max => format!(
-                                "(ite ({} {} {}) {} {})",
-                                if *op == AtomicOp::Min {
-                                    "bvsle"
-                                } else {
-                                    "bvsge"
-                                },
-                                smt::signed(&old.text, bits),
-                                smt::signed(&operand.text, bits),
-                                old.text,
-                                operand.text
-                            ),
-                            AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => format!(
-                                "(ite ({} {} {}) {} {})",
-                                if *op == AtomicOp::MinUnsigned {
-                                    "bvule"
-                                } else {
-                                    "bvuge"
-                                },
-                                smt::low(&old.text, bits),
-                                smt::low(&operand.text, bits),
-                                old.text,
-                                operand.text
-                            ),
-                        };
-                        match self.bind(smt::low(&expression, bits)) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        }
-                    };
-                    if *op != AtomicOp::Load
-                        && let Err(error) = self.store(binary.image(), address, &value, *width)
-                    {
-                        return Err(error.into());
-                    }
+                if let Err(error) = self.atomic(binary, *op, *width, inputs, outputs) {
+                    return Err(error);
                 }
             }
             Stmt::Machine {
@@ -1859,6 +1625,310 @@ impl State {
             }
         }
         Ok(None)
+    }
+
+    /// Runs an atomic memory instruction on the operand that the first input
+    /// addresses.
+    fn atomic(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        op: velk_ir::ir::AtomicOp,
+        width: u8,
+        inputs: &[Expr],
+        outputs: &[velk_ir::ir::RegRef],
+    ) -> Evaluation<()> {
+        if !(1..=8).contains(&width) {
+            return Err(invalid("invalid atomic memory width").into());
+        }
+        let mut args = Vec::with_capacity(inputs.len());
+        for input in inputs {
+            let evaluated = match self.eval(binary, input) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            args.push(evaluated);
+        }
+        let address = match args.first() {
+            Some(address) => match self.resolve(address.clone()) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            },
+            None => return Err(invalid("missing atomic memory address").into()),
+        };
+        if outputs.len() == 2 {
+            self.atomic_compare_exchange_pair(binary, width, address, &args, outputs)
+        } else {
+            self.atomic_operation(binary, op, width, address, &args, outputs)
+        }
+    }
+
+    /// Runs an atomic compare-and-exchange of a value held in two registers,
+    /// each half as wide as the memory operand.
+    fn atomic_compare_exchange_pair(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        width: u8,
+        address: u64,
+        args: &[Term],
+        outputs: &[velk_ir::ir::RegRef],
+    ) -> Evaluation<()> {
+        let half = width / 2;
+        if half == 0 || args.len() < 5 {
+            return Err(invalid("invalid paired atomic operands").into());
+        }
+        let Some(upper) = address.checked_add(u64::from(half)) else {
+            return Err(invalid("atomic memory address overflows").into());
+        };
+        let low = match self.eval(
+            binary,
+            &Expr::Load {
+                addr: Box::new(Expr::Const(address)),
+                width: half,
+                signed: false,
+            },
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let high = match self.eval(
+            binary,
+            &Expr::Load {
+                addr: Box::new(Expr::Const(upper)),
+                width: half,
+                signed: false,
+            },
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let bits = u32::from(half) * 8;
+        let low_expected = match self.low(&args[2], bits) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        let high_expected = match self.low(&args[4], bits) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        if let Err(error) = self.require_defined(&low, bits) {
+            return Err(error.into());
+        }
+        if let Err(error) = self.require_defined(&high, bits) {
+            return Err(error.into());
+        }
+        if let Err(error) = self.require_defined(&low_expected, bits) {
+            return Err(error.into());
+        }
+        if let Err(error) = self.require_defined(&high_expected, bits) {
+            return Err(error.into());
+        }
+        let matches = match (
+            low.concrete,
+            high.concrete,
+            low_expected.concrete,
+            high_expected.concrete,
+        ) {
+            (Some(low), Some(high), Some(low_expected), Some(high_expected)) => {
+                Some(low == low_expected && high == high_expected)
+            }
+            _ => None,
+        };
+        if matches != Some(false) {
+            if matches == Some(true) {
+                if let Err(error) = self.store(binary.image(), address, &args[1], half) {
+                    return Err(error.into());
+                }
+                if let Err(error) = self.store(binary.image(), upper, &args[3], half) {
+                    return Err(error.into());
+                }
+            } else {
+                let low_replacement = match self.low(&args[1], bits) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+                let high_replacement = match self.low(&args[3], bits) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+                let condition = format!(
+                    "(and (= {} {}) (= {} {}))",
+                    low.text, low_expected.text, high.text, high_expected.text
+                );
+                let low_half = match self.bind(format!(
+                    "(ite {condition} {} {})",
+                    low_replacement.text, low.text
+                )) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+                let high_half = match self.bind(format!(
+                    "(ite {condition} {} {})",
+                    high_replacement.text, high.text
+                )) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+                if let Err(error) = self.store(binary.image(), address, &low_half, half) {
+                    return Err(error.into());
+                }
+                if let Err(error) = self.store(binary.image(), upper, &high_half, half) {
+                    return Err(error.into());
+                }
+            }
+        }
+        let low_result = match self.low(&low, u32::from(outputs[0].width)) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        let high_result = match self.low(&high, u32::from(outputs[1].width)) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        self.registers.insert(outputs[0].index, low_result);
+        self.registers.insert(outputs[1].index, high_result);
+        Ok(())
+    }
+
+    /// Runs an atomic load, store, exchange or read-modify-write of one memory
+    /// operand of `width` bytes.
+    fn atomic_operation(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        op: velk_ir::ir::AtomicOp,
+        width: u8,
+        address: u64,
+        args: &[Term],
+        outputs: &[velk_ir::ir::RegRef],
+    ) -> Evaluation<()> {
+        use velk_ir::ir::AtomicOp;
+
+        let bits = u32::from(width) * 8;
+        let evaluated = match self.eval(
+            binary,
+            &Expr::Load {
+                addr: Box::new(Expr::Const(address)),
+                width,
+                signed: false,
+            },
+        ) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let old = match self.low(&evaluated, bits) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        let operand = match args.get(1) {
+            Some(operand) => match self.low(operand, bits) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            },
+            None => Term::constant(0),
+        };
+        if let Err(error) = self.require_defined(&old, bits) {
+            return Err(error.into());
+        }
+        if let Err(error) = self.require_defined(&operand, bits) {
+            return Err(error.into());
+        }
+        let expected = match args.get(2) {
+            Some(expected) => match self.low(expected, bits) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            },
+            None => Term::constant(0),
+        };
+        if let Err(error) = self.require_defined(&expected, bits) {
+            return Err(error.into());
+        }
+        if let Some(output) = outputs.first() {
+            let result = match self.low(&old, u32::from(output.width)) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            self.registers.insert(output.index, result);
+        }
+        let value = match (op, old.concrete, operand.concrete) {
+            (AtomicOp::Add, Some(old), Some(operand)) => Some(old.wrapping_add(operand)),
+            (AtomicOp::Sub, Some(old), Some(operand)) => Some(old.wrapping_sub(operand)),
+            (AtomicOp::And, Some(old), Some(operand)) => Some(old & operand),
+            (AtomicOp::Or, Some(old), Some(operand)) => Some(old | operand),
+            (AtomicOp::Xor, Some(old), Some(operand)) => Some(old ^ operand),
+            (AtomicOp::Exchange | AtomicOp::Store, _, Some(operand)) => Some(operand),
+            (AtomicOp::Load, Some(old), _) => Some(old),
+            (
+                AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned,
+                Some(old),
+                Some(operand),
+            ) => op.extreme(old, operand, bits),
+            _ => None,
+        };
+        let value = if matches!(op, AtomicOp::CompareExchange) {
+            match (old.concrete, expected.concrete) {
+                (Some(old_value), Some(expected_value)) if old_value == expected_value => operand,
+                (Some(_), Some(_)) => old,
+                _ => match self.bind(smt::low(
+                    &format!(
+                        "(ite (= {} {}) {} {})",
+                        old.text, expected.text, operand.text, old.text
+                    ),
+                    bits,
+                )) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                },
+            }
+        } else if let Some(value) = value {
+            Term::constant(value & semantics::mask(bits))
+        } else {
+            let expression = match op {
+                AtomicOp::Add => format!("(bvadd {} {})", old.text, operand.text),
+                AtomicOp::Sub => format!("(bvsub {} {})", old.text, operand.text),
+                AtomicOp::And => format!("(bvand {} {})", old.text, operand.text),
+                AtomicOp::Or => format!("(bvor {} {})", old.text, operand.text),
+                AtomicOp::Xor => format!("(bvxor {} {})", old.text, operand.text),
+                AtomicOp::Exchange | AtomicOp::Store => operand.text,
+                AtomicOp::CompareExchange => format!(
+                    "(ite (= {} {}) {} {})",
+                    old.text, expected.text, operand.text, old.text
+                ),
+                AtomicOp::Load => old.text,
+                AtomicOp::Min | AtomicOp::Max => format!(
+                    "(ite ({} {} {}) {} {})",
+                    if op == AtomicOp::Min {
+                        "bvsle"
+                    } else {
+                        "bvsge"
+                    },
+                    smt::signed(&old.text, bits),
+                    smt::signed(&operand.text, bits),
+                    old.text,
+                    operand.text
+                ),
+                AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => format!(
+                    "(ite ({} {} {}) {} {})",
+                    if op == AtomicOp::MinUnsigned {
+                        "bvule"
+                    } else {
+                        "bvuge"
+                    },
+                    smt::low(&old.text, bits),
+                    smt::low(&operand.text, bits),
+                    old.text,
+                    operand.text
+                ),
+            };
+            match self.bind(smt::low(&expression, bits)) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            }
+        };
+        if op != AtomicOp::Load
+            && let Err(error) = self.store(binary.image(), address, &value, width)
+        {
+            return Err(error.into());
+        }
+        Ok(())
     }
 
     fn inputs(&self) -> Result<Inputs> {
@@ -2286,72 +2356,7 @@ impl State {
                     self.model_diagnostics.push(diagnostic);
                 }
             }
-            self.model_call_kind = kind;
-            let result = if let Some(call) = super::cxx::find(name) {
-                match self.cxx(binary, call, convention) {
-                    Ok(value) => value,
-                    Err(Failure::Error(error)) => {
-                        return Err(invalid(format!("{error}: {name}")).into());
-                    }
-                    Err(failure) => return Err(failure),
-                }
-            } else {
-                match self.libc(binary, name, convention) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                }
-            };
-            if self.stop.is_some() {
-                return Ok(());
-            }
-            let result = if self.isa == Isa::I386 {
-                match self.low(&result, 32) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error.into()),
-                }
-            } else {
-                result
-            };
-            for &register in convention.clobbered() {
-                if kind == CallKind::Tail && self.isa == Isa::AArch64 && register == 30 {
-                    continue;
-                }
-                let mut unknown = match self.symbolic() {
-                    Ok(value) => value,
-                    Err(error) => return Err(error.into()),
-                };
-                unknown.defined = 0;
-                self.registers.insert(register, unknown);
-            }
-            self.registers.insert(velk_arch::arch::RETURN, result);
-            let mut values = Vec::new();
-            for output in outputs {
-                values.push((output.dest, self.registers.get(&output.register).cloned()));
-            }
-            for (dest, value) in values {
-                match value {
-                    Some(value) => {
-                        let low = match self.low(&value, u32::from(dest.width)) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error.into()),
-                        };
-                        self.registers.insert(dest.index, low);
-                    }
-                    None => {
-                        self.registers.remove(&dest.index);
-                    }
-                }
-            }
-            if kind == CallKind::Tail {
-                let step = match self.return_from_call(binary, /* machine_return */ false) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Some(Step::Stopped(reason)) = step {
-                    self.stop = Some(reason);
-                }
-            }
-            return Ok(());
+            return self.modelled_call(binary, name, convention, kind, outputs);
         }
         let blocks = match lift(binary.program(), target) {
             Ok(value) => value,
@@ -2443,6 +2448,84 @@ impl State {
             statement: 0,
         };
         self.registers.insert(sp, Term::constant(stack));
+        Ok(())
+    }
+
+    /// Runs the model of the library function `name` in place of a call, then
+    /// applies the effects of the call on registers and the stack.
+    fn modelled_call(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+        name: &str,
+        convention: velk_types::types::Convention,
+        kind: CallKind,
+        outputs: &[CallOutput],
+    ) -> Evaluation<()> {
+        self.model_call_kind = kind;
+        let result = if let Some(call) = super::cxx::find(name) {
+            match self.cxx(binary, call, convention) {
+                Ok(value) => value,
+                Err(Failure::Error(error)) => {
+                    return Err(invalid(format!("{error}: {name}")).into());
+                }
+                Err(failure) => return Err(failure),
+            }
+        } else {
+            match self.libc(binary, name, convention) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        };
+        if self.stop.is_some() {
+            return Ok(());
+        }
+        let result = if self.isa == Isa::I386 {
+            match self.low(&result, 32) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            }
+        } else {
+            result
+        };
+        for &register in convention.clobbered() {
+            if kind == CallKind::Tail && self.isa == Isa::AArch64 && register == 30 {
+                continue;
+            }
+            let mut unknown = match self.symbolic() {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            unknown.defined = 0;
+            self.registers.insert(register, unknown);
+        }
+        self.registers.insert(velk_arch::arch::RETURN, result);
+        let mut values = Vec::new();
+        for output in outputs {
+            values.push((output.dest, self.registers.get(&output.register).cloned()));
+        }
+        for (dest, value) in values {
+            match value {
+                Some(value) => {
+                    let low = match self.low(&value, u32::from(dest.width)) {
+                        Ok(value) => value,
+                        Err(error) => return Err(error.into()),
+                    };
+                    self.registers.insert(dest.index, low);
+                }
+                None => {
+                    self.registers.remove(&dest.index);
+                }
+            }
+        }
+        if kind == CallKind::Tail {
+            let step = match self.return_from_call(binary, /* machine_return */ false) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Some(Step::Stopped(reason)) = step {
+                self.stop = Some(reason);
+            }
+        }
         Ok(())
     }
 }
@@ -2720,218 +2803,4 @@ fn record_branches(observations: &Rc<RefCell<BranchObservations>>, blocks: &[Blo
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::emulation::{Executable, Loaded};
-
-    #[test]
-    fn known_widths_preserve_unsigned_bounds() {
-        if !smt::Proofs::available() {
-            return;
-        }
-        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
-            .join("tests/fixtures/alt.o");
-        let binary = Loaded::open(&path);
-        let address = *binary
-            .image()
-            .functions
-            .keys()
-            .next()
-            .expect("fixture function");
-        let state = State::new(
-            &binary,
-            &velk_base::addr::format(address),
-            &Options::default(),
-        )
-        .expect("bounds state");
-        let value = state.symbolic().expect("symbolic integer");
-        let mut proofs = smt::Proofs::default();
-        for bits in [0, 1, 8, 16, 32, 64] {
-            let narrowed = state.low(&value, bits).expect("narrow value");
-            let maximum = semantics::mask(bits);
-            assert_eq!(
-                state.bounds(&narrowed).expect("unsigned bounds"),
-                Some((0, maximum))
-            );
-            let mut fork = state.clone();
-            fork.constrain(Cond::Eq, &narrowed, &Term::constant(maximum), 64)
-                .expect("maximum constraint");
-            assert_eq!(
-                fork.evaluate(&narrowed, 2).expect("maximum value"),
-                [maximum]
-            );
-            proofs.predicate(
-                format!("zero upper bits bound {bits}"),
-                &format!(
-                    "(bvule {} {})",
-                    smt::low("r0", bits),
-                    smt::constant(maximum)
-                ),
-                "true",
-            );
-        }
-        let predicate = state
-            .predicate(&format!("(= {} {})", value.text, smt::constant(42)))
-            .expect("predicate");
-        assert_eq!(
-            state.evaluate(&predicate, 3).expect("boolean values"),
-            [0, 1]
-        );
-        proofs.predicate(
-            "predicate bound",
-            &format!(
-                "(bvule (ite (= r0 {}) {} {}) {})",
-                smt::constant(42),
-                smt::constant(1),
-                smt::constant(0),
-                smt::constant(1)
-            ),
-            "true",
-        );
-        proofs.counterexample(
-            "byte bound cannot omit bit 7",
-            &format!("(bvule {} {})", smt::low("r0", 8), smt::constant(127)),
-            "true",
-        );
-        proofs.check();
-    }
-
-    #[test]
-    fn an_invalid_switch_target_does_not_discard_other_cases() {
-        if !smt::Proofs::available() {
-            return;
-        }
-        let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
-            .join("tests/fixtures/alt.o");
-        let binary = Loaded::open(&path);
-        let address = *binary
-            .image()
-            .functions
-            .keys()
-            .next()
-            .expect("fixture function");
-        let options = Options {
-            arguments: vec![0],
-            ..Options::default()
-        };
-        let mut state =
-            State::new(&binary, &velk_base::addr::format(address), &options).expect("switch state");
-        let register = state.convention.arguments()[0];
-        state.cursor = Cursor {
-            blocks: Rc::from(vec![
-                Block {
-                    start: 0,
-                    stmts: vec![Stmt::Switch {
-                        index: Expr::reg(register, 64),
-                        cases: vec![(0, u64::MAX), (1, 1)],
-                        default: Some(2),
-                        at: None,
-                    }],
-                },
-                Block {
-                    start: 1,
-                    stmts: vec![Stmt::Ret {
-                        value: Expr::Const(1),
-                        at: None,
-                    }],
-                },
-                Block {
-                    start: 2,
-                    stmts: vec![Stmt::Ret {
-                        value: Expr::Const(0),
-                        at: None,
-                    }],
-                },
-            ]),
-            block: 0,
-            statement: 0,
-        };
-        let Step::Branch(states) = state.step(&binary, &[]).expect("switch successors") else {
-            panic!("symbolic switch must fork");
-        };
-        assert_eq!(states.len(), 3);
-        let mut returned = Vec::new();
-        let mut invalid = 0;
-        for mut state in states {
-            match state.step(&binary, &[]).expect("case step") {
-                Step::Stopped(reason) if reason == "return" => {
-                    let term = state
-                        .read_register(velk_arch::arch::RETURN)
-                        .expect("case return");
-                    returned.extend(state.evaluate(&term, 1).expect("case value"));
-                }
-                Step::Stopped(reason) if reason.contains("unmapped executable address") => {
-                    invalid += 1
-                }
-                _ => panic!("unexpected switch case outcome"),
-            }
-        }
-        returned.sort_unstable();
-        assert_eq!(returned, [0, 1]);
-        assert_eq!(invalid, 1);
-    }
-
-    #[test]
-    fn smt_defined_bits_survive_partial_writes() {
-        use velk_ir::ir::BinOp;
-        use velk_smt::smt::Proofs;
-        if !Proofs::available() {
-            return;
-        }
-        let mut proofs = Proofs::default();
-        for op in [BinOp::And, BinOp::Or, BinOp::Xor, BinOp::Shl, BinOp::Shr] {
-            for mask in [0, 0xff, 0xffff, 0xffff_0000, u64::MAX] {
-                for constant in [
-                    None,
-                    Some(0),
-                    Some(1),
-                    Some(8),
-                    Some(0xff),
-                    Some(!0xff),
-                    Some(64),
-                ] {
-                    let mut a = Term::constant(0);
-                    a.concrete = None;
-                    a.defined = mask;
-                    let mut b = Term::constant(constant.unwrap_or(0));
-                    if constant.is_none() {
-                        b.concrete = None;
-                        b.defined = mask;
-                    }
-                    let defined = smt::constant(defined_binary(op, &a, &b));
-                    let operation = match op {
-                        BinOp::And => "bvand",
-                        BinOp::Or => "bvor",
-                        BinOp::Xor => "bvxor",
-                        BinOp::Shl => "bvshl",
-                        BinOp::Shr => "bvlshr",
-                        _ => unreachable!(),
-                    };
-                    let left = constant.map_or_else(|| "r1".into(), smt::constant);
-                    let right = constant.map_or_else(|| "r3".into(), smt::constant);
-                    let left = if matches!(op, BinOp::Shl | BinOp::Shr) {
-                        format!("(bvand {left} {})", smt::constant(63))
-                    } else {
-                        left
-                    };
-                    let right = if matches!(op, BinOp::Shl | BinOp::Shr) {
-                        format!("(bvand {right} {})", smt::constant(63))
-                    } else {
-                        right
-                    };
-                    let assumption = format!(
-                        "(and (= (bvand r0 {0}) (bvand r2 {0})) (= (bvand r1 {0}) (bvand r3 {0})))",
-                        smt::constant(mask)
-                    );
-                    proofs.predicate(format!("{op:?} {mask:x} {constant:?}"), &format!("(=> {assumption} (= (bvand ({operation} r0 {left}) {defined}) (bvand ({operation} r2 {right}) {defined})))"), "true");
-                }
-            }
-        }
-        proofs.counterexample(
-            "undefined high byte",
-            "(bvand r0 #xffffffffffffffff)",
-            "(bvand r0 #x00000000000000ff)",
-        );
-        proofs.check();
-    }
-}
+mod tests;
