@@ -189,6 +189,19 @@ pub fn stack_pointer(isa: Isa) -> u16 {
     }
 }
 
+/// The register that holds the return address where a function begins;
+/// none on x86, where the call pushes it.
+#[must_use]
+pub fn link_register(isa: Isa) -> Option<u16> {
+    match isa {
+        Isa::AArch64 => Some(aarch64::LR),
+        Isa::Arm32 => Some(14),
+        Isa::RiscV64 => Some(riscv64::RA),
+        Isa::Mips32 => Some(mips32::RA),
+        Isa::I386 | Isa::X86_64 | Isa::Unsupported => None,
+    }
+}
+
 pub fn code_address(isa: Isa, address: u64) -> u64 {
     if isa == Isa::Arm32 {
         address & !1

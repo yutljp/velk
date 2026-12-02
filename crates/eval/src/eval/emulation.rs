@@ -308,10 +308,10 @@ fn run_with_recovery(
                 runner.facts.insert(register, Fact::TOP);
             }
         }
-        if matches!(image.isa, Isa::Arm32 | Isa::AArch64) {
+        if let Some(index) = velk_arch::arch::link_register(image.isa) {
             runner.assign_fact(
                 RegRef {
-                    index: if image.isa == Isa::Arm32 { 14 } else { 30 },
+                    index,
                     width: width * 8,
                 },
                 Fact::constant(0),

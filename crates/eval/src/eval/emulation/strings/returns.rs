@@ -34,22 +34,15 @@ impl Runner<'_> {
             Ok(stack) => stack,
             Err(stop) => return Err(stop),
         };
-        let target = if crate::eval::abi::return_address_bytes(self.program.image.isa) != 0 {
-            match self.recovery_load(stack, width, false) {
+        let target = match velk_arch::arch::link_register(self.program.image.isa) {
+            Some(link) => self
+                .register_fact(link, 64)
+                .ok()
+                .and_then(|fact| fact.singleton()),
+            None => match self.recovery_load(stack, width, false) {
                 Ok(fact) => fact.singleton(),
                 Err(stop) => return Err(stop),
-            }
-        } else {
-            self.register_fact(
-                if self.program.image.isa == Isa::Arm32 {
-                    14
-                } else {
-                    30
-                },
-                64,
-            )
-            .ok()
-            .and_then(|fact| fact.singleton())
+            },
         };
         let Some(target) = target else {
             return Err(Stop::Error("unknown return address".to_owned()));
