@@ -363,13 +363,11 @@ int sum_varargs(int count, ...) {
     uint64_t v8;
     uint64_t v9;
     uint64_t v10;
-    uint64_t v11;
     uintptr_t v1;
     int32_t v3;
     uintptr_t v5;
-    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint8_t gap_4[0x4]; uint32_t f_8; uint32_t f_c; uint32_t f_10; uint32_t f_14; } local_0; /* [sp-18] */
+    _Alignas(16) struct __attribute__((packed)) { uint32_t f_0; uint8_t gap_4[0x8]; uint32_t f_c; uint32_t f_10; uint32_t f_14; } local_0; /* [sp-18] */
 
-    local_0.f_8 = v11;
     local_0.f_c = v8;
     local_0.f_10 = v9;
     local_0.f_14 = v10;
@@ -423,7 +421,6 @@ int (int count)
 -- ir
 fn sum_varargs @ 0x20254 (size 154)
   blk0 @ 0x20254:
-    store32(lr, (sp + #0xfffffffffffffff0))
     store32(r1, (sp + #0xfffffffffffffff4))
     store32(r2, (sp + #0xfffffffffffffff8))
     store32(r3, (sp + #0xfffffffffffffffc))
