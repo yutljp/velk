@@ -6,6 +6,7 @@ mod imports;
 pub(crate) mod io;
 mod reads;
 mod strings;
+pub use strings::DecodedString;
 pub(crate) use strings::recover_strings;
 mod values;
 mod windows;

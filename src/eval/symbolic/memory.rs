@@ -3,13 +3,12 @@
 use super::{State, Term};
 use crate::error::Result;
 use crate::ir::semantics;
-use crate::service::Binary;
 use crate::smt;
 
 impl State {
     pub(super) fn table_load(
         &self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         address: &Term,
         candidates: &[u64],
         width: u8,

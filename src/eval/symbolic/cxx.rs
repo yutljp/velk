@@ -3,19 +3,21 @@
 use super::{Evaluation, Failure, State, Term};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
 use crate::ir::Expr;
-use crate::service::Binary;
 use crate::smt;
 use crate::symbolic::invalid;
 use crate::types::Convention;
 
 struct Adapter<'state, 'binary> {
     state: &'state mut State,
-    binary: &'binary Binary,
+    binary: &'binary dyn crate::emulation::Executable,
     convention: Convention,
 }
 
 impl State {
-    pub(super) fn initialize_cxx(&mut self, binary: &Binary) -> Evaluation<()> {
+    pub(super) fn initialize_cxx(
+        &mut self,
+        binary: &dyn crate::emulation::Executable,
+    ) -> Evaluation<()> {
         self.cxx_locale = match cxx::initialize(
             &mut Adapter {
                 state: self,
@@ -32,7 +34,7 @@ impl State {
 
     pub(super) fn cxx(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         call: Call,
         convention: Convention,
     ) -> Evaluation<Term> {

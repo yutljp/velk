@@ -2,7 +2,6 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::hooks::Hook;
-use crate::service::Binary;
 use crate::smt;
 use crate::types::Convention;
 
@@ -21,7 +20,7 @@ impl Default for Random {
 impl State {
     pub(super) fn runtime_hook(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         hook: Hook,
     ) -> Evaluation<Term> {
@@ -162,6 +161,7 @@ fn next_word(front: &str, rear: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::service::Binary;
     #[test]
     fn symbolic_seeds_match_concrete_sequences() {
         use super::*;

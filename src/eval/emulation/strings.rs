@@ -2,6 +2,7 @@
 
 mod returns;
 
+use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 
@@ -9,7 +10,6 @@ use crate::emulation::Options;
 use crate::ir::{BinOp, Expr};
 use crate::program::Program;
 use crate::ssa::ranges::Fact;
-use crate::string_decoding::DecodedString;
 use crate::types::{CallKind, Convention};
 
 use super::{Runner, Stop};
@@ -316,8 +316,7 @@ impl Runner<'_> {
                         }
                         bytes.push(byte as u8);
                     }
-                    let initial_text =
-                        crate::string_decoding::decode_text(&bytes).map(|(_, text)| text);
+                    let initial_text = decode_text(&bytes).map(|(_, text)| text);
                     buffers.push(Buffer {
                         address,
                         size,
@@ -382,7 +381,7 @@ impl Runner<'_> {
                 break;
             }
         }
-        let Some((encoding, text)) = crate::string_decoding::decode_text(&bytes) else {
+        let Some((encoding, text)) = decode_text(&bytes) else {
             return;
         };
         if buffer.initial_text.as_ref() == Some(&text) {
@@ -576,10 +575,89 @@ fn stored_byte(fact: Fact, offset: u64) -> Fact {
         .truncate(8)
 }
 
+/// A terminated string observed after a decoder returns or before a string use.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecodedString {
+    /// Address of the output buffer in the emulated address space.
+    #[serde(serialize_with = "crate::addr::serialize")]
+    pub addr: u64,
+    /// Function containing the call or inline decoding instructions.
+    #[serde(serialize_with = "crate::addr::serialize")]
+    pub function: u64,
+    /// Instruction at the decoder call or the subsequent string use.
+    #[serde(serialize_with = "crate::addr::serialize")]
+    pub site: u64,
+    /// Function that produced the bytes; the containing function for inline code.
+    #[serde(serialize_with = "crate::addr::serialize")]
+    pub decoder: u64,
+    /// Loaded name of the decoding function, when available.
+    pub decoder_name: Option<String>,
+    /// Constant argument immediately after the buffer length, when available.
+    pub key: Option<u64>,
+    /// Whether the buffer belongs to the emulated stack.
+    pub stack: bool,
+    /// Strictly validated encoding: UTF-8 or little-endian UTF-16.
+    pub encoding: &'static str,
+    /// Recovered text, excluding its terminator.
+    pub text: String,
+    /// Parsing operations that consumed this buffer.
+    pub evidence: Vec<String>,
+    #[serde(skip)]
+    pub(crate) target: Option<u64>,
+}
+
+/// The text `bytes` hold up to their terminator, with its encoding, when
+/// it reads as text.
+pub(crate) fn decode_text(bytes: &[u8]) -> Option<(&'static str, String)> {
+    let printable = |text: &str| {
+        text.chars().count() >= 4
+            && text
+                .chars()
+                .all(|c| !c.is_control() || matches!(c, '\n' | '\r' | '\t'))
+    };
+    if let Some(end) = bytes.iter().position(|byte| *byte == 0)
+        && let Ok(text) = std::str::from_utf8(&bytes[..end])
+        && printable(text)
+    {
+        return Some(("utf8", text.to_owned()));
+    }
+    let mut units = Vec::new();
+    for pair in bytes.as_chunks::<2>().0 {
+        let unit = u16::from_le_bytes([pair[0], pair[1]]);
+        if unit == 0 {
+            return match String::from_utf16(&units) {
+                Ok(text) if printable(&text) => Some(("utf16le", text)),
+                _ => None,
+            };
+        }
+        units.push(unit);
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::smt::Proofs;
+
+    #[test]
+    fn text_requires_a_terminator_and_valid_printable_characters() {
+        assert_eq!(decode_text(b"hello\0").unwrap().1, "hello");
+        assert!(decode_text(b"hello").is_none());
+        assert!(decode_text(b"abc\0").is_none());
+        assert!(decode_text(b"ab\x01cd\0").is_none());
+        assert!(decode_text(&[0xff, 0xff, 0xff, 0]).is_none());
+        let wide: Vec<u8> = "wide sample\0"
+            .encode_utf16()
+            .flat_map(u16::to_le_bytes)
+            .collect();
+        assert_eq!(
+            decode_text(&wide).unwrap(),
+            ("utf16le", "wide sample".to_owned())
+        );
+        assert!(decode_text(&[0, 0xd8, 0, 0]).is_none());
+    }
 
     #[test]
     fn smt_stored_byte_facts_contain_every_permitted_input() {

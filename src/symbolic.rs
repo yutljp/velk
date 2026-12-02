@@ -131,7 +131,7 @@ pub struct Report {
 
 /// Finds the first satisfiable path in deterministic depth-first order.
 pub fn explore(
-    binary: &crate::service::Binary,
+    binary: &dyn crate::emulation::Executable,
     start: &str,
     options: &Options,
 ) -> crate::error::Result<Report> {
@@ -182,7 +182,7 @@ impl ReturnCondition {
 }
 /// Finds inputs satisfying a condition on the outermost function's return value.
 pub fn solve(
-    binary: &crate::service::Binary,
+    binary: &dyn crate::emulation::Executable,
     start: &str,
     options: &Options,
 ) -> crate::error::Result<Report> {
@@ -219,7 +219,7 @@ pub struct FeasibilityReport {
 }
 /// Reports branch sides infeasible in every visited calling and path context.
 pub fn branch_feasibility(
-    binary: &crate::service::Binary,
+    binary: &dyn crate::emulation::Executable,
     start: &str,
     options: &Options,
 ) -> crate::error::Result<FeasibilityReport> {

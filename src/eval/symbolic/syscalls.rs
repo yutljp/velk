@@ -2,14 +2,13 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
-use crate::service::Binary;
 use crate::symbolic::invalid;
 use crate::types::Convention;
 
 impl State {
     pub(super) fn syscall(
         &mut self,
-        binary: &Binary,
+        binary: &dyn crate::emulation::Executable,
         convention: Convention,
         outputs: &[crate::ir::CallOutput],
     ) -> Evaluation<bool> {
