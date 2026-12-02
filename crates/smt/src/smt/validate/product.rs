@@ -56,6 +56,7 @@
 //! kernel for an executable's entry point.
 
 mod candidates;
+mod dead_stores;
 mod horn;
 mod run;
 mod side;
@@ -321,6 +322,11 @@ fn check_with(
     rlimit: u64,
     bounded_rlimit: u64,
 ) -> Verdict {
+    match dead_stores::check(application) {
+        Some(Ok(())) => return Verdict::Proved,
+        Some(Err(reason)) => return Verdict::Unchecked(reason),
+        None => {}
+    }
     // A callee that may write any memory makes queries the solver decides
     // quickly; keeping a private frame's bytes across calls is for an
     // application that model refutes, the refutation saying nothing while

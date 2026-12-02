@@ -2012,3 +2012,178 @@ fn a_solver_past_its_memory_leaves_the_query_undecided_and_answers_the_next() {
         Reply::Unsat
     ));
 }
+
+/// An application over a frame no address of which is handed out, with the
+/// stack pointer followed on both sides.
+fn framed(before: Vec<Block>, after: Vec<Block>) -> Application {
+    const SP: u16 = 4;
+    let frames = Frames {
+        before: stack_offsets(&before, SP).expect("the original's stack pointer"),
+        after: stack_offsets(&after, SP).expect("the rewritten stack pointer"),
+    };
+    Application {
+        private_frame: Some(SP),
+        frames: Some(frames),
+        ..application(before, after)
+    }
+}
+
+fn frame_load(offset: i64) -> Expr {
+    Expr::Load {
+        addr: Box::new(plus(4, offset)),
+        width: 8,
+        signed: false,
+    }
+}
+
+/// `sp -= 32`, the statements, `sp += 32`, return.
+fn in_frame(stmts: Vec<Stmt>) -> Vec<Block> {
+    let mut all = vec![assign(4, raw_bin(BinOp::Sub, r(4), Expr::Const(32)))];
+    all.extend(stmts);
+    all.push(assign(4, plus(4, 32)));
+    all.push(ret(r(0)));
+    vec![block(0x1000, all)]
+}
+
+fn removal(before: Vec<Stmt>, after: Vec<Stmt>) -> Verdict {
+    check(
+        &framed(in_frame(before), in_frame(after)),
+        50_000_000,
+        1_000_000_000,
+    )
+}
+
+#[test]
+fn a_frame_store_nothing_reads_may_go() {
+    // Never read before the return.
+    assert_eq!(
+        removal(
+            vec![store(plus(4, 8), r(1)), assign(0, r(2))],
+            vec![assign(0, r(2))]
+        ),
+        Verdict::Proved
+    );
+    // Written again before it is read.
+    assert_eq!(
+        removal(
+            vec![
+                store(plus(4, 8), r(1)),
+                store(plus(4, 8), r(2)),
+                assign(0, frame_load(8))
+            ],
+            vec![store(plus(4, 8), r(2)), assign(0, frame_load(8))]
+        ),
+        Verdict::Proved
+    );
+    // A call that names its arguments reads none of the frame.
+    assert_eq!(
+        removal(vec![store(plus(4, 8), r(1)), call()], vec![call()]),
+        Verdict::Proved
+    );
+}
+
+#[test]
+fn a_frame_store_something_may_read_stays_unproved() {
+    let unchecked = |before: Vec<Stmt>, after: Vec<Stmt>| match removal(before, after) {
+        Verdict::Unchecked(reason) => reason,
+        other => panic!("{other:?}"),
+    };
+    // Read back.
+    assert_eq!(
+        unchecked(
+            vec![store(plus(4, 8), r(1)), assign(0, frame_load(8))],
+            vec![assign(0, frame_load(8))]
+        ),
+        "a removed store is read"
+    );
+    // Read in part: four bytes into the eight.
+    assert_eq!(
+        unchecked(
+            vec![store(plus(4, 8), r(1)), assign(0, frame_load(12))],
+            vec![assign(0, frame_load(12))]
+        ),
+        "a removed store is read"
+    );
+    // Written again only in part.
+    let half = Stmt::Store {
+        at: None,
+        addr: plus(4, 8),
+        value: r(2),
+        width: 4,
+    };
+    assert_eq!(
+        unchecked(
+            vec![
+                store(plus(4, 8), r(1)),
+                half.clone(),
+                assign(0, frame_load(8))
+            ],
+            vec![half, assign(0, frame_load(8))]
+        ),
+        "a removed store is read"
+    );
+    // The caller's bytes, at or past the stack pointer on entry.
+    assert_eq!(
+        unchecked(vec![store(plus(4, 32), r(1))], Vec::new()),
+        "a removed store is to the caller's frame"
+    );
+    // A frame address in a register may be read through.
+    assert_eq!(
+        unchecked(
+            vec![store(plus(4, 8), r(1)), assign(5, plus(4, 8))],
+            vec![assign(5, plus(4, 8))]
+        ),
+        "a store was removed from a frame addressed other than from the stack pointer"
+    );
+    // A call whose arguments are not known.
+    let mut unknown = call();
+    if let Stmt::Call { args, .. } = &mut unknown {
+        *args = None;
+    }
+    assert_eq!(
+        unchecked(
+            vec![store(plus(4, 8), r(1)), unknown.clone()],
+            vec![unknown]
+        ),
+        "a removed store is followed by a call of unknown arguments"
+    );
+}
+
+#[test]
+fn a_removed_store_is_followed_along_every_branch() {
+    let open = assign(4, raw_bin(BinOp::Sub, r(4), Expr::Const(32)));
+    let close = || vec![assign(4, plus(4, 32)), ret(r(0))];
+    let test = Stmt::Brif {
+        at: None,
+        cond: Cond::Eq,
+        lhs: r(1),
+        rhs: Expr::Const(0),
+        target: 0x1020,
+    };
+    let blocks = |stored: bool, read: bool| {
+        let mut first = vec![open.clone()];
+        if stored {
+            first.push(store(plus(4, 8), r(1)));
+        }
+        first.push(test.clone());
+        let mut taken = Vec::new();
+        if read {
+            taken.push(assign(0, frame_load(8)));
+        }
+        taken.extend(close());
+        vec![
+            block(0x1000, first),
+            block(0x1010, close()),
+            block(0x1020, taken),
+        ]
+    };
+    let checked = |read: bool| {
+        check(
+            &framed(blocks(true, read), blocks(false, read)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    assert_eq!(checked(false), Verdict::Proved);
+    assert_eq!(checked(true), Verdict::Unchecked("a removed store is read"));
+}
