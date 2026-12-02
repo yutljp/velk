@@ -1,7 +1,12 @@
-//! A rewrite that only removes stores to the function's own frame, checked
-//! without the solver: the rewritten function is the original less those
-//! stores, and no path of the original reads a removed store's bytes
-//! before it writes them again or returns.
+//! A rewrite that only removes stores to the function's own frame and
+//! loads from it into registers, checked without the solver: the rewritten
+//! function is the original less those statements, no path reads a removed
+//! store's bytes before it writes them again or returns, and no path reads
+//! a register a removed load gave its value before it is written again or
+//! the function returns. The second is what dropping the save and the
+//! restore of a register the caller keeps comes to: the register then
+//! leaves the function changed, which the function's own behaviour, as it
+//! is compared here, does not show.
 
 use std::collections::BTreeMap;
 
@@ -79,10 +84,42 @@ impl Reads {
     }
 }
 
-/// The stores the rewritten blocks lack, by block and position, when the
-/// rewritten blocks are otherwise the original ones statement for
-/// statement; none when they differ in any other way or in nothing.
-fn removed(before: &[Block], after: &[Block]) -> Option<Vec<(usize, usize)>> {
+/// The register a function of the convention returns through, where
+/// that is a register.
+fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
+    use velk_types::types::Convention;
+    match convention {
+        Convention::Aapcs32 => Some(14),
+        Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64 => {
+            Some(velk_arch::arch::aarch64::LR)
+        }
+        Convention::Lp64 => Some(velk_arch::arch::riscv64::RA),
+        Convention::O32 => Some(velk_arch::arch::mips32::RA),
+        _ => None,
+    }
+}
+
+/// The register a statement loads whole from the frame, when that is all
+/// it does.
+fn reload(stmt: &Stmt, sp: Option<u16>) -> Option<u16> {
+    let sp = sp?;
+    match stmt {
+        Stmt::Assign {
+            dest,
+            value: Expr::Load { addr, .. },
+            ..
+        } if dest.index != sp && dest.width == 64 && frame_address(addr, sp).is_some() => {
+            Some(dest.index)
+        }
+        _ => None,
+    }
+}
+
+/// The stores and the loads from the frame into a register that the
+/// rewritten blocks lack, by block and position, when the rewritten blocks
+/// are otherwise the original ones statement for statement; none when they
+/// differ in any other way or in nothing.
+fn removed(before: &[Block], after: &[Block], sp: Option<u16>) -> Option<Vec<(usize, usize)>> {
     if before.len() != after.len() {
         return None;
     }
@@ -95,7 +132,7 @@ fn removed(before: &[Block], after: &[Block]) -> Option<Vec<(usize, usize)>> {
         for (position, stmt) in old.stmts.iter().enumerate() {
             if kept.peek() == Some(&stmt) {
                 kept.next();
-            } else if matches!(stmt, Stmt::Store { .. }) {
+            } else if matches!(stmt, Stmt::Store { .. }) || reload(stmt, sp).is_some() {
                 removed.push((index, position));
             } else {
                 return None;
@@ -118,7 +155,11 @@ fn overlap(start: i64, width: u8, other: i64, other_width: u8) -> bool {
 /// one; else whether every removed store is dead in the original, or why
 /// that was not established.
 pub(super) fn check(application: &Application) -> Option<Result<(), &'static str>> {
-    let removed = removed(&application.before, &application.after)?;
+    let removed = removed(
+        &application.before,
+        &application.after,
+        application.private_frame,
+    )?;
     Some(dead(application, &removed))
 }
 
@@ -152,9 +193,24 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
         .enumerate()
         .map(|(position, block)| (block.start, position))
         .collect();
+    let absent: std::collections::BTreeSet<(usize, usize)> = removed.iter().copied().collect();
     for &(block, position) in removed {
+        if let Some(register) = reload(&blocks[block].stmts[position], Some(sp)) {
+            // Only a register the convention has the function keep for its
+            // caller, or the one it returns through, may leave it changed
+            // without the comparison showing.
+            if application.convention.clobbered().contains(&register)
+                && link_register(application.convention) != Some(register)
+            {
+                return Err("a reload was removed of a register the caller does not keep");
+            }
+            if let Err(reason) = unread(blocks, &index, &absent, (block, position), register) {
+                return Err(reason);
+            }
+            continue;
+        }
         let Stmt::Store { addr, width, .. } = &blocks[block].stmts[position] else {
-            unreachable!("a removed statement is a store")
+            unreachable!("a removed statement is a store or a load")
         };
         let (Some(offset), Some(at)) = (frame_address(addr, sp), offsets[block][position]) else {
             return Err("a store was removed that is not to the frame");
@@ -175,6 +231,9 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
             }
             let mut ended = false;
             for (number, stmt) in blocks[current].stmts.iter().enumerate().skip(from) {
+                if absent.contains(&(current, number)) {
+                    continue;
+                }
                 let Some(here) = offsets[current][number] else {
                     return Err("a removed store is followed where the stack pointer is not known");
                 };
@@ -245,6 +304,82 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
                 }
                 pending.push((current + 1, 0));
             }
+        }
+    }
+    Ok(())
+}
+
+/// Checks that no path from after `from` reads `register` before it is
+/// written whole again or the function returns, the statements in `absent`
+/// left out.
+fn unread(
+    blocks: &[Block],
+    index: &BTreeMap<u64, usize>,
+    absent: &std::collections::BTreeSet<(usize, usize)>,
+    from: (usize, usize),
+    register: u16,
+) -> Result<(), &'static str> {
+    let mut pending = vec![(from.0, from.1 + 1)];
+    let mut entered = vec![false; blocks.len()];
+    while let Some((current, from)) = pending.pop() {
+        if from == 0 && std::mem::replace(&mut entered[current], true) {
+            continue;
+        }
+        let mut ended = false;
+        for (number, stmt) in blocks[current].stmts.iter().enumerate().skip(from) {
+            if absent.contains(&(current, number)) {
+                continue;
+            }
+            if velk_ir::ir::visit::statement_registers(stmt)
+                .1
+                .contains(&register)
+            {
+                return Err("a register whose reload was removed is read");
+            }
+            match stmt {
+                Stmt::Assign { dest, .. } if dest.index == register && dest.width == 64 => {
+                    ended = true;
+                }
+                Stmt::Ret { .. } | Stmt::Trap { .. } => ended = true,
+                Stmt::Br { target, .. } => {
+                    let Some(next) = target.and_then(|target| index.get(&target)) else {
+                        return Err("a removed reload is followed out of the blocks");
+                    };
+                    pending.push((*next, 0));
+                    ended = true;
+                }
+                Stmt::Brif { target, .. } => {
+                    let Some(next) = index.get(target) else {
+                        return Err("a removed reload is followed out of the blocks");
+                    };
+                    pending.push((*next, 0));
+                }
+                Stmt::Switch { cases, default, .. } => {
+                    for target in cases.iter().map(|(_, target)| target).chain(default) {
+                        let Some(next) = index.get(target) else {
+                            return Err("a removed reload is followed out of the blocks");
+                        };
+                        pending.push((*next, 0));
+                    }
+                    ended = true;
+                }
+                Stmt::BrifFlags { .. }
+                | Stmt::BrIndirect { .. }
+                | Stmt::Machine { .. }
+                | Stmt::Unsupported { .. } => {
+                    return Err("a removed reload is followed by a statement that may read it");
+                }
+                Stmt::Assign { .. } | Stmt::Store { .. } | Stmt::Call { .. } => {}
+            }
+            if ended {
+                break;
+            }
+        }
+        if !ended {
+            if current + 1 >= blocks.len() {
+                return Err("a removed reload is followed off the end of the blocks");
+            }
+            pending.push((current + 1, 0));
         }
     }
     Ok(())

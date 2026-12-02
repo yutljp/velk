@@ -2187,3 +2187,78 @@ fn a_removed_store_is_followed_along_every_branch() {
     assert_eq!(checked(false), Verdict::Proved);
     assert_eq!(checked(true), Verdict::Unchecked("a removed store is read"));
 }
+
+#[test]
+fn a_save_and_its_reload_may_go_where_the_register_is_not_read_after() {
+    // rbx (3) is one the caller keeps under this convention.
+    let saved = || store(plus(4, 8), r(3));
+    let reload = || assign(3, frame_load(8));
+    let body = || assign(3, plus(1, 1));
+    assert_eq!(
+        removal(
+            vec![saved(), body(), assign(0, r(3)), reload()],
+            vec![body(), assign(0, r(3))]
+        ),
+        Verdict::Proved
+    );
+    let unchecked = |before: Vec<Stmt>, after: Vec<Stmt>| match removal(before, after) {
+        Verdict::Unchecked(reason) => reason,
+        other => panic!("{other:?}"),
+    };
+    // Read after the reload: the two functions would differ there.
+    assert_eq!(
+        unchecked(
+            vec![saved(), body(), reload(), assign(0, r(3))],
+            vec![body(), assign(0, r(3))]
+        ),
+        "a register whose reload was removed is read"
+    );
+    // The reload gone and the save kept is a store nothing reads: proved
+    // too, the register being unread after.
+    assert_eq!(
+        removal(vec![saved(), body(), reload()], vec![saved(), body()]),
+        Verdict::Proved
+    );
+    // A register calls may change is not the caller's to rely on, so its
+    // value on return may matter: rax (0).
+    assert_eq!(
+        unchecked(
+            vec![store(plus(4, 8), r(0)), assign(0, frame_load(8))],
+            Vec::new()
+        ),
+        "a reload was removed of a register the caller does not keep"
+    );
+}
+
+#[test]
+fn the_register_a_function_returns_through_may_lose_its_reload() {
+    // lr (14) under the 32-bit ARM convention, which calls change.
+    let before = in_frame(vec![
+        store(plus(4, 8), r(14)),
+        call(),
+        assign(14, frame_load(8)),
+    ]);
+    let after = in_frame(vec![call()]);
+    let application = |convention| Application {
+        convention,
+        ..framed(before.clone(), after.clone())
+    };
+    assert_eq!(
+        check(&application(Convention::Aapcs32), 50_000_000, 1_000_000_000),
+        Verdict::Proved
+    );
+    // r12, which calls change too, is no register to return through.
+    let before = in_frame(vec![
+        store(plus(4, 8), r(12)),
+        call(),
+        assign(12, frame_load(8)),
+    ]);
+    let other = Application {
+        convention: Convention::Aapcs32,
+        ..framed(before, after)
+    };
+    assert_eq!(
+        check(&other, 50_000_000, 1_000_000_000),
+        Verdict::Unchecked("a reload was removed of a register the caller does not keep")
+    );
+}
