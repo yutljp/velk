@@ -34,7 +34,7 @@ impl Runner<'_> {
             Ok(stack) => stack,
             Err(stop) => return Err(stop),
         };
-        let target = if matches!(self.program.image.isa, Isa::X86_64 | Isa::I386) {
+        let target = if crate::eval::abi::return_address_bytes(self.program.image.isa) != 0 {
             match self.recovery_load(stack, width, false) {
                 Ok(fact) => fact.singleton(),
                 Err(stop) => return Err(stop),

@@ -11,7 +11,7 @@ use crate::types::CType;
 use crate::types::DebugLocal;
 
 use super::types::Types;
-use super::{Project, Storage, Target, error};
+use super::{Annotation, Project, Storage, Target, error};
 
 impl Project {
     pub(crate) fn classify(&self, image: &mut Image) -> Result<()> {
@@ -111,204 +111,31 @@ impl Project {
             };
             match &entry.target {
                 Target::Function { address } => {
-                    if let Some(name) = &entry.name {
-                        let existing = symbols.functions.get(address).map(String::as_str);
-                        if (crate::prototypes::of(name, false).is_some()
-                            || crate::prototypes::runtime(name).is_some())
-                            && existing != Some(name.as_str())
-                        {
-                            return Err(error(
-                                "name_collision",
-                                format!("name is reserved for a known library function: {name}"),
-                            ));
-                        }
-                        if types.ordinary_names.contains(name)
-                            || (existing != Some(name.as_str())
-                                && symbols
-                                    .import_slots
-                                    .values()
-                                    .any(|symbol| crate::types::sanitize(symbol) == *name))
-                            || symbols.functions.iter().any(|(other, existing)| {
-                                other != address && crate::types::sanitize(existing) == *name
-                            })
-                            || symbols
-                                .data
-                                .values()
-                                .any(|existing| crate::types::sanitize(existing) == *name)
-                        {
-                            return Err(error(
-                                "name_collision",
-                                format!("symbol name is already used: {name}"),
-                            ));
-                        }
-                        if !symbols.functions.contains_key(address) {
-                            symbols.unnamed_functions.insert(*address);
-                        }
-                        let original = symbols
-                            .functions
-                            .get(address)
-                            .cloned()
-                            .unwrap_or_else(|| format!("sub_{address:x}"));
-                        symbols.original_functions.insert(*address, original);
-                        symbols.functions.insert(*address, name.clone());
-                        symbols.renamed();
-                        if *address == ir.addr {
-                            ir.name = Some(name.clone());
-                        }
+                    if let Some(name) = &entry.name
+                        && let Err(cause) = rename_function(name, *address, &types, ir, symbols)
+                    {
+                        return Err(cause);
                     }
                 }
                 Target::Global { address } => {
-                    if let Some(name) = &entry.name {
-                        if types.ordinary_names.contains(name)
-                            || symbols
-                                .import_slots
-                                .values()
-                                .any(|symbol| crate::types::sanitize(symbol) == *name)
-                            || symbols.data.iter().any(|(other, existing)| {
-                                other != address && crate::types::sanitize(existing) == *name
-                            })
-                            || symbols
-                                .functions
-                                .values()
-                                .any(|existing| crate::types::sanitize(existing) == *name)
-                        {
-                            return Err(error(
-                                "name_collision",
-                                format!("symbol name is already used: {name}"),
-                            ));
-                        }
-                        symbols.constant_names.remove(address);
-                        symbols.data.insert(*address, name.clone());
-                        symbols.renamed();
-                    }
-                    if let Some(ty) = ty {
-                        let (size, _) = match types.layout(&ty) {
-                            Ok(size) => size,
-                            Err(cause) => return Err(cause),
-                        };
-                        ir.debug_globals.retain(|(old, _, _)| old != address);
-                        ir.debug_globals.push((*address, ty, size));
+                    if let Err(cause) = annotate_global(entry, ty, *address, &types, ir, symbols) {
+                        return Err(cause);
                     }
                 }
                 Target::Parameter { function, storage } if *function == ir.addr => {
-                    if ir.declared_signature.as_ref().is_some_and(|signature| {
-                        match &signature.abi {
-                            Ok(abi) => abi
-                                .arguments
-                                .iter()
-                                .chain(&abi.result)
-                                .any(|value| value.aggregate),
-                            Err(_) => true,
-                        }
-                    }) {
-                        return Err(error(
-                            "unsupported_signature",
-                            "parameter storage has an aggregate or unresolved source ABI",
-                        ));
-                    }
-                    let param = match storage {
-                        Storage::Register { register } => ir
-                            .params
-                            .iter_mut()
-                            .find(|p| p.index == *register)
-                            .map(|p| (&mut p.name, &mut p.ty)),
-                        Storage::Stack { offset } => ir
-                            .stack_params
-                            .iter_mut()
-                            .find(|p| p.offset == *offset)
-                            .map(|p| (&mut p.name, &mut p.ty)),
-                        Storage::Definition { .. } => None,
-                    };
-                    let Some((name, param_type)) = param else {
-                        return Err(error(
-                            "unknown_storage",
-                            format!("no parameter at {storage:?} in 0x{function:x}"),
-                        ));
-                    };
-                    if let Some(given) = &entry.name {
-                        *name = given.clone();
-                        if let Storage::Register { register } = storage {
-                            symbols
-                                .variable_names
-                                .insert((ir.addr, *register), given.clone());
-                        }
-                    }
-                    if let Some(ty) = ty {
-                        if !ty.is_pointer() && ty.integer().is_none() {
-                            return Err(error(
-                                "unsupported_type",
-                                "register and stack parameters require integer or pointer types",
-                            ));
-                        }
-                        *param_type = ty;
+                    if let Err(cause) = annotate_parameter(entry, ty, storage, ir, symbols) {
+                        return Err(cause);
                     }
                 }
                 Target::Local { function, storage } if *function == ir.addr => {
-                    if let Storage::Stack { offset } = storage {
-                        let locals = crate::render::project_locals(ir);
-                        if !locals.iter().any(|(slot, _, _, _)| slot == offset) {
-                            return Err(error(
-                                "unknown_storage",
-                                format!("no local at stack offset {offset} in 0x{function:x}"),
-                            ));
+                    let annotated = match storage {
+                        Storage::Stack { offset } => {
+                            annotate_stack_local(entry, ty, *offset, &types, ir, symbols)
                         }
-                        if let Some(name) = &entry.name {
-                            symbols.stack_names.insert((ir.addr, *offset), name.clone());
-                        }
-                        if let Some(ty) = ty {
-                            let (size, _) = match types.layout(&ty) {
-                                Ok(size) => size,
-                                Err(cause) => return Err(cause),
-                            };
-                            if !locals
-                                .iter()
-                                .any(|(slot, _, _, available)| slot == offset && *available == size)
-                            {
-                                return Err(error(
-                                    "unsupported_stack_type",
-                                    "stack type must fit one existing storage object exactly",
-                                ));
-                            }
-                            if ty.is_pointer() || ty.integer().is_some() {
-                                symbols.stack_types.insert((ir.addr, *offset), ty.clone());
-                            }
-                            let name = entry
-                                .name
-                                .clone()
-                                .or_else(|| {
-                                    ir.debug_locals
-                                        .iter()
-                                        .find(|local| local.slot == *offset)
-                                        .map(|local| local.name.clone())
-                                })
-                                .unwrap_or_else(|| format!("stack_{:x}", offset.unsigned_abs()));
-                            ir.debug_locals.retain(|local| local.slot != *offset);
-                            ir.debug_locals.push(DebugLocal {
-                                name,
-                                ty,
-                                slot: *offset,
-                                size,
-                            });
-                        }
-                    } else {
-                        let index = match resolve_local_storage(ir, storage) {
-                            Ok(index) => index,
-                            Err(cause) => return Err(cause),
-                        };
-                        if let Some(name) = &entry.name {
-                            symbols
-                                .variable_names
-                                .insert((ir.addr, index), name.clone());
-                        }
-                        if let Some(ty) = ty {
-                            if !ty.is_pointer() && ty.integer().is_none() {
-                                return Err(error(
-                                    "unsupported_type",
-                                    "register locals require integer or pointer types",
-                                ));
-                            }
-                            symbols.variable_types.insert((ir.addr, index), ty);
-                        }
+                        _ => annotate_register_local(entry, ty, storage, ir, symbols),
+                    };
+                    if let Err(cause) = annotated {
+                        return Err(cause);
                     }
                 }
                 Target::Signature { function } => {
@@ -570,4 +397,260 @@ pub(crate) fn scalar_parameters(ir: &FunctionIr) -> Result<Vec<(String, CType)>>
         ));
     }
     Ok(parameters)
+}
+
+/// Names the function at `address`. A name of a known library function, of
+/// a declaration or of another symbol is refused.
+fn rename_function(
+    name: &str,
+    address: u64,
+    types: &Types,
+    ir: &mut FunctionIr,
+    symbols: &mut Symbols,
+) -> Result<()> {
+    let existing = symbols.functions.get(&address).map(String::as_str);
+    if (crate::prototypes::of(name, false).is_some() || crate::prototypes::runtime(name).is_some())
+        && existing != Some(name)
+    {
+        return Err(error(
+            "name_collision",
+            format!("name is reserved for a known library function: {name}"),
+        ));
+    }
+    if types.ordinary_names.contains(name)
+        || (existing != Some(name)
+            && symbols
+                .import_slots
+                .values()
+                .any(|symbol| crate::types::sanitize(symbol) == *name))
+        || symbols
+            .functions
+            .iter()
+            .any(|(other, existing)| *other != address && crate::types::sanitize(existing) == *name)
+        || symbols
+            .data
+            .values()
+            .any(|existing| crate::types::sanitize(existing) == *name)
+    {
+        return Err(error(
+            "name_collision",
+            format!("symbol name is already used: {name}"),
+        ));
+    }
+    if !symbols.functions.contains_key(&address) {
+        symbols.unnamed_functions.insert(address);
+    }
+    let original = symbols
+        .functions
+        .get(&address)
+        .cloned()
+        .unwrap_or_else(|| format!("sub_{address:x}"));
+    symbols.original_functions.insert(address, original);
+    symbols.functions.insert(address, name.to_owned());
+    symbols.renamed();
+    if address == ir.addr {
+        ir.name = Some(name.to_owned());
+    }
+    Ok(())
+}
+
+/// Gives the data at `address` the name and the type of the annotation. A
+/// name of a declaration or of another symbol is refused.
+fn annotate_global(
+    entry: &Annotation,
+    ty: Option<CType>,
+    address: u64,
+    types: &Types,
+    ir: &mut FunctionIr,
+    symbols: &mut Symbols,
+) -> Result<()> {
+    if let Some(name) = &entry.name {
+        if types.ordinary_names.contains(name)
+            || symbols
+                .import_slots
+                .values()
+                .any(|symbol| crate::types::sanitize(symbol) == *name)
+            || symbols.data.iter().any(|(other, existing)| {
+                *other != address && crate::types::sanitize(existing) == *name
+            })
+            || symbols
+                .functions
+                .values()
+                .any(|existing| crate::types::sanitize(existing) == *name)
+        {
+            return Err(error(
+                "name_collision",
+                format!("symbol name is already used: {name}"),
+            ));
+        }
+        symbols.constant_names.remove(&address);
+        symbols.data.insert(address, name.clone());
+        symbols.renamed();
+    }
+    if let Some(ty) = ty {
+        let (size, _) = match types.layout(&ty) {
+            Ok(size) => size,
+            Err(cause) => return Err(cause),
+        };
+        ir.debug_globals.retain(|(old, _, _)| *old != address);
+        ir.debug_globals.push((address, ty, size));
+    }
+    Ok(())
+}
+
+/// Gives the parameter of `ir` at `storage` the name and the type of the
+/// annotation. The type must be an integer or a pointer, and the declared
+/// signature must pass no aggregate.
+fn annotate_parameter(
+    entry: &Annotation,
+    ty: Option<CType>,
+    storage: &Storage,
+    ir: &mut FunctionIr,
+    symbols: &mut Symbols,
+) -> Result<()> {
+    if ir
+        .declared_signature
+        .as_ref()
+        .is_some_and(|signature| match &signature.abi {
+            Ok(abi) => abi
+                .arguments
+                .iter()
+                .chain(&abi.result)
+                .any(|value| value.aggregate),
+            Err(_) => true,
+        })
+    {
+        return Err(error(
+            "unsupported_signature",
+            "parameter storage has an aggregate or unresolved source ABI",
+        ));
+    }
+    let function = ir.addr;
+    let param = match storage {
+        Storage::Register { register } => ir
+            .params
+            .iter_mut()
+            .find(|p| p.index == *register)
+            .map(|p| (&mut p.name, &mut p.ty)),
+        Storage::Stack { offset } => ir
+            .stack_params
+            .iter_mut()
+            .find(|p| p.offset == *offset)
+            .map(|p| (&mut p.name, &mut p.ty)),
+        Storage::Definition { .. } => None,
+    };
+    let Some((name, param_type)) = param else {
+        return Err(error(
+            "unknown_storage",
+            format!("no parameter at {storage:?} in 0x{function:x}"),
+        ));
+    };
+    if let Some(given) = &entry.name {
+        *name = given.clone();
+        if let Storage::Register { register } = storage {
+            symbols
+                .variable_names
+                .insert((function, *register), given.clone());
+        }
+    }
+    if let Some(ty) = ty {
+        if !ty.is_pointer() && ty.integer().is_none() {
+            return Err(error(
+                "unsupported_type",
+                "register and stack parameters require integer or pointer types",
+            ));
+        }
+        *param_type = ty;
+    }
+    Ok(())
+}
+
+/// Gives the local of `ir` at stack `offset` the name and the type of the
+/// annotation. The type must fill one existing local exactly.
+fn annotate_stack_local(
+    entry: &Annotation,
+    ty: Option<CType>,
+    offset: i64,
+    types: &Types,
+    ir: &mut FunctionIr,
+    symbols: &mut Symbols,
+) -> Result<()> {
+    let function = ir.addr;
+    let locals = crate::render::project_locals(ir);
+    if !locals.iter().any(|(slot, _, _, _)| *slot == offset) {
+        return Err(error(
+            "unknown_storage",
+            format!("no local at stack offset {offset} in 0x{function:x}"),
+        ));
+    }
+    if let Some(name) = &entry.name {
+        symbols.stack_names.insert((ir.addr, offset), name.clone());
+    }
+    let Some(ty) = ty else {
+        return Ok(());
+    };
+    let (size, _) = match types.layout(&ty) {
+        Ok(size) => size,
+        Err(cause) => return Err(cause),
+    };
+    if !locals
+        .iter()
+        .any(|(slot, _, _, available)| *slot == offset && *available == size)
+    {
+        return Err(error(
+            "unsupported_stack_type",
+            "stack type must fit one existing storage object exactly",
+        ));
+    }
+    if ty.is_pointer() || ty.integer().is_some() {
+        symbols.stack_types.insert((ir.addr, offset), ty.clone());
+    }
+    let name = entry
+        .name
+        .clone()
+        .or_else(|| {
+            ir.debug_locals
+                .iter()
+                .find(|local| local.slot == offset)
+                .map(|local| local.name.clone())
+        })
+        .unwrap_or_else(|| format!("stack_{:x}", offset.unsigned_abs()));
+    ir.debug_locals.retain(|local| local.slot != offset);
+    ir.debug_locals.push(DebugLocal {
+        name,
+        ty,
+        slot: offset,
+        size,
+    });
+    Ok(())
+}
+
+/// Gives the local of `ir` that `storage` holds in a register the name and
+/// the type of the annotation. The type must be an integer or a pointer.
+fn annotate_register_local(
+    entry: &Annotation,
+    ty: Option<CType>,
+    storage: &Storage,
+    ir: &FunctionIr,
+    symbols: &mut Symbols,
+) -> Result<()> {
+    let index = match resolve_local_storage(ir, storage) {
+        Ok(index) => index,
+        Err(cause) => return Err(cause),
+    };
+    if let Some(name) = &entry.name {
+        symbols
+            .variable_names
+            .insert((ir.addr, index), name.clone());
+    }
+    if let Some(ty) = ty {
+        if !ty.is_pointer() && ty.integer().is_none() {
+            return Err(error(
+                "unsupported_type",
+                "register locals require integer or pointer types",
+            ));
+        }
+        symbols.variable_types.insert((ir.addr, index), ty);
+    }
+    Ok(())
 }

@@ -1,5 +1,6 @@
 //! Bounded standard C++ stream calls and 64-bit string layouts.
 
+use velk_base::target::{Format, Isa};
 use velk_loader::loader::Image;
 
 #[derive(Clone, Copy)]
@@ -680,14 +681,29 @@ pub(super) trait Machine {
     fn constant(&self, value: u8) -> Self::Byte;
     fn argument(&mut self, index: usize) -> Result<u64, Self::Error>;
     fn indirect_result(&mut self) -> Result<u64, Self::Error>;
-    fn indirect_result_argument_offset(&self) -> usize;
+    /// The instruction set of the program.
+    fn isa(&self) -> Isa;
+    /// The object format of the program.
+    fn format(&self) -> Format;
+    /// Index of the first ordinary argument of a function that returns a
+    /// class object through a hidden pointer.
+    fn indirect_result_argument_offset(&self) -> usize {
+        if super::abi::indirect_result_register(self.isa()).is_some() {
+            0
+        } else {
+            1
+        }
+    }
     fn locale(&self) -> Option<Locale>;
     fn character_result(&self, byte: Self::Byte) -> Result<Self::Value, Self::Error>;
     fn character_int_result(&self, byte: Self::Byte) -> Result<Self::Value, Self::Error>;
     fn read(&mut self, address: u64, length: usize) -> Result<Vec<Self::Byte>, Self::Error>;
     fn write(&mut self, address: u64, bytes: &[Self::Byte]) -> Result<(), Self::Error>;
     fn end_input(&mut self, address: u64) -> Result<(), Self::Error>;
-    fn alternate_string_layout(&self) -> bool;
+    /// Whether strings use the layout of the Mach-O build of the library.
+    fn alternate_string_layout(&self) -> bool {
+        self.format() == Format::MachO
+    }
     fn character(&mut self, index: usize) -> Result<Self::Byte, Self::Error>;
     fn ascii(&mut self, byte: &Self::Byte) -> Result<bool, Self::Error>;
     fn byte_value(&mut self, byte: Self::Byte) -> Result<u8, Self::Error>;
@@ -1202,216 +1218,15 @@ fn string_operation<M: Machine>(
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
-            let current_capacity = match layout {
-                Layout::Gnu => {
-                    let field_address = match address(machine, object, 16) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if pointer == field_address {
-                        15
-                    } else {
-                        let field_address = match address(machine, object, 16) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        match machine.word(field_address) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        }
-                    }
-                }
-                Layout::GnuCow => {
-                    let header = match pointer
-                        .checked_sub(24)
-                        .ok_or_else(|| machine.error("invalid old GNU string pointer"))
-                    {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let field_address = match address(machine, header, 8) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    match machine.word(field_address) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                }
-                Layout::LlvmAlternate => {
-                    let field_address = match address(machine, object, 23) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let mut bytes = match machine.read(field_address, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let byte = bytes.remove(0);
-                    let header = match machine.byte_value(byte) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if header & 128 == 0 {
-                        22
-                    } else {
-                        let field_address = match address(machine, object, 16) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        let capacity_word = match machine.word(field_address) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        capacity_word & !(1 << 63)
-                    }
-                }
-                Layout::Llvm => {
-                    let mut header_bytes = match machine.read(object, 1) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let byte = header_bytes.remove(0);
-                    let header = match machine.byte_value(byte) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if header & 1 == 0 {
-                        22
-                    } else {
-                        let capacity_word = match machine.word(object) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        capacity_word & !1
-                    }
-                }
+            let current_capacity = match string_capacity(machine, object, layout, pointer) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
             };
-            if requested > current_capacity {
-                let mut bytes = match machine.read(pointer, length) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                bytes.push(machine.constant(0));
-                let capacity = requested.max(length as u64);
-                match layout {
-                    Layout::Gnu => {
-                        let allocation = match machine.allocate(capacity as usize + 1) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(object, allocation) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, object, 8) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, length as u64) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, object, 16) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, capacity) {
-                            return Err(error);
-                        }
-                        if let Err(error) = machine.write(allocation, &bytes) {
-                            return Err(error);
-                        }
-                    }
-                    Layout::GnuCow => {
-                        let allocation = match machine.allocate(capacity as usize + 25) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(allocation, length as u64) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, allocation, 8) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, capacity) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, allocation, 16) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, 0) {
-                            return Err(error);
-                        }
-                        let data = match address(machine, allocation, 24) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(object, data) {
-                            return Err(error);
-                        }
-                        if let Err(error) = machine.write(data, &bytes) {
-                            return Err(error);
-                        }
-                    }
-                    Layout::LlvmAlternate => {
-                        let allocation =
-                            match machine.allocate(bytes.len().max(capacity as usize + 1)) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error),
-                            };
-                        if let Err(error) = machine.store_word(object, allocation) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, object, 8) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, length as u64) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, object, 16) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(
-                            field_address,
-                            (bytes.len().max(capacity as usize + 1) as u64) | (1 << 63),
-                        ) {
-                            return Err(error);
-                        }
-                        if let Err(error) = machine.write(allocation, &bytes) {
-                            return Err(error);
-                        }
-                    }
-                    Layout::Llvm => {
-                        let allocation =
-                            match machine.allocate(bytes.len().max(capacity as usize + 1)) {
-                                Ok(value) => value,
-                                Err(error) => return Err(error),
-                            };
-                        if let Err(error) = machine.store_word(object, (capacity + 1) | 1) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, object, 8) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, length as u64) {
-                            return Err(error);
-                        }
-                        let field_address = match address(machine, object, 16) {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        };
-                        if let Err(error) = machine.store_word(field_address, allocation) {
-                            return Err(error);
-                        }
-                        if let Err(error) = machine.write(allocation, &bytes) {
-                            return Err(error);
-                        }
-                    }
-                }
+            if requested > current_capacity
+                && let Err(error) =
+                    reallocate_string(machine, object, layout, pointer, length, requested)
+            {
+                return Err(error);
             }
             Ok(machine.result(0))
         }
@@ -1567,71 +1382,7 @@ fn string_operation<M: Machine>(
         StringOperation::FindText
         | StringOperation::FindTextRange
         | StringOperation::FindString
-        | StringOperation::FindCharacter => {
-            let haystack = match string(machine, object, layout) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let source = match machine.argument(1) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let (needle, position) = match operation {
-                StringOperation::FindText => {
-                    let position = match machine.argument(2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let pattern = match text(machine, source) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    (pattern, position)
-                }
-                StringOperation::FindTextRange => {
-                    let position = match machine.argument(2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let count = match machine.argument(3) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if count > machine.bound() as u64 {
-                        return Err(machine.error("C++ search exceeds model bound"));
-                    }
-                    let bytes = match machine.read(source, count as usize) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    (bytes, position)
-                }
-                StringOperation::FindString => {
-                    let position = match machine.argument(2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let pattern = match string(machine, source, layout) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    (pattern, position)
-                }
-                StringOperation::FindCharacter => {
-                    let position = match machine.argument(2) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    (vec![machine.character(1)?], position)
-                }
-                _ => return Err(machine.error("invalid C++ string search")),
-            };
-            let found = match find_bytes(machine, &haystack, &needle, position) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            Ok(machine.result(found))
-        }
+        | StringOperation::FindCharacter => find_in_string(machine, object, layout, operation),
         StringOperation::Substr => {
             let source = match string(machine, object, layout) {
                 Ok(value) => value,
@@ -1736,6 +1487,312 @@ fn string_operation<M: Machine>(
     }
 }
 
+/// Returns the capacity of the string at `object`, whose characters are at `pointer`.
+fn string_capacity<M: Machine>(
+    machine: &mut M,
+    object: u64,
+    layout: Layout,
+    pointer: u64,
+) -> Result<u64, M::Error> {
+    Ok(match layout {
+        Layout::Gnu => {
+            let field_address = match address(machine, object, 16) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if pointer == field_address {
+                15
+            } else {
+                let field_address = match address(machine, object, 16) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                match machine.word(field_address) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+        Layout::GnuCow => {
+            let header = match pointer
+                .checked_sub(24)
+                .ok_or_else(|| machine.error("invalid old GNU string pointer"))
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let field_address = match address(machine, header, 8) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            match machine.word(field_address) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        }
+        Layout::LlvmAlternate => {
+            let field_address = match address(machine, object, 23) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let mut bytes = match machine.read(field_address, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let byte = bytes.remove(0);
+            let header = match machine.byte_value(byte) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if header & 128 == 0 {
+                22
+            } else {
+                let field_address = match address(machine, object, 16) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                let capacity_word = match machine.word(field_address) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                capacity_word & !(1 << 63)
+            }
+        }
+        Layout::Llvm => {
+            let mut header_bytes = match machine.read(object, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let byte = header_bytes.remove(0);
+            let header = match machine.byte_value(byte) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if header & 1 == 0 {
+                22
+            } else {
+                let capacity_word = match machine.word(object) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                };
+                capacity_word & !1
+            }
+        }
+    })
+}
+
+/// Moves the characters of the string at `object` into new storage that holds
+/// at least `requested` characters.
+fn reallocate_string<M: Machine>(
+    machine: &mut M,
+    object: u64,
+    layout: Layout,
+    pointer: u64,
+    length: usize,
+    requested: u64,
+) -> Result<(), M::Error> {
+    let mut bytes = match machine.read(pointer, length) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    bytes.push(machine.constant(0));
+    let capacity = requested.max(length as u64);
+    match layout {
+        Layout::Gnu => {
+            let allocation = match machine.allocate(capacity as usize + 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(object, allocation) {
+                return Err(error);
+            }
+            let field_address = match address(machine, object, 8) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, length as u64) {
+                return Err(error);
+            }
+            let field_address = match address(machine, object, 16) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, capacity) {
+                return Err(error);
+            }
+            if let Err(error) = machine.write(allocation, &bytes) {
+                return Err(error);
+            }
+        }
+        Layout::GnuCow => {
+            let allocation = match machine.allocate(capacity as usize + 25) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(allocation, length as u64) {
+                return Err(error);
+            }
+            let field_address = match address(machine, allocation, 8) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, capacity) {
+                return Err(error);
+            }
+            let field_address = match address(machine, allocation, 16) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, 0) {
+                return Err(error);
+            }
+            let data = match address(machine, allocation, 24) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(object, data) {
+                return Err(error);
+            }
+            if let Err(error) = machine.write(data, &bytes) {
+                return Err(error);
+            }
+        }
+        Layout::LlvmAlternate => {
+            let allocation = match machine.allocate(bytes.len().max(capacity as usize + 1)) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(object, allocation) {
+                return Err(error);
+            }
+            let field_address = match address(machine, object, 8) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, length as u64) {
+                return Err(error);
+            }
+            let field_address = match address(machine, object, 16) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(
+                field_address,
+                (bytes.len().max(capacity as usize + 1) as u64) | (1 << 63),
+            ) {
+                return Err(error);
+            }
+            if let Err(error) = machine.write(allocation, &bytes) {
+                return Err(error);
+            }
+        }
+        Layout::Llvm => {
+            let allocation = match machine.allocate(bytes.len().max(capacity as usize + 1)) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(object, (capacity + 1) | 1) {
+                return Err(error);
+            }
+            let field_address = match address(machine, object, 8) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, length as u64) {
+                return Err(error);
+            }
+            let field_address = match address(machine, object, 16) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, allocation) {
+                return Err(error);
+            }
+            if let Err(error) = machine.write(allocation, &bytes) {
+                return Err(error);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Searches the string at `object` for a C string, a character range, another
+/// string or one character, and returns the position found.
+fn find_in_string<M: Machine>(
+    machine: &mut M,
+    object: u64,
+    layout: Layout,
+    operation: StringOperation,
+) -> Result<M::Value, M::Error> {
+    let haystack = match string(machine, object, layout) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let source = match machine.argument(1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let (needle, position) = match operation {
+        StringOperation::FindText => {
+            let position = match machine.argument(2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let pattern = match text(machine, source) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            (pattern, position)
+        }
+        StringOperation::FindTextRange => {
+            let position = match machine.argument(2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let count = match machine.argument(3) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if count > machine.bound() as u64 {
+                return Err(machine.error("C++ search exceeds model bound"));
+            }
+            let bytes = match machine.read(source, count as usize) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            (bytes, position)
+        }
+        StringOperation::FindString => {
+            let position = match machine.argument(2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let pattern = match string(machine, source, layout) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            (pattern, position)
+        }
+        StringOperation::FindCharacter => {
+            let position = match machine.argument(2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let character = match machine.character(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            (vec![character], position)
+        }
+        _ => return Err(machine.error("invalid C++ string search")),
+    };
+    let found = match find_bytes(machine, &haystack, &needle, position) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    Ok(machine.result(found))
+}
+
 pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Value, M::Error> {
     if matches!(call, Call::Ignore | Call::Destroy) {
         return Ok(machine.result(0));
@@ -1747,252 +1804,122 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
         Ok(value) => value,
         Err(error) => return Err(error),
     };
-    if matches!(
-        call,
-        Call::GuardAcquire | Call::GuardRelease | Call::GuardAbort
-    ) {
-        let value = match call {
-            Call::GuardAcquire => {
-                let mut header_bytes = match machine.read(first, 1) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let byte = header_bytes.remove(0);
-                let header = match machine.byte_value(byte) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if header != 0 {
-                    return Ok(machine.result(0));
-                }
-                if let Err(error) = machine.write(first, &[machine.constant(1)]) {
-                    return Err(error);
-                }
-                1
-            }
-            Call::GuardRelease => {
-                if let Err(error) = machine.write(first, &[machine.constant(1)]) {
-                    return Err(error);
-                }
-                0
-            }
-            Call::GuardAbort => {
-                if let Err(error) = machine.write(first, &[machine.constant(0)]) {
-                    return Err(error);
-                }
-                0
-            }
-            _ => unreachable!(),
-        };
-        return Ok(machine.result(value));
-    }
-    if matches!(call, Call::StringAllocate) {
-        let capacity_pointer = match machine.argument(1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let capacity = match machine.word(capacity_pointer) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let old_capacity = match machine.argument(2) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let Some(double) = old_capacity.checked_mul(2) else {
-            return Err(machine.error("C++ string capacity overflows"));
-        };
-        let capacity = if capacity > old_capacity && capacity < double {
-            double
-        } else {
-            capacity
-        };
-        if capacity > machine.bound() as u64 {
-            return Err(machine.error("C++ string capacity exceeds model bound"));
-        }
-        if let Err(error) = machine.store_word(capacity_pointer, capacity) {
-            return Err(error);
-        }
-        let pointer = match machine.allocate(capacity as usize + 1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        return Ok(machine.result(pointer));
-    }
-    if matches!(call, Call::CowStringAllocate) {
-        let requested = first;
-        let old_capacity = match machine.argument(1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let capacity = requested.max(old_capacity);
-        if capacity > machine.bound() as u64 {
-            return Err(machine.error("C++ string capacity exceeds model bound"));
-        }
-        let Some(allocation_size) = capacity.checked_add(25) else {
-            return Err(machine.error("C++ string allocation size overflows"));
-        };
-        let allocation = match machine.allocate(allocation_size as usize) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if let Err(error) = machine.store_word(allocation, 0) {
-            return Err(error);
-        }
-        let capacity_address = match address(machine, allocation, 8) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if let Err(error) = machine.store_word(capacity_address, capacity) {
-            return Err(error);
-        }
-        let field_address = match address(machine, allocation, 16) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if let Err(error) = machine.store_word(field_address, 0) {
-            return Err(error);
-        }
-        return Ok(machine.result(allocation));
-    }
-    if matches!(call, Call::CowStringLeak) {
-        let pointer = match machine.word(first) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let header = match pointer
-            .checked_sub(24)
-            .ok_or_else(|| machine.error("invalid old GNU string pointer"))
-        {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let field_address = match address(machine, header, 16) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if let Err(error) = machine.store_word(field_address, u64::MAX) {
-            return Err(error);
-        }
-        return Ok(machine.result(pointer));
-    }
-    if matches!(call, Call::Allocate) {
-        if first > machine.bound() as u64 {
-            return Err(machine.error("C++ allocation exceeds model bound"));
-        }
-        let pointer = match machine.allocate(first as usize) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        return Ok(machine.result(pointer));
-    }
-    if let Call::ConstructText(layout) | Call::ConstructRange(layout) = call {
-        let pointer = match machine.argument(1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let bytes = if matches!(call, Call::ConstructRange(_)) {
-            let length = match machine.argument(2) {
+    match call {
+        Call::GuardAcquire | Call::GuardRelease | Call::GuardAbort => guard(machine, call, first),
+        Call::StringAllocate => allocate_string_storage(machine),
+        Call::CowStringAllocate => allocate_shared_string(machine, first),
+        Call::CowStringLeak => {
+            let pointer = match machine.word(first) {
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
-            if length > machine.bound() as u64 {
-                return Err(machine.error("C++ string initialization exceeds model bound"));
-            }
-            match machine.read(pointer, length as usize) {
+            let header = match pointer
+                .checked_sub(24)
+                .ok_or_else(|| machine.error("invalid old GNU string pointer"))
+            {
                 Ok(value) => value,
                 Err(error) => return Err(error),
-            }
-        } else {
-            match text(machine, pointer) {
+            };
+            let field_address = match address(machine, header, 16) {
                 Ok(value) => value,
                 Err(error) => return Err(error),
+            };
+            if let Err(error) = machine.store_word(field_address, u64::MAX) {
+                return Err(error);
             }
-        };
-        if let Err(error) = assign(machine, first, layout, bytes) {
-            return Err(error);
+            Ok(machine.result(pointer))
         }
-        return Ok(machine.result(first));
-    }
-    if let Call::ConstructCopy(layout) | Call::ConstructMove(layout) = call {
-        let source = match machine.argument(1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let bytes = match string(machine, source, layout) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if let Err(error) = assign(machine, first, layout, bytes) {
-            return Err(error);
+        Call::Allocate => {
+            if first > machine.bound() as u64 {
+                return Err(machine.error("C++ allocation exceeds model bound"));
+            }
+            let pointer = match machine.allocate(first as usize) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            Ok(machine.result(pointer))
         }
-        if matches!(call, Call::ConstructMove(_))
-            && source != first
-            && let Err(error) = assign(machine, source, layout, Vec::new())
-        {
-            return Err(error);
+        Call::ConstructText(layout) | Call::ConstructRange(layout) => {
+            construct_from_characters(machine, call, first, layout)
         }
-        return Ok(machine.result(first));
-    }
-    if let Call::ConstructSubstring(layout) = call {
-        let source = match machine.argument(1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let position = match machine.argument(2) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let count = match machine.argument(3) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let bytes = match string(machine, source, layout) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let selected = match slice(machine, &bytes, position, count) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let bytes = selected.to_vec();
-        if let Err(error) = assign(machine, first, layout, bytes) {
-            return Err(error);
+        Call::ConstructCopy(layout) | Call::ConstructMove(layout) => {
+            let source = match machine.argument(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let bytes = match string(machine, source, layout) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if let Err(error) = assign(machine, first, layout, bytes) {
+                return Err(error);
+            }
+            if matches!(call, Call::ConstructMove(_))
+                && source != first
+                && let Err(error) = assign(machine, source, layout, Vec::new())
+            {
+                return Err(error);
+            }
+            Ok(machine.result(first))
         }
-        return Ok(machine.result(first));
-    }
-    if let Call::StringOperation(layout, StringOperation::Substr) = call {
-        let destination = match machine.indirect_result() {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let source = match machine.argument(machine.indirect_result_argument_offset()) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let bytes = match string(machine, source, layout) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let position = match machine.argument(machine.indirect_result_argument_offset() + 1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let count = match machine.argument(machine.indirect_result_argument_offset() + 2) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let piece = match slice(machine, &bytes, position, count) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        let bytes = piece.to_vec();
-        if let Err(error) = assign(machine, destination, layout, bytes) {
-            return Err(error);
+        Call::ConstructSubstring(layout) => {
+            let source = match machine.argument(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let position = match machine.argument(2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let count = match machine.argument(3) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let bytes = match string(machine, source, layout) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let selected = match slice(machine, &bytes, position, count) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let bytes = selected.to_vec();
+            if let Err(error) = assign(machine, first, layout, bytes) {
+                return Err(error);
+            }
+            Ok(machine.result(first))
         }
-        return Ok(machine.result(destination));
-    }
-    match call {
+        Call::StringOperation(layout, StringOperation::Substr) => {
+            let destination = match machine.indirect_result() {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let source = match machine.argument(machine.indirect_result_argument_offset()) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let bytes = match string(machine, source, layout) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let position = match machine.argument(machine.indirect_result_argument_offset() + 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let count = match machine.argument(machine.indirect_result_argument_offset() + 2) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let piece = match slice(machine, &bytes, position, count) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let bytes = piece.to_vec();
+            if let Err(error) = assign(machine, destination, layout, bytes) {
+                return Err(error);
+            }
+            Ok(machine.result(destination))
+        }
         Call::StreamStatus(status) => {
             let field_address = match address(machine, first, 32) {
                 Ok(value) => value,
@@ -2008,7 +1935,7 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
                 StreamStatus::Fail => flags & 5 != 0,
                 StreamStatus::Bad => flags & 1 != 0,
             };
-            return Ok(machine.result(u64::from(value)));
+            Ok(machine.result(u64::from(value)))
         }
         Call::GetLocale => {
             let Some(locale) = machine.locale() else {
@@ -2021,7 +1948,7 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             if let Err(error) = machine.store_word(destination, locale.facet) {
                 return Err(error);
             }
-            return Ok(machine.result(destination));
+            Ok(machine.result(destination))
         }
         Call::UseFacet => {
             let Some(locale) = machine.locale() else {
@@ -2038,7 +1965,7 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             if stored_facet != locale.facet || id != locale.id {
                 return Err(machine.error("unsupported C++ locale facet"));
             }
-            return Ok(machine.result(locale.facet));
+            Ok(machine.result(locale.facet))
         }
         Call::Widen | Call::Narrow => {
             let mut byte = match machine.character(1) {
@@ -2057,13 +1984,13 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
                     };
                 }
             }
-            return machine.character_result(byte);
+            machine.character_result(byte)
         }
         Call::Construct(layout) => {
             if let Err(error) = assign(machine, first, layout, Vec::new()) {
                 return Err(error);
             }
-            return Ok(machine.result(first));
+            Ok(machine.result(first))
         }
         Call::GnuStringAccess(operation) => {
             let pointer = match machine.word(first) {
@@ -2102,10 +2029,10 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
                     }
                 }
             };
-            return Ok(machine.result(value));
+            Ok(machine.result(value))
         }
         Call::StringOperation(layout, operation) => {
-            return string_operation(machine, first, layout, operation);
+            string_operation(machine, first, layout, operation)
         }
         Call::Compare(layout) => {
             let left = match string(machine, first, layout) {
@@ -2120,7 +2047,7 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
-            return machine.compare(&left, &right, layout);
+            machine.compare(&left, &right, layout)
         }
         Call::CompareRange(layout) => {
             let left = match string(machine, first, layout) {
@@ -2155,10 +2082,369 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
-            return machine.compare(&left[offset..offset + length], &right, layout);
+            machine.compare(&left[offset..offset + length], &right, layout)
         }
-        _ => {}
+        _ => stream_call(machine, call, first),
     }
+}
+
+/// Runs a static-initialization guard call on the guard byte at `first`.
+fn guard<M: Machine>(machine: &mut M, call: Call, first: u64) -> Result<M::Value, M::Error> {
+    let value = match call {
+        Call::GuardAcquire => {
+            let mut header_bytes = match machine.read(first, 1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let byte = header_bytes.remove(0);
+            let header = match machine.byte_value(byte) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if header != 0 {
+                return Ok(machine.result(0));
+            }
+            if let Err(error) = machine.write(first, &[machine.constant(1)]) {
+                return Err(error);
+            }
+            1
+        }
+        Call::GuardRelease => {
+            if let Err(error) = machine.write(first, &[machine.constant(1)]) {
+                return Err(error);
+            }
+            0
+        }
+        Call::GuardAbort => {
+            if let Err(error) = machine.write(first, &[machine.constant(0)]) {
+                return Err(error);
+            }
+            0
+        }
+        _ => unreachable!(),
+    };
+    Ok(machine.result(value))
+}
+
+/// Allocates character storage for a string, growing the requested capacity
+/// the way the library does, and stores the capacity actually used.
+fn allocate_string_storage<M: Machine>(machine: &mut M) -> Result<M::Value, M::Error> {
+    let capacity_pointer = match machine.argument(1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let capacity = match machine.word(capacity_pointer) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let old_capacity = match machine.argument(2) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let Some(double) = old_capacity.checked_mul(2) else {
+        return Err(machine.error("C++ string capacity overflows"));
+    };
+    let capacity = if capacity > old_capacity && capacity < double {
+        double
+    } else {
+        capacity
+    };
+    if capacity > machine.bound() as u64 {
+        return Err(machine.error("C++ string capacity exceeds model bound"));
+    }
+    if let Err(error) = machine.store_word(capacity_pointer, capacity) {
+        return Err(error);
+    }
+    let pointer = match machine.allocate(capacity as usize + 1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    Ok(machine.result(pointer))
+}
+
+/// Allocates a reference-counted string representation with an empty header.
+fn allocate_shared_string<M: Machine>(machine: &mut M, first: u64) -> Result<M::Value, M::Error> {
+    let requested = first;
+    let old_capacity = match machine.argument(1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let capacity = requested.max(old_capacity);
+    if capacity > machine.bound() as u64 {
+        return Err(machine.error("C++ string capacity exceeds model bound"));
+    }
+    let Some(allocation_size) = capacity.checked_add(25) else {
+        return Err(machine.error("C++ string allocation size overflows"));
+    };
+    let allocation = match machine.allocate(allocation_size as usize) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(allocation, 0) {
+        return Err(error);
+    }
+    let capacity_address = match address(machine, allocation, 8) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(capacity_address, capacity) {
+        return Err(error);
+    }
+    let field_address = match address(machine, allocation, 16) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0) {
+        return Err(error);
+    }
+    Ok(machine.result(allocation))
+}
+
+/// Constructs the string at `first` from a C string or a character range.
+fn construct_from_characters<M: Machine>(
+    machine: &mut M,
+    call: Call,
+    first: u64,
+    layout: Layout,
+) -> Result<M::Value, M::Error> {
+    let pointer = match machine.argument(1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let bytes = if matches!(call, Call::ConstructRange(_)) {
+        let length = match machine.argument(2) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if length > machine.bound() as u64 {
+            return Err(machine.error("C++ string initialization exceeds model bound"));
+        }
+        match machine.read(pointer, length as usize) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        }
+    } else {
+        match text(machine, pointer) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        }
+    };
+    if let Err(error) = assign(machine, first, layout, bytes) {
+        return Err(error);
+    }
+    Ok(machine.result(first))
+}
+
+/// Consumes input up to the next byte that is not whitespace.
+fn skip_whitespace<M: Machine>(machine: &mut M) -> Result<(), M::Error> {
+    loop {
+        let byte = match machine.input(false) {
+            Ok(Some(byte)) => byte,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+
+        let is_whitespace = match machine.whitespace(&byte) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if !is_whitespace {
+            break;
+        }
+        if let Err(error) = machine.input(true) {
+            return Err(error);
+        }
+    }
+    Ok(())
+}
+
+/// Reads a whitespace-delimited word into a character buffer. Returns `None`
+/// when nothing was read and the stream was marked failed, otherwise whether
+/// the input is exhausted.
+fn input_c_string<M: Machine>(
+    machine: &mut M,
+    call: Call,
+    first: u64,
+) -> Result<Option<bool>, M::Error> {
+    let destination = match machine.argument(1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let width = if matches!(call, Call::InputCStringWidth) {
+        match machine.argument(2) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        }
+    } else {
+        0
+    };
+    let maximum = if width == 0 {
+        machine.bound()
+    } else {
+        width.saturating_sub(1).min(machine.bound() as u64) as usize
+    };
+    if let Err(error) = skip_whitespace(machine) {
+        return Err(error);
+    }
+    let mut bytes = Vec::new();
+    while bytes.len() < maximum {
+        let byte = match machine.input(false) {
+            Ok(Some(byte)) => byte,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+        let is_whitespace = match machine.whitespace(&byte) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if is_whitespace {
+            break;
+        }
+        if let Err(error) = machine.input(true) {
+            return Err(error);
+        }
+        bytes.push(byte);
+    }
+    if bytes.is_empty() {
+        let next_byte = match machine.input(false) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let flags = if next_byte.is_none() { 6 } else { 4 };
+        if let Err(error) = machine.set_stream_state(first, true, flags) {
+            return Err(error);
+        }
+        return Ok(None);
+    }
+    bytes.push(machine.constant(0));
+    if let Err(error) = machine.write(destination, &bytes) {
+        return Err(error);
+    }
+    let next_byte = match machine.input(false) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    Ok(Some(next_byte.is_none()))
+}
+
+/// Reads a word, a line or a delimited field into the string at the first
+/// argument. Returns `None` when the stream was marked failed, otherwise
+/// whether the input is exhausted.
+fn input_string<M: Machine>(
+    machine: &mut M,
+    first: u64,
+    layout: Layout,
+    kind: Input,
+) -> Result<Option<bool>, M::Error> {
+    let line = !matches!(kind, Input::Word);
+    let delimiter = if matches!(kind, Input::Delimited) {
+        let delimiter_argument = match machine.argument(2) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        delimiter_argument as u8
+    } else {
+        10
+    };
+    let destination = match machine.argument(1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let mut bytes = Vec::new();
+    let next_byte = match machine.input(false) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if next_byte.is_none() {
+        if let Err(error) = machine.set_stream_state(first, true, 6) {
+            return Err(error);
+        }
+        if let Err(error) = assign(machine, destination, layout, bytes) {
+            return Err(error);
+        }
+        return Ok(None);
+    }
+    if !line && let Err(error) = skip_whitespace(machine) {
+        return Err(error);
+    }
+    let mut delimited = false;
+    loop {
+        let byte = match machine.input(false) {
+            Ok(Some(byte)) => byte,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+
+        if line {
+            let equal = match machine.equal(&byte, delimiter) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if equal {
+                if let Err(error) = machine.input(true) {
+                    return Err(error);
+                }
+                delimited = true;
+                break;
+            }
+        } else {
+            let whitespace = match machine.whitespace(&byte) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if whitespace {
+                break;
+            }
+        }
+        if let Err(error) = machine.input(true) {
+            return Err(error);
+        }
+        bytes.push(byte);
+        if bytes.len() > machine.bound() {
+            return Err(machine.error("C++ input exceeds model bound"));
+        }
+    }
+    if !line && bytes.is_empty() {
+        let next_byte = match machine.input(false) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let flags = if next_byte.is_none() { 6 } else { 4 };
+        if let Err(error) = machine.set_stream_state(first, true, flags) {
+            return Err(error);
+        }
+        if let Err(error) = assign(machine, destination, layout, Vec::new()) {
+            return Err(error);
+        }
+        return Ok(None);
+    }
+    if line && bytes.is_empty() && !delimited {
+        if let Err(error) = machine.set_stream_state(first, true, 6) {
+            return Err(error);
+        }
+        if let Err(error) = assign(machine, destination, layout, Vec::new()) {
+            return Err(error);
+        }
+        return Ok(None);
+    }
+    let end_of_input = if delimited {
+        false
+    } else {
+        let next_input = match machine.input(false) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        next_input.is_none()
+    };
+    if let Err(error) = assign(machine, destination, layout, bytes) {
+        return Err(error);
+    }
+    Ok(Some(end_of_input))
+}
+
+/// Runs a call on a stream object at `first`: checks the stream, performs the
+/// input or output and records the end of input.
+fn stream_call<M: Machine>(machine: &mut M, call: Call, first: u64) -> Result<M::Value, M::Error> {
     if matches!(call, Call::InputCharacterValue) {
         if let Err(error) = machine.stream(first, true) {
             return Err(error);
@@ -2251,7 +2537,11 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             }
         }
         Call::Character => {
-            vec![machine.character(1)?]
+            let byte = match machine.character(1) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            vec![byte]
         }
         Call::Endl => vec![machine.constant(10)],
         Call::Flush => Vec::new(),
@@ -2275,45 +2565,12 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             };
             Vec::new()
         }
-        Call::InputCharacter => {
-            loop {
-                let byte = match machine.input(false) {
-                    Ok(Some(byte)) => byte,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-
-                let is_whitespace = match machine.whitespace(&byte) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if !is_whitespace {
-                    break;
-                }
-                if let Err(error) = machine.input(true) {
-                    return Err(error);
-                }
-            }
-            let destination = match machine.argument(1) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let next_byte = match machine.input(true) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let Some(byte) = next_byte else {
-                if let Err(error) = machine.set_stream_state(first, true, 6) {
-                    return Err(error);
-                }
-                return Ok(machine.result(first));
-            };
-            if let Err(error) = machine.write(destination, &[byte]) {
+        Call::InputCharacter | Call::InputRawCharacter => {
+            if matches!(call, Call::InputCharacter)
+                && let Err(error) = skip_whitespace(machine)
+            {
                 return Err(error);
             }
-            Vec::new()
-        }
-        Call::InputRawCharacter => {
             let destination = match machine.argument(1) {
                 Ok(value) => value,
                 Err(error) => return Err(error),
@@ -2334,202 +2591,18 @@ pub(super) fn execute<M: Machine>(machine: &mut M, call: Call) -> Result<M::Valu
             Vec::new()
         }
         Call::InputCString | Call::InputCStringWidth => {
-            let destination = match machine.argument(1) {
-                Ok(value) => value,
+            match input_c_string(machine, call, first) {
+                Ok(Some(end_of_input)) => eof = end_of_input,
+                Ok(None) => return Ok(machine.result(first)),
                 Err(error) => return Err(error),
-            };
-            let width = if matches!(call, Call::InputCStringWidth) {
-                match machine.argument(2) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                }
-            } else {
-                0
-            };
-            let maximum = if width == 0 {
-                machine.bound()
-            } else {
-                width.saturating_sub(1).min(machine.bound() as u64) as usize
-            };
-            loop {
-                let byte = match machine.input(false) {
-                    Ok(Some(byte)) => byte,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-
-                let is_whitespace = match machine.whitespace(&byte) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if !is_whitespace {
-                    break;
-                }
-                if let Err(error) = machine.input(true) {
-                    return Err(error);
-                }
             }
-            let mut bytes = Vec::new();
-            while bytes.len() < maximum {
-                let byte = match machine.input(false) {
-                    Ok(Some(byte)) => byte,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-                let is_whitespace = match machine.whitespace(&byte) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if is_whitespace {
-                    break;
-                }
-                if let Err(error) = machine.input(true) {
-                    return Err(error);
-                }
-                bytes.push(byte);
-            }
-            if bytes.is_empty() {
-                let next_byte = match machine.input(false) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let flags = if next_byte.is_none() { 6 } else { 4 };
-                if let Err(error) = machine.set_stream_state(first, true, flags) {
-                    return Err(error);
-                }
-                return Ok(machine.result(first));
-            }
-            bytes.push(machine.constant(0));
-            if let Err(error) = machine.write(destination, &bytes) {
-                return Err(error);
-            }
-            let next_byte = match machine.input(false) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            eof = next_byte.is_none();
             Vec::new()
         }
         Call::Input(layout, kind) => {
-            let line = !matches!(kind, Input::Word);
-            let delimiter = if matches!(kind, Input::Delimited) {
-                let delimiter_argument = match machine.argument(2) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                delimiter_argument as u8
-            } else {
-                10
-            };
-            let destination = match machine.argument(1) {
-                Ok(value) => value,
+            match input_string(machine, first, layout, kind) {
+                Ok(Some(end_of_input)) => eof = end_of_input,
+                Ok(None) => return Ok(machine.result(first)),
                 Err(error) => return Err(error),
-            };
-            let mut bytes = Vec::new();
-            let next_byte = match machine.input(false) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if next_byte.is_none() {
-                if let Err(error) = machine.set_stream_state(first, true, 6) {
-                    return Err(error);
-                }
-                if let Err(error) = assign(machine, destination, layout, bytes) {
-                    return Err(error);
-                }
-                return Ok(machine.result(first));
-            }
-            if !line {
-                loop {
-                    let byte = match machine.input(false) {
-                        Ok(Some(byte)) => byte,
-                        Ok(None) => break,
-                        Err(error) => return Err(error),
-                    };
-
-                    let is_whitespace = match machine.whitespace(&byte) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if !is_whitespace {
-                        break;
-                    }
-                    if let Err(error) = machine.input(true) {
-                        return Err(error);
-                    }
-                }
-            }
-            let mut delimited = false;
-            loop {
-                let byte = match machine.input(false) {
-                    Ok(Some(byte)) => byte,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-
-                if line {
-                    let equal = match machine.equal(&byte, delimiter) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if equal {
-                        if let Err(error) = machine.input(true) {
-                            return Err(error);
-                        }
-                        delimited = true;
-                        break;
-                    }
-                } else {
-                    let whitespace = match machine.whitespace(&byte) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    if whitespace {
-                        break;
-                    }
-                }
-                if let Err(error) = machine.input(true) {
-                    return Err(error);
-                }
-                bytes.push(byte);
-                if bytes.len() > machine.bound() {
-                    return Err(machine.error("C++ input exceeds model bound"));
-                }
-            }
-            if !line && bytes.is_empty() {
-                let next_byte = match machine.input(false) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let flags = if next_byte.is_none() { 6 } else { 4 };
-                if let Err(error) = machine.set_stream_state(first, true, flags) {
-                    return Err(error);
-                }
-                if let Err(error) = assign(machine, destination, layout, Vec::new()) {
-                    return Err(error);
-                }
-                return Ok(machine.result(first));
-            }
-            if line && bytes.is_empty() && !delimited {
-                if let Err(error) = machine.set_stream_state(first, true, 6) {
-                    return Err(error);
-                }
-                if let Err(error) = assign(machine, destination, layout, Vec::new()) {
-                    return Err(error);
-                }
-                return Ok(machine.result(first));
-            }
-            eof = if delimited {
-                false
-            } else {
-                let next_input = match machine.input(false) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                next_input.is_none()
-            };
-            if let Err(error) = assign(machine, destination, layout, bytes) {
-                return Err(error);
             }
             Vec::new()
         }
@@ -2620,143 +2693,197 @@ pub(super) fn initialize<M: Machine>(
             objects.push((object, name(symbol).starts_with("_ZSt")));
         }
         for (object, gnu) in objects {
-            let vtable = match machine.allocate(64) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
+            let initialized = if gnu {
+                initialize_gnu_stream(machine, object, input)
+            } else {
+                initialize_llvm_stream(machine, object, input)
             };
-            let base = if input { 16 } else { 8 };
-            if let Err(error) = machine.store_word(vtable, base) {
-                return Err(error);
-            }
-            let vtable_address = match address(machine, vtable, 24) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.store_word(object, vtable_address) {
-                return Err(error);
-            }
-            if !gnu {
-                let field_address = match address(machine, object, base + 8) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, 0x1002) {
-                    return Err(error);
-                }
-                let field_address = match address(machine, object, base + 16) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, 6) {
-                    return Err(error);
-                }
-                let field_address = match address(machine, object, base + 24) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, 0) {
-                    return Err(error);
-                }
-                let field_address = match address(machine, object, base + 32) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, 0) {
-                    return Err(error);
-                }
-                continue;
-            }
-            let facet = match machine.allocate(320) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if input {
-                // GNU's inline stream sentry checks the streambuf get area
-                // after extraction. Keep a valid nonempty area so it can
-                // observe modeled input state without calling the real
-                // streambuf's underflow implementation.
-                let streambuf = match machine.allocate(32) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let field_address = match address(machine, object, base + 232) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, streambuf) {
-                    return Err(error);
-                }
-                let field_address = match address(machine, streambuf, 16) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let streambuf_field_address = match address(machine, streambuf, 32) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, streambuf_field_address) {
-                    return Err(error);
-                }
-                let field_address = match address(machine, streambuf, 24) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let streambuf_field_address = match address(machine, streambuf, 33) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if let Err(error) = machine.store_word(field_address, streambuf_field_address) {
-                    return Err(error);
-                }
-            }
-            let field_address = match address(machine, object, base + 8) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.store_word(field_address, 6) {
-                return Err(error);
-            }
-            let field_address = match address(machine, object, base + 16) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.store_word(field_address, 0) {
-                return Err(error);
-            }
-            let field_address = match address(machine, object, base + 24) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.store_word(field_address, 0x1002) {
-                return Err(error);
-            }
-            let field_address = match address(machine, object, base + 32) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.store_word(field_address, 0) {
-                return Err(error);
-            }
-            let field_address = match address(machine, object, base + 240) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.store_word(field_address, facet) {
-                return Err(error);
-            }
-            let mut cache = vec![machine.constant(1)];
-            for byte in 0..=255 {
-                cache.push(machine.constant(byte));
-            }
-            let field_address = match address(machine, facet, 56) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if let Err(error) = machine.write(field_address, &cache) {
+            if let Err(error) = initialized {
                 return Err(error);
             }
         }
     }
+    initialize_locale(machine, image)
+}
+
+/// Gives the standard stream object at `object` a virtual table. Returns the
+/// offset of the stream state within the object.
+fn stream_state_offset<M: Machine>(
+    machine: &mut M,
+    object: u64,
+    input: bool,
+) -> Result<u64, M::Error> {
+    let vtable = match machine.allocate(64) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let base = if input { 16 } else { 8 };
+    if let Err(error) = machine.store_word(vtable, base) {
+        return Err(error);
+    }
+    let vtable_address = match address(machine, vtable, 24) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(object, vtable_address) {
+        return Err(error);
+    }
+    Ok(base)
+}
+
+/// Fills in the state and format fields of a standard stream object of the
+/// LLVM library.
+fn initialize_llvm_stream<M: Machine>(
+    machine: &mut M,
+    object: u64,
+    input: bool,
+) -> Result<(), M::Error> {
+    let base = match stream_state_offset(machine, object, input) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let field_address = match address(machine, object, base + 8) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0x1002) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 16) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 6) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 24) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 32) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0) {
+        return Err(error);
+    }
+    Ok(())
+}
+
+/// Fills in the state and format fields of a standard stream object of the
+/// GNU library, and the character classification facet that inlined code
+/// reads.
+fn initialize_gnu_stream<M: Machine>(
+    machine: &mut M,
+    object: u64,
+    input: bool,
+) -> Result<(), M::Error> {
+    let base = match stream_state_offset(machine, object, input) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let facet = match machine.allocate(320) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if input {
+        // GNU's inline stream sentry checks the streambuf get area
+        // after extraction. Keep a valid nonempty area so it can
+        // observe modeled input state without calling the real
+        // streambuf's underflow implementation.
+        let streambuf = match machine.allocate(32) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let field_address = match address(machine, object, base + 232) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if let Err(error) = machine.store_word(field_address, streambuf) {
+            return Err(error);
+        }
+        let field_address = match address(machine, streambuf, 16) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let streambuf_field_address = match address(machine, streambuf, 32) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if let Err(error) = machine.store_word(field_address, streambuf_field_address) {
+            return Err(error);
+        }
+        let field_address = match address(machine, streambuf, 24) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let streambuf_field_address = match address(machine, streambuf, 33) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if let Err(error) = machine.store_word(field_address, streambuf_field_address) {
+            return Err(error);
+        }
+    }
+    let field_address = match address(machine, object, base + 8) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 6) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 16) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 24) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0x1002) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 32) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, 0) {
+        return Err(error);
+    }
+    let field_address = match address(machine, object, base + 240) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.store_word(field_address, facet) {
+        return Err(error);
+    }
+    let mut cache = vec![machine.constant(1)];
+    for byte in 0..=255 {
+        cache.push(machine.constant(byte));
+    }
+    let field_address = match address(machine, facet, 56) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = machine.write(field_address, &cache) {
+        return Err(error);
+    }
+    Ok(())
+}
+
+/// Builds the character classification facet that Mach-O programs reach
+/// through the locale calls. Returns `None` when the program does not
+/// import them.
+fn initialize_locale<M: Machine>(
+    machine: &mut M,
+    image: &Image,
+) -> Result<Option<Locale>, M::Error> {
     if image.format != velk_base::target::Format::MachO
         || !image
             .imports

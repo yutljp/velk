@@ -14,11 +14,12 @@ a1c5b3116f4ba458882c29aea4a6c6f3469b0b2117a78c102c4ddc4a342db89d  crates/analysi
 4f8809f734eb8a0bb9b427c28edf4a18b92ee2ac7a56b6d402aac01bc7b12f05  crates/analysis/src/lift/arm32.rs	Opcode::UMULL | Opcode::SMULL | Opcode::UMLAL | Opcode::SMLAL =>
 2c22abaee780316eeaa51c1d9e3f56e29634fbbf4ee59bb971a23eb6029611fa  crates/analysis/src/lift/arm32.rs	fn carry_arithmetic(
 69d7ab725abfe3cdba0ce51c147446aa756839b30054a233bd27fd2772b98633  crates/analysis/src/lift/arm32.rs	fn extend(
-6b5e068043521a21323b03523a14ffc8985076a14a34db4820880978defd892c  crates/analysis/src/lift/arm32.rs	fn literal(
 dad7c2ca289be06cc5f6cf3fdf4ca71feb4941874ad8481f69f193f30d3f6b06  crates/analysis/src/lift/arm32.rs	fn shift_value(
 1484aa121fca2a4f6514f303b1265240c1d45427f0f1695b88e8bdf805415cc7  crates/analysis/src/lift/arm32.rs	fn shifted_carry(
 83ce027dd0b696cadca1e8e82dd516a712cabd1a161ab688500f7cfd27244281  crates/analysis/src/lift/arm32/instruction_fallback.rs	super::extend(Expr::reg(u16::from(source), 32), width, signed, rotation);
-d956cf29bc459ad50d824d968b439adb435c95f144f13e3d81bc75c58b6ca4ff  crates/analysis/src/lift/flags.rs	fn both(
+6b5e068043521a21323b03523a14ffc8985076a14a34db4820880978defd892c  crates/analysis/src/lift/arm32/literals.rs	fn literal(
+93ca8eb32879027e2069c0af084249b4279444e2a576735a00337c35f0b3383b  crates/analysis/src/lift/carry.rs	fn condition_values(
+dac4e61c484acec099c29dcecac5729fb8176ea45d07104b5ec7129bfc368bb3  crates/analysis/src/lift/flags.rs	fn both(
 f948d185292495f7f67688701f1279cb041834991a27a7a2bd83e1ea40414205  crates/analysis/src/lift/flags.rs	fn fixed_holds(
 3fafcb2f8ba1b8155d120ee1fcc8a8b1267197febc191ba6f7d582340eb3f2d4  crates/analysis/src/lift/flags.rs	fn float_test(
 ff0be344620c570049e24aa5fe1818f4f2e1edcc5d878c11d22649779587693e  crates/analysis/src/lift/flags.rs	fn own_test(
@@ -29,8 +30,7 @@ f3942e76e9439d86ae88922586d9a2aafd137669cd3ab7fdb5c6fc1432ffd17c  crates/analysi
 434945d44f50371a777fabf73992ac230e3f48de0fa110ff29268a5c5c5eb89d  crates/analysis/src/lift/flags.rs	pub fn test(
 7faa89e938a27e7070c0d1e87f272100ef4994c319cb1078ff26302b485aead5  crates/analysis/src/lift/flags.rs	pub(super) fn borrow_out(
 a0242bf5503efec30bf53133c773222a839bc32a3c1bbad1d42f5fd5a13c4f6c  crates/analysis/src/lift/flags.rs	pub(super) fn carry_out(
-a5b8206e66df1915dcf8e04fc2e8acdacb9cb2b240e4d9d692450da895deeee3  crates/analysis/src/lift/mod.rs	fn condition_values(
-cdf942bc6ba297934b86d03d7b201ffadd7a8bb2c005ba2dce7c1106cc96459e  crates/analysis/src/lift/mod.rs	fn recover_operand(
+b24ae7c03130da4543ffe7a87aba77b9cc25bfb3f6508c669b37012de60c3009  crates/analysis/src/lift/machine.rs	fn recover_operand(
 82e8c3db5c5e9c57d43cceef1cd589470cc63269dfb20e7d2dd87ce4491b3ef1  crates/analysis/src/lift/mod.rs	fn reverse_bytes(
 178137797f6fb959a4dd27324280c7a2cfe45f38d0baabc88acdfcb18df4f0f7  crates/analysis/src/lift/mod.rs	fn rotate(
 39c0a8e9071239caa09a265b169244f04f93c5222aa0a0113cbea16d2738223d  crates/analysis/src/lift/pairs32.rs	pub fn join(
@@ -38,8 +38,8 @@ faa2931452f163f7c8f95bf03ed743c6f93c57d0f3e6d9b51d4a81ee4a20a84e  crates/analysi
 72e525bebfabfaa70c51bfccf959029389ad9f4d8d7ca7b4745ab87d92875736  crates/analysis/src/lift/pairs32.rs	pub(super) fn remainder_value(
 41ecdf0df5618675dcdaff0cbbe440ca704c81e5513849cd8c5e66fd9ae304e4  crates/analysis/src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  crates/analysis/src/lift/x86_64.rs	fn return_address_register(
-dc9ad68619bed086eeec5a352792d3165fce03921aad340cb460349fa701a563  crates/analysis/src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
-a296c6012b06fc6090d79e59936a9e45c0a3f15c6a5504c4fab90778052fff78  crates/analysis/src/lift/x86_64/operands.rs	pub(super) fn write_operand(
+8b076660cd302de268954b9a217ec99ac531a2ee47f9f30b2fceefdd243512a2  crates/analysis/src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
+085ecaaa9ee92ccf53b31d4b8725523b29d2cabfcb7b6a4d1b0e89d7f93da62c  crates/analysis/src/lift/x86_64/operands.rs	pub(super) fn write_operand(
 f977d143efc95e203fef08b8f55a57a8e44f62ad2e95ce70f60e9e6d4da59a17  crates/analysis/src/lift/x86_64/string.rs	fn save_flags(
 97eb00cee6cd2ffb9ded6ab18e3e615893fd14ccba5f46ebf4fc4bd84c4abf4d  crates/analysis/src/passes/copies.rs	fn copy_propagate_block(
 9564db3e6282583be6e3aaef2e774c844d2f3f62168a6af1af1775fa08b4d388  crates/analysis/src/passes/copies.rs	fn inline_local_copies_unchecked(

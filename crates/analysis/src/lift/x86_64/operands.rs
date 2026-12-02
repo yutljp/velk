@@ -1,4 +1,4 @@
-use super::{BinOp, Expr, Instruction, Lifter, OpKind, Register, Stmt, Write, preserve_compare};
+use super::{BinOp, Expr, Instruction, Lifter, OpKind, Register, Stmt, Write};
 
 pub(super) fn gpr(reg: Register) -> Option<(u16, u8)> {
     use Register::*;
@@ -246,7 +246,7 @@ pub(super) fn operand(lifter: &mut Lifter, instruction: &Instruction, index: u32
         _ => immediate(instruction, index),
     };
     if value.is_none() {
-        lifter.incomplete = true;
+        lifter.out.incomplete.set(true);
     }
     value
 }
@@ -276,25 +276,25 @@ pub(super) fn write_operand(
                     );
                     lifter.assign(index, 64, Expr::bin(BinOp::Or, kept, placed));
                 }
-                _ => lifter.incomplete = true,
+                _ => lifter.out.incomplete.set(true),
             }
         }
         OpKind::Memory => {
             if let (Some(addr), Some(width)) =
                 (memory_address(instruction), memory_width(instruction))
             {
-                preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
-                lifter.stmts.push(Stmt::Store {
+                lifter.out.preserve(Write::Memory);
+                lifter.out.stmts.push(Stmt::Store {
                     addr,
                     value,
                     width,
                     at: None,
                 });
             } else {
-                lifter.incomplete = true;
+                lifter.out.incomplete.set(true);
             }
         }
-        _ => lifter.incomplete = true,
+        _ => lifter.out.incomplete.set(true),
     }
 }
 

@@ -35,11 +35,7 @@ fn decoded_extend_add_matches_symbolic_rotation_and_addition() {
                         .expect("extend-and-add encoding");
                     let mut lifter = Lifter {
                         image: &image,
-                        stmts: Vec::new(),
-                        flags: crate::lift::flags::State {
-                            pending: None,
-                            touched: false,
-                        },
+                        out: crate::lift::Emitter::pending(None),
                         float_comparison: false,
                     };
                     instruction.execute(&mut lifter, 0, mode == ArmMode::Thumb);
@@ -55,7 +51,7 @@ fn decoded_extend_add_matches_symbolic_rotation_and_addition() {
                         &format!("(bvadd {} {extended})", smt::term(&Expr::reg(1, 32))),
                         32,
                     );
-                    let [Stmt::Assign { dest, value, .. }] = lifter.stmts.as_slice() else {
+                    let [Stmt::Assign { dest, value, .. }] = lifter.out.stmts.as_slice() else {
                         panic!("expected one assignment");
                     };
                     assert_eq!(dest.index, 0);
@@ -81,14 +77,13 @@ fn carry_arithmetic_is_symbolic() {
     for opcode in [Opcode::ADC, Opcode::SBC, Opcode::RSC] {
         let mut lifter = Lifter {
             image: &image,
-            stmts: Vec::new(),
-            flags: crate::lift::flags::State {
-                pending: Some(Flags::difference(Expr::reg(3, 32), Expr::constant(1))),
-                touched: false,
-            },
+            out: crate::lift::Emitter::pending(Some(Flags::difference(
+                Expr::reg(3, 32),
+                Expr::constant(1),
+            ))),
             float_comparison: false,
         };
-        lifter.flags.pending.as_mut().unwrap().width = Some(32);
+        lifter.out.flags.pending.as_mut().unwrap().width = Some(32);
         let instruction = Instruction {
             opcode,
             s: true,
@@ -141,7 +136,7 @@ fn carry_arithmetic_is_symbolic() {
             adjustment,
         );
         let expected = smt::raw_bin(BinOp::And, exact_value.clone(), Expr::Const(0xffff_ffff));
-        let mut statements = lifter.stmts.clone();
+        let mut statements = lifter.out.stmts.clone();
         statements.push(Stmt::Ret {
             value: Expr::reg(2, 64),
             at: None,
@@ -188,7 +183,7 @@ fn carry_arithmetic_is_symbolic() {
             smt::constant(0xffff_ffff_8000_0000),
             smt::constant(0x7fff_ffff)
         );
-        let flags = lifter.flags.pending.as_ref().unwrap();
+        let flags = lifter.out.flags.pending.as_ref().unwrap();
         for (cond, expected) in [
             (
                 Cond::Eq,
@@ -217,7 +212,7 @@ fn carry_arithmetic_is_symbolic() {
                 .select(Expr::constant(1), Expr::constant(0))
                 .unwrap();
             // Capture statements freeze the incoming carry before setting the output flags.
-            let mut statements = lifter.stmts.clone();
+            let mut statements = lifter.out.stmts.clone();
             statements.push(Stmt::Ret {
                 value: actual,
                 at: None,
@@ -257,11 +252,7 @@ fn rotate_through_carry_preserves_value_and_flags() {
         flags.width = Some(32);
         let mut lifter = Lifter {
             image: &image,
-            stmts: Vec::new(),
-            flags: crate::lift::flags::State {
-                pending: Some(flags.clone()),
-                touched: false,
-            },
+            out: crate::lift::Emitter::pending(Some(flags.clone())),
             float_comparison: false,
         };
         let instruction = Instruction {
@@ -285,7 +276,7 @@ fn rotate_through_carry_preserves_value_and_flags() {
             "(concat ((_ extract 0 0) {}) ((_ extract 31 1) r0))",
             smt::term(&carry)
         );
-        let [Stmt::Assign { dest, value, .. }] = lifter.stmts.as_slice() else {
+        let [Stmt::Assign { dest, value, .. }] = lifter.out.stmts.as_slice() else {
             panic!("RRX assigns its destination once");
         };
         assert_eq!(dest.index, 2);
@@ -323,6 +314,7 @@ fn rotate_through_carry_preserves_value_and_flags() {
                 )
             };
             let actual = lifter
+                .out
                 .flags
                 .pending
                 .as_ref()
@@ -341,7 +333,7 @@ fn rotate_through_carry_preserves_value_and_flags() {
                 &format!("(bvxor {} {})", smt::term(&actual), smt::constant(1)),
             );
         }
-        lifter.flags.pending = None;
+        lifter.out.flags.pending = None;
         assert_eq!(lifter.execute(&instruction, 0, 4, None), None);
     }
     proofs.check();
@@ -407,15 +399,11 @@ fn high_multiply_is_the_top_word_of_the_signed_product() {
             .expect("high multiply encoding");
         let mut lifter = Lifter {
             image: &image,
-            stmts: Vec::new(),
-            flags: crate::lift::flags::State {
-                pending: None,
-                touched: false,
-            },
+            out: crate::lift::Emitter::pending(None),
             float_comparison: false,
         };
         instruction.execute(&mut lifter, 0, false);
-        let [Stmt::Assign { dest, value, .. }] = lifter.stmts.as_slice() else {
+        let [Stmt::Assign { dest, value, .. }] = lifter.out.stmts.as_slice() else {
             panic!("expected one assignment");
         };
         assert_eq!(dest.index, 3);
@@ -446,11 +434,7 @@ fn long_multiply_matches_a_wide_product() {
     for opcode in [Opcode::UMULL, Opcode::SMULL, Opcode::UMLAL, Opcode::SMLAL] {
         let mut lifter = Lifter {
             image: &image,
-            stmts: Vec::new(),
-            flags: crate::lift::flags::State {
-                pending: None,
-                touched: false,
-            },
+            out: crate::lift::Emitter::pending(None),
             float_comparison: false,
         };
         let instruction = Instruction {
@@ -459,7 +443,7 @@ fn long_multiply_matches_a_wide_product() {
             ..Instruction::default()
         };
         assert_eq!(lifter.execute(&instruction, 0, 4, None), Some(false));
-        lifter.stmts.push(Stmt::Ret {
+        lifter.out.stmts.push(Stmt::Ret {
             value: super::super::pairs32::join(Expr::reg(0, 32), Expr::reg(1, 32)),
             at: None,
         });
@@ -496,7 +480,7 @@ fn long_multiply_matches_a_wide_product() {
                 value: expected,
                 at: None,
             }],
-            &lifter.stmts,
+            &lifter.out.stmts,
         );
     }
     proofs.check();

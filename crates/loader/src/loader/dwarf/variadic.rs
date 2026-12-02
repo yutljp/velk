@@ -3,15 +3,13 @@ use std::collections::{HashMap, HashSet};
 use gimli::{Dwarf, EndianSlice, RunTimeEndian, SectionId};
 
 use crate::loader::Image;
-use velk_base::target::{Format, Isa};
 
 /// Mach-O uses native section names for the declaration that distinguishes a
 /// variadic stack cursor from a named stack argument's address.
 pub fn functions(image: &Image) -> HashMap<u64, usize> {
     let mut found = HashMap::new();
     let mut conflicts = HashSet::new();
-    if image.format != Format::MachO
-        || image.isa != Isa::AArch64
+    if !velk_base::target::apple_arm64(image.isa, image.format)
         || image.byte_order() != Some(object::Endianness::Little)
     {
         return found;

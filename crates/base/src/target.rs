@@ -59,3 +59,11 @@ impl fmt::Display for Isa {
         })
     }
 }
+
+/// Whether code is `AArch64` code of a Mach-O file. Its convention differs
+/// from the standard one: unnamed arguments go on the stack, and a result
+/// narrower than a word is extended to 32 bits.
+#[must_use]
+pub fn apple_arm64(isa: Isa, format: Format) -> bool {
+    isa == Isa::AArch64 && format == Format::MachO
+}

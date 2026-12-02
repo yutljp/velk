@@ -11,14 +11,14 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         return false;
     }
     let Some(dest) = vector(ins.operands[0]) else {
-        lifter.incomplete.set(true);
+        lifter.out.incomplete.set(true);
         return true;
     };
     let ops = ins.operands;
     let result = match ins.opcode {
         O::USHL => {
             let (Some(a), Some(b)) = (vector(ops[1]), vector(ops[2])) else {
-                lifter.incomplete.set(true);
+                lifter.out.incomplete.set(true);
                 return true;
             };
             let (a, b) = (halves(a), halves(b));
@@ -28,7 +28,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         }
         O::AESE | O::AESMC => {
             let Some(source) = vector(ops[1]) else {
-                lifter.incomplete.set(true);
+                lifter.out.incomplete.set(true);
                 return true;
             };
             let source = halves(source);
@@ -55,15 +55,15 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         }
         _ => {
             let Operand::SIMDRegisterGroup(_, first, _, count) = ops[1] else {
-                lifter.incomplete.set(true);
+                lifter.out.incomplete.set(true);
                 return true;
             };
             let Some(indices) = vector(ops[2]) else {
-                lifter.incomplete.set(true);
+                lifter.out.incomplete.set(true);
                 return true;
             };
             if !(1..=4).contains(&count) {
-                lifter.incomplete.set(true);
+                lifter.out.incomplete.set(true);
                 return true;
             }
             let lookup = |half: u16| {

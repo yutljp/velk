@@ -8,6 +8,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+mod abi;
 mod cxx;
 pub mod emulation;
 mod random;
@@ -689,108 +690,8 @@ impl Machine<'_> {
                         outputs,
                         ..
                     } => {
-                        if *instruction == velk_ir::ir::MachineInstruction::ArmCacheZero {
-                            return Err("cache maintenance requires external memory state");
-                        }
-                        if matches!(
-                            instruction,
-                            velk_ir::ir::MachineInstruction::ArmExclusive { .. }
-                        ) {
-                            return Err("exclusive access requires an external memory monitor");
-                        }
-                        if let velk_ir::ir::MachineInstruction::ArmLoadAcquire { width } =
-                            instruction
-                        {
-                            let Some(input) = inputs.first() else {
-                                return Err("missing acquire-load address");
-                            };
-                            let address = match self.eval(input) {
-                                Ok(address) => address,
-                                Err(reason) => return Err(reason),
-                            };
-                            let value = self.load(address, *width);
-                            for output in outputs {
-                                self.assign(*output, value);
-                            }
-                            continue;
-                        }
-                        if let velk_ir::ir::MachineInstruction::Atomic { op, width, .. } =
-                            instruction
-                        {
-                            use velk_ir::ir::AtomicOp;
-                            let mut args = Vec::new();
-                            for input in inputs {
-                                match self.eval(input) {
-                                    Ok(value) => args.push(value),
-                                    Err(reason) => return Err(reason),
-                                }
-                            }
-                            if outputs.len() == 2 {
-                                let half = *width / 2;
-                                let upper = args[0].wrapping_add(u64::from(half));
-                                let low = self.load(args[0], half);
-                                let high = self.load(upper, half);
-                                let bits = u32::from(half) * 8;
-                                if low == args[2] & mask(bits) && high == args[4] & mask(bits) {
-                                    self.store(args[0], args[1], half);
-                                    self.store(upper, args[3], half);
-                                }
-                                self.assign(outputs[0], low);
-                                self.assign(outputs[1], high);
-                                continue;
-                            }
-                            let old = self.load(args[0], *width);
-                            let operand = args.get(1).copied().unwrap_or(0);
-                            let value = match op {
-                                AtomicOp::Add => old.wrapping_add(operand),
-                                AtomicOp::Sub => old.wrapping_sub(operand),
-                                AtomicOp::And => old & operand,
-                                AtomicOp::Or => old | operand,
-                                AtomicOp::Xor => old ^ operand,
-                                AtomicOp::Exchange | AtomicOp::Store => operand,
-                                AtomicOp::CompareExchange
-                                    if old == args[2] & mask(u32::from(*width) * 8) =>
-                                {
-                                    operand
-                                }
-                                AtomicOp::CompareExchange | AtomicOp::Load => old,
-                                AtomicOp::Min
-                                | AtomicOp::Max
-                                | AtomicOp::MinUnsigned
-                                | AtomicOp::MaxUnsigned => op
-                                    .extreme(old, operand, u32::from(*width) * 8)
-                                    .unwrap_or(old),
-                            };
-                            if *op != AtomicOp::Load {
-                                self.store(args[0], value, *width);
-                            }
-                            if let Some(dest) = outputs.first() {
-                                self.assign(*dest, old);
-                            }
-                            continue;
-                        }
-                        let Some(source) = self.source else {
-                            return Err("machine state unavailable");
-                        };
-                        let mut arguments = Vec::new();
-                        for input in inputs {
-                            match self.eval(input) {
-                                Ok(value) => arguments.push(value),
-                                Err(reason) => return Err(reason),
-                            }
-                        }
-                        let mut values = match source(*instruction, &arguments) {
-                            Ok(values) => values,
-                            Err(reason) => return Err(reason),
-                        };
-                        if values.len() != outputs.len() {
-                            return Err("invalid machine-state output count");
-                        }
-                        if *instruction == velk_ir::ir::MachineInstruction::ReadFlags {
-                            values[0] = (values[0] & !(arguments[0] | 0x30000)) | arguments[1];
-                        }
-                        for (dest, value) in outputs.iter().zip(values) {
-                            self.assign(*dest, value);
+                        if let Err(reason) = self.machine_statement(instruction, inputs, outputs) {
+                            return Err(reason);
                         }
                     }
                     Stmt::Unsupported { .. } => return Err("unsupported instruction"),
@@ -804,5 +705,110 @@ impl Machine<'_> {
         } else {
             Err("ran past the last block")
         }
+    }
+
+    /// Runs a machine instruction: an acquire load, an atomic memory operation,
+    /// or one whose outputs the machine source supplied by the caller computes.
+    fn machine_statement(
+        &mut self,
+        instruction: &velk_ir::ir::MachineInstruction,
+        inputs: &[Expr],
+        outputs: &[RegRef],
+    ) -> Result<(), &'static str> {
+        if *instruction == velk_ir::ir::MachineInstruction::ArmCacheZero {
+            return Err("cache maintenance requires external memory state");
+        }
+        if matches!(
+            instruction,
+            velk_ir::ir::MachineInstruction::ArmExclusive { .. }
+        ) {
+            return Err("exclusive access requires an external memory monitor");
+        }
+        if let velk_ir::ir::MachineInstruction::ArmLoadAcquire { width } = instruction {
+            let Some(input) = inputs.first() else {
+                return Err("missing acquire-load address");
+            };
+            let address = match self.eval(input) {
+                Ok(address) => address,
+                Err(reason) => return Err(reason),
+            };
+            let value = self.load(address, *width);
+            for output in outputs {
+                self.assign(*output, value);
+            }
+            return Ok(());
+        }
+        if let velk_ir::ir::MachineInstruction::Atomic { op, width, .. } = instruction {
+            use velk_ir::ir::AtomicOp;
+            let mut args = Vec::new();
+            for input in inputs {
+                match self.eval(input) {
+                    Ok(value) => args.push(value),
+                    Err(reason) => return Err(reason),
+                }
+            }
+            if outputs.len() == 2 {
+                let half = *width / 2;
+                let upper = args[0].wrapping_add(u64::from(half));
+                let low = self.load(args[0], half);
+                let high = self.load(upper, half);
+                let bits = u32::from(half) * 8;
+                if low == args[2] & mask(bits) && high == args[4] & mask(bits) {
+                    self.store(args[0], args[1], half);
+                    self.store(upper, args[3], half);
+                }
+                self.assign(outputs[0], low);
+                self.assign(outputs[1], high);
+                return Ok(());
+            }
+            let old = self.load(args[0], *width);
+            let operand = args.get(1).copied().unwrap_or(0);
+            let value = match op {
+                AtomicOp::Add => old.wrapping_add(operand),
+                AtomicOp::Sub => old.wrapping_sub(operand),
+                AtomicOp::And => old & operand,
+                AtomicOp::Or => old | operand,
+                AtomicOp::Xor => old ^ operand,
+                AtomicOp::Exchange | AtomicOp::Store => operand,
+                AtomicOp::CompareExchange if old == args[2] & mask(u32::from(*width) * 8) => {
+                    operand
+                }
+                AtomicOp::CompareExchange | AtomicOp::Load => old,
+                AtomicOp::Min | AtomicOp::Max | AtomicOp::MinUnsigned | AtomicOp::MaxUnsigned => op
+                    .extreme(old, operand, u32::from(*width) * 8)
+                    .unwrap_or(old),
+            };
+            if *op != AtomicOp::Load {
+                self.store(args[0], value, *width);
+            }
+            if let Some(dest) = outputs.first() {
+                self.assign(*dest, old);
+            }
+            return Ok(());
+        }
+        let Some(source) = self.source else {
+            return Err("machine state unavailable");
+        };
+        let mut arguments = Vec::new();
+        for input in inputs {
+            match self.eval(input) {
+                Ok(value) => arguments.push(value),
+                Err(reason) => return Err(reason),
+            }
+        }
+        let mut values = match source(*instruction, &arguments) {
+            Ok(values) => values,
+            Err(reason) => return Err(reason),
+        };
+        if values.len() != outputs.len() {
+            return Err("invalid machine-state output count");
+        }
+        if *instruction == velk_ir::ir::MachineInstruction::ReadFlags {
+            values[0] = (values[0] & !(arguments[0] | 0x30000)) | arguments[1];
+        }
+        for (dest, value) in outputs.iter().zip(values) {
+            self.assign(*dest, value);
+        }
+        Ok(())
     }
 }

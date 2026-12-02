@@ -333,12 +333,10 @@ fn write(lifter: &mut Lifter<'_>, number: u8, precision: Precision, value: Expr)
         let changed = Expr::bin(BinOp::Shl, super::low(value), Expr::constant(shift));
         (index, Expr::bin(BinOp::Or, kept, changed))
     };
-    super::super::preserve_compare(
-        &mut lifter.flags.pending,
-        super::super::Write::Register(index, Some(&value)),
-        &mut lifter.stmts,
-    );
-    lifter.stmts.push(Stmt::Assign {
+    lifter
+        .out
+        .preserve(super::super::Write::Register(index, Some(&value)));
+    lifter.out.stmts.push(Stmt::Assign {
         dest: RegRef { index, width: 64 },
         value,
         at: None,
@@ -390,7 +388,7 @@ impl Instruction {
                         }),
                     );
                 } else {
-                    lifter.stmts.push(Stmt::Store {
+                    lifter.out.stmts.push(Stmt::Store {
                         addr,
                         value: read(register, precision),
                         width,
@@ -462,7 +460,7 @@ impl Instruction {
                             },
                         );
                     } else {
-                        lifter.stmts.push(Stmt::Store {
+                        lifter.out.stmts.push(Stmt::Store {
                             addr,
                             value: read(first + slot, precision),
                             width,
@@ -692,12 +690,10 @@ fn execute_float(lifter: &mut Lifter<'_>, word: u32, operation: FloatOperation) 
                 } else {
                     value
                 };
-                super::super::preserve_compare(
-                    &mut lifter.flags.pending,
-                    super::super::Write::Register(index, Some(&value)),
-                    &mut lifter.stmts,
-                );
-                lifter.stmts.push(Stmt::Assign {
+                lifter
+                    .out
+                    .preserve(super::super::Write::Register(index, Some(&value)));
+                lifter.out.stmts.push(Stmt::Assign {
                     dest: RegRef { index, width: 64 },
                     value,
                     at: None,
@@ -707,11 +703,11 @@ fn execute_float(lifter: &mut Lifter<'_>, word: u32, operation: FloatOperation) 
         }
         FloatOperation::ReadFlags => {
             if !lifter.float_comparison {
-                lifter.stmts.push(Stmt::unsupported(
+                lifter.out.stmts.push(Stmt::unsupported(
                     "ARM VMRS without a known floating-point comparison",
                 ));
-                lifter.flags.pending = None;
-                lifter.flags.touched = true;
+                lifter.out.flags.pending = None;
+                lifter.out.flags.touched = true;
                 return;
             }
             lifter.set_flags(super::Flags::float_compare(

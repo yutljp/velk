@@ -359,3 +359,6 @@ pub(super) fn entries(
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests;

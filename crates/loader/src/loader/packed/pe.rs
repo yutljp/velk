@@ -493,6 +493,111 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
+    let (decoded, file_size) = match decode_payload(bytes, offset, pack, &packed) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let original_offset = match number(&decoded, decoded.len() - 4, 4) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let original = match header(&decoded, original_offset) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if packed.machine != original.machine {
+        return Err(DecodeError::invalid(
+            original_offset,
+            "recovered PE machine differs",
+        ));
+    }
+    for index in [2, 4, 9, 10, 11, 13, 14] {
+        let directory_size = match number(&decoded, original.directories + index * 8, 4) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if directory_size != 0 {
+            return Err(DecodeError::Unsupported(format!(
+                "PE directory {index} reconstruction"
+            )));
+        }
+    }
+    let Some(first) = packed.sections.first() else {
+        return Err(DecodeError::invalid(
+            pe_offset,
+            "PE has no compressed image section",
+        ));
+    };
+    let base = first.address;
+    let mut image = decoded[..original_offset].to_vec();
+    let code = match number(&decoded, original.optional + 20, 4) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let code_size = match number(&decoded, original.optional + 4, 4) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if code != base || code_size > image.len() {
+        return Err(DecodeError::Unsupported("PE code filter range".to_owned()));
+    }
+    if let Err(error) = filter::decode(&mut image[..code_size], pack[28], pack[29]) {
+        return Err(error);
+    }
+    if let Err(error) = restore_tables(
+        bytes,
+        &decoded,
+        &packed,
+        &original,
+        original_offset,
+        base,
+        &mut image,
+    ) {
+        return Err(error);
+    }
+    let header_size = original.end - original_offset;
+    let mut output = vec![0; file_size];
+    let header_bytes = match slice(bytes, 0, pe_offset) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = copy(&mut output, 0, header_bytes) {
+        return Err(error);
+    }
+    let bytes = match slice(&decoded, original_offset, header_size) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if let Err(error) = copy(&mut output, pe_offset, bytes) {
+        return Err(error);
+    }
+    for index in [6, 12] {
+        let offset = pe_offset + original.directories - original_offset + index * 8;
+        if let Err(error) = put(&mut output, offset, 0, 8) {
+            return Err(error);
+        }
+    }
+    if let Err(error) = copy_sections(
+        &mut output,
+        &image,
+        &original.sections,
+        base,
+        pe_offset + header_size,
+        file_size,
+    ) {
+        return Err(error);
+    }
+    Ok(output)
+}
+
+/// Checks the pack header at `offset` and decompresses the data after it.
+/// Returns the decompressed bytes and the size of the original file.
+fn decode_payload(
+    bytes: &[u8],
+    offset: usize,
+    pack: &[u8],
+    packed: &Header,
+) -> Result<(Vec<u8>, usize), DecodeError> {
     if !matches!(pack[28], 0 | 0x26 | 0x46 | 0x49) {
         return Err(DecodeError::Unsupported(format!(
             "PE branch filter 0x{:02x}",
@@ -564,65 +669,33 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             "PE UPX uncompressed checksum mismatch",
         ));
     }
-    let original_offset = match number(&decoded, decoded.len() - 4, 4) {
-        Ok(value) => value,
-        Err(error) => return Err(error),
-    };
-    let original = match header(&decoded, original_offset) {
-        Ok(value) => value,
-        Err(error) => return Err(error),
-    };
-    if packed.machine != original.machine {
-        return Err(DecodeError::invalid(
-            original_offset,
-            "recovered PE machine differs",
-        ));
-    }
-    for index in [2, 4, 9, 10, 11, 13, 14] {
-        let directory_size = match number(&decoded, original.directories + index * 8, 4) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if directory_size != 0 {
-            return Err(DecodeError::Unsupported(format!(
-                "PE directory {index} reconstruction"
-            )));
-        }
-    }
-    let Some(first) = packed.sections.first() else {
-        return Err(DecodeError::invalid(
-            pe_offset,
-            "PE has no compressed image section",
-        ));
-    };
-    let base = first.address;
-    let mut image = decoded[..original_offset].to_vec();
-    let code = match number(&decoded, original.optional + 20, 4) {
-        Ok(value) => value,
-        Err(error) => return Err(error),
-    };
-    let code_size = match number(&decoded, original.optional + 4, 4) {
-        Ok(value) => value,
-        Err(error) => return Err(error),
-    };
-    if code != base || code_size > image.len() {
-        return Err(DecodeError::Unsupported("PE code filter range".to_owned()));
-    }
-    if let Err(error) = filter::decode(&mut image[..code_size], pack[28], pack[29]) {
-        return Err(error);
-    }
+    Ok((decoded, file_size))
+}
+
+/// Rebuilds the import and relocation tables of `image` from the recovery
+/// data that follows the original headers in `decoded`, and checks that the
+/// tables and the data end where the layout says.
+fn restore_tables(
+    bytes: &[u8],
+    decoded: &[u8],
+    packed: &Header,
+    original: &Header,
+    original_offset: usize,
+    base: usize,
+    image: &mut [u8],
+) -> Result<(), DecodeError> {
     let mut footer = original.end;
     let mut imports_end = None;
-    let import_directory_size = match number(&decoded, original.directories + 8, 4) {
+    let import_directory_size = match number(decoded, original.directories + 8, 4) {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
     if import_directory_size != 0 {
-        let imports_offset = match number(&decoded, footer, 4) {
+        let imports_offset = match number(decoded, footer, 4) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let names = match number(&decoded, footer + 4, 4) {
+        let names = match number(decoded, footer + 4, 4) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -647,10 +720,10 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             Err(error) => return Err(error),
         };
         let new_imports_end = match imports(
-            &mut image,
-            &decoded,
+            image,
+            decoded,
             packed_imports,
-            &original,
+            original,
             base,
             names,
             imports_offset,
@@ -660,12 +733,12 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
         };
         imports_end = Some(new_imports_end);
     }
-    let relocation_directory_size = match number(&decoded, original.directories + 40, 4) {
+    let relocation_directory_size = match number(decoded, original.directories + 40, 4) {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
     if relocation_directory_size != 0 {
-        let relocations_offset = match number(&decoded, footer, 4) {
+        let relocations_offset = match number(decoded, footer, 4) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -675,7 +748,7 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
                 "PE import table end mismatch",
             ));
         }
-        let relocation_encoding = match number(&decoded, footer + 4, 1) {
+        let relocation_encoding = match number(decoded, footer + 4, 1) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -685,7 +758,7 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             ));
         }
         footer += 5;
-        let end = match relocations(&mut image, &decoded, &original, base, relocations_offset) {
+        let end = match relocations(image, decoded, original, base, relocations_offset) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -706,30 +779,22 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             "PE recovery metadata layout".to_owned(),
         ));
     }
-    let header_size = original.end - original_offset;
-    let mut output = vec![0; file_size];
-    let header_bytes = match slice(bytes, 0, pe_offset) {
-        Ok(value) => value,
-        Err(error) => return Err(error),
-    };
-    if let Err(error) = copy(&mut output, 0, header_bytes) {
-        return Err(error);
-    }
-    let bytes = match slice(&decoded, original_offset, header_size) {
-        Ok(value) => value,
-        Err(error) => return Err(error),
-    };
-    if let Err(error) = copy(&mut output, pe_offset, bytes) {
-        return Err(error);
-    }
-    for index in [6, 12] {
-        let offset = pe_offset + original.directories - original_offset + index * 8;
-        if let Err(error) = put(&mut output, offset, 0, 8) {
-            return Err(error);
-        }
-    }
-    let mut end = pe_offset + header_size;
-    for section in &original.sections {
+    Ok(())
+}
+
+/// Copies each section of the original file from `image` to its place in
+/// `output`. The sections must follow the headers in order and end with the
+/// file.
+fn copy_sections(
+    output: &mut [u8],
+    image: &[u8],
+    sections: &[Section],
+    base: usize,
+    headers_end: usize,
+    file_size: usize,
+) -> Result<(), DecodeError> {
+    let mut end = headers_end;
+    for section in sections {
         if section.offset < end || section.offset + section.size > file_size {
             return Err(DecodeError::Unsupported(
                 "overlapping or unordered PE sections".to_owned(),
@@ -740,11 +805,11 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
             Err(error) => return Err(error),
         };
         let available = image.len().saturating_sub(offset).min(section.size);
-        let bytes = match slice(&image, offset, available) {
+        let bytes = match slice(image, offset, available) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        if let Err(error) = copy(&mut output, section.offset, bytes) {
+        if let Err(error) = copy(output, section.offset, bytes) {
             return Err(error);
         }
         end = section.offset + section.size;
@@ -752,7 +817,7 @@ pub(super) fn unpack(bytes: &[u8]) -> Result<Vec<u8>, DecodeError> {
     if end != file_size {
         return Err(DecodeError::Unsupported("PE file overlay".to_owned()));
     }
-    Ok(output)
+    Ok(())
 }
 
 #[cfg(kani)]

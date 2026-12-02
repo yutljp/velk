@@ -88,26 +88,7 @@ pub(crate) fn run(
             if as_json {
                 println!("{}", json!(report));
             } else {
-                for candidate in &report.matches {
-                    println!(
-                        "{:.6}  0x{:x}  {}",
-                        candidate.score,
-                        candidate.function.addr,
-                        candidate.function.name.as_deref().unwrap_or("<unnamed>")
-                    );
-                    for evidence in &candidate.evidence {
-                        println!(
-                            "  {}: {:.6} x {:.2}  {}",
-                            evidence.feature,
-                            evidence.similarity,
-                            evidence.weight,
-                            evidence.shared.join(", ")
-                        );
-                    }
-                }
-                for failure in &report.failures {
-                    eprintln!("0x{:x}: {}", failure.function, failure.error);
-                }
+                print_similar(&report);
             }
         }
         Command::Compare {
@@ -154,27 +135,10 @@ pub(crate) fn run(
                 Err(error) => return Err(error),
             };
             if let Some(text) = options_json {
-                let mut parsed: velk::symbolic::Options = match serde_json::from_str(&text) {
-                    Ok(parsed) => parsed,
-                    Err(error) => {
-                        return Err(velk::error::Error::Symbolic(format!(
-                            "invalid symbolic options: {error}"
-                        )));
-                    }
+                options = match overlay_options(&text, options) {
+                    Ok(options) => options,
+                    Err(error) => return Err(error),
                 };
-                if options.returns.is_some() {
-                    parsed.returns = options.returns;
-                }
-                if options.stdin != 0 {
-                    parsed.stdin = options.stdin;
-                }
-                if !options.find.is_empty() {
-                    parsed.find = options.find;
-                }
-                if !options.avoid.is_empty() {
-                    parsed.avoid = options.avoid;
-                }
-                options = parsed;
             }
             if opaque {
                 let report = match velk::symbolic::branch_feasibility(&binary, &start, &options) {
@@ -196,54 +160,8 @@ pub(crate) fn run(
             if json {
                 println!("{:#}", json!(report));
             } else {
-                println!("{} ({} states)", report.reason, report.paths);
-                if let Some(inputs) = &report.inputs {
-                    print_symbolic_bytes("stdin", &inputs.stdin);
-                    print_symbolic_bytes("stdout", &inputs.stdout);
-                    for (path, bytes) in &inputs.files {
-                        print_symbolic_bytes(&format!("file[{path:?}]"), bytes);
-                    }
-                    for (path, bytes) in &inputs.file_outputs {
-                        print_symbolic_bytes(&format!("file output[{path:?}]"), bytes);
-                    }
-                    for (index, bytes) in inputs.argv.iter().enumerate() {
-                        print_symbolic_bytes(&format!("argv[{index}]"), bytes);
-                    }
-                    let mut range_start = None;
-                    let mut previous = None;
-                    let mut bytes = Vec::new();
-                    let mut memory: Vec<_> = inputs.memory.iter().collect();
-                    memory.sort_by_key(|(address, _)| velk::addr::parse(address));
-                    for (address, byte) in memory {
-                        let Some(address) = velk::addr::parse(address) else {
-                            return Err(Error::Symbolic(format!(
-                                "invalid input memory address: {address}"
-                            )));
-                        };
-                        if previous.and_then(|value: u64| value.checked_add(1)) != Some(address)
-                            && let Some(start) = range_start.take()
-                        {
-                            print_symbolic_bytes(&format!("memory[0x{start:x}]"), &bytes);
-                            bytes.clear();
-                        }
-                        range_start.get_or_insert(address);
-                        previous = Some(address);
-                        bytes.push(*byte);
-                    }
-                    if let Some(start) = range_start {
-                        print_symbolic_bytes(&format!("memory[0x{start:x}]"), &bytes);
-                    }
-                    println!("Arguments: {}", json!(inputs.arguments));
-                    println!("Registers: {}", json!(inputs.registers));
-                }
-                match (report.path.first(), report.path.last()) {
-                    (Some(first), Some(last)) => {
-                        println!("Path: {} addresses ({first} -> {last})", report.path.len())
-                    }
-                    _ => println!("Path: 0 addresses"),
-                }
-                for diagnostic in &report.diagnostics {
-                    println!("{diagnostic}");
+                if let Err(error) = print_exploration(&report) {
+                    return Err(error);
                 }
             }
             return Ok(if report.found {
@@ -279,20 +197,7 @@ pub(crate) fn run(
             if json {
                 println!("{:#}", json!(report));
             } else {
-                println!(
-                    "Stop: {} at {}\nReturn: {}",
-                    report.reason, report.address, report.return_value
-                );
-                if let Some(error) = &report.error {
-                    println!("Error: {error}");
-                }
-                println!("stdout:\n{}\nstderr:\n{}", report.stdout, report.stderr);
-                for (path, bytes) in &report.files {
-                    print_symbolic_bytes(&format!("file[{path:?}]"), bytes);
-                }
-                for read in &report.reads {
-                    println!("{}: {}", read.address, read.value);
-                }
+                print_emulation(&report);
             }
             return Ok(
                 if matches!(report.reason.as_str(), "return" | "end address" | "exit") {
@@ -340,21 +245,7 @@ pub(crate) fn run(
                     serde_json::to_string_pretty(&indicators).expect("indicators serialize")
                 );
             } else {
-                let mut current = String::new();
-                for indicator in indicators {
-                    if current != indicator.kind {
-                        current.clone_from(&indicator.kind);
-                        println!("{}", current);
-                    }
-                    println!("  {} [{}]", indicator.value, indicator.sources.join(", "));
-                    for reference in indicator.references {
-                        println!(
-                            "    function {} at {}",
-                            velk::addr::format(reference.function),
-                            velk::addr::format(reference.address)
-                        );
-                    }
-                }
+                print_indicators(indicators);
             }
         }
 
@@ -419,33 +310,9 @@ pub(crate) fn run(
                 };
             binary.set_string_decoding(decode_strings);
             binary.set_instruction_addresses(addresses || json);
-            let addresses = if functions.is_empty()
-                || functions.iter().any(|function| function == "*")
-            {
-                binary.image().functions.keys().copied().collect::<Vec<_>>()
-            } else {
-                let mut addresses = Vec::new();
-                for target in &functions {
-                    match binary.find(target) {
-                        Ok(found) => addresses.push(found.addr),
-                        Err(Error::StrippedFunctionName {
-                            entry: Some(entry), ..
-                        }) if target == "main" => {
-                            if json {
-                                eprintln!(
-                                    "main was not identified; showing the entry function at 0x{entry:x}."
-                                );
-                            } else {
-                                println!(
-                                    "/* main was not identified; showing the entry function at 0x{entry:x}. */"
-                                );
-                            }
-                            addresses.push(entry);
-                        }
-                        Err(error) => return Err(error),
-                    }
-                }
-                addresses
+            let addresses = match decompile_addresses(&binary, &functions, json) {
+                Ok(addresses) => addresses,
+                Err(error) => return Err(error),
             };
             return Ok(decompile_functions(
                 &mut binary,
@@ -558,6 +425,189 @@ pub(crate) fn run(
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+/// Prints the candidates of a similarity search with the evidence for each, and
+/// then the functions that could not be compared.
+fn print_similar(report: &velk::similar::Report) {
+    for candidate in &report.matches {
+        println!(
+            "{:.6}  0x{:x}  {}",
+            candidate.score,
+            candidate.function.addr,
+            candidate.function.name.as_deref().unwrap_or("<unnamed>")
+        );
+        for evidence in &candidate.evidence {
+            println!(
+                "  {}: {:.6} x {:.2}  {}",
+                evidence.feature,
+                evidence.similarity,
+                evidence.weight,
+                evidence.shared.join(", ")
+            );
+        }
+    }
+    for failure in &report.failures {
+        eprintln!("0x{:x}: {}", failure.function, failure.error);
+    }
+}
+
+/// Reads symbolic options from `text` and lets the options given on the command
+/// line replace the ones that they set.
+fn overlay_options(
+    text: &str,
+    options: velk::symbolic::Options,
+) -> Result<velk::symbolic::Options> {
+    let mut parsed: velk::symbolic::Options = match serde_json::from_str(text) {
+        Ok(parsed) => parsed,
+        Err(error) => {
+            return Err(velk::error::Error::Symbolic(format!(
+                "invalid symbolic options: {error}"
+            )));
+        }
+    };
+    if options.returns.is_some() {
+        parsed.returns = options.returns;
+    }
+    if options.stdin != 0 {
+        parsed.stdin = options.stdin;
+    }
+    if !options.find.is_empty() {
+        parsed.find = options.find;
+    }
+    if !options.avoid.is_empty() {
+        parsed.avoid = options.avoid;
+    }
+    Ok(parsed)
+}
+
+/// Prints a symbolic exploration as text: the reason it stopped, the inputs it
+/// found, and the path it took. Fails when an input memory address is not valid.
+fn print_exploration(report: &velk::symbolic::Report) -> Result<()> {
+    println!("{} ({} states)", report.reason, report.paths);
+    if let Some(inputs) = &report.inputs {
+        print_symbolic_bytes("stdin", &inputs.stdin);
+        print_symbolic_bytes("stdout", &inputs.stdout);
+        for (path, bytes) in &inputs.files {
+            print_symbolic_bytes(&format!("file[{path:?}]"), bytes);
+        }
+        for (path, bytes) in &inputs.file_outputs {
+            print_symbolic_bytes(&format!("file output[{path:?}]"), bytes);
+        }
+        for (index, bytes) in inputs.argv.iter().enumerate() {
+            print_symbolic_bytes(&format!("argv[{index}]"), bytes);
+        }
+        let mut range_start = None;
+        let mut previous = None;
+        let mut bytes = Vec::new();
+        let mut memory: Vec<_> = inputs.memory.iter().collect();
+        memory.sort_by_key(|(address, _)| velk::addr::parse(address));
+        for (address, byte) in memory {
+            let Some(address) = velk::addr::parse(address) else {
+                return Err(Error::Symbolic(format!(
+                    "invalid input memory address: {address}"
+                )));
+            };
+            if previous.and_then(|value: u64| value.checked_add(1)) != Some(address)
+                && let Some(start) = range_start.take()
+            {
+                print_symbolic_bytes(&format!("memory[0x{start:x}]"), &bytes);
+                bytes.clear();
+            }
+            range_start.get_or_insert(address);
+            previous = Some(address);
+            bytes.push(*byte);
+        }
+        if let Some(start) = range_start {
+            print_symbolic_bytes(&format!("memory[0x{start:x}]"), &bytes);
+        }
+        println!("Arguments: {}", json!(inputs.arguments));
+        println!("Registers: {}", json!(inputs.registers));
+    }
+    match (report.path.first(), report.path.last()) {
+        (Some(first), Some(last)) => {
+            println!("Path: {} addresses ({first} -> {last})", report.path.len())
+        }
+        _ => println!("Path: 0 addresses"),
+    }
+    for diagnostic in &report.diagnostics {
+        println!("{diagnostic}");
+    }
+    Ok(())
+}
+
+/// Prints the result of an emulation as text: why it stopped, its output, the
+/// files it wrote and the memory it was asked to read.
+fn print_emulation(report: &velk::emulation::Report) {
+    println!(
+        "Stop: {} at {}\nReturn: {}",
+        report.reason, report.address, report.return_value
+    );
+    if let Some(error) = &report.error {
+        println!("Error: {error}");
+    }
+    println!("stdout:\n{}\nstderr:\n{}", report.stdout, report.stderr);
+    for (path, bytes) in &report.files {
+        print_symbolic_bytes(&format!("file[{path:?}]"), bytes);
+    }
+    for read in &report.reads {
+        println!("{}: {}", read.address, read.value);
+    }
+}
+
+/// Prints indicators grouped by kind, each with its sources and the places
+/// that refer to it.
+fn print_indicators(indicators: Vec<velk::iocs::Indicator>) {
+    let mut current = String::new();
+    for indicator in indicators {
+        if current != indicator.kind {
+            current.clone_from(&indicator.kind);
+            println!("{}", current);
+        }
+        println!("  {} [{}]", indicator.value, indicator.sources.join(", "));
+        for reference in indicator.references {
+            println!(
+                "    function {} at {}",
+                velk::addr::format(reference.function),
+                velk::addr::format(reference.address)
+            );
+        }
+    }
+}
+
+/// Finds the addresses of the functions to decompile: every function when none
+/// is named or one is `*`, otherwise those named. A `main` that was not
+/// identified gives the entry function, with a note.
+fn decompile_addresses(
+    binary: &velk::service::Binary,
+    functions: &[String],
+    json: bool,
+) -> Result<Vec<u64>> {
+    if functions.is_empty() || functions.iter().any(|function| function == "*") {
+        return Ok(binary.image().functions.keys().copied().collect());
+    }
+    let mut addresses = Vec::new();
+    for target in functions {
+        match binary.find(target) {
+            Ok(found) => addresses.push(found.addr),
+            Err(Error::StrippedFunctionName {
+                entry: Some(entry), ..
+            }) if target == "main" => {
+                if json {
+                    eprintln!(
+                        "main was not identified; showing the entry function at 0x{entry:x}."
+                    );
+                } else {
+                    println!(
+                        "/* main was not identified; showing the entry function at 0x{entry:x}. */"
+                    );
+                }
+                addresses.push(entry);
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(addresses)
 }
 
 fn print_symbolic_bytes(label: &str, bytes: &[u8]) {

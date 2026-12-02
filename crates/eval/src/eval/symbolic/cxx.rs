@@ -81,30 +81,26 @@ impl Machine for Adapter<'_, '_> {
         self.state.number(self.binary, self.convention, index)
     }
     fn indirect_result(&mut self) -> Evaluation<u64> {
-        if self.state.isa == velk_base::target::Isa::AArch64 {
-            let value = match self.state.read_register(8) {
-                Ok(value) => value,
-                Err(error) => return Err(error.into()),
-            };
-            self.state.resolve(value)
-        } else {
-            self.argument(0)
-        }
+        let Some(register) = crate::eval::abi::indirect_result_register(self.isa()) else {
+            return self.argument(0);
+        };
+        let value = match self.state.read_register(register) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        self.state.resolve(value)
     }
-    fn indirect_result_argument_offset(&self) -> usize {
-        if self.state.isa == velk_base::target::Isa::AArch64 {
-            0
-        } else {
-            1
-        }
+    fn isa(&self) -> velk_base::target::Isa {
+        self.state.isa
+    }
+    fn format(&self) -> velk_base::target::Format {
+        self.binary.image().format
     }
     fn locale(&self) -> Option<cxx::Locale> {
         self.state.cxx_locale
     }
     fn character_result(&self, byte: Term) -> Evaluation<Term> {
-        if self.state.isa == velk_base::target::Isa::AArch64
-            && self.binary.image().format == velk_base::target::Format::MachO
-        {
+        if velk_base::target::apple_arm64(self.state.isa, self.binary.image().format) {
             if let Some(value) = byte.concrete {
                 return Ok(Term::constant(u64::from(i32::from(value as i8) as u32)));
             }
@@ -137,9 +133,6 @@ impl Machine for Adapter<'_, '_> {
             return Err(error.into());
         }
         Ok(())
-    }
-    fn alternate_string_layout(&self) -> bool {
-        self.binary.image().format == velk_base::target::Format::MachO
     }
     fn character(&mut self, index: usize) -> Evaluation<Term> {
         let value = match self.state.argument(self.binary, self.convention, index) {
@@ -259,217 +252,10 @@ impl Machine for Adapter<'_, '_> {
         Ok(())
     }
     fn integer(&mut self, signed: bool, bits: u8, direction: Direction) -> Evaluation<()> {
-        if matches!(direction, Direction::Input) {
-            let stream = match self.argument(0) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let destination = match self.argument(1) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            loop {
-                let byte = match self.input(false) {
-                    Ok(Some(byte)) => byte,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-
-                let is_whitespace = match self.whitespace(&byte) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if !is_whitespace {
-                    break;
-                }
-                if let Err(error) = self.input(true) {
-                    return Err(error);
-                }
-            }
-            let next_byte = match self.input(false) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let Some(first) = next_byte else {
-                if let Err(error) = self.set_stream_state(stream, true, 4) {
-                    return Err(error);
-                }
-                return Ok(());
-            };
-            let negative = match self.equal(&first, b'-') {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let has_sign = if negative {
-                true
-            } else {
-                match self.equal(&first, b'+') {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                }
-            };
-            if has_sign && let Err(error) = self.input(true) {
-                return Err(error);
-            }
-            let limit = if signed {
-                (1u64 << (bits - 1)) - u64::from(!negative)
-            } else {
-                u64::MAX >> (64 - bits)
-            };
-            let mut value = Term::constant(0);
-            let mut count = 0;
-            let mut overflow = false;
-            loop {
-                let byte = match self.input(false) {
-                    Ok(Some(byte)) => byte,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-
-                let is_digit = match self.state.test(format!(
-                    "(and (bvuge {0} {1}) (bvule {0} {2}))",
-                    byte.text,
-                    smt::constant(48),
-                    smt::constant(57)
-                )) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if !is_digit {
-                    break;
-                }
-                let digit = format!("(bvsub {} {})", byte.text, smt::constant(48));
-                let overflows = if overflow {
-                    false
-                } else {
-                    match self.state.test(super::libc::integer_overflow(
-                        &value.text,
-                        &digit,
-                        10,
-                        limit,
-                    )) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    }
-                };
-                if overflows {
-                    value = Term::constant(limit);
-                    overflow = true;
-                } else if !overflow {
-                    value = match self.state.bind(format!(
-                        "(bvadd (bvmul {} {}) {digit})",
-                        value.text,
-                        smt::constant(10)
-                    )) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                }
-                if let Err(error) = self.input(true) {
-                    return Err(error);
-                }
-                count += 1;
-            }
-            if count == 0 {
-                if let Err(error) = self.set_stream_state(stream, true, 4) {
-                    return Err(error);
-                }
-                if let Err(error) =
-                    self.state
-                        .store(self.binary.image(), destination, &value, bits / 8)
-                {
-                    return Err(error.into());
-                }
-                return Ok(());
-            }
-            if overflow && let Err(error) = self.set_stream_state(stream, true, 4) {
-                return Err(error);
-            }
-            if negative {
-                if overflow && !signed {
-                    value = Term::constant(limit);
-                } else {
-                    value = match self.state.bind(format!("(bvneg {})", value.text)) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error.into()),
-                    };
-                }
-            }
-            if let Err(error) = self
-                .state
-                .store(self.binary.image(), destination, &value, bits / 8)
-            {
-                return Err(error.into());
-            }
-            return Ok(());
+        match direction {
+            Direction::Input => self.input_integer(signed, bits),
+            Direction::Output => self.output_integer(signed, bits),
         }
-        let argument = match self.state.argument(self.binary, self.convention, 1) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
-        if let Err(error) = self.state.require_defined(&argument, bits.into()) {
-            return Err(error.into());
-        }
-        let mut value = match self.state.low(&argument, bits.into()) {
-            Ok(value) => value,
-            Err(error) => return Err(error.into()),
-        };
-        let negative_output = if signed {
-            match self.state.test(format!(
-                "(bvuge {} {})",
-                value.text,
-                smt::constant(1u64 << (bits - 1))
-            )) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            }
-        } else {
-            false
-        };
-        if negative_output {
-            if let Err(error) = self.output(vec![Term::constant(45)]) {
-                return Err(error);
-            }
-            value = match self
-                .state
-                .bind(smt::low(&format!("(bvneg {})", value.text), bits.into()))
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error.into()),
-            };
-        }
-        let mut digits = Vec::new();
-        loop {
-            if let Err(error) = self.state.tick() {
-                return Err(error);
-            }
-            let digit = match self.state.bind(format!(
-                "(bvadd (bvurem {} {}) {})",
-                value.text,
-                smt::constant(10),
-                smt::constant(48)
-            )) {
-                Ok(value) => value,
-                Err(error) => return Err(error.into()),
-            };
-            digits.push(digit);
-            value = match self
-                .state
-                .bind(format!("(bvudiv {} {})", value.text, smt::constant(10)))
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error.into()),
-            };
-            let is_zero = match self.equal(&value, 0) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if is_zero {
-                break;
-            }
-        }
-        digits.reverse();
-        self.output(digits)
     }
     fn compare(&mut self, left: &[Term], right: &[Term], layout: Layout) -> Evaluation<Term> {
         for (left, right) in left.iter().zip(right) {
@@ -594,5 +380,227 @@ impl Machine for Adapter<'_, '_> {
             Some(call @ (Call::Endl | Call::Flush)) => Ok(call),
             _ => Err(self.error("unsupported C++ stream manipulator")),
         }
+    }
+}
+
+impl Adapter<'_, '_> {
+    /// Reads a decimal integer of `bits` bits from standard input into the
+    /// second argument, and marks the stream failed when none is there or it
+    /// does not fit.
+    fn input_integer(&mut self, signed: bool, bits: u8) -> Evaluation<()> {
+        let stream = match self.argument(0) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let destination = match self.argument(1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        loop {
+            let byte = match self.input(false) {
+                Ok(Some(byte)) => byte,
+                Ok(None) => break,
+                Err(error) => return Err(error),
+            };
+
+            let is_whitespace = match self.whitespace(&byte) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if !is_whitespace {
+                break;
+            }
+            if let Err(error) = self.input(true) {
+                return Err(error);
+            }
+        }
+        let next_byte = match self.input(false) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let Some(first) = next_byte else {
+            if let Err(error) = self.set_stream_state(stream, true, 4) {
+                return Err(error);
+            }
+            return Ok(());
+        };
+        let negative = match self.equal(&first, b'-') {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let has_sign = if negative {
+            true
+        } else {
+            match self.equal(&first, b'+') {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        };
+        if has_sign && let Err(error) = self.input(true) {
+            return Err(error);
+        }
+        let limit = if signed {
+            (1u64 << (bits - 1)) - u64::from(!negative)
+        } else {
+            u64::MAX >> (64 - bits)
+        };
+        let mut value = Term::constant(0);
+        let mut count = 0;
+        let mut overflow = false;
+        loop {
+            let byte = match self.input(false) {
+                Ok(Some(byte)) => byte,
+                Ok(None) => break,
+                Err(error) => return Err(error),
+            };
+
+            let is_digit = match self.state.test(format!(
+                "(and (bvuge {0} {1}) (bvule {0} {2}))",
+                byte.text,
+                smt::constant(48),
+                smt::constant(57)
+            )) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if !is_digit {
+                break;
+            }
+            let digit = format!("(bvsub {} {})", byte.text, smt::constant(48));
+            let overflows = if overflow {
+                false
+            } else {
+                match self.state.test(super::libc::integer_overflow(
+                    &value.text,
+                    &digit,
+                    10,
+                    limit,
+                )) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error),
+                }
+            };
+            if overflows {
+                value = Term::constant(limit);
+                overflow = true;
+            } else if !overflow {
+                value = match self.state.bind(format!(
+                    "(bvadd (bvmul {} {}) {digit})",
+                    value.text,
+                    smt::constant(10)
+                )) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+            }
+            if let Err(error) = self.input(true) {
+                return Err(error);
+            }
+            count += 1;
+        }
+        if count == 0 {
+            if let Err(error) = self.set_stream_state(stream, true, 4) {
+                return Err(error);
+            }
+            if let Err(error) = self
+                .state
+                .store(self.binary.image(), destination, &value, bits / 8)
+            {
+                return Err(error.into());
+            }
+            return Ok(());
+        }
+        if overflow && let Err(error) = self.set_stream_state(stream, true, 4) {
+            return Err(error);
+        }
+        if negative {
+            if overflow && !signed {
+                value = Term::constant(limit);
+            } else {
+                value = match self.state.bind(format!("(bvneg {})", value.text)) {
+                    Ok(value) => value,
+                    Err(error) => return Err(error.into()),
+                };
+            }
+        }
+        if let Err(error) = self
+            .state
+            .store(self.binary.image(), destination, &value, bits / 8)
+        {
+            return Err(error.into());
+        }
+        Ok(())
+    }
+
+    /// Writes the second argument to standard output as a decimal integer of
+    /// `bits` bits.
+    fn output_integer(&mut self, signed: bool, bits: u8) -> Evaluation<()> {
+        let argument = match self.state.argument(self.binary, self.convention, 1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if let Err(error) = self.state.require_defined(&argument, bits.into()) {
+            return Err(error.into());
+        }
+        let mut value = match self.state.low(&argument, bits.into()) {
+            Ok(value) => value,
+            Err(error) => return Err(error.into()),
+        };
+        let negative_output = if signed {
+            match self.state.test(format!(
+                "(bvuge {} {})",
+                value.text,
+                smt::constant(1u64 << (bits - 1))
+            )) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        } else {
+            false
+        };
+        if negative_output {
+            if let Err(error) = self.output(vec![Term::constant(45)]) {
+                return Err(error);
+            }
+            value = match self
+                .state
+                .bind(smt::low(&format!("(bvneg {})", value.text), bits.into()))
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+        }
+        let mut digits = Vec::new();
+        loop {
+            if let Err(error) = self.state.tick() {
+                return Err(error);
+            }
+            let digit = match self.state.bind(format!(
+                "(bvadd (bvurem {} {}) {})",
+                value.text,
+                smt::constant(10),
+                smt::constant(48)
+            )) {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            digits.push(digit);
+            value = match self
+                .state
+                .bind(format!("(bvudiv {} {})", value.text, smt::constant(10)))
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error.into()),
+            };
+            let is_zero = match self.equal(&value, 0) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            if is_zero {
+                break;
+            }
+        }
+        digits.reverse();
+        self.output(digits)
     }
 }

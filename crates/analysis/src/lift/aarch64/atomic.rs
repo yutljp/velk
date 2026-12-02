@@ -1,6 +1,6 @@
 use super::{
     BinOp, Expr, Instruction, Lifter, Operand, RegRef, SizeCode, Stmt, Write, a64, destination,
-    lift_alu, memory, preserve_compare, relative_target,
+    lift_alu, memory, relative_target,
 };
 use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
@@ -121,7 +121,7 @@ pub(in crate::lift) fn recover_atomic_loops(
             index: velk_ir::ir::TEMP_BASE + 0x60,
             width: width * 8,
         };
-        lifter.stmts.push(Stmt::Machine {
+        lifter.out.stmts.push(Stmt::Machine {
             at: None,
             instruction: MachineInstruction::Atomic {
                 op,
@@ -134,11 +134,11 @@ pub(in crate::lift) fn recover_atomic_loops(
         lifter.assign(old, Expr::reg(output.index, output.width));
         lift_alu(&mut lifter, update.operands, binary, false);
         lifter.assign(status, Expr::constant(0));
-        lifter.stmts.push(Stmt::Br {
+        lifter.out.stmts.push(Stmt::Br {
             target: Some(next),
             at: None,
         });
-        block.stmts = lifter.stmts;
+        block.stmts = lifter.out.stmts;
     }
 }
 
@@ -173,7 +173,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     };
     let ops = ins.operands;
     let Operand::Register(size, index) = ops[0] else {
-        lifter.stmts.push(Stmt::unsupported("atomic register"));
+        lifter.out.stmts.push(Stmt::unsupported("atomic register"));
         return true;
     };
     let first = RegRef {
@@ -183,11 +183,11 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     let width = if bytes == 0 { first.width / 8 } else { bytes };
     let simple = matches!(op, AtomicOp::Load | AtomicOp::Store);
     let Some(mem) = memory::memory(ops[if simple { 1 } else { 2 }], width * 8) else {
-        lifter.stmts.push(Stmt::unsupported("atomic address"));
+        lifter.out.stmts.push(Stmt::unsupported("atomic address"));
         return true;
     };
     let Some(mut source) = lifter.operand(ops[0], width * 8) else {
-        lifter.stmts.push(Stmt::unsupported("atomic source"));
+        lifter.out.stmts.push(Stmt::unsupported("atomic source"));
         return true;
     };
     let result = if simple || op == AtomicOp::CompareExchange {
@@ -212,7 +212,10 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     let mut inputs = vec![mem.address];
     if op == AtomicOp::CompareExchange {
         let Some(desired) = lifter.operand(ops[1], width * 8) else {
-            lifter.stmts.push(Stmt::unsupported("atomic replacement"));
+            lifter
+                .out
+                .stmts
+                .push(Stmt::unsupported("atomic replacement"));
             return true;
         };
         inputs.extend([desired, source]);
@@ -223,13 +226,9 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         index: velk_ir::ir::TEMP_BASE + 0x60,
         width: width * 8,
     };
-    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
-    preserve_compare(
-        &mut lifter.flags.pending,
-        Write::Register(output.index, None),
-        &mut lifter.stmts,
-    );
-    lifter.stmts.push(Stmt::Machine {
+    lifter.out.preserve(Write::Memory);
+    lifter.out.preserve(Write::Register(output.index, None));
+    lifter.out.stmts.push(Stmt::Machine {
         at: None,
         instruction: MachineInstruction::Atomic {
             op,

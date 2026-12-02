@@ -396,75 +396,152 @@ struct Limits<'a> {
     held: &'a std::collections::HashMap<u16, Expr>,
 }
 
+/// The values registers are known to hold: a constant, or a table's
+/// address plus an index.
+type Held = std::collections::HashMap<u16, Expr>;
+
+/// Whether `expr` reads `register`.
+fn reads(expr: &Expr, register: u16) -> bool {
+    let mut read = std::collections::HashSet::new();
+    velk_ir::ir::visit::collect_reads(expr, &mut read);
+    read.contains(&register)
+}
+
+/// Whether `expr` is computed from registers and constants alone, as a
+/// table's address plus an index, and is small enough to keep: it holds
+/// while none of the registers is written. Sets `named` when one of the
+/// constants is a table's address, as `table` says.
+fn computed(expr: &Expr, table: &dyn Fn(u64) -> bool, budget: &mut u32, named: &mut bool) -> bool {
+    if *budget == 0 {
+        return false;
+    }
+    *budget -= 1;
+    match expr {
+        Expr::Load { .. } => false,
+        Expr::Const(value) => {
+            *named |= table(*value);
+            true
+        }
+        other => velk_ir::ir::visit::children(other)
+            .into_iter()
+            .all(|child| computed(child, table, budget, named)),
+    }
+}
+
+/// A write of `register` ends what it held and what was computed from it.
+fn forget(held: &mut Held, register: u16) {
+    held.remove(&register);
+    held.retain(|_, value| !reads(value, register));
+}
+
+/// Before `register` is written again: writes what `held` computed from
+/// it out in what `local` says the register itself was computed from.
+fn write_out(held: &mut Held, local: &Held, register: u16) {
+    let Some(was) = local.get(&register) else {
+        return;
+    };
+    let one = Held::from([(register, was.clone())]);
+    for (other, value) in held.iter_mut() {
+        if *other != register && reads(value, register) {
+            *value = resolve(value, &one);
+        }
+    }
+}
+
+/// What the registers hold after `block`, given what they hold before it.
+/// With `table`, which says whether an address is a table's, the sum of
+/// such an address and an index is followed too.
+fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>) -> Held {
+    // What the block itself computed from registers alone, as an index
+    // scaled before it is added to a table's address.
+    let mut local = Held::new();
+    for stmt in &block.stmts {
+        match stmt {
+            Stmt::Assign { dest, value, .. } => {
+                let resolved = resolve(value, &held);
+                if table.is_some() {
+                    write_out(&mut held, &local, dest.index);
+                    let kept = dest.width == 64
+                        && !reads(value, dest.index)
+                        && computed(value, &|_| false, &mut 16, &mut false);
+                    forget(&mut local, dest.index);
+                    if kept {
+                        local.insert(dest.index, value.clone());
+                    }
+                }
+                match constant(&resolved) {
+                    Some(value) if dest.width == 64 => {
+                        forget(&mut held, dest.index);
+                        held.insert(dest.index, Expr::Const(value));
+                    }
+                    // The sum of a table's address and an index, set
+                    // some blocks before the jump through it.
+                    None if dest.width == 64
+                        && !reads(&resolved, dest.index)
+                        && table.is_some_and(|table| {
+                            let mut named = false;
+                            computed(&resolved, table, &mut 16, &mut named) && named
+                        }) =>
+                    {
+                        forget(&mut held, dest.index);
+                        held.insert(dest.index, resolved);
+                    }
+                    _ => forget(&mut held, dest.index),
+                }
+            }
+            other => {
+                for register in velk_ir::ir::visit::statement_registers(other).0 {
+                    if table.is_some() {
+                        write_out(&mut held, &local, register);
+                    }
+                    forget(&mut held, register);
+                    forget(&mut local, register);
+                }
+            }
+        }
+    }
+    held
+}
+
+/// The blocks the last statement of block `at` leads to directly, by a
+/// branch or by running on. `index` gives the position of each block start.
+fn direct_successors(
+    blocks: &[Block],
+    index: &std::collections::HashMap<u64, usize>,
+    at: usize,
+) -> Vec<usize> {
+    let falls = at + 1 < blocks.len();
+    match blocks[at].stmts.last() {
+        Some(Stmt::Br { target, .. }) => target
+            .and_then(|target| index.get(&target).copied())
+            .into_iter()
+            .collect(),
+        Some(Stmt::Brif { target, .. } | Stmt::BrifFlags { target, .. }) => index
+            .get(target)
+            .copied()
+            .into_iter()
+            .chain(falls.then_some(at + 1))
+            .collect(),
+        Some(Stmt::Ret { .. } | Stmt::Trap { .. } | Stmt::BrIndirect { .. }) => Vec::new(),
+        _ => falls.then_some(at + 1).into_iter().collect(),
+    }
+}
+
 /// The registers holding one constant whenever each block starts, as a
 /// table's address loaded before a loop that dispatches through it.
 fn held_constants(
     blocks: &[Block],
     known: &[Recovered],
     table: Option<&dyn Fn(u64) -> bool>,
-) -> Vec<std::collections::HashMap<u16, Expr>> {
-    type Held = std::collections::HashMap<u16, Expr>;
-    // Whether `expr` reads `register`.
-    fn reads(expr: &Expr, register: u16) -> bool {
-        let mut read = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(expr, &mut read);
-        read.contains(&register)
-    }
-    // A value computed from registers and a table's address alone, as the
-    // address plus an index: it holds while none of the registers is
-    // written. Whether it is small enough to keep, and names a table.
-    fn computed(
-        expr: &Expr,
-        table: &dyn Fn(u64) -> bool,
-        budget: &mut u32,
-        named: &mut bool,
-    ) -> bool {
-        if *budget == 0 {
-            return false;
-        }
-        *budget -= 1;
-        match expr {
-            Expr::Load { .. } => false,
-            Expr::Const(value) => {
-                *named |= table(*value);
-                true
-            }
-            other => velk_ir::ir::visit::children(other)
-                .into_iter()
-                .all(|child| computed(child, table, budget, named)),
-        }
-    }
-    // A write of `register` ends what was computed from it.
-    fn written(held: &mut Held, register: u16) {
-        held.remove(&register);
-        held.retain(|_, value| !reads(value, register));
+) -> Vec<Held> {
+    if blocks.is_empty() {
+        return Vec::new();
     }
     let index: std::collections::HashMap<u64, usize> = blocks
         .iter()
         .enumerate()
         .map(|(position, block)| (block.start, position))
         .collect();
-    let mut entry: Vec<Option<Held>> = vec![None; blocks.len()];
-    if blocks.is_empty() {
-        return Vec::new();
-    }
-    let direct = |at: usize| -> Vec<usize> {
-        let falls = at + 1 < blocks.len();
-        match blocks[at].stmts.last() {
-            Some(Stmt::Br { target, .. }) => target
-                .and_then(|target| index.get(&target).copied())
-                .into_iter()
-                .collect(),
-            Some(Stmt::Brif { target, .. } | Stmt::BrifFlags { target, .. }) => index
-                .get(target)
-                .copied()
-                .into_iter()
-                .chain(falls.then_some(at + 1))
-                .collect(),
-            Some(Stmt::Ret { .. } | Stmt::Trap { .. } | Stmt::BrIndirect { .. }) => Vec::new(),
-            _ => falls.then_some(at + 1).into_iter().collect(),
-        }
-    };
     let tables: std::collections::HashMap<u64, Vec<usize>> = known
         .iter()
         .map(|table| {
@@ -476,78 +553,19 @@ fn held_constants(
             (table.block_start, targets)
         })
         .collect();
+    let mut entry: Vec<Option<Held>> = vec![None; blocks.len()];
     entry[0] = Some(Held::new());
     let mut pending = vec![0];
     while let Some(at) = pending.pop() {
-        let Some(mut held) = entry[at].clone() else {
+        let Some(before) = entry[at].clone() else {
             continue;
         };
-        // What the block itself computed from registers alone, as an
-        // index scaled before it is added to a table's address: when such
-        // a register is written again, what was computed from it is
-        // written out in what the register was computed from.
-        let mut local = Held::new();
-        let rewrite = |held: &mut Held, local: &Held, register: u16| {
-            let Some(was) = local.get(&register) else {
-                return;
-            };
-            let one = Held::from([(register, was.clone())]);
-            for (other, value) in held.iter_mut() {
-                if *other != register && reads(value, register) {
-                    *value = resolve(value, &one);
-                }
-            }
-        };
-        for stmt in &blocks[at].stmts {
-            match stmt {
-                Stmt::Assign { dest, value, .. } => {
-                    let resolved = resolve(value, &held);
-                    if table.is_some() {
-                        rewrite(&mut held, &local, dest.index);
-                        let kept = dest.width == 64
-                            && !reads(value, dest.index)
-                            && computed(value, &|_| false, &mut 16, &mut false);
-                        written(&mut local, dest.index);
-                        if kept {
-                            local.insert(dest.index, value.clone());
-                        }
-                    }
-                    match constant(&resolved) {
-                        Some(value) if dest.width == 64 => {
-                            written(&mut held, dest.index);
-                            held.insert(dest.index, Expr::Const(value));
-                        }
-                        // The sum of a table's address and an index, set
-                        // some blocks before the jump through it.
-                        None if dest.width == 64
-                            && !reads(&resolved, dest.index)
-                            && table.is_some_and(|table| {
-                                let mut named = false;
-                                computed(&resolved, table, &mut 16, &mut named) && named
-                            }) =>
-                        {
-                            written(&mut held, dest.index);
-                            held.insert(dest.index, resolved);
-                        }
-                        _ => written(&mut held, dest.index),
-                    }
-                }
-                other => {
-                    for register in velk_ir::ir::visit::statement_registers(other).0 {
-                        if table.is_some() {
-                            rewrite(&mut held, &local, register);
-                        }
-                        written(&mut held, register);
-                        written(&mut local, register);
-                    }
-                }
-            }
-        }
+        let held = held_after(&blocks[at], before, table);
         let next = match blocks[at].stmts.last() {
             Some(Stmt::BrIndirect { .. }) => {
                 tables.get(&blocks[at].start).cloned().unwrap_or_default()
             }
-            _ => direct(at),
+            _ => direct_successors(blocks, &index, at),
         };
         for successor in next {
             let merged = match &entry[successor] {
@@ -652,6 +670,115 @@ fn environment_from(
     environment
 }
 
+/// A jump table as the code reads it.
+struct Table {
+    /// The address an entry's offset is added to.
+    base: u64,
+    /// The address of the first entry.
+    start: u64,
+    /// How far the code shifts a byte entry left.
+    scale: i64,
+    entry: Entry,
+}
+
+impl Table {
+    /// The size of one entry.
+    fn entry_bytes(&self) -> u64 {
+        match self.entry {
+            Entry::Absolute => 8,
+            Entry::Absolute32 => 4,
+            Entry::Offset32 | Entry::Wrapped32 => 4,
+            Entry::Byte => 1,
+        }
+    }
+
+    /// The address entry `position` leads to, when it is code.
+    fn read_case(&self, image: &Image, position: u64) -> Option<u64> {
+        let offset = match self.entry {
+            Entry::Absolute => {
+                let Some(at) = entry_address(self.start, position, 8) else {
+                    return None;
+                };
+                let Some(vaddr) = image.read_vaddr(at, 8) else {
+                    return None;
+                };
+                image.value(vaddr) as i64
+            }
+            Entry::Absolute32 => {
+                let Some(at) = entry_address32(self.start, position) else {
+                    return None;
+                };
+                let Some(bytes) = image.read_vaddr(at, 4) else {
+                    return None;
+                };
+                image.value(bytes) as i64
+            }
+            Entry::Offset32 | Entry::Wrapped32 => {
+                let Some(at) = entry_address(self.start, position, 4) else {
+                    return None;
+                };
+                let Some(bytes) = image.read_vaddr(at, 4) else {
+                    return None;
+                };
+                i64::from(image.value(bytes) as u32 as i32)
+            }
+            Entry::Byte => {
+                let Some(at) = entry_address(self.start, position, 1) else {
+                    return None;
+                };
+                let Some(entry_bytes) = image.read_vaddr(at, 1) else {
+                    return None;
+                };
+                let Some(offset) = byte_offset(entry_bytes[0], self.scale) else {
+                    return None;
+                };
+                offset
+            }
+        };
+        let case = self.base.wrapping_add(offset as u64);
+        let case = if matches!(self.entry, Entry::Wrapped32) {
+            case & 0xffff_ffff
+        } else {
+            case
+        };
+        image
+            .section_at(case)
+            .is_some_and(|section| section.executable)
+            .then_some(case)
+    }
+
+    /// How many entries a table without a bounds check has. It ends before
+    /// the first case it jumps to: what lies there is that case's code.
+    fn unchecked_count(&self, image: &Image, limits: &Limits) -> usize {
+        let entry_bytes = self.entry_bytes();
+        let mut first_case = u64::MAX;
+        (0..4096u64)
+            .take_while(|position| {
+                let Some(at) = entry_address(self.start, *position, entry_bytes) else {
+                    return false;
+                };
+                if at >= first_case || (*position != 0 && limits.tables.contains(&at)) {
+                    return false;
+                }
+                let Some(case) = self.read_case(image, *position) else {
+                    return false;
+                };
+                // Nor does a case lie in the entries themselves.
+                if !limits.extent.contains(&case) || (self.start..=at).contains(&case) {
+                    return false;
+                }
+                if case > self.start {
+                    first_case = first_case.min(case);
+                }
+                true
+            })
+            .count()
+    }
+}
+
+/// The jump table the indirect jump to `target` ending `block` goes
+/// through, with its cases. `bound` is what a bounds check before the jump
+/// says of the index, and `checked_block` the block that makes the check.
 fn recognize(
     block: &Block,
     target: &Expr,
@@ -668,83 +795,31 @@ fn recognize(
         image,
     ));
     let pattern = table_pattern(&resolved).or_else(|| scaled_before(&resolved, checked_block));
-    let Some((base, table, index, scale, entry)) = pattern else {
+    let Some((base, start, index, scale, entry)) = pattern else {
         return None;
+    };
+    let table = Table {
+        base,
+        start,
+        scale,
+        entry,
     };
     // A table the program may write holds no cases known here.
     if !image
-        .section_at(table)
+        .section_at(table.start)
         .is_some_and(|section| section.read_only || section.executable)
     {
         return None;
     }
-    let entry_bytes = match entry {
-        Entry::Absolute => 8,
-        Entry::Absolute32 => 4,
-        Entry::Offset32 | Entry::Wrapped32 => 4,
-        Entry::Byte => 1,
-    };
-    let read_case = |position: u64| -> Option<u64> {
-        let offset = match entry {
-            Entry::Absolute => {
-                let Some(at) = entry_address(table, position, 8) else {
-                    return None;
-                };
-                let Some(vaddr) = image.read_vaddr(at, 8) else {
-                    return None;
-                };
-                image.value(vaddr) as i64
-            }
-            Entry::Absolute32 => {
-                let Some(at) = entry_address32(table, position) else {
-                    return None;
-                };
-                let Some(bytes) = image.read_vaddr(at, 4) else {
-                    return None;
-                };
-                image.value(bytes) as i64
-            }
-            Entry::Offset32 | Entry::Wrapped32 => {
-                let Some(at) = entry_address(table, position, 4) else {
-                    return None;
-                };
-                let Some(bytes) = image.read_vaddr(at, 4) else {
-                    return None;
-                };
-                i64::from(image.value(bytes) as u32 as i32)
-            }
-            Entry::Byte => {
-                let Some(at) = entry_address(table, position, 1) else {
-                    return None;
-                };
-                let Some(entry_bytes) = image.read_vaddr(at, 1) else {
-                    return None;
-                };
-                let Some(offset) = byte_offset(entry_bytes[0], scale) else {
-                    return None;
-                };
-                offset
-            }
-        };
-        let case = base.wrapping_add(offset as u64);
-        let case = if matches!(entry, Entry::Wrapped32) {
-            case & 0xffff_ffff
-        } else {
-            case
-        };
-        image
-            .section_at(case)
-            .is_some_and(|section| section.executable)
-            .then_some(case)
-    };
+    let entry_bytes = table.entry_bytes();
     // A known index leaves one way to go.
     if let Some(value) = constant(&index)
         && value < 4096
     {
-        let Some(case) = read_case(value) else {
+        let Some(case) = table.read_case(image, value) else {
             return None;
         };
-        let Some(at) = entry_address(table, value, entry_bytes) else {
+        let Some(at) = entry_address(table.start, value, entry_bytes) else {
             return None;
         };
         return Some(Recovered {
@@ -765,30 +840,7 @@ fn recognize(
             (largest as i64 + 1, None, 0, index.clone())
         }
         None => {
-            // A table ends before the first case it jumps to: what lies
-            // there is that case's code.
-            let mut first_case = u64::MAX;
-            let count = (0..4096u64)
-                .take_while(|position| {
-                    let Some(at) = entry_address(table, *position, entry_bytes) else {
-                        return false;
-                    };
-                    if at >= first_case || (*position != 0 && limits.tables.contains(&at)) {
-                        return false;
-                    }
-                    let Some(case) = read_case(*position) else {
-                        return false;
-                    };
-                    // Nor does a case lie in the entries themselves.
-                    if !limits.extent.contains(&case) || (table..=at).contains(&case) {
-                        return false;
-                    }
-                    if case > table {
-                        first_case = first_case.min(case);
-                    }
-                    true
-                })
-                .count();
+            let count = table.unchecked_count(image, limits);
             if count < 2 {
                 return None;
             }
@@ -813,7 +865,7 @@ fn recognize(
 
     let mut cases = Vec::new();
     for position in 0..count {
-        let Some(case) = read_case(position as u64) else {
+        let Some(case) = table.read_case(image, position as u64) else {
             return None;
         };
         cases.push((case_value(minimum, position), case));
@@ -835,7 +887,7 @@ fn recognize(
         index,
         cases,
         default,
-        table: (table, count as u64 * entry_bytes),
+        table: (table.start, count as u64 * entry_bytes),
     })
 }
 
@@ -1381,488 +1433,7 @@ fn unscale(expr: Expr) -> Expr {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_flagless_check_bounds_the_table() {
-        // v0 = idx < 24 ? 1 : 0; if (v0 == 0) goto default
-        let check = |limit: Expr, then: u64| Block {
-            start: 0x1000,
-            stmts: vec![
-                Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
-                        index: 0,
-                        width: 64,
-                    },
-                    value: Expr::bin(
-                        BinOp::And,
-                        Expr::Select {
-                            cond: velk_ir::ir::Cond::Cc,
-                            lhs: Box::new(Expr::reg(3, 32)),
-                            rhs: Box::new(limit),
-                            then: Box::new(Expr::Const(then)),
-                            els: Box::new(Expr::Const(0)),
-                        },
-                        Expr::Const(0xffff_ffff),
-                    ),
-                    at: None,
-                },
-                Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Eq,
-                    lhs: Expr::reg(0, 32),
-                    rhs: Expr::Const(0),
-                    target: 0x2000,
-                    at: None,
-                },
-            ],
-        };
-        let found = bound(&check(Expr::Const(24), 1)).expect("a bound");
-        assert_eq!(
-            (found.count, found.default, found.minimum),
-            (24, Some(0x2000), 0)
-        );
-        assert_eq!(found.switch_base, Expr::reg(3, 32));
-        // A limit that is no constant, or a value that is not one for
-        // "below", bounds nothing.
-        assert!(bound(&check(Expr::reg(5, 32), 1)).is_none());
-        assert!(bound(&check(Expr::Const(24), 2)).is_none());
-    }
-
-    #[test]
-    fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {
-        const WORD: u64 = 0xffff_ffff;
-        let assign = |register: u16, value: Expr| Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
-                index: register,
-                width: 64,
-            },
-            value,
-            at: None,
-        };
-        // s5 = table; v0 = s6 << 2; s5 = s5 + v0; v0 = 7; then `after`,
-        // and a second block that the first falls into.
-        let held = |after: Vec<Stmt>, table: Option<&dyn Fn(u64) -> bool>| {
-            let mut stmts = vec![
-                assign(21, Expr::Const(0x2000)),
-                assign(
-                    0,
-                    Expr::bin(
-                        BinOp::And,
-                        Expr::bin(BinOp::Shl, Expr::reg(22, 32), Expr::Const(2)),
-                        Expr::Const(WORD),
-                    ),
-                ),
-                assign(
-                    21,
-                    Expr::bin(
-                        BinOp::And,
-                        Expr::bin(BinOp::Add, Expr::reg(21, 32), Expr::reg(0, 32)),
-                        Expr::Const(WORD),
-                    ),
-                ),
-                assign(0, Expr::Const(7)),
-            ];
-            stmts.extend(after);
-            let blocks = [
-                Block {
-                    start: 0x1000,
-                    stmts,
-                },
-                Block {
-                    start: 0x1010,
-                    stmts: vec![Stmt::Ret {
-                        value: Expr::reg(0, 32),
-                        at: None,
-                    }],
-                },
-            ];
-            held_constants(&blocks, &[], table).remove(1)
-        };
-        let table = |address: u64| address == 0x2000;
-        // The sum is held in what v0 was computed from, which v0 no
-        // longer is.
-        let kept = held(Vec::new(), Some(&table));
-        let sum = kept.get(&21).expect("the sum");
-        let mut read = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(sum, &mut read);
-        assert_eq!(read, std::collections::HashSet::from([22]));
-        // A write of the index ends it.
-        assert!(!held(vec![assign(22, Expr::Const(1))], Some(&table)).contains_key(&21));
-        // An address that is no table's is not held, nor is any sum
-        // where sums are not looked for.
-        assert!(!held(Vec::new(), Some(&|_| false)).contains_key(&21));
-        assert!(!held(Vec::new(), None).contains_key(&21));
-    }
-
-    #[test]
-    fn absolute32_entries_are_unsigned_and_checked() {
-        let start = 0x8000_0000u64;
-        let mut bytes = vec![0; 40];
-        bytes[16..20].copy_from_slice(&((start + 32) as u32).to_le_bytes());
-        let program = velk_program::program::Program::new(Image::from_code(
-            velk_base::target::Isa::I386,
-            start,
-            bytes,
-        ));
-        let block = |table| Block {
-            start,
-            stmts: vec![Stmt::BrIndirect {
-                target: Expr::Load {
-                    addr: Box::new(Expr::Const(table)),
-                    width: 4,
-                    signed: false,
-                },
-                at: None,
-            }],
-        };
-        let recovered = recover(&[block(start + 16)], &program, start..start + 40);
-        assert_eq!(recovered.len(), 1);
-        assert_eq!(recovered[0].cases, [(0, start + 32)]);
-        assert_eq!(recovered[0].table, (start + 16, 4));
-        for table in [start + 20, start + 38, u64::MAX - 1] {
-            assert!(recover(&[block(table)], &program, start..start + 40).is_empty());
-        }
-        assert_eq!(entry_address(u64::MAX - 3, 1, 4), None);
-        for stride in [1, 2, 4, 8] {
-            let target = Expr::Load {
-                addr: Box::new(Expr::bin(
-                    BinOp::And,
-                    Expr::bin(
-                        BinOp::Add,
-                        Expr::bin(BinOp::Mul, Expr::reg(0, 32), Expr::Const(stride)),
-                        Expr::Const(0xffff_ffff_8000_0010),
-                    ),
-                    Expr::Const(0xffff_ffff),
-                )),
-                width: 4,
-                signed: false,
-            };
-            let pattern = table_pattern(&target);
-            if stride == 4 {
-                let (_, table, index, _, entry) = pattern.unwrap();
-                assert_eq!(table, start + 16);
-                assert_eq!(index, Expr::reg(0, 32));
-                assert!(entry == Entry::Absolute32);
-            } else {
-                assert!(pattern.is_none());
-            }
-        }
-    }
-
-    #[test]
-    fn offsets_added_in_32_bits_reach_cases_on_either_side_of_the_table() {
-        // Three 4-byte offsets at start + 8, then the code they reach.
-        let start = 0x2_0000u64;
-        let table = start + 8;
-        let mut bytes = vec![0; 64];
-        for (position, case) in [start + 32, start + 40, start].into_iter().enumerate() {
-            let offset = (case as u32).wrapping_sub(table as u32);
-            bytes[8 + position * 4..12 + position * 4].copy_from_slice(&offset.to_le_bytes());
-        }
-        // What follows the table reads as an offset far outside the code.
-        bytes[20..24].copy_from_slice(&0xe59f_0430u32.to_le_bytes());
-        let program = velk_program::program::Program::new(Image::from_code(
-            velk_base::target::Isa::Arm32,
-            start,
-            bytes,
-        ));
-        let low = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
-        let entry = Expr::Load {
-            addr: Box::new(low(Expr::bin(
-                BinOp::Add,
-                Expr::Const(table),
-                Expr::bin(BinOp::Shl, Expr::reg(0, 32), Expr::Const(2)),
-            ))),
-            width: 4,
-            signed: false,
-        };
-        let block = Block {
-            start,
-            stmts: vec![Stmt::BrIndirect {
-                target: low(Expr::bin(BinOp::Add, Expr::Const(table), low(entry))),
-                at: None,
-            }],
-        };
-        let recovered = recover(&[block], &program, start..start + 64);
-        assert_eq!(recovered.len(), 1);
-        assert_eq!(
-            recovered[0].cases,
-            [(0, start + 32), (1, start + 40), (2, start)]
-        );
-    }
-
-    #[test]
-    fn an_index_scaled_by_a_shift_up_and_a_shorter_shift_down_counts_entries() {
-        // Four 4-byte offsets at start + 64, each to its own case; the
-        // index is `(x << 32) >> 30`, four times the low half of x.
-        let start = 0x2_0000u64;
-        let table = start + 64;
-        let cases = [start + 8, start + 16, start + 24, start + 32];
-        let mut bytes = vec![0; 96];
-        for (position, case) in cases.into_iter().enumerate() {
-            let offset = (case as u32).wrapping_sub(table as u32);
-            bytes[64 + position * 4..68 + position * 4].copy_from_slice(&offset.to_le_bytes());
-        }
-        let mut program = velk_program::program::Program::new(Image::from_code(
-            velk_base::target::Isa::RiscV64,
-            start,
-            bytes,
-        ));
-        program.image.sections[0].read_only = true;
-        let scaled = Expr::Bin {
-            op: BinOp::Shr,
-            lhs: Box::new(Expr::Bin {
-                op: BinOp::Shl,
-                lhs: Box::new(Expr::reg(0, 64)),
-                rhs: Box::new(Expr::Const(32)),
-            }),
-            rhs: Box::new(Expr::Const(30)),
-        };
-        let entry = Expr::Load {
-            addr: Box::new(Expr::bin(BinOp::Add, scaled, Expr::Const(table))),
-            width: 4,
-            signed: true,
-        };
-        let check = Block {
-            start,
-            stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Cc,
-                lhs: Expr::Const(3),
-                rhs: Expr::reg(0, 64),
-                target: start + 40,
-                at: None,
-            }],
-        };
-        let dispatch = Block {
-            start: start + 4,
-            stmts: vec![Stmt::BrIndirect {
-                target: Expr::bin(BinOp::Add, entry, Expr::Const(table)),
-                at: None,
-            }],
-        };
-        let recovered = recover(&[check, dispatch], &program, start..start + 64);
-        assert_eq!(recovered.len(), 1);
-        assert_eq!(
-            recovered[0].cases,
-            [
-                (0, start + 8),
-                (1, start + 16),
-                (2, start + 24),
-                (3, start + 32)
-            ]
-        );
-    }
-
-    #[test]
-    fn a_byte_table_ends_at_its_first_case_and_at_a_case_inside_itself() {
-        let start = 0x2_0000u64;
-        let table = start + 4;
-        let byte_table = |entries: &[u8]| {
-            let mut bytes = vec![0xff; 64];
-            bytes[4..4 + entries.len()].copy_from_slice(entries);
-            let program = velk_program::program::Program::new(Image::from_code(
-                velk_base::target::Isa::Arm32,
-                start,
-                bytes,
-            ));
-            let low = |value| Expr::bin(BinOp::And, value, Expr::Const(0xffff_ffff));
-            let entry = Expr::Load {
-                addr: Box::new(low(Expr::bin(
-                    BinOp::Add,
-                    Expr::Const(table),
-                    low(Expr::reg(0, 32)),
-                ))),
-                width: 1,
-                signed: false,
-            };
-            let block = Block {
-                start,
-                stmts: vec![Stmt::BrIndirect {
-                    target: low(Expr::bin(
-                        BinOp::Add,
-                        Expr::Const(table),
-                        Expr::bin(BinOp::Shl, entry, Expr::Const(1)),
-                    )),
-                    at: None,
-                }],
-            };
-            recover(&[block], &program, start..start + 64)
-                .into_iter()
-                .map(|table| table.cases)
-                .collect::<Vec<_>>()
-        };
-        // Four entries; the first case begins right after them, so the byte
-        // there, which would read as a fifth entry, is code.
-        assert_eq!(
-            byte_table(&[2, 5, 9, 12, 6]),
-            [vec![
-                (0, table + 4),
-                (1, table + 10),
-                (2, table + 18),
-                (3, table + 24)
-            ]]
-        );
-        // Three entries and a padding byte, whose case would be the table.
-        assert_eq!(
-            byte_table(&[4, 6, 8, 0, 7]),
-            [vec![(0, table + 8), (1, table + 12), (2, table + 16)]]
-        );
-    }
-
-    #[test]
-    fn bounds_checks_with_extreme_constants_do_not_overflow() {
-        let check_at = |cond, bits, op, offset: u64, limit: u64| Block {
-            start: 0,
-            stmts: vec![Stmt::Brif {
-                cond,
-                lhs: Expr::bin(op, Expr::reg(0, bits), Expr::Const(offset)),
-                rhs: Expr::Const(limit),
-                target: 8,
-                at: None,
-            }],
-        };
-        let check = |op, offset, limit| check_at(velk_ir::ir::Cond::Hi, 64, op, offset, limit);
-        let counted = |block| {
-            let bound = bound(&block).unwrap();
-            (bound.count, bound.minimum)
-        };
-        assert_eq!(counted(check(BinOp::Add, 1 << 63, 3)), (4, i64::MIN));
-        assert_eq!(counted(check(BinOp::Sub, 5, i64::MAX as u64)), (0, 5));
-        assert_eq!(counted(check(BinOp::Sub, 5, u64::MAX)).0, 0);
-        assert_eq!(case_value(i64::MAX, 2), i64::MIN + 1);
-        // `x >= 6` takes the default, so six cases pass; `x > 6` passes seven.
-        assert_eq!(
-            counted(check_at(velk_ir::ir::Cond::Cs, 64, BinOp::Sub, 5, 6)),
-            (6, 5)
-        );
-        assert_eq!(
-            counted(check_at(velk_ir::ir::Cond::Hi, 64, BinOp::Sub, 5, 6)),
-            (7, 5)
-        );
-        // A 32-bit check counts at its own width.
-        assert_eq!(
-            counted(check_at(
-                velk_ir::ir::Cond::Hi,
-                32,
-                BinOp::Sub,
-                5,
-                0x1_0000_0003
-            ))
-            .0,
-            4
-        );
-        assert_eq!(byte_offset(1, 64), None);
-        assert_eq!(byte_offset(1, -1), None);
-        assert_eq!(byte_offset(3, 2), Some(12));
-        assert_eq!(entry_address(u64::MAX - 7, 1, 8), None);
-    }
-
-    #[test]
-    fn direct_control_flow_does_not_scan_table_addresses() {
-        for isa in [
-            velk_base::target::Isa::X86_64,
-            velk_base::target::Isa::AArch64,
-            velk_base::target::Isa::I386,
-            velk_base::target::Isa::Arm32,
-        ] {
-            let program = velk_program::program::Program::new(Image::from_code(isa, 0, Vec::new()));
-            let blocks = vec![
-                Block {
-                    start: 0,
-                    stmts: vec![Stmt::Brif {
-                        cond: velk_ir::ir::Cond::Eq,
-                        lhs: Expr::reg(0, 32),
-                        rhs: Expr::Const(0),
-                        target: 8,
-                        at: None,
-                    }],
-                },
-                Block {
-                    start: 4,
-                    stmts: vec![Stmt::Ret {
-                        value: Expr::Const(1),
-                        at: None,
-                    }],
-                },
-                Block {
-                    start: 8,
-                    stmts: vec![Stmt::Ret {
-                        value: Expr::Const(2),
-                        at: None,
-                    }],
-                },
-            ];
-            assert!(recover(&blocks, &program, 0..12).is_empty());
-            assert!(program.addressed.get().is_none());
-        }
-    }
-
-    #[test]
-    fn table_data_keeps_normal_exceptional_and_unknown_entries() {
-        let table = Recovered {
-            block_start: 0,
-            index: Expr::Const(0),
-            cases: vec![(0, 20)],
-            default: None,
-            table: (10, 4),
-        };
-        let ret = || Stmt::Ret {
-            value: Expr::Const(0),
-            at: None,
-        };
-        let blocks = |entry| {
-            vec![
-                Block {
-                    start: 0,
-                    stmts: vec![entry],
-                },
-                Block {
-                    start: 10,
-                    stmts: vec![ret()],
-                },
-                Block {
-                    start: 20,
-                    stmts: vec![ret()],
-                },
-            ]
-        };
-        let mut dead = blocks(Stmt::Br {
-            target: Some(20),
-            at: None,
-        });
-        drop_data(&mut dead, std::slice::from_ref(&table), &[]);
-        assert_eq!(
-            dead.iter().map(|block| block.start).collect::<Vec<_>>(),
-            [0, 20]
-        );
-        for entry in [
-            Stmt::Br {
-                target: Some(10),
-                at: None,
-            },
-            Stmt::BrIndirect {
-                target: Expr::reg(0, 64),
-                at: None,
-            },
-        ] {
-            let mut live = blocks(entry);
-            drop_data(&mut live, std::slice::from_ref(&table), &[]);
-            assert_eq!(live.len(), 3);
-        }
-        let mut exceptional = blocks(ret());
-        exceptional[0].stmts.insert(
-            0,
-            Stmt::Unsupported {
-                at: None,
-                text: "unknown call".into(),
-                writes: Some(Vec::new()),
-            },
-        );
-        drop_data(&mut exceptional, &[table], &[(10, vec![(0, 1)])]);
-        assert_eq!(exceptional.len(), 3);
-    }
-}
+mod tests;
 
 #[cfg(kani)]
 mod proofs {

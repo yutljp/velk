@@ -141,23 +141,8 @@ pub(super) fn render(
             {
                 return None;
             }
-            let byte = if *width == 1 {
-                match value {
-                    Expr::Const(value) => format!("0x{:x}", value & 0xff),
-                    _ => format!(
-                        "(uint8_t)({})",
-                        super::stmt::stored_value(value, 8, ctx).text
-                    ),
-                }
-            } else {
-                let Expr::Const(pattern) = value else {
-                    return None;
-                };
-                let byte = pattern & 0xff;
-                if (0..*width).any(|i| (pattern >> (u32::from(i) * 8)) & 0xff != byte) {
-                    return None;
-                }
-                format!("0x{byte:x}")
+            let Some(byte) = fill_byte(value, *width, ctx) else {
+                return None;
             };
             format!(
                 "__builtin_memset({}, {byte}, {});",
@@ -167,12 +152,80 @@ pub(super) fn render(
         }
         _ => return None,
     };
+    let copies = matches!(value, Expr::Load { .. });
+    Some(print_replacement(
+        Replacement {
+            init,
+            count: *count,
+            constant_count: n,
+            bytes,
+            call,
+            copies,
+            pointers,
+            at: *at,
+        },
+        depth,
+        ctx,
+    ))
+}
+
+/// The byte a store of `value` in `width`-byte elements fills memory
+/// with: any value for one byte, else a constant whose bytes are equal.
+fn fill_byte(value: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<String> {
+    if width == 1 {
+        return Some(match value {
+            Expr::Const(value) => format!("0x{:x}", value & 0xff),
+            _ => format!(
+                "(uint8_t)({})",
+                super::stmt::stored_value(value, 8, ctx).text
+            ),
+        });
+    }
+    let Expr::Const(pattern) = value else {
+        return None;
+    };
+    let byte = pattern & 0xff;
+    if (0..width).any(|i| (pattern >> (u32::from(i) * 8)) & 0xff != byte) {
+        return None;
+    }
+    Some(format!("0x{byte:x}"))
+}
+
+/// What replaces a recognized loop: the call, and the registers the loop
+/// leaves advanced and counted down.
+struct Replacement<'a> {
+    init: &'a Stmt,
+    count: velk_ir::ir::RegRef,
+    /// The number of elements, when the loop starts from a constant.
+    constant_count: Option<u64>,
+    bytes: Expr,
+    call: String,
+    /// Whether the call copies memory rather than fills it.
+    copies: bool,
+    pointers: Vec<velk_ir::ir::RegRef>,
+    at: Option<u64>,
+}
+
+/// Prints the call that replaces the loop and the statements that leave
+/// its registers as the loop does; a count that is no constant keeps its
+/// assignment and guards the call.
+fn print_replacement(replacement: Replacement<'_>, depth: usize, ctx: &Ctx<'_>) -> String {
+    let Replacement {
+        init,
+        count,
+        constant_count: n,
+        bytes,
+        call,
+        copies,
+        pointers,
+        at,
+    } = replacement;
     let mut out = String::new();
     if n != Some(0) {
         ctx.inline_functions
             .borrow_mut()
             .push(super::InlineFunction {
-                function: if matches!(value, Expr::Load { .. }) {
+                function: if copies {
                     "memcpy".to_owned()
                 } else {
                     "memset".to_owned()
@@ -202,7 +255,7 @@ pub(super) fn render(
         indent(inner, &mut out);
         out.push_str(&call);
         out.push('\n');
-        super::addresses::append(&mut out, *at, ctx.symbols.addresses);
+        super::addresses::append(&mut out, at, ctx.symbols.addresses);
         for pointer in pointers {
             let stmt = Stmt::Assign {
                 dest: pointer,
@@ -221,12 +274,12 @@ pub(super) fn render(
     indent(depth, &mut out);
     out.push_str(&render_stmt(
         &Stmt::Assign {
-            dest: *count,
+            dest: count,
             value: Expr::Const(0),
             at: None,
         },
         ctx,
     ));
     out.push('\n');
-    Some(out)
+    out
 }

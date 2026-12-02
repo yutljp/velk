@@ -58,60 +58,7 @@ pub fn read(data: &mut CodeViewData, bytes: &[u8], sections: &[(u64, u64)], ids:
                 if let Some(function) = pending.take() {
                     finish(data, function, &mut budget);
                 }
-                if reader.take(12).is_none() {
-                    continue;
-                }
-                let Some(size) = reader.u32() else { continue };
-                if reader.take(8).is_none() {
-                    continue;
-                }
-                let (Some(mut ty), Some(offset), Some(segment)) =
-                    (reader.u32(), reader.u32(), reader.u16())
-                else {
-                    continue;
-                };
-                if reader.take(1).is_none() {
-                    continue;
-                }
-                let Some(text) = reader.name() else { continue };
-                let Some((base, length)) = segment
-                    .checked_sub(1)
-                    .and_then(|i| sections.get(usize::from(i)))
-                    .copied()
-                else {
-                    continue;
-                };
-                if u64::from(offset).saturating_add(u64::from(size)) > length || size == 0 {
-                    continue;
-                }
-                let Some(addr) = base.checked_add(u64::from(offset)) else {
-                    continue;
-                };
-                if matches!(kind, 0x1146 | 0x1147) {
-                    let types = if ids { &data.ids } else { &data.types };
-                    ty = match types.record(ty) {
-                        Some((0x1601, mut record)) => {
-                            if record.u32().is_some() {
-                                record.u32().unwrap_or(u32::MAX)
-                            } else {
-                                u32::MAX
-                            }
-                        }
-                        _ => u32::MAX,
-                    };
-                }
-                pending = Some(PendingProcedure {
-                    addr,
-                    size: u64::from(size),
-                    name: text,
-                    ty,
-                    total: None,
-                    flags: 0,
-                    variables: Vec::new(),
-                    depth: 0,
-                    current: None,
-                    inlined: None,
-                });
+                pending = procedure_start(data, reader, sections, kind, ids);
             }
             0x0006 | 0x114e | 0x114f => {
                 let Some(function) = pending.as_mut() else {
@@ -216,6 +163,75 @@ pub fn read(data: &mut CodeViewData, bytes: &[u8], sections: &[(u64, u64)], ids:
     if let Some(function) = pending {
         finish(data, function, &mut budget);
     }
+}
+
+/// The procedure a procedure symbol opens, placed by the section it names.
+/// `None` when the record is cut short or lies outside its section. An
+/// identifier symbol names its type through the identifier records.
+fn procedure_start(
+    data: &CodeViewData,
+    mut reader: Reader<'_>,
+    sections: &[(u64, u64)],
+    kind: u16,
+    ids: bool,
+) -> Option<PendingProcedure> {
+    if reader.take(12).is_none() {
+        return None;
+    }
+    let Some(size) = reader.u32() else {
+        return None;
+    };
+    if reader.take(8).is_none() {
+        return None;
+    }
+    let (Some(mut ty), Some(offset), Some(segment)) = (reader.u32(), reader.u32(), reader.u16())
+    else {
+        return None;
+    };
+    if reader.take(1).is_none() {
+        return None;
+    }
+    let Some(text) = reader.name() else {
+        return None;
+    };
+    let Some((base, length)) = segment
+        .checked_sub(1)
+        .and_then(|i| sections.get(usize::from(i)))
+        .copied()
+    else {
+        return None;
+    };
+    if u64::from(offset).saturating_add(u64::from(size)) > length || size == 0 {
+        return None;
+    }
+    let Some(addr) = base.checked_add(u64::from(offset)) else {
+        return None;
+    };
+    if matches!(kind, 0x1146 | 0x1147) {
+        let types = if ids { &data.ids } else { &data.types };
+        ty = match types.record(ty) {
+            Some((0x1601, mut record)) => {
+                if record.u32().is_some() {
+                    record.u32().unwrap_or(u32::MAX)
+                } else {
+                    u32::MAX
+                }
+            }
+            _ => u32::MAX,
+        };
+    }
+    Some(PendingProcedure {
+        addr,
+        size: u64::from(size),
+        name: text,
+        ty,
+        total: None,
+        flags: 0,
+        variables: Vec::new(),
+        depth: 0,
+        current: None,
+        inlined: None,
+    })
 }
 
 fn register_location(

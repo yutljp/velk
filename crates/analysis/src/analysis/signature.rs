@@ -300,8 +300,36 @@ fn recover(blocks: &[Block], isa: Isa, convention: Convention, go: bool) -> Sign
     recover_with(blocks, &[], isa, convention, go, &|_| None)
 }
 
+/// The signature of `function` from its body `blocks`. A function known
+/// only from calls to it, or an i386 function that shows no parameter
+/// otherwise, also gets the registers it reads as parameters.
+pub(super) fn recover_for(
+    image: &velk_loader::loader::Image,
+    function: &velk_loader::loader::Function,
+    blocks: &[Block],
+    landing_pads: &[(u64, Vec<(u64, u64)>)],
+) -> Signature {
+    let convention = crate::lift::convention_of(image, function.addr);
+    let mut signature = recover_with(
+        blocks,
+        landing_pads,
+        image.isa,
+        convention,
+        image.go,
+        &|stmt| velk_prototypes::prototypes::called(image, stmt),
+    );
+    if function
+        .sources
+        .contains(&velk_loader::loader::NameSource::Call)
+        || (image.isa == Isa::I386 && signature.params.is_empty() && signature.stack.is_empty())
+    {
+        add_register_parameters(&mut signature, blocks, landing_pads, image.isa, convention);
+    }
+    signature
+}
+
 /// Add non-ABI register inputs after removing register saves and frame setup.
-pub(super) fn add_register_parameters(
+fn add_register_parameters(
     signature: &mut Signature,
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
@@ -903,84 +931,7 @@ fn register_inputs(
 
     let predecessors = register_predecessors(blocks);
 
-    // Internal calls can preserve argument registers the ABI permits them
-    // to change. Their summaries determine which entry values survive.
-    let call_writes = |stmt: &Stmt| match stmt {
-        Stmt::Call { convention, .. } => {
-            let mut written: Vec<_> = velk_ir::ir::visit::statement_writes(stmt)
-                .into_iter()
-                .collect();
-            if go || matches!(convention, Convention::Aapcs64 | Convention::Lp64) {
-                // Save/restore reads can otherwise introduce extra arguments.
-                written.extend(convention.clobbered().iter().copied().filter(|register| {
-                    !stmt
-                        .call_outputs()
-                        .iter()
-                        .any(|output| output.register == *register)
-                }));
-            }
-            for (output, source) in stmt.preserved_output_sources() {
-                let dest = stmt.call_outputs()[output].dest;
-                if dest.index == source && dest.width == 64 {
-                    written.retain(|register| *register != source);
-                }
-            }
-            written
-        }
-        _ => Vec::new(),
-    };
-    let writes: Vec<HashSet<u16>> = blocks
-        .iter()
-        .map(|block| {
-            block
-                .stmts
-                .iter()
-                .flat_map(|stmt| match stmt {
-                    Stmt::Assign { dest, .. } => vec![dest.index],
-                    Stmt::Machine { outputs, .. } => {
-                        outputs.iter().map(|output| output.index).collect()
-                    }
-                    Stmt::Call { .. } => call_writes(stmt),
-                    // Unsupported instructions are mostly vector ones, which
-                    // may write any floating-point register.
-                    Stmt::Unsupported { .. } => float_arguments.to_vec(),
-                    _ => Vec::new(),
-                })
-                .collect()
-        })
-        .collect();
-    let mut entry: Vec<HashSet<u16>> = vec![universe; blocks.len()];
-    if !entry.is_empty() {
-        entry[0] = HashSet::default();
-    }
-    loop {
-        let mut changed = false;
-        for index in 0..blocks.len() {
-            if index == 0 {
-                continue;
-            }
-            let preds = &predecessors[index];
-            if preds.is_empty() {
-                continue;
-            }
-            let mut merged: Option<HashSet<u16>> = None;
-            for pred in preds {
-                let exit: HashSet<u16> = entry[*pred].union(&writes[*pred]).copied().collect();
-                merged = Some(match merged {
-                    None => exit,
-                    Some(current) => current.intersection(&exit).copied().collect(),
-                });
-            }
-            let merged = merged.unwrap_or_default();
-            if merged != entry[index] {
-                entry[index] = merged;
-                changed = true;
-            }
-        }
-        if !changed {
-            break;
-        }
-    }
+    let entry = written_on_entry(blocks, &predecessors, universe, float_arguments, go);
 
     let returns_argument = !matches!(
         convention,
@@ -1018,21 +969,7 @@ fn register_inputs(
     };
     let needed = needed_assignments(blocks, &registers, isa, convention);
     let path_writes = if known_inputs {
-        let writes: Vec<Vec<_>> = blocks
-            .iter()
-            .map(|block| {
-                block
-                    .stmts
-                    .iter()
-                    .map(|stmt| match stmt {
-                        Stmt::Call { .. } => call_writes(stmt).into_iter().collect(),
-                        Stmt::Unsupported { .. } => float_arguments.iter().copied().collect(),
-                        _ => velk_ir::ir::visit::statement_writes(stmt),
-                    })
-                    .collect()
-            })
-            .collect();
-        paths::definite_writes(blocks, &writes)
+        definite_path_writes(blocks, float_arguments, go)
     } else {
         None
     };
@@ -1123,102 +1060,27 @@ fn register_inputs(
                     // sets for it. Those before it that the block does not
                     // set hold what the function itself was given.
                     if *kind != velk_types::types::CallKind::Syscall && args.is_none() && !go {
-                        let registers = called.arguments();
-                        let since = block.stmts[..position]
-                            .iter()
-                            .rposition(|earlier| matches!(earlier, Stmt::Call { .. }))
-                            .map_or(0, |call| call + 1);
-                        let mut set = HashSet::default();
-                        for earlier in &block.stmts[since..position] {
-                            let mut read = HashSet::default();
-                            for operand in earlier.operands() {
-                                reads(operand, &mut read);
-                            }
-                            set.retain(|register| !read.contains(register));
-                            set.extend(velk_ir::ir::visit::statement_registers(earlier).0);
-                        }
-                        if let Some(through) = through {
-                            let mut read = HashSet::default();
-                            reads(through, &mut read);
-                            set.retain(|register| !read.contains(register));
-                        }
-                        if let Some(last) = registers
-                            .iter()
-                            .rposition(|register| set.contains(register))
-                        {
-                            used.extend(&registers[..last]);
-                        }
+                        inherited_call_arguments(
+                            block,
+                            position,
+                            *called,
+                            through.as_ref(),
+                            &mut used,
+                        );
                     }
                     // A system call reads its number and the arguments
                     // the call of that number takes. Where the block does
                     // not set the number, the function passes on a number
                     // and arguments of its own: every register is read.
                     if *kind == velk_types::types::CallKind::Syscall && args.is_none() {
-                        let registers = called.arguments();
-                        // What the block last set a register to, when it
-                        // set it, and to a constant.
-                        let set = |register: Option<&u16>| {
-                            register.and_then(|register| {
-                                block.stmts[..position].iter().rev().find_map(|earlier| {
-                                    match earlier {
-                                        Stmt::Assign { dest, value, .. }
-                                            if dest.index == *register =>
-                                        {
-                                            Some(match value {
-                                                Expr::Const(number) => Some(*number),
-                                                _ => None,
-                                            })
-                                        }
-                                        _ => None,
-                                    }
-                                })
-                            })
-                        };
-                        let number = set(registers.first());
-                        // The operation may be set in the blocks before:
-                        // then all of them set it alike.
-                        let operation = match set(registers.get(2)) {
-                            Some(operation) => operation,
-                            None => registers.get(2).and_then(|register| {
-                                let Some((first, rest)) = predecessors[index].split_first() else {
-                                    return None;
-                                };
-                                let last = |block: &Block| {
-                                    block.stmts.iter().rev().find_map(|earlier| match earlier {
-                                        Stmt::Assign { dest, value, .. }
-                                            if dest.index == *register =>
-                                        {
-                                            Some(match value {
-                                                Expr::Const(number) => Some(*number),
-                                                _ => None,
-                                            })
-                                        }
-                                        _ => None,
-                                    })
-                                };
-                                let Some(Some(value)) = last(&blocks[*first]) else {
-                                    return None;
-                                };
-                                rest.iter()
-                                    .all(|other| last(&blocks[*other]) == Some(Some(value)))
-                                    .then_some(value)
-                            }),
-                        };
-                        match number {
-                            Some(Some(number)) => used.extend(
-                                super::system_call_arguments(*called, number, operation)
-                                    .into_iter()
-                                    .flatten(),
-                            ),
-                            Some(None) => {}
-                            // Another block may set the number.
-                            None if registers.first().is_some_and(|first| {
-                                blocks.iter().flat_map(|block| &block.stmts).any(|other| {
-                                    matches!(other, Stmt::Assign { dest, .. } if dest.index == *first)
-                                })
-                            }) => {}
-                            None => used.extend(registers),
-                        }
+                        system_call_reads(
+                            blocks,
+                            block,
+                            position,
+                            &predecessors[index],
+                            *called,
+                            &mut used,
+                        );
                     }
                     for &source in stmt.declared_call_reads() {
                         used.insert(source);
@@ -1271,7 +1133,7 @@ fn register_inputs(
                 Stmt::Machine { outputs, .. } => {
                     written.extend(outputs.iter().map(|output| output.index))
                 }
-                Stmt::Call { .. } => written.extend(call_writes(stmt)),
+                Stmt::Call { .. } => written.extend(call_writes(stmt, go)),
                 Stmt::Unsupported { .. } => written.extend(float_arguments),
                 _ => {}
             }
@@ -1283,6 +1145,236 @@ fn register_inputs(
         incoming,
         wide_inputs,
         known_inputs,
+    }
+}
+
+/// The registers a call writes; none for any other statement.
+fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
+    // Internal calls can preserve argument registers the ABI permits them
+    // to change. Their summaries determine which entry values survive.
+    match stmt {
+        Stmt::Call { convention, .. } => {
+            let mut written: Vec<_> = velk_ir::ir::visit::statement_writes(stmt)
+                .into_iter()
+                .collect();
+            if go || matches!(convention, Convention::Aapcs64 | Convention::Lp64) {
+                // Save/restore reads can otherwise introduce extra arguments.
+                written.extend(convention.clobbered().iter().copied().filter(|register| {
+                    !stmt
+                        .call_outputs()
+                        .iter()
+                        .any(|output| output.register == *register)
+                }));
+            }
+            for (output, source) in stmt.preserved_output_sources() {
+                let dest = stmt.call_outputs()[output].dest;
+                if dest.index == source && dest.width == 64 {
+                    written.retain(|register| *register != source);
+                }
+            }
+            written
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The registers of `universe` written on every path to each block.
+fn written_on_entry(
+    blocks: &[Block],
+    predecessors: &[Vec<usize>],
+    universe: HashSet<u16>,
+    float_arguments: &[u16],
+    go: bool,
+) -> Vec<HashSet<u16>> {
+    let writes: Vec<HashSet<u16>> = blocks
+        .iter()
+        .map(|block| {
+            block
+                .stmts
+                .iter()
+                .flat_map(|stmt| match stmt {
+                    Stmt::Assign { dest, .. } => vec![dest.index],
+                    Stmt::Machine { outputs, .. } => {
+                        outputs.iter().map(|output| output.index).collect()
+                    }
+                    Stmt::Call { .. } => call_writes(stmt, go),
+                    // Unsupported instructions are mostly vector ones, which
+                    // may write any floating-point register.
+                    Stmt::Unsupported { .. } => float_arguments.to_vec(),
+                    _ => Vec::new(),
+                })
+                .collect()
+        })
+        .collect();
+    let mut entry: Vec<HashSet<u16>> = vec![universe; blocks.len()];
+    if !entry.is_empty() {
+        entry[0] = HashSet::default();
+    }
+    loop {
+        let mut changed = false;
+        for index in 0..blocks.len() {
+            if index == 0 {
+                continue;
+            }
+            let preds = &predecessors[index];
+            if preds.is_empty() {
+                continue;
+            }
+            let mut merged: Option<HashSet<u16>> = None;
+            for pred in preds {
+                let exit: HashSet<u16> = entry[*pred].union(&writes[*pred]).copied().collect();
+                merged = Some(match merged {
+                    None => exit,
+                    Some(current) => current.intersection(&exit).copied().collect(),
+                });
+            }
+            let merged = merged.unwrap_or_default();
+            if merged != entry[index] {
+                entry[index] = merged;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    entry
+}
+
+/// The registers written before each statement on every path to it, when
+/// the paths can be followed.
+fn definite_path_writes(
+    blocks: &[Block],
+    float_arguments: &[u16],
+    go: bool,
+) -> Option<Vec<Vec<Option<HashSet<u16>>>>> {
+    let writes: Vec<Vec<_>> = blocks
+        .iter()
+        .map(|block| {
+            block
+                .stmts
+                .iter()
+                .map(|stmt| match stmt {
+                    Stmt::Call { .. } => call_writes(stmt, go).into_iter().collect(),
+                    Stmt::Unsupported { .. } => float_arguments.iter().copied().collect(),
+                    _ => velk_ir::ir::visit::statement_writes(stmt),
+                })
+                .collect()
+        })
+        .collect();
+    paths::definite_writes(blocks, &writes)
+}
+
+/// Adds to `used` the argument registers that a call with unknown
+/// arguments passes on from the function's own: those before the last one
+/// the block sets for the call.
+fn inherited_call_arguments(
+    block: &Block,
+    position: usize,
+    called: Convention,
+    through: Option<&Expr>,
+    used: &mut HashSet<u16>,
+) {
+    let registers = called.arguments();
+    let since = block.stmts[..position]
+        .iter()
+        .rposition(|earlier| matches!(earlier, Stmt::Call { .. }))
+        .map_or(0, |call| call + 1);
+    let mut set = HashSet::default();
+    for earlier in &block.stmts[since..position] {
+        let mut read = HashSet::default();
+        for operand in earlier.operands() {
+            reads(operand, &mut read);
+        }
+        set.retain(|register| !read.contains(register));
+        set.extend(velk_ir::ir::visit::statement_registers(earlier).0);
+    }
+    if let Some(through) = through {
+        let mut read = HashSet::default();
+        reads(through, &mut read);
+        set.retain(|register| !read.contains(register));
+    }
+    if let Some(last) = registers
+        .iter()
+        .rposition(|register| set.contains(register))
+    {
+        used.extend(&registers[..last]);
+    }
+}
+
+/// Adds to `used` the registers a system call reads: the arguments the
+/// call of its number takes, or every argument register when no block sets
+/// the number.
+fn system_call_reads(
+    blocks: &[Block],
+    block: &Block,
+    position: usize,
+    predecessors: &[usize],
+    called: Convention,
+    used: &mut HashSet<u16>,
+) {
+    let registers = called.arguments();
+    // What the block last set a register to, when it
+    // set it, and to a constant.
+    let set = |register: Option<&u16>| {
+        register.and_then(|register| {
+            block.stmts[..position]
+                .iter()
+                .rev()
+                .find_map(|earlier| match earlier {
+                    Stmt::Assign { dest, value, .. } if dest.index == *register => {
+                        Some(match value {
+                            Expr::Const(number) => Some(*number),
+                            _ => None,
+                        })
+                    }
+                    _ => None,
+                })
+        })
+    };
+    let number = set(registers.first());
+    // The operation may be set in the blocks before:
+    // then all of them set it alike.
+    let operation = match set(registers.get(2)) {
+        Some(operation) => operation,
+        None => registers.get(2).and_then(|register| {
+            let Some((first, rest)) = predecessors.split_first() else {
+                return None;
+            };
+            let last = |block: &Block| {
+                block.stmts.iter().rev().find_map(|earlier| match earlier {
+                    Stmt::Assign { dest, value, .. } if dest.index == *register => {
+                        Some(match value {
+                            Expr::Const(number) => Some(*number),
+                            _ => None,
+                        })
+                    }
+                    _ => None,
+                })
+            };
+            let Some(Some(value)) = last(&blocks[*first]) else {
+                return None;
+            };
+            rest.iter()
+                .all(|other| last(&blocks[*other]) == Some(Some(value)))
+                .then_some(value)
+        }),
+    };
+    match number {
+        Some(Some(number)) => used.extend(
+            super::call_arguments::system_call_arguments(called, number, operation)
+                .into_iter()
+                .flatten(),
+        ),
+        Some(None) => {}
+        // Another block may set the number.
+        None if registers.first().is_some_and(|first| {
+            blocks
+                .iter()
+                .flat_map(|block| &block.stmts)
+                .any(|other| matches!(other, Stmt::Assign { dest, .. } if dest.index == *first))
+        }) => {}
+        None => used.extend(registers),
     }
 }
 

@@ -2,7 +2,7 @@
 
 use super::{
     BinOp, Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, lane_value, mask_bits,
-    memory, preserve_compare,
+    memory,
 };
 
 pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
@@ -30,7 +30,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
             (first, count, true, element, Some(lane_index))
         }
         _ => {
-            lifter.incomplete.set(true);
+            lifter.out.incomplete.set(true);
             return true;
         }
     };
@@ -40,7 +40,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         a64::SIMDSizeCode::S => 32,
         a64::SIMDSizeCode::D => 64,
         _ => {
-            lifter.incomplete.set(true);
+            lifter.out.incomplete.set(true);
             return true;
         }
     };
@@ -48,16 +48,16 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         || (structures != 1 && count != structures)
         || lane_index.is_some_and(|lane_index| u16::from(lane_index) * u16::from(bits) >= 128)
     {
-        lifter.incomplete.set(true);
+        lifter.out.incomplete.set(true);
         return true;
     }
     let Some(mem) = memory::memory(ins.operands[1], 64) else {
-        lifter.incomplete.set(true);
+        lifter.out.incomplete.set(true);
         return true;
     };
     let bytes = bits / 8;
     if store {
-        preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
+        lifter.out.preserve(Write::Memory);
     }
     let load = |offset| Expr::Load {
         addr: Box::new(Expr::bin(
@@ -77,7 +77,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
             let shift = shift % 64;
             let mask = mask_bits(u64::from(bits));
             if store {
-                lifter.stmts.push(Stmt::Store {
+                lifter.out.stmts.push(Stmt::Store {
                     addr: Expr::bin(
                         BinOp::Add,
                         mem.address.clone(),
@@ -124,7 +124,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
                     u64::from(index) * u64::from(count) + u64::from(register_index)
                 } * u64::from(bytes);
                 if store {
-                    lifter.stmts.push(Stmt::Store {
+                    lifter.out.stmts.push(Stmt::Store {
                         addr: Expr::bin(BinOp::Add, mem.address.clone(), Expr::constant(offset)),
                         value: lane_value((
                             slot + (shift / 64) as u16,

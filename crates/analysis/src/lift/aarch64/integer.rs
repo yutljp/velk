@@ -86,7 +86,7 @@ pub(super) fn destination(operand: Operand) -> Option<RegRef> {
 
 pub(super) fn lift_alu(lifter: &mut Lifter, ops: [Operand; 4], op: BinOp, flags: bool) {
     if flags {
-        lifter.flags.pending = None;
+        lifter.out.set_flags(None);
     }
     let dest = destination(ops[0]);
     // The operand size decides the width even when the destination is the
@@ -107,11 +107,11 @@ pub(super) fn lift_alu(lifter: &mut Lifter, ops: [Operand; 4], op: BinOp, flags:
     };
     let value = Expr::bin(op, lhs.clone(), rhs.clone());
     if flags {
-        lifter.flags.pending = Some(match op {
+        lifter.out.set_flags(Some(match op {
             BinOp::Add => Flags::sum(lhs, rhs),
             BinOp::And => Flags::logic_at(value.clone(), u32::from(width)),
             _ => Flags::difference(lhs, rhs),
-        });
+        }));
     }
     if let Some(dest) = dest {
         lifter.assign(dest, value)
@@ -163,7 +163,10 @@ pub(super) fn lift_inverted(lifter: &mut Lifter, ops: [Operand; 4], op: BinOp) {
     };
     let (Some(base), Some(mask)) = (lifter.operand(ops[1], width), lifter.operand(ops[2], width))
     else {
-        lifter.stmts.push(Stmt::unsupported(format!("{op:?} not")));
+        lifter
+            .out
+            .stmts
+            .push(Stmt::unsupported(format!("{op:?} not")));
         return;
     };
     let inverted = Expr::bin(BinOp::Xor, mask, Expr::constant(u64::MAX));
@@ -244,7 +247,7 @@ pub(super) fn lift_count(lifter: &mut Lifter, ops: [Operand; 4], opcode: a64::Op
 
 pub(super) fn lift_bic(lifter: &mut Lifter, ops: [Operand; 4], flags: bool) {
     if flags {
-        lifter.flags.pending = None;
+        lifter.out.set_flags(None);
     }
     let width = match ops[0] {
         Operand::Register(size, _) | Operand::RegisterOrSP(size, _) => {
@@ -258,13 +261,15 @@ pub(super) fn lift_bic(lifter: &mut Lifter, ops: [Operand; 4], flags: bool) {
     };
     let (Some(base), Some(mask)) = (lifter.operand(ops[1], width), lifter.operand(ops[2], width))
     else {
-        lifter.stmts.push(Stmt::unsupported("bic".to_owned()));
+        lifter.out.stmts.push(Stmt::unsupported("bic".to_owned()));
         return;
     };
     let inverted = Expr::bin(BinOp::Xor, mask, Expr::constant(u64::MAX));
     let value = Expr::bin(BinOp::And, base, inverted);
     if flags {
-        lifter.flags.pending = Some(Flags::logic_at(value.clone(), u32::from(width)));
+        lifter
+            .out
+            .set_flags(Some(Flags::logic_at(value.clone(), u32::from(width))));
     }
     // `bics` into the zero register only sets the flags.
     if let Some(dest) = destination(ops[0]) {
@@ -338,7 +343,7 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
         Operand::ConditionCode(code) => lifter.test_code(code),
         _ => Test::Unknown,
     };
-    lifter.flags.pending = None;
+    lifter.out.set_flags(None);
     // The new comparison may reuse the slots that preserve the old
     // operands. Keep its condition separate before those slots are written.
     let earlier = match earlier {
@@ -352,13 +357,7 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
                     .any(|index| velk_ir::ir::FLAG_OPERANDS.contains(index))
             } =>
         {
-            let value = lifter.hold(Expr::Select {
-                cond,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-                then: Box::new(Expr::constant(1)),
-                els: Box::new(Expr::constant(0)),
-            });
+            let value = lifter.hold(Expr::truth(cond, lhs, rhs));
             Test::Compare(velk_ir::ir::Cond::Ne, value, Expr::constant(0))
         }
         other => other,
@@ -378,7 +377,7 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
     } else {
         Flags::difference(a, b)
     };
-    lifter.flags.pending = compare.chosen_by(earlier, nzcv as u8);
+    lifter.out.set_flags(compare.chosen_by(earlier, nzcv as u8));
 }
 
 /// `adc`, `sbc` and their flag-setting forms: a sum with the carry, or a
@@ -394,7 +393,7 @@ pub(super) fn lift_with_carry(
     let carry = lifter
         .test(Cond::Cs)
         .select(Expr::constant(1), Expr::constant(0));
-    lifter.flags.pending = None;
+    lifter.out.set_flags(None);
     let Some(dest) = destination(ops[0]) else {
         return;
     };
@@ -404,6 +403,7 @@ pub(super) fn lift_with_carry(
         carry,
     ) else {
         lifter
+            .out
             .stmts
             .push(Stmt::unsupported("carry not modelled here".to_owned()));
         return;
@@ -424,7 +424,7 @@ pub(super) fn lift_with_carry(
     };
     if flags {
         let out = super::flags::carry_out(&a, &addend, carry.clone(), u32::from(dest.width));
-        lifter.flags.pending = Some(Flags::carry(out));
+        lifter.out.set_flags(Some(Flags::carry(out)));
     }
     let value = if subtract {
         let borrow = Expr::bin(BinOp::Xor, carry, Expr::constant(1));
@@ -564,6 +564,7 @@ pub(super) fn lift_bitfield(lifter: &mut Lifter, ops: [Operand; 4], signed: bool
         match value {
             Some(value) => lifter.assign(dest, value),
             None => lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported("bitfield shift".to_owned())),
         }
@@ -571,13 +572,14 @@ pub(super) fn lift_bitfield(lifter: &mut Lifter, ops: [Operand; 4], signed: bool
         match shift_expr(a64::ShiftStyle::LSL, dest.width as u64 - immr, source) {
             Some(value) => lifter.assign(dest, value),
             None => lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported("bitfield shift".to_owned())),
         }
     } else {
         match bitfield_move(source, immr, imms, dest.width, signed) {
             Some(value) => lifter.assign(dest, value),
-            None => lifter.stmts.push(Stmt::unsupported(format!(
+            None => lifter.out.stmts.push(Stmt::unsupported(format!(
                 "bitfield immr={immr} imms={imms}"
             ))),
         }
@@ -656,6 +658,7 @@ pub(super) fn lift_variable_shift(lifter: &mut Lifter, ops: [Operand; 4], shift:
         }
         _ => {
             lifter
+                .out
                 .stmts
                 .push(Stmt::unsupported("rotate/extend".to_owned()));
             return;

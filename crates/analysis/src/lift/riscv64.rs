@@ -28,7 +28,7 @@ pub(super) struct Step {
 }
 
 pub(super) struct Lifter<'a> {
-    stmts: Vec<Stmt>,
+    out: super::Emitter,
     image: &'a velk_loader::loader::Image,
 }
 
@@ -44,16 +44,6 @@ fn sign_extend_word(value: Expr) -> Expr {
 
 fn low_word(value: Expr) -> Expr {
     Expr::bin(BinOp::And, value, Expr::constant(WORD))
-}
-
-fn truth(cond: Cond, lhs: Expr, rhs: Expr) -> Expr {
-    Expr::Select {
-        cond,
-        lhs: Box::new(lhs),
-        rhs: Box::new(rhs),
-        then: Box::new(Expr::constant(1)),
-        els: Box::new(Expr::constant(0)),
-    }
 }
 
 /// `then` where the truth value `test` is one, else `els`.
@@ -123,7 +113,9 @@ fn float_class(p: Precision, value: Expr) -> Expr {
     let exponent = field(fraction_bits, exponent_ones);
     let fraction = field(0, (1 << fraction_bits) - 1);
     let quiet = field(fraction_bits - 1, 1);
-    let is = |field: &Expr, constant: u64| truth(Cond::Eq, field.clone(), Expr::constant(constant));
+    let is = |field: &Expr, constant: u64| {
+        Expr::truth(Cond::Eq, field.clone(), Expr::constant(constant))
+    };
     let signed = |negative: u64, positive: u64| {
         choose(
             sign.clone(),
@@ -175,7 +167,7 @@ fn rounds_to_nearest(mode: u8) -> bool {
 impl<'a> Lifter<'a> {
     pub(super) fn new(image: &'a velk_loader::loader::Image) -> Self {
         Self {
-            stmts: Vec::new(),
+            out: super::Emitter::default(),
             image,
         }
     }
@@ -192,7 +184,7 @@ impl<'a> Lifter<'a> {
         let Some(index) = slot(register) else {
             return;
         };
-        self.stmts.push(Stmt::Assign {
+        self.out.stmts.push(Stmt::Assign {
             dest: RegRef { index, width: 64 },
             value,
             at: None,
@@ -216,7 +208,7 @@ impl<'a> Lifter<'a> {
             Precision::Double => value,
             Precision::Single => Expr::bin(BinOp::Or, value, Expr::constant(BOXED)),
         };
-        self.stmts.push(Stmt::Assign {
+        self.out.stmts.push(Stmt::Assign {
             dest: RegRef {
                 index: F0 + u16::from(register & 31),
                 width: 64,
@@ -227,7 +219,7 @@ impl<'a> Lifter<'a> {
     }
 
     fn unsupported(&mut self, instruction: &Instruction, pc: u64, writes: Vec<u16>) {
-        self.stmts.push(Stmt::Unsupported {
+        self.out.stmts.push(Stmt::Unsupported {
             at: None,
             text: format!("{} at 0x{pc:x}", text::text(instruction, pc)),
             writes: Some(writes),
@@ -236,7 +228,7 @@ impl<'a> Lifter<'a> {
 
     /// Copies `value` into a register of its own and reads it from there.
     fn hold(&mut self, value: Expr) -> Expr {
-        self.stmts.push(Stmt::Assign {
+        self.out.stmts.push(Stmt::Assign {
             dest: RegRef {
                 index: velk_ir::ir::EXCHANGE,
                 width: 64,
@@ -272,8 +264,8 @@ impl<'a> Lifter<'a> {
             Alu::Add => Expr::bin(BinOp::Add, a, b),
             Alu::Sub => Expr::bin(BinOp::Sub, a, b),
             Alu::ShiftLeft => Expr::bin(BinOp::Shl, a, b),
-            Alu::Less => truth(Cond::Lt, a, b),
-            Alu::LessUnsigned => truth(Cond::Cc, a, b),
+            Alu::Less => Expr::truth(Cond::Lt, a, b),
+            Alu::LessUnsigned => Expr::truth(Cond::Cc, a, b),
             Alu::Xor => Expr::bin(BinOp::Xor, a, b),
             Alu::ShiftRight => Expr::bin(BinOp::Shr, a, b),
             Alu::ShiftRightArithmetic => Expr::bin(BinOp::Sar, a, b),
@@ -304,11 +296,12 @@ impl<'a> Lifter<'a> {
     fn call(&mut self, target: Option<u64>, through: Option<Expr>) {
         match (target, through) {
             (Some(target), _) => {
-                self.stmts
+                self.out
+                    .stmts
                     .push(bare(CallKind::Invoke, self.image, Some(target)));
             }
             (None, Some(through)) => {
-                self.stmts.push(super::call_through_as(
+                self.out.stmts.push(super::call_through_as(
                     CallKind::Invoke,
                     self.image,
                     through,
@@ -343,7 +336,7 @@ impl<'a> Lifter<'a> {
             }
             Op::FloatStore(p) => {
                 let p = precision(p);
-                self.stmts.push(Stmt::Store {
+                self.out.stmts.push(Stmt::Store {
                     addr: self.address(rs1, imm),
                     value: Self::read_float(rs2, p),
                     width: p.bits() / 8,
@@ -602,7 +595,7 @@ impl<'a> Lifter<'a> {
             index: velk_ir::ir::TEMP_BASE + 0x60,
             width: 64,
         };
-        self.stmts.push(Stmt::Machine {
+        self.out.stmts.push(Stmt::Machine {
             at: None,
             instruction: MachineInstruction::RiscvRounded { mnemonic, mode },
             inputs,
@@ -640,7 +633,7 @@ impl<'a> Lifter<'a> {
         };
         match op {
             Op::LoadReserved(width) => {
-                self.stmts.push(Stmt::Machine {
+                self.out.stmts.push(Stmt::Machine {
                     at: None,
                     instruction: MachineInstruction::ArmExclusive {
                         load: true,
@@ -655,7 +648,7 @@ impl<'a> Lifter<'a> {
             }
             Op::StoreConditional(width) => {
                 let value = operand(width, self.read(rs2));
-                self.stmts.push(Stmt::Machine {
+                self.out.stmts.push(Stmt::Machine {
                     at: None,
                     instruction: MachineInstruction::ArmExclusive {
                         load: false,
@@ -687,7 +680,7 @@ impl<'a> Lifter<'a> {
                     _ => Ordering::AcqRel,
                 };
                 let value = operand(width, self.read(rs2));
-                self.stmts.push(Stmt::Machine {
+                self.out.stmts.push(Stmt::Machine {
                     at: None,
                     instruction: MachineInstruction::Atomic {
                         op,
@@ -740,7 +733,7 @@ impl<'a> Lifter<'a> {
                     // In an object a jump to itself is an unresolved
                     // reference to another function.
                     if target == pc && self.image.relocatable {
-                        self.stmts.extend([
+                        self.out.stmts.extend([
                             bare(CallKind::Tail, self.image, None),
                             Stmt::Ret {
                                 value: Expr::reg(velk_arch::arch::RETURN, 64),
@@ -749,7 +742,7 @@ impl<'a> Lifter<'a> {
                         ]);
                         return true;
                     }
-                    self.stmts.push(Stmt::Br {
+                    self.out.stmts.push(Stmt::Br {
                         target: Some(target),
                         at: None,
                     });
@@ -775,17 +768,17 @@ impl<'a> Lifter<'a> {
                 let known = outside.or(step.far);
                 if rd == 0 {
                     if slot(rs1) == Some(RA) && imm == 0 {
-                        self.stmts.push(Stmt::Ret {
+                        self.out.stmts.push(Stmt::Ret {
                             value: Expr::reg(velk_arch::arch::RETURN, 64),
                             at: None,
                         });
                     } else if let Some(target) = known {
-                        self.stmts.push(Stmt::Br {
+                        self.out.stmts.push(Stmt::Br {
                             target: Some(target),
                             at: None,
                         });
                     } else {
-                        self.stmts.push(Stmt::BrIndirect {
+                        self.out.stmts.push(Stmt::BrIndirect {
                             target: self.address(rs1, imm),
                             at: None,
                         });
@@ -817,7 +810,7 @@ impl<'a> Lifter<'a> {
                     Branch::LessUnsigned => Cond::Cc,
                     Branch::GreaterEqualUnsigned => Cond::Cs,
                 };
-                self.stmts.push(Stmt::Brif {
+                self.out.stmts.push(Stmt::Brif {
                     cond,
                     lhs: self.read(rs1),
                     rhs: self.read(rs2),
@@ -839,7 +832,7 @@ impl<'a> Lifter<'a> {
                     Width::Double => self.read(rs2),
                     _ => low_word(self.read(rs2)),
                 };
-                self.stmts.push(Stmt::Store {
+                self.out.stmts.push(Stmt::Store {
                     addr: self.address(rs1, imm),
                     value,
                     width: width.bytes(),
@@ -860,7 +853,7 @@ impl<'a> Lifter<'a> {
             }
             Op::Fence | Op::FenceInstructions => {}
             Op::Ecall => {
-                self.stmts.push(Stmt::Call {
+                self.out.stmts.push(Stmt::Call {
                     kind: CallKind::Syscall,
                     target: None,
                     through: None,
@@ -876,7 +869,7 @@ impl<'a> Lifter<'a> {
                 });
             }
             Op::Ebreak => {
-                self.stmts.push(Stmt::Trap { at: None });
+                self.out.stmts.push(Stmt::Trap { at: None });
                 return true;
             }
             Op::Csr { op, immediate } => {
@@ -905,7 +898,7 @@ impl<'a> Lifter<'a> {
                 } else {
                     Vec::new()
                 };
-                self.stmts.push(Stmt::Machine {
+                self.out.stmts.push(Stmt::Machine {
                     at: None,
                     instruction: MachineInstruction::RiscvCsr {
                         register: imm as u16,
@@ -934,228 +927,6 @@ impl<'a> Lifter<'a> {
         }
         false
     }
-}
-
-/// The address the startup code at the image's entry leaves in gp: the
-/// sum of the `auipc gp` and `addi gp, gp` it begins with.
-pub(crate) fn global_pointer_at_entry(image: &velk_loader::loader::Image) -> Option<u64> {
-    let Some(entry) = image.entry else {
-        return None;
-    };
-    let Some(section) = image.section_at(entry) else {
-        return None;
-    };
-    let available = section.vaddr.saturating_add(section.size) - entry;
-    let Some(bytes) = image.read_vaddr(entry, available.min(64)) else {
-        return None;
-    };
-    let mut upper = None;
-    for step in decode(bytes, entry).0 {
-        let Instruction {
-            op, rd, rs1, imm, ..
-        } = step.instruction.instruction;
-        match op {
-            Op::Auipc if rd == 3 => upper = Some(step.pc.wrapping_add(imm as u64)),
-            Op::Immediate {
-                op: Alu::Add,
-                word: false,
-            } if rd == 3 && rs1 == 3 => {
-                return upper.map(|upper| upper.wrapping_add(imm as u64));
-            }
-            _ => {}
-        }
-    }
-    None
-}
-
-/// The instructions of `bytes` taken one after another; where one does not
-/// decode, two bytes are skipped and None stands for the gap.
-fn sweep(bytes: &[u8], base: u64) -> Vec<Option<Decoded<Step>>> {
-    let mut out = Vec::new();
-    let mut offset = 0;
-    while offset + 1 < bytes.len() {
-        let (decoded, stop) = decode(&bytes[offset..], base.wrapping_add(offset as u64));
-        for step in decoded {
-            offset += usize::from(step.instruction.instruction.length);
-            out.push(Some(step));
-        }
-        if stop.is_none() {
-            break;
-        }
-        out.push(None);
-        offset += 2;
-    }
-    out
-}
-
-/// Function starts in code without symbols: the target of every call,
-/// and the first instruction after a return, a jump, a trap or data,
-/// unless a branch of the same function goes to it. A jump from another
-/// function is a tail call, and what it goes to starts a function too.
-pub(crate) fn function_starts(bytes: &[u8], base: u64) -> Vec<u64> {
-    let steps = sweep(bytes, base);
-    let inside = |address: u64| address >= base && address - base < bytes.len() as u64;
-    let mut jumps: std::collections::HashMap<u64, Vec<u64>> = std::collections::HashMap::new();
-    let mut starts = std::collections::BTreeSet::new();
-    // A conditional branch stays in its function, so nothing between it
-    // and where it goes starts another.
-    let mut spans: Vec<(u64, u64)> = Vec::new();
-    for step in steps.iter().flatten() {
-        let Instruction { op, rd, imm, .. } = step.instruction.instruction;
-        if matches!(op, Op::Branch(_)) {
-            let target = step.pc.wrapping_add(imm as u64);
-            spans.push((step.pc.min(target), step.pc.max(target)));
-        }
-        let target = match op {
-            Op::Jal | Op::Branch(_) => Some(step.pc.wrapping_add(imm as u64)),
-            Op::Jalr => step.instruction.far,
-            _ => None,
-        };
-        let Some(target) = target else {
-            continue;
-        };
-        if matches!(op, Op::Jal | Op::Jalr) && rd != 0 {
-            if inside(target) && target != step.next {
-                starts.insert(target);
-            }
-        } else {
-            jumps.entry(target).or_default().push(step.pc);
-        }
-    }
-    spans.sort_unstable();
-    let mut merged: Vec<(u64, u64)> = Vec::new();
-    for (low, high) in spans {
-        match merged.last_mut() {
-            Some(last) if low <= last.1 => last.1 = last.1.max(high),
-            _ => merged.push((low, high)),
-        }
-    }
-    let spanned = |address: u64| {
-        let after = merged.partition_point(|(low, _)| *low < address);
-        after > 0 && address <= merged[after - 1].1
-    };
-    // The places straight-line code cannot reach.
-    let mut candidates = Vec::new();
-    let mut closed = false;
-    let mut previous: Option<&Instruction> = None;
-    for step in &steps {
-        let Some(step) = step else {
-            closed = true;
-            previous = None;
-            continue;
-        };
-        let instruction = &step.instruction.instruction;
-        let padding = matches!(
-            instruction.op,
-            Op::Immediate {
-                op: Alu::Add,
-                word: false
-            }
-        ) && instruction.rd == 0;
-        if padding {
-            continue;
-        }
-        // A frame is not opened right after a call that returns: the
-        // caller's frame is still open there. So that call does not
-        // return, and a function starts.
-        let opens_frame = matches!(
-            instruction.op,
-            Op::Immediate {
-                op: Alu::Add,
-                word: false
-            }
-        ) && instruction.rd == 2
-            && instruction.rs1 == 2
-            && instruction.imm < 0;
-        let after_call = previous
-            .is_some_and(|previous| matches!(previous.op, Op::Jal | Op::Jalr) && previous.rd != 0);
-        if (closed || (opens_frame && after_call)) && !spanned(step.pc) {
-            candidates.push(step.pc);
-        }
-        closed = match instruction.op {
-            Op::Jal => instruction.rd == 0,
-            Op::Ebreak => true,
-            // A jump through a register ends a function, as a return or a
-            // tail call, unless the sum before it chose a jump table's case.
-            Op::Jalr if instruction.rd == 0 => {
-                step.instruction.far.is_some()
-                    || !previous.is_some_and(|previous| {
-                        matches!(
-                            previous.op,
-                            Op::Register {
-                                op: Alu::Add,
-                                word: false
-                            }
-                        ) && previous.rd == instruction.rs1
-                    })
-            }
-            _ => false,
-        };
-        previous = Some(instruction);
-    }
-    // A candidate stays inside its function while a jump from that same
-    // function goes to it; each start found may put a jump's two ends in
-    // different functions, so the rest are looked at again.
-    loop {
-        let function = |address: u64| starts.range(..=address).next_back().copied();
-        let found: Vec<u64> = candidates
-            .iter()
-            .copied()
-            .filter(|candidate| !starts.contains(candidate))
-            .filter(|candidate| {
-                let own = function(candidate.saturating_sub(1));
-                !jumps
-                    .get(candidate)
-                    .is_some_and(|sources| sources.iter().any(|source| function(*source) == own))
-            })
-            .collect();
-        if found.is_empty() {
-            break;
-        }
-        starts.extend(found);
-    }
-    starts.into_iter().collect()
-}
-
-/// Whether code begins at the start of `bytes`: neither zeros nor a no-op.
-pub(crate) fn opens(bytes: &[u8]) -> bool {
-    !matches!(
-        bytes,
-        [] | [_] | [0, 0, ..] | [1, 0, ..] | [0x13, 0, 0, 0, ..]
-    )
-}
-
-/// Every direct call and jump in `bytes`, as its address and its target:
-/// a `jal`, and an `auipc` with the `jalr` through its register after it.
-pub(crate) fn direct_transfers(bytes: &[u8], base: u64) -> Vec<(u64, u64)> {
-    let mut out = Vec::new();
-    let mut offset = 0;
-    let mut upper: Option<(u8, u64)> = None;
-    while offset + 1 < bytes.len() {
-        let pc = base.wrapping_add(offset as u64);
-        // Data among the code is stepped over two bytes at a time, the
-        // alignment of every instruction.
-        let Some(instruction) = decode::decode(&bytes[offset..]) else {
-            upper = None;
-            offset += 2;
-            continue;
-        };
-        let held = upper.take();
-        match instruction.op {
-            Op::Jal => out.push((pc, pc.wrapping_add(instruction.imm as u64))),
-            Op::Auipc => upper = Some((instruction.rd, pc.wrapping_add(instruction.imm as u64))),
-            Op::Jalr => {
-                if let Some((register, value)) = held
-                    && register == instruction.rs1
-                {
-                    out.push((pc, value.wrapping_add(instruction.imm as u64)));
-                }
-            }
-            _ => {}
-        }
-        offset += usize::from(instruction.length);
-    }
-    out
 }
 
 fn branch_target(step: &Step, pc: u64) -> Option<u64> {
@@ -1215,6 +986,10 @@ pub(super) fn decode(bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<Str
 impl Machine for Lifter<'_> {
     type Instruction = Step;
 
+    fn out(&mut self) -> &mut super::Emitter {
+        &mut self.out
+    }
+
     fn branch_target(&self, step: &Step, pc: u64) -> Option<u64> {
         if let Some(target) = self.image.relocations.get(&pc)
             && matches!(step.instruction.op, Op::Jal if step.instruction.rd == 0)
@@ -1225,375 +1000,12 @@ impl Machine for Lifter<'_> {
     }
 
     fn step(&mut self, instruction: &Step, pc: u64) -> bool {
-        let first = self.stmts.len();
-        let ended = self.instruction(instruction, pc);
-        for stmt in &mut self.stmts[first..] {
-            if !matches!(stmt, Stmt::Assign { dest, .. } if velk_ir::ir::is_temp(dest.index)) {
-                stmt.set_origin(Some(pc));
-            }
-        }
-        ended
-    }
-
-    fn take_statements(&mut self) -> Vec<Stmt> {
-        std::mem::take(&mut self.stmts)
-    }
-
-    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
-        Some(&mut self.stmts)
+        self.instruction(instruction, pc)
     }
 }
 
+mod starts;
+
+pub(crate) use starts::{direct_transfers, function_starts, global_pointer_at_entry, opens};
 #[cfg(test)]
-mod tests {
-    use std::collections::HashSet;
-
-    use super::{decode, function_starts, text};
-    use velk_base::target::Isa;
-    use velk_eval::eval;
-    use velk_ir::ir::{FunctionIr, Stmt};
-    use velk_loader::loader::Image;
-
-    const RET: u32 = 0x0000_8067;
-    const NOP: u32 = 0x0000_0013;
-
-    fn jal(rd: u32, offset: i32) -> u32 {
-        let offset = offset as u32;
-        (offset >> 20 & 1) << 31
-            | (offset >> 1 & 0x3ff) << 21
-            | (offset >> 11 & 1) << 20
-            | (offset >> 12 & 0xff) << 12
-            | rd << 7
-            | 0x6f
-    }
-
-    fn beqz(rs1: u32, offset: i32) -> u32 {
-        let offset = offset as u32;
-        (offset >> 12 & 1) << 31
-            | (offset >> 5 & 0x3f) << 25
-            | rs1 << 15
-            | (offset >> 1 & 0xf) << 8
-            | (offset >> 11 & 1) << 7
-            | 0x63
-    }
-
-    fn addi(rd: u32, rs1: u32, immediate: i32) -> u32 {
-        (immediate as u32 & 0xfff) << 20 | rs1 << 15 | rd << 7 | 0x13
-    }
-
-    fn code(words: &[u32]) -> Vec<u8> {
-        words.iter().flat_map(|word| word.to_le_bytes()).collect()
-    }
-
-    fn lifted(bytes: Vec<u8>) -> FunctionIr {
-        let size = bytes.len() as u64;
-        let program =
-            velk_program::program::Program::new(Image::from_code(Isa::RiscV64, 0x1000, bytes));
-        let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
-        ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
-        ir
-    }
-
-    #[test]
-    fn instructions_decode_to_their_usual_text() {
-        for (bytes, expected) in [
-            (&[0x33, 0x85, 0xa5, 0x00][..], "add a0, a1, a0"),
-            (&[0x82, 0x80], "ret"),
-            (&[0x01, 0x00], "nop"),
-            (&[0x41, 0x11], "addi sp, sp, -0x10"),
-            (&[0x06, 0xe4], "sd ra, 0x8(sp)"),
-            (&[0x13, 0x05, 0xb0, 0x07], "li a0, 0x7b"),
-            (&[0x3b, 0x05, 0xb5, 0x00], "addw a0, a0, a1"),
-            (&[0x53, 0x75, 0xb5, 0x02], "fadd.d fa0, fa0, fa1"),
-            (&[0x73, 0x00, 0x00, 0x00], "ecall"),
-            (&[0x2f, 0xa5, 0xc5, 0x00], "amoadd.w a0, a2, (a1)"),
-        ] {
-            let instruction = decode::decode(bytes).unwrap();
-            assert_eq!(usize::from(instruction.length), bytes.len());
-            assert_eq!(text::text(&instruction, 0x1000), expected);
-        }
-        assert_eq!(
-            text::text(&decode::decode(&jal(0, -8).to_le_bytes()).unwrap(), 0x1000),
-            "j 0xff8"
-        );
-        assert_eq!(
-            text::text(
-                &decode::decode(&beqz(10, 12).to_le_bytes()).unwrap(),
-                0x1000
-            ),
-            "beqz a0, 0x100c"
-        );
-    }
-
-    #[test]
-    fn words_no_extension_defines_do_not_decode() {
-        for bytes in [
-            &[0x00, 0x00][..],
-            // A rounding mode that is reserved.
-            &[0x53, 0x55, 0xb5, 0x02],
-            // A longer encoding.
-            &[0x1f, 0x00, 0x00, 0x00, 0x00, 0x00],
-            // Half of a 32-bit instruction.
-            &[0x33, 0x85],
-            &[0x33],
-            &[],
-        ] {
-            assert_eq!(decode::decode(bytes), None, "{bytes:x?}");
-        }
-    }
-
-    #[test]
-    fn a_function_starts_after_a_return_unless_its_own_branch_goes_there() {
-        // 0x00 f: beqz a0, +12; ret; nop; [0x0c] addi; ret
-        // 0x14 g: addi; ret
-        let bytes = code(&[
-            beqz(10, 12),
-            RET,
-            NOP,
-            addi(10, 10, 1),
-            RET,
-            addi(10, 10, 2),
-            RET,
-        ]);
-        assert_eq!(function_starts(&bytes, 0x1000), [0x1014]);
-    }
-
-    #[test]
-    fn a_tail_called_function_starts_where_another_function_jumps() {
-        // 0x00 f: j h
-        // 0x04 g: addi; ret
-        // 0x0c h: addi; ret, reached only by the jump in f
-        // 0x14 k: jal ra, m; ret
-        // 0x1c m: beqz a0, +8; j +8 (to 0x28, in m); [0x24] ret; [0x28] ret
-        let bytes = code(&[
-            jal(0, 0x0c),
-            addi(10, 10, 1),
-            RET,
-            addi(10, 10, 2),
-            RET,
-            jal(1, 0x08),
-            RET,
-            beqz(10, 8),
-            jal(0, 8),
-            RET,
-            RET,
-        ]);
-        assert_eq!(
-            function_starts(&bytes, 0x1000),
-            [0x1004, 0x100c, 0x1014, 0x101c]
-        );
-    }
-
-    #[test]
-    fn a_frame_opened_after_a_call_starts_a_function() {
-        // f: jal ra, +16 (a call that does not return); g: addi sp, sp, -16;
-        // addi sp, sp, 16; ret; h: ret
-        let bytes = code(&[jal(1, 16), addi(2, 2, -16), addi(2, 2, 16), RET, RET]);
-        assert_eq!(function_starts(&bytes, 0x1000), [0x1004, 0x1010]);
-        // After a call that returns, the frame is closed, not opened.
-        let bytes = code(&[jal(1, 16), addi(2, 2, 16), RET, NOP, RET]);
-        assert_eq!(function_starts(&bytes, 0x1000), [0x1010]);
-    }
-
-    #[test]
-    fn a_jump_table_dispatch_does_not_end_its_function() {
-        // add a5, a5, a4; jr a5; the cases follow.
-        let dispatch = code(&[0x00e7_87b3, 0x0007_8067, addi(10, 0, 1), RET]);
-        assert_eq!(function_starts(&dispatch, 0x1000), [0u64; 0]);
-        // ld a5, 0(a0); jr a5 is a tail call.
-        let tail = code(&[0x0005_3783, 0x0007_8067, addi(10, 0, 1), RET]);
-        assert_eq!(function_starts(&tail, 0x1000), [0x1008]);
-    }
-
-    #[test]
-    fn a_far_jump_goes_to_a_block_of_the_function() {
-        // auipc t1, 0; jr 12(t1); li a0, 9; [0x0c] addi a0, a0, 1; ret
-        let ir = lifted(code(&[
-            0x0000_0317,
-            0x00c3_0067,
-            addi(10, 0, 9),
-            addi(10, 10, 1),
-            RET,
-        ]));
-        assert!(
-            ir.blocks.iter().any(|block| block.start == 0x100c),
-            "{}",
-            ir.render()
-        );
-        assert!(matches!(
-            ir.blocks[0].stmts.last(),
-            Some(Stmt::Br {
-                target: Some(0x100c),
-                ..
-            })
-        ));
-        let setup = eval::Setup {
-            seed: 0,
-            convention: eval::Convention {
-                arguments: &[],
-                clobbered: &[],
-            },
-            registers: &[(0, 5)],
-            memory: &[],
-            step_limit: 100,
-        };
-        assert!(matches!(
-            eval::run(&ir, &setup),
-            eval::Outcome::Return { value: 6, .. }
-        ));
-    }
-
-    #[test]
-    fn a_far_call_names_its_target() {
-        // auipc ra, 0; jalr ra, 16(ra); ret
-        let ir = lifted(code(&[0x0000_0097, 0x0100_80e7, RET]));
-        assert!(
-            ir.blocks[0].stmts.iter().any(|stmt| matches!(
-                stmt,
-                Stmt::Call {
-                    target: Some(0x1010),
-                    ..
-                }
-            )),
-            "{}",
-            ir.render()
-        );
-    }
-
-    #[test]
-    fn the_global_pointer_is_read_from_the_startup_code() {
-        // auipc gp, 0x2; addi gp, gp, -0x800; ret
-        let mut image =
-            Image::from_code(Isa::RiscV64, 0x1000, code(&[0x0000_2197, 0x8001_8193, RET]));
-        assert_eq!(super::global_pointer_at_entry(&image), None);
-        image.entry = Some(0x1000);
-        assert_eq!(super::global_pointer_at_entry(&image), Some(0x2800));
-        // addi a0, gp, 16 reads the address it names.
-        image.global_pointer = Some(0x2800);
-        let mut later = Image::from_code(Isa::RiscV64, 0x1000, code(&[0x0101_8513, RET]));
-        later.global_pointer = Some(0x2800);
-        let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
-        ir.blocks = crate::lift::lift(
-            &velk_program::program::Program::new(later),
-            0x1000,
-            8,
-            &HashSet::new(),
-        )
-        .unwrap();
-        assert!(ir.render().contains("#0x2810"), "{}", ir.render());
-    }
-
-    #[test]
-    fn control_register_accesses_are_machine_statements() {
-        use velk_ir::ir::MachineInstruction;
-        // frcsr a0; fsrm a0, a1; csrci fflags, 1; ret
-        let ir = lifted(code(&[0x0030_2573, 0x0025_9573, 0x0010_f073, RET]));
-        let machine: Vec<_> = ir.blocks[0]
-            .stmts
-            .iter()
-            .filter_map(|stmt| match stmt {
-                Stmt::Machine {
-                    instruction,
-                    inputs,
-                    outputs,
-                    ..
-                } => Some((*instruction, inputs.len(), outputs.len())),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(
-            machine,
-            [
-                (
-                    MachineInstruction::RiscvCsr {
-                        register: 3,
-                        change: 2
-                    },
-                    0,
-                    1
-                ),
-                (
-                    MachineInstruction::RiscvCsr {
-                        register: 2,
-                        change: 1
-                    },
-                    1,
-                    1
-                ),
-                (
-                    MachineInstruction::RiscvCsr {
-                        register: 1,
-                        change: 3
-                    },
-                    1,
-                    0
-                ),
-            ],
-            "{}",
-            ir.render()
-        );
-        assert!(
-            !ir.blocks[0]
-                .stmts
-                .iter()
-                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
-        );
-        let printed = velk_render::render::render(&ir, &[], &Default::default(), &[]);
-        for expected in ["csrr %0, 0x3", "csrrw %0, 0x2, %1", "csrc 0x1, %0"] {
-            assert!(printed.contains(expected), "{printed}");
-        }
-    }
-
-    #[test]
-    fn a_static_rounding_mode_makes_a_machine_statement() {
-        use velk_ir::ir::MachineInstruction;
-        // fadd.d fa0, fa0, fa1, rtz; fcvt.s.w fa0, a0, rup; fadd.d fa0, fa0, fa1; ret
-        let ir = lifted(code(&[0x02b5_1553, 0xd005_3553, 0x02b5_7553, RET]));
-        let machine: Vec<_> = ir.blocks[0]
-            .stmts
-            .iter()
-            .filter_map(|stmt| match stmt {
-                Stmt::Machine {
-                    instruction,
-                    inputs,
-                    ..
-                } => Some((*instruction, inputs.len())),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(
-            machine,
-            [
-                (
-                    MachineInstruction::RiscvRounded {
-                        mnemonic: "fadd.d",
-                        mode: 1
-                    },
-                    2
-                ),
-                (
-                    MachineInstruction::RiscvRounded {
-                        mnemonic: "fcvt.s.w",
-                        mode: 3
-                    },
-                    1
-                ),
-            ],
-            "{}",
-            ir.render()
-        );
-        assert!(
-            !ir.blocks[0]
-                .stmts
-                .iter()
-                .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
-        );
-        let printed = velk_render::render::render(&ir, &[], &Default::default(), &[]);
-        for expected in [
-            "fmv.d.x ft0, %1; fmv.d.x ft1, %2; fadd.d ft0, ft0, ft1, rtz; fmv.x.d %0, ft0",
-            "fcvt.s.w ft0, %1, rup; fmv.x.w %0, ft0",
-        ] {
-            assert!(printed.contains(expected), "{printed}");
-        }
-    }
-}
+mod tests;

@@ -12,8 +12,8 @@ pub fn blocks(program: &Program, function: &Function) -> Result<Vec<Block>, Lift
     let image = &program.image;
     let size = function.size.unwrap_or(super::UNKNOWN_SIZE);
     let extent = function.addr..function.addr.saturating_add(size);
-    let pads = super::landing_pads(image, extent.clone());
-    let mut targets = super::exception_starts(&pads, extent.clone());
+    let pads = image.landing_pads_of(extent.clone());
+    let mut targets = super::exceptions::exception_starts(&pads, extent.clone());
     // Navigation needs no inferred argument or return types from other functions.
     let summaries = |_| Summary::default();
     let mut blocks = match crate::lift::lift_shared_with_targets(
@@ -49,7 +49,7 @@ pub fn blocks(program: &Program, function: &Function) -> Result<Vec<Block>, Lift
         tables = super::jump_table::recover(&blocks, program, extent.clone());
     }
     let switched = tables.iter().map(|table| table.block_start).collect();
-    super::tail_calls_through_pointers(&mut blocks, &switched, image);
+    super::lifted::tail_calls_through_pointers(&mut blocks, &switched, image);
     super::indirect::resolve(&mut blocks, &pads, program);
     super::jump_table::apply(&mut blocks, &tables);
     Ok(blocks)

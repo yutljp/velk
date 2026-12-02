@@ -428,6 +428,18 @@ impl Expr {
         Expr::Reg { index, width }
     }
 
+    /// One where `lhs` compares to `rhs` as `cond` says, else zero.
+    #[must_use]
+    pub fn truth(cond: Cond, lhs: Expr, rhs: Expr) -> Self {
+        Expr::Select {
+            cond,
+            lhs: Box::new(lhs),
+            rhs: Box::new(rhs),
+            then: Box::new(Expr::Const(1)),
+            els: Box::new(Expr::Const(0)),
+        }
+    }
+
     #[must_use]
     pub fn bin(op: BinOp, lhs: Expr, rhs: Expr) -> Self {
         if let (Expr::Const(a), Expr::Const(b)) = (&lhs, &rhs)

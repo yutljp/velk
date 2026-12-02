@@ -86,6 +86,50 @@ struct Snapshot {
     data_targets: BTreeSet<u64>,
 }
 
+impl Entry {
+    /// Records what the analysed function gives the comparison: its shape
+    /// hash, blocks, storage layout, annotation origins and constants.
+    fn record_analysis(&mut self, ir: &crate::ir::FunctionIr) {
+        self.hash = Some(crate::sigs::shape_hash(ir));
+        self.blocks = ir.render();
+        self.layout = Some(StorageLayout {
+            convention: ir.convention,
+            parameters: ir
+                .params
+                .iter()
+                .map(|parameter| (parameter.index, parameter.ty.clone()))
+                .collect(),
+            stack_parameters: ir
+                .stack_params
+                .iter()
+                .map(|parameter| {
+                    (
+                        parameter.offset,
+                        parameter.size,
+                        parameter.position,
+                        parameter.ty.clone(),
+                    )
+                })
+                .collect(),
+            result: ir.ret_type.clone(),
+            variadic: ir.variadic,
+        });
+        for origin in crate::project::origins(ir) {
+            if let Ok(target) = serde_json::from_value(origin["target"].clone()) {
+                self.origins.push(target);
+            }
+        }
+        for block in &ir.blocks {
+            self.block_starts.push(block.start);
+            for statement in &block.stmts {
+                for operand in statement.operands() {
+                    constants(operand, &mut self.constants);
+                }
+            }
+        }
+    }
+}
+
 impl Snapshot {
     fn read(binary: &mut Binary, deadline: Option<Instant>) -> Result<Self> {
         if let Err(error) = binary.refresh_project() {
@@ -163,47 +207,7 @@ impl Snapshot {
                 }
             }
             match binary.analysis(entry.function.addr, deadline) {
-                Ok(analysis) => {
-                    entry.hash = Some(crate::sigs::shape_hash(&analysis.ir));
-                    entry.blocks = analysis.ir.render();
-                    entry.layout = Some(StorageLayout {
-                        convention: analysis.ir.convention,
-                        parameters: analysis
-                            .ir
-                            .params
-                            .iter()
-                            .map(|parameter| (parameter.index, parameter.ty.clone()))
-                            .collect(),
-                        stack_parameters: analysis
-                            .ir
-                            .stack_params
-                            .iter()
-                            .map(|parameter| {
-                                (
-                                    parameter.offset,
-                                    parameter.size,
-                                    parameter.position,
-                                    parameter.ty.clone(),
-                                )
-                            })
-                            .collect(),
-                        result: analysis.ir.ret_type.clone(),
-                        variadic: analysis.ir.variadic,
-                    });
-                    for origin in crate::project::origins(&analysis.ir) {
-                        if let Ok(target) = serde_json::from_value(origin["target"].clone()) {
-                            entry.origins.push(target);
-                        }
-                    }
-                    for block in &analysis.ir.blocks {
-                        entry.block_starts.push(block.start);
-                        for statement in &block.stmts {
-                            for operand in statement.operands() {
-                                constants(operand, &mut entry.constants);
-                            }
-                        }
-                    }
-                }
+                Ok(analysis) => entry.record_analysis(&analysis.ir),
                 Err(error) => snapshot
                     .failures
                     .push(format!("0x{:x}: {error}", entry.function.addr)),
@@ -433,18 +437,18 @@ pub fn compare(
     Ok(report)
 }
 
-fn finish(
-    first: &Binary,
-    second: &Binary,
-    left: Snapshot,
-    right: Snapshot,
-    carry: bool,
+/// Pairs the functions of two snapshots: by name, then, where both are of
+/// one instruction set, by shape and by the strings, constants and paired
+/// callers and callees they share.
+fn pair_functions(
+    left: &Snapshot,
+    right: &Snapshot,
     deadline: Option<Instant>,
-) -> Result<Report> {
+) -> Result<Vec<Pair>> {
     let mut pairs = Vec::new();
     if let Err(error) = unique_pairs(
-        &left,
-        &right,
+        left,
+        right,
         &mut pairs,
         "name",
         |entry| names(&entry.function),
@@ -454,8 +458,8 @@ fn finish(
     }
     if left.isa == right.isa {
         if let Err(error) = unique_pairs(
-            &left,
-            &right,
+            left,
+            right,
             &mut pairs,
             "shape",
             |entry| match &entry.hash {
@@ -471,10 +475,25 @@ fn finish(
         ) {
             return Err(error);
         }
-        if let Err(error) = context_pairs(&left, &right, &mut pairs, deadline) {
+        if let Err(error) = context_pairs(left, right, &mut pairs, deadline) {
             return Err(error);
         }
     }
+    Ok(pairs)
+}
+
+fn finish(
+    first: &Binary,
+    second: &Binary,
+    left: Snapshot,
+    right: Snapshot,
+    carry: bool,
+    deadline: Option<Instant>,
+) -> Result<Report> {
+    let pairs = match pair_functions(&left, &right, deadline) {
+        Ok(pairs) => pairs,
+        Err(error) => return Err(error),
+    };
     let mut report = Report {
         changed: Vec::new(),
         identical: Vec::new(),

@@ -149,142 +149,15 @@ pub fn read(
             }
             return Ok(layout);
         }
-        gimli::DW_TAG_array_type => {
-            let type_target = match type_offset(&entry) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let element = match read(unit, type_target, depth - 1) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let count = match array_count(unit, offset) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if attribute(&entry, gimli::DW_AT_byte_stride)
-                .and_then(number)
-                .is_some_and(|stride| stride != element.size)
-                || attribute(&entry, gimli::DW_AT_bit_stride).is_some()
-            {
-                return Err(AbiIssue::UnsupportedType);
-            }
-            let size = match element
-                .size
-                .checked_mul(count)
-                .ok_or(AbiIssue::UnknownLayout)
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            if byte_size.is_some_and(|declared| declared != size) {
-                return Err(AbiIssue::UnknownLayout);
-            }
-            let alignment = element.alignment;
-            let trivial = element.trivial;
-            (
-                size,
-                alignment,
-                LayoutKind::Array {
-                    element: Box::new(element),
-                    count,
-                },
-                trivial,
-            )
-        }
+        gimli::DW_TAG_array_type => match array_layout(unit, offset, &entry, byte_size, depth) {
+            Ok(parts) => parts,
+            Err(error) => return Err(error),
+        },
         gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type | gimli::DW_TAG_class_type => {
-            if attribute(&entry, gimli::DW_AT_declaration).is_some() {
-                return Err(AbiIssue::UnknownLayout);
+            match aggregate_layout(unit, offset, &entry, byte_size, depth) {
+                Ok(parts) => parts,
+                Err(error) => return Err(error),
             }
-            let size = match byte_size.ok_or(AbiIssue::UnknownLayout) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let union = entry.tag() == gimli::DW_TAG_union_type;
-            let mut trivial = entry.tag() != gimli::DW_TAG_class_type
-                && matches!(
-                    attribute(&entry, gimli::DW_AT_calling_convention),
-                    None | Some(AttributeValue::CallingConvention(
-                        gimli::DW_CC_normal | gimli::DW_CC_pass_by_value
-                    ))
-                );
-            let mut fields = Vec::new();
-            let mut tree = match unit
-                .entries_tree(Some(offset))
-                .map_err(|_| AbiIssue::UnknownLayout)
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let root = match tree.root().map_err(|_| AbiIssue::UnknownLayout) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let mut children = root.children();
-            loop {
-                let child = match children.next().map_err(|_| AbiIssue::UnknownLayout) {
-                    Ok(Some(child)) => child,
-                    Ok(None) => break,
-                    Err(error) => return Err(error),
-                };
-
-                let child = child.entry();
-                if matches!(
-                    child.tag(),
-                    gimli::DW_TAG_inheritance | gimli::DW_TAG_subprogram
-                ) {
-                    trivial = false;
-                }
-                if child.tag() != gimli::DW_TAG_member {
-                    continue;
-                }
-                if attribute(child, gimli::DW_AT_external) == Some(AttributeValue::Flag(true)) {
-                    continue;
-                }
-                if attribute(child, gimli::DW_AT_alignment).is_some() {
-                    return Err(AbiIssue::UnsupportedType);
-                }
-                let type_target = match type_offset(child) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let field_layout = match read(unit, type_target, depth - 1) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                trivial &= field_layout.trivial;
-                let bit_size = attribute(child, gimli::DW_AT_bit_size).and_then(number);
-                let byte_offset =
-                    if union || attribute(child, gimli::DW_AT_data_bit_offset).is_some() {
-                        0
-                    } else {
-                        match attribute(child, gimli::DW_AT_data_member_location)
-                            .and_then(number)
-                            .ok_or(AbiIssue::UnknownLayout)
-                        {
-                            Ok(value) => value,
-                            Err(error) => return Err(error),
-                        }
-                    };
-                let bit_offset =
-                    match field_bit_offset(child, byte_offset, field_layout.size, bit_size) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                let defined = bit_size.is_none() || attribute(child, gimli::DW_AT_name).is_some();
-                fields.push(LayoutField {
-                    bit_offset,
-                    bit_size,
-                    layout: field_layout,
-                    defined,
-                });
-            }
-            let kind = if union {
-                LayoutKind::Union(fields)
-            } else {
-                LayoutKind::Struct(fields)
-            };
-            (size, None, kind, trivial)
         }
         _ => return Err(AbiIssue::UnsupportedType),
     };
@@ -294,6 +167,162 @@ pub fn read(
         kind,
         trivial,
     })
+}
+
+/// The size, natural alignment, kind and triviality of a type.
+type LayoutParts = (u64, Option<u64>, LayoutKind, bool);
+
+/// The layout of the array type at `offset`: its element's layout
+/// repeated by its count.
+fn array_layout(
+    unit: &Unit<Reader<'_>>,
+    offset: gimli::UnitOffset,
+    entry: &gimli::DebuggingInformationEntry<Reader<'_>>,
+    byte_size: Option<u64>,
+    depth: usize,
+) -> Result<LayoutParts, AbiIssue> {
+    let type_target = match type_offset(entry) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let element = match read(unit, type_target, depth - 1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let count = match array_count(unit, offset) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if attribute(entry, gimli::DW_AT_byte_stride)
+        .and_then(number)
+        .is_some_and(|stride| stride != element.size)
+        || attribute(entry, gimli::DW_AT_bit_stride).is_some()
+    {
+        return Err(AbiIssue::UnsupportedType);
+    }
+    let size = match element
+        .size
+        .checked_mul(count)
+        .ok_or(AbiIssue::UnknownLayout)
+    {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    if byte_size.is_some_and(|declared| declared != size) {
+        return Err(AbiIssue::UnknownLayout);
+    }
+    let alignment = element.alignment;
+    let trivial = element.trivial;
+    Ok((
+        size,
+        alignment,
+        LayoutKind::Array {
+            element: Box::new(element),
+            count,
+        },
+        trivial,
+    ))
+}
+
+/// The layout of the structure, union or class at `offset`, from its data
+/// members. Base classes and member functions make it non-trivial.
+fn aggregate_layout(
+    unit: &Unit<Reader<'_>>,
+    offset: gimli::UnitOffset,
+    entry: &gimli::DebuggingInformationEntry<Reader<'_>>,
+    byte_size: Option<u64>,
+    depth: usize,
+) -> Result<LayoutParts, AbiIssue> {
+    if attribute(entry, gimli::DW_AT_declaration).is_some() {
+        return Err(AbiIssue::UnknownLayout);
+    }
+    let size = match byte_size.ok_or(AbiIssue::UnknownLayout) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let union = entry.tag() == gimli::DW_TAG_union_type;
+    let mut trivial = entry.tag() != gimli::DW_TAG_class_type
+        && matches!(
+            attribute(entry, gimli::DW_AT_calling_convention),
+            None | Some(AttributeValue::CallingConvention(
+                gimli::DW_CC_normal | gimli::DW_CC_pass_by_value
+            ))
+        );
+    let mut fields = Vec::new();
+    let mut tree = match unit
+        .entries_tree(Some(offset))
+        .map_err(|_| AbiIssue::UnknownLayout)
+    {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let root = match tree.root().map_err(|_| AbiIssue::UnknownLayout) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let mut children = root.children();
+    loop {
+        let child = match children.next().map_err(|_| AbiIssue::UnknownLayout) {
+            Ok(Some(child)) => child,
+            Ok(None) => break,
+            Err(error) => return Err(error),
+        };
+
+        let child = child.entry();
+        if matches!(
+            child.tag(),
+            gimli::DW_TAG_inheritance | gimli::DW_TAG_subprogram
+        ) {
+            trivial = false;
+        }
+        if child.tag() != gimli::DW_TAG_member {
+            continue;
+        }
+        if attribute(child, gimli::DW_AT_external) == Some(AttributeValue::Flag(true)) {
+            continue;
+        }
+        if attribute(child, gimli::DW_AT_alignment).is_some() {
+            return Err(AbiIssue::UnsupportedType);
+        }
+        let type_target = match type_offset(child) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let field_layout = match read(unit, type_target, depth - 1) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        trivial &= field_layout.trivial;
+        let bit_size = attribute(child, gimli::DW_AT_bit_size).and_then(number);
+        let byte_offset = if union || attribute(child, gimli::DW_AT_data_bit_offset).is_some() {
+            0
+        } else {
+            match attribute(child, gimli::DW_AT_data_member_location)
+                .and_then(number)
+                .ok_or(AbiIssue::UnknownLayout)
+            {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            }
+        };
+        let bit_offset = match field_bit_offset(child, byte_offset, field_layout.size, bit_size) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let defined = bit_size.is_none() || attribute(child, gimli::DW_AT_name).is_some();
+        fields.push(LayoutField {
+            bit_offset,
+            bit_size,
+            layout: field_layout,
+            defined,
+        });
+    }
+    let kind = if union {
+        LayoutKind::Union(fields)
+    } else {
+        LayoutKind::Struct(fields)
+    };
+    Ok((size, None, kind, trivial))
 }
 
 fn field_bit_offset(
@@ -495,43 +524,69 @@ pub(super) fn generated(
                 Ok(value) => value,
                 Err(error) => return Err(error),
             };
-            return generated(dwarf, unit, target, depth - 1);
+            generated(dwarf, unit, target, depth - 1)
         }
-        gimli::DW_TAG_array_type => {
-            let type_target = match type_offset(&entry) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let element = match generated(dwarf, unit, type_target, depth - 1) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let count = match array_count(unit, offset) {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            let array_size = match element
-                .size
-                .checked_mul(count)
-                .ok_or(AbiIssue::UnknownLayout)
-            {
-                Ok(value) => value,
-                Err(error) => return Err(error),
-            };
-            return Ok(TypeLayout {
-                size: array_size,
-                alignment: element.alignment,
-                trivial: element.trivial,
-                kind: LayoutKind::Array {
-                    element: Box::new(element),
-                    count,
-                },
-            });
+        gimli::DW_TAG_array_type => generated_array(dwarf, unit, offset, &entry, depth),
+        gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type => {
+            let union = entry.tag() == gimli::DW_TAG_union_type;
+            generated_aggregate(dwarf, unit, offset, union, &original, depth)
         }
-        gimli::DW_TAG_structure_type | gimli::DW_TAG_union_type => {}
-        _ => return Ok(original),
+        _ => Ok(original),
     }
-    let union = entry.tag() == gimli::DW_TAG_union_type;
+}
+
+/// The layout of the array at `offset` as its generated definition lays it
+/// out: the generated layout of its element, repeated.
+fn generated_array(
+    dwarf: &Dwarf<Reader<'_>>,
+    unit: &Unit<Reader<'_>>,
+    offset: gimli::UnitOffset,
+    entry: &gimli::DebuggingInformationEntry<Reader<'_>>,
+    depth: usize,
+) -> Result<TypeLayout, AbiIssue> {
+    let type_target = match type_offset(entry) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let element = match generated(dwarf, unit, type_target, depth - 1) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let count = match array_count(unit, offset) {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    let array_size = match element
+        .size
+        .checked_mul(count)
+        .ok_or(AbiIssue::UnknownLayout)
+    {
+        Ok(value) => value,
+        Err(error) => return Err(error),
+    };
+    Ok(TypeLayout {
+        size: array_size,
+        alignment: element.alignment,
+        trivial: element.trivial,
+        kind: LayoutKind::Array {
+            element: Box::new(element),
+            count,
+        },
+    })
+}
+
+/// The layout of the structure or union at `offset` as its generated
+/// definition lays it out: its declared members, with bytes for each range
+/// no declared member covers. A member the definition would place elsewhere
+/// than the source does makes the definition incompatible.
+fn generated_aggregate(
+    dwarf: &Dwarf<Reader<'_>>,
+    unit: &Unit<Reader<'_>>,
+    offset: gimli::UnitOffset,
+    union: bool,
+    original: &TypeLayout,
+    depth: usize,
+) -> Result<TypeLayout, AbiIssue> {
     let mut fields = Vec::new();
     let mut source_end = 0;
     let mut generated_end = 0;

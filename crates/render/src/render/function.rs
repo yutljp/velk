@@ -1,5 +1,26 @@
 mod declarations;
+mod definitions;
 mod prototypes;
+mod register_names;
+mod signature;
+mod types;
+
+pub use definitions::structure_definition;
+use definitions::{debug_definitions, drop_unused_structures, union_views};
+use register_names::{
+    debug_register_names, entry_names, exception_providers, function_reservations, machine_names,
+    name_incoming_bytes, name_segment_bases, project_names, resolve_logical_names,
+    return_slot_provider, role_names, variable_reservations,
+};
+pub(crate) use signature::declaration;
+use signature::{definition_heading, union_declaration, unused_signature};
+use types::{
+    StructureMembers, body_variable_types, capture_declaration, declared, declared_types,
+    float_registers, local_element_types, local_floats, local_pointer_types, machine_registers,
+    plain_char_names, readonly_floats, register_element_types, register_pointer_types,
+    scaled_locals, scaled_registers, signed_locals, structure_layouts, structure_members,
+    type_machine_integers,
+};
 
 use super::{
     CType, Ctx, Expr, FunctionIr, FunctionSymbols, HashMap, Locals, Node, Reference, Rendered,
@@ -7,6 +28,9 @@ use super::{
     globals, indent, naming, narrow_registers, params, render_expr, render_nodes, stack_bytes,
     stack_pointer, type_of, variables,
 };
+// A reviewed function names this path.
+pub(super) use super::names::vacant_name;
+use velk_ir::ir::MachineInstruction;
 use velk_types::types::sanitize;
 use velk_types::types::unions::MemberIndex;
 
@@ -280,98 +304,10 @@ fn render_prepared(
     let ir = &split;
     let roles = naming::roles::infer_with_nodes(ir, symbols, &nodes);
     if let Some(logical) = &mut logical {
-        let params: std::collections::HashSet<_> =
-            ir.params.iter().map(|param| param.index).collect();
-        let mut reserved: std::collections::HashSet<String> = locals
-            .declarations
-            .iter()
-            .flat_map(|local| local.named())
-            .map(|local| local.name.clone())
-            .collect();
-        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
-            for register in writes
-                .into_iter()
-                .chain(reads)
-                .filter(|register| !params.contains(register))
-            {
-                reserved.insert(velk_ir::ir::reg_name(ir.isa, register, 64));
-                reserved.insert(velk_ir::ir::reg_name(ir.isa, register, 32));
-            }
-        }
-        logical.resolve_names(
-            reserved,
-            variable_types
-                .values()
-                .chain(
-                    locals
-                        .declarations
-                        .iter()
-                        .flat_map(|local| local.named())
-                        .filter_map(|local| local.ty.as_ref()),
-                )
-                .chain(ir.members.iter().map(|member| &member.ty))
-                .chain(std::iter::once(&ir.ret_type))
-                .map(ToString::to_string),
-        );
+        resolve_logical_names(logical, ir, &locals, &variable_types);
     }
     if let Some(incoming) = &mut incoming {
-        let mut reserved = super::names::Names::over(
-            [
-                &symbols.shared().functions,
-                &symbols.shared().import_slots,
-                &symbols.shared().data,
-                &symbols.reserved_names,
-            ],
-            ir.params
-                .iter()
-                .map(|param| param.name.clone())
-                .chain(ir.stack_params.iter().map(|param| param.name.clone()))
-                .chain(
-                    locals
-                        .declarations
-                        .iter()
-                        .flat_map(|local| local.named())
-                        .map(|local| local.name.clone()),
-                ),
-        );
-        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
-            reserved.extend(
-                writes
-                    .into_iter()
-                    .chain(reads)
-                    .map(|index| velk_ir::ir::reg_name(ir.isa, index, 64)),
-            );
-        }
-        reserved.insert("__builtin_memcpy".to_owned());
-        if let Some(name) = &ir.name {
-            reserved.insert(sanitize(name));
-        }
-        for ty in ir
-            .params
-            .iter()
-            .map(|param| &param.ty)
-            .chain(ir.stack_params.iter().map(|param| &param.ty))
-            .chain(variable_types.values())
-            .chain(
-                locals
-                    .declarations
-                    .iter()
-                    .flat_map(|local| local.named())
-                    .filter_map(|local| local.ty.as_ref()),
-            )
-            .chain(ir.members.iter().map(|member| &member.ty))
-            .chain(std::iter::once(&ir.ret_type))
-        {
-            reserved.extend(
-                ty.to_string()
-                    .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
-                    .filter(|part| !part.is_empty())
-                    .map(str::to_owned),
-            );
-        }
-        incoming.name = vacant_name("incoming_bytes", &mut reserved);
+        name_incoming_bytes(incoming, ir, symbols, &locals, &variable_types);
     }
     render_with(
         ir,
@@ -397,17 +333,6 @@ fn render_prepared(
     )
 }
 
-/// Whether C scales arithmetic on a pointer of this type: it points at
-/// something wider than a byte.
-fn scales(ty: &CType) -> bool {
-    match ty {
-        CType::Pointer(target) => {
-            !matches!(target.as_ref(), CType::Void) && ty.pointee_size() != Some(1)
-        }
-        _ => false,
-    }
-}
-
 struct EntryStorage<'a> {
     variadic: Option<&'a super::variadic::Plan>,
     logical: Option<&'a abi::Plan>,
@@ -423,37 +348,6 @@ struct PreparedBody {
     landing_pads: Vec<(u64, Vec<(u64, u64)>)>,
     roles: naming::roles::Roles,
     placement: super::initializers::Placement,
-}
-
-fn type_reservations(
-    ir: &FunctionIr,
-    variable_types: &std::collections::BTreeMap<u16, CType>,
-    locals: &Locals,
-) -> Vec<String> {
-    let mut reserved = Vec::new();
-    for ty in ir
-        .params
-        .iter()
-        .map(|param| &param.ty)
-        .chain(ir.stack_params.iter().map(|param| &param.ty))
-        .chain(variable_types.values())
-        .chain(
-            locals
-                .declarations
-                .iter()
-                .flat_map(|local| local.named())
-                .filter_map(|local| local.ty.as_ref()),
-        )
-        .chain(std::iter::once(&ir.ret_type))
-    {
-        reserved.extend(
-            ty.to_string()
-                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                .filter(|name| !name.is_empty())
-                .map(str::to_owned),
-        );
-    }
-    reserved
 }
 
 fn render_with(
@@ -480,25 +374,7 @@ fn render_with(
         incoming,
         float_entries,
     } = entry;
-    let mut names: HashMap<u16, &str> = ir
-        .params
-        .iter()
-        .filter(|param| {
-            !(param.ty.is_sse_float()
-                && velk_arch::arch::vector_half(ir.isa, param.index).is_some())
-        })
-        .map(|param| (param.index, param.name.as_str()))
-        .collect();
-    if let Some(incoming) = incoming {
-        names.insert(incoming.register, &incoming.name);
-    }
-    if let Some(logical) = logical {
-        for capture in &logical.captures {
-            if let Some(direct) = &capture.direct {
-                names.insert(capture.register, direct);
-            }
-        }
-    }
+    let mut names = entry_names(ir, incoming, logical);
     let wide_parameters: std::collections::HashSet<u16> = ir
         .params
         .iter()
@@ -507,176 +383,50 @@ fn render_with(
         .collect();
     let narrow_registers = narrow_registers(ir);
     let float_return = ir.ret_type.precision();
-    let mut variable_types = velk_analysis::analysis::variables::variable_types(
+    let mut variable_types = body_variable_types(
         ir,
+        symbols,
         &narrow_registers,
         float_return,
-        velk_analysis::analysis::variables::MixedAccess::Bytes,
+        incoming,
+        logical,
     );
-    variable_types.extend(
-        symbols
-            .variable_types
-            .iter()
-            .filter(|((addr, _), _)| *addr == ir.addr)
-            .map(|((_, index), ty)| (*index, ty.clone())),
-    );
-    if let Some(incoming) = incoming {
-        variable_types.remove(&incoming.register);
-    }
-    if let Some(logical) = logical {
-        for capture in &logical.captures {
-            variable_types.remove(&capture.register);
-        }
-        for pointer in &logical.pointers {
-            variable_types.remove(&pointer.register);
-        }
-    }
-    let mut machine_reserved = super::names::Names::over(
-        [
-            &symbols.reserved_names,
-            &symbols.shared().functions,
-            &symbols.shared().import_slots,
-            &symbols.shared().data,
-        ],
-        names
-            .values()
-            .map(|name| (*name).to_owned())
-            .chain(ir.params.iter().map(|param| param.name.clone()))
-            .chain(
-                locals
-                    .declarations
-                    .iter()
-                    .flat_map(|local| local.named())
-                    .map(|local| local.name.clone()),
-            )
-            .chain(ir.stack_params.iter().map(|param| param.name.clone()))
-            .chain(
-                variable_types
-                    .keys()
-                    .map(|index| velk_ir::ir::reg_name(ir.isa, *index, 64)),
-            ),
-    );
-    if let Some(logical) = logical {
-        machine_reserved.extend(logical.reserved_names());
-    }
-    machine_reserved.insert(sanitize(
-        &symbols
-            .functions
-            .get(&ir.addr)
-            .cloned()
-            .or_else(|| ir.name.clone())
-            .unwrap_or_else(|| format!("sub_{:x}", ir.addr)),
-    ));
-    machine_reserved.extend(type_reservations(ir, &variable_types, &locals));
+    let mut machine_reserved =
+        variable_reservations(ir, symbols, &names, &locals, &variable_types, logical);
     // Any other machine register the body uses is a variable of its own;
     // Go keeps the running goroutine in r14.
     let (used_registers, written_registers) = machine_registers(ir);
-    let readonly_floats = ir.params.iter()
-        .filter(|param| float_entries.contains(&param.index) && !written_registers.contains(&param.index))
-        .filter(|param| matches!(&param.ty, CType::Named(name) if name.split_whitespace().all(|word| matches!(word, "const" | "float" | "double"))))
-        .filter_map(|param| param.ty.precision().map(|precision| (param.index, (param.name.clone(), precision))))
-        .collect();
-    let project_names: Vec<_> = symbols
-        .variable_names
-        .iter()
-        .filter(|((addr, index), _)| {
-            *addr == ir.addr && variable_types.contains_key(index) && !names.contains_key(index)
-        })
-        .map(|((_, index), name)| (*index, vacant_name(name, &mut machine_reserved)))
-        .collect();
+    let readonly_floats = readonly_floats(ir, &float_entries, &written_registers);
+    let project_names = project_names(ir, symbols, &variable_types, &names, &mut machine_reserved);
     for (index, name) in &project_names {
         names.insert(*index, name);
     }
-    let mut debug_names = Vec::new();
-    for (register, source_name) in &ir.debug_registers {
-        if ir.params.iter().any(|param| param.index == *register) {
-            continue;
-        }
-        if ir
-            .debug_registers
-            .iter()
-            .filter(|(other, _)| other == register)
-            .count()
-            != 1
-        {
-            continue;
-        }
-        let mut candidates = variable_types.keys().copied().filter(|index| {
-            ir.variable_registers.get(index) == Some(register) && !names.contains_key(index)
-        });
-        let Some(index) = candidates.next() else {
-            continue;
-        };
-        if candidates.next().is_some() {
-            continue;
-        }
-        let base = if velk_types::types::reserved_identifier(source_name) {
-            format!("{source_name}_2")
-        } else {
-            source_name.clone()
-        };
-        debug_names.push((index, vacant_name(&base, &mut machine_reserved)));
-    }
+    let debug_names = debug_register_names(ir, &variable_types, &names, &mut machine_reserved);
     for (index, name) in &debug_names {
         names.insert(*index, name);
     }
-    let role_names: Vec<_> = variable_types
-        .keys()
-        .copied()
-        .filter(|index| !names.contains_key(index))
-        .filter_map(|index| {
-            roles
-                .register(index)
-                .map(|role| (index, vacant_name(role, &mut machine_reserved)))
-        })
-        .collect();
+    let role_names = role_names(&roles, &variable_types, &names, &mut machine_reserved);
     for (index, name) in &role_names {
         names.insert(*index, name);
     }
-    let machine: Vec<(u16, String)> = used_registers
-        .into_iter()
-        .filter(|index| !names.contains_key(index))
-        .map(|index| {
-            let name = if let Some(name) = symbols.variable_names.get(&(ir.addr, index)) {
-                vacant_name(name, &mut machine_reserved)
-            } else if (index == 14 && ir.convention == velk_types::types::Convention::GoAmd64)
-                || (index == 28 && ir.convention == velk_types::types::Convention::GoArm64)
-            {
-                vacant_name("g", &mut machine_reserved)
-            } else if let Some(role) = roles.register(index) {
-                vacant_name(role, &mut machine_reserved)
-            } else {
-                variable_name(&mut machine_reserved)
-            };
-            (index, name)
-        })
-        .collect();
+    let machine = machine_names(
+        ir,
+        symbols,
+        &roles,
+        used_registers,
+        &names,
+        &mut machine_reserved,
+    );
     for (index, name) in &machine {
         names.insert(*index, name);
     }
-    // The printer introduces reads of physical call results not present as IR operands.
-    let machine_integers = machine
-        .iter()
-        .map(|(index, _)| *index)
-        .filter(|index| {
-            written_registers.contains(index)
-                && velk_arch::arch::vector_half(ir.isa, *index).is_none()
-                && !ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-                    stmt.call_outputs()
-                        .iter()
-                        .any(|output| output.register == *index)
-                })
-        })
-        .collect();
-    let machine_widths = velk_analysis::analysis::widths::narrow_variables(
+    type_machine_integers(
         ir,
-        &machine_integers,
+        &machine,
+        &written_registers,
         &narrow_registers,
-        &Default::default(),
+        &mut variable_types,
     );
-    for (index, width) in machine_widths {
-        variable_types.insert(index, CType::int((width.bits().max(32) / 8) as u8, false));
-    }
     variable_types.extend(
         symbols
             .variable_types
@@ -715,129 +465,15 @@ fn render_with(
             }
         }
     }
-    let floats: HashMap<u16, velk_types::types::Precision> = variable_types
-        .iter()
-        .chain(
-            ir.params
-                .iter()
-                .filter(|param| velk_arch::arch::vector_half(ir.isa, param.index).is_none())
-                .map(|param| (&param.index, &param.ty)),
-        )
-        .filter_map(|(index, ty)| match ty.to_string().as_str() {
-            "double" => Some((*index, velk_types::types::Precision::Double)),
-            "float" => Some((*index, velk_types::types::Precision::Single)),
-            _ => None,
-        })
-        .collect();
+    let floats = float_registers(ir, &variable_types);
     let StructureMembers {
         members,
         member_views,
     } = structure_members(ir);
-    let mut arrays: HashMap<String, naming::Layout> = ir
-        .structures
-        .iter()
-        .filter_map(|structure| {
-            let Some(size) = structure.size else {
-                return None;
-            };
-            let layout = naming::Layout { size };
-            Some((structure.name.clone(), layout))
-        })
-        .collect();
-    super::layouts::add_debug(ir, &mut arrays);
-    let mut scaled: std::collections::HashSet<u16> = ir
-        .params
-        .iter()
-        .map(|param| (param.index, &param.ty))
-        .chain(variable_types.iter().map(|(index, ty)| (*index, ty)))
-        .filter(|(_, ty)| scales(ty))
-        .map(|(index, _)| index)
-        .collect();
-    for group in &go_groups {
-        for (index, _, ty) in &group.fields {
-            if !scales(ty) {
-                scaled.remove(index);
-            }
-        }
-    }
-    let element_types = ir
-        .params
-        .iter()
-        .map(|param| (param.index, &param.ty))
-        .chain(variable_types.iter().map(|(index, ty)| (*index, ty)))
-        .filter_map(|(index, ty)| match ty {
-            CType::Pointer(target) => Some((index, target.as_ref().clone())),
-            _ => None,
-        })
-        .collect();
-    // `char` alone, which is neither `signed char` nor `unsigned char`.
-    let plain_char = |ty: &CType| match ty {
-        CType::Pointer(target) => match target.as_ref() {
-            CType::Named(name) => name
-                .split_whitespace()
-                .filter(|word| !matches!(*word, "const" | "volatile"))
-                .eq(["char"]),
-            _ => false,
-        },
-        _ => false,
-    };
-    let mut plain_chars: std::collections::HashSet<String> = ir
-        .params
-        .iter()
-        .filter(|param| plain_char(&param.ty))
-        .map(|param| param.name.clone())
-        .collect();
-    plain_chars.extend(
-        variable_types
-            .iter()
-            .filter(|(_, ty)| plain_char(ty))
-            .map(|(index, _)| match names.get(index) {
-                Some(name) => (*name).to_owned(),
-                None => velk_ir::ir::reg_name(ir.isa, *index, 64),
-            }),
-    );
-    plain_chars.extend(
-        locals
-            .declarations
-            .iter()
-            .flat_map(|local| local.named())
-            .filter(|local| local.ty.as_ref().is_some_and(plain_char))
-            .map(|local| local.name.clone()),
-    );
-    let local_types = || {
-        locals
-            .declarations
-            .iter()
-            .flat_map(|local| local.named())
-            .filter_map(|local| local.ty.as_ref().map(|ty| (local.name.clone(), ty)))
-    };
-    let local_element_types = local_types()
-        .filter_map(|(name, ty)| match ty {
-            CType::Pointer(target) => Some((name, target.as_ref().clone())),
-            _ => None,
-        })
-        .collect();
-    let local_scaled = local_types()
-        .filter(|(_, ty)| scales(ty))
-        .map(|(name, _)| name)
-        .collect();
-    let mut reserved: Vec<String> = names
-        .values()
-        .map(|name| (*name).to_owned())
-        .chain(
-            locals
-                .declarations
-                .iter()
-                .flat_map(|local| local.named())
-                .map(|local| local.name.clone()),
-        )
-        .chain(ir.stack_params.iter().map(|param| param.name.clone()))
-        .chain(
-            variable_types
-                .keys()
-                .map(|index| velk_ir::ir::reg_name(ir.isa, *index, 64)),
-        )
-        .collect();
+    let arrays = structure_layouts(ir);
+    let scaled = scaled_registers(ir, &variable_types, &go_groups);
+    let element_types = register_element_types(ir, &variable_types);
+    let plain_chars = plain_char_names(ir, &variable_types, &names, &locals);
     // With the names of every function and import slot, which the sets
     // made from these share with the whole binary.
     let shared_code = [&symbols.shared().functions, &symbols.shared().import_slots];
@@ -847,71 +483,16 @@ fn render_with(
         &symbols.reserved_names,
         &symbols.shared().data,
     ];
-    if let Some(logical) = logical {
-        reserved.extend(logical.reserved_names());
-    }
-    reserved.push(sanitize(
-        &symbols
-            .functions
-            .get(&ir.addr)
-            .cloned()
-            .or_else(|| ir.name.clone())
-            .unwrap_or_else(|| format!("sub_{:x}", ir.addr)),
-    ));
-    reserved.extend(ir.blocks.iter().flat_map(|block| &block.stmts).filter_map(
-        |stmt| match stmt {
-            Stmt::Call {
-                target: Some(target),
-                through: None,
-                ..
-            } if !symbols.functions.contains_key(target) => Some(format!("sub_{target:x}")),
-            _ => None,
-        },
-    ));
-    reserved.extend(type_reservations(ir, &variable_types, &locals));
-    let return_slot = if ir.isa == velk_base::target::Isa::X86_64
-        && matches!(
-            ir.convention,
-            velk_types::types::Convention::GoAmd64
-                | velk_types::types::Convention::GoAbi0
-                | velk_types::types::Convention::Win64
-        ) {
-        let mut used = super::names::Names::over(shared_all, reserved.iter().cloned());
-        let provider = vacant_name("velk_return_address_slot", &mut used);
-        reserved.push(provider.clone());
-        Some(provider)
-    } else {
-        None
-    };
-    let mut reads = std::collections::HashSet::new();
-    if matches!(
-        ir.isa,
-        velk_base::target::Isa::X86_64 | velk_base::target::Isa::I386
-    ) {
-        for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            for value in stmt.operands() {
-                velk_ir::ir::visit::expr_reads(value, &mut reads);
-            }
-        }
-    }
-    let needed: Vec<_> = [
-        (SegmentBase::Fs, velk_arch::arch::x86::FS_BASE, "fs"),
-        (SegmentBase::Gs, velk_arch::arch::x86::GS_BASE, "gs"),
-    ]
-    .into_iter()
-    .filter(|(_, index, _)| reads.contains(index) && !names.contains_key(index))
-    .collect();
-    let mut segment_bases = Vec::new();
-    if !needed.is_empty() {
-        let mut segment_reserved = super::names::Names::over(shared_all, reserved.iter().cloned());
-        for (segment, index, base) in needed {
-            let provider = vacant_name(&format!("velk_x86_{base}_base"), &mut segment_reserved);
-            let snapshot = vacant_name(&format!("{base}_base"), &mut segment_reserved);
-            reserved.extend([provider.clone(), snapshot.clone()]);
-            declared_registers.insert(index, declared(&CType::U64, false).expect("an integer"));
-            segment_bases.push((segment, index, provider, snapshot));
-        }
-    }
+    let mut reserved =
+        function_reservations(ir, symbols, &names, &locals, &variable_types, logical);
+    let return_slot = return_slot_provider(ir, shared_all, &mut reserved);
+    let segment_bases = name_segment_bases(
+        ir,
+        &names,
+        shared_all,
+        &mut reserved,
+        &mut declared_registers,
+    );
     for (_, index, _, snapshot) in &segment_bases {
         names.insert(*index, snapshot);
     }
@@ -924,16 +505,7 @@ fn render_with(
         reserved.push(call_outputs.temporary.clone());
     }
     reserved.extend(call_outputs.declarations.iter().cloned());
-    let exception_providers: Vec<_> = [
-        (velk_ir::ir::EXCEPTION, "velk_exception_value"),
-        (velk_ir::ir::SELECTOR, "velk_exception_selector"),
-    ]
-    .into_iter()
-    .map(|(index, base)| {
-        let provider = vacant_name(base, &mut call_reserved);
-        (index, format!("{provider}()"), provider)
-    })
-    .collect();
+    let exception_providers = exception_providers(&mut call_reserved);
     for (index, expression, _) in &exception_providers {
         names.insert(*index, expression);
     }
@@ -943,17 +515,7 @@ fn render_with(
     }
     if let Some(logical) = logical {
         for capture in &logical.captures {
-            declared_registers.insert(
-                capture.register,
-                declared(
-                    &ir.params
-                        .iter()
-                        .find(|param| param.index == capture.register)
-                        .map_or(CType::U64, |param| param.ty.clone()),
-                    false,
-                )
-                .expect("an integer"),
-            );
+            declared_registers.insert(capture.register, capture_declaration(ir, capture.register));
             value_bits.remove(&capture.register);
         }
     }
@@ -985,11 +547,7 @@ fn render_with(
         readonly_floats,
         names,
         landing_pads: landing_pads.into_iter().collect(),
-        strings: references
-            .iter()
-            .filter(|reference| reference.pointer.is_none())
-            .filter_map(|reference| reference.text.clone().map(|text| (reference.addr, text)))
-            .collect(),
+        strings: referenced_strings(references),
         slots: locals.slots,
         parameter_addresses: locals.parameter_addresses,
         parameter_reads: locals.parameter_reads,
@@ -1002,45 +560,11 @@ fn render_with(
         local_widths: locals.widths,
         local_aggregates: super::aggregates::layouts(&locals.declarations),
         local_views: locals.views,
-        local_pointer_types: locals
-            .declarations
-            .iter()
-            .flat_map(|local| local.named())
-            .filter_map(|local| {
-                let Some(ty) = local.ty.as_ref().filter(|ty| ty.is_pointer()) else {
-                    return None;
-                };
-                Some((local.name.clone(), ty.to_string().trim_end().to_owned()))
-            })
-            .collect(),
-        local_floats: locals
-            .declarations
-            .iter()
-            .flat_map(|local| local.named())
-            .filter_map(|local| {
-                let Some(ty) = &local.ty else {
-                    return None;
-                };
-                let precision = match ty.to_string().as_str() {
-                    "double" => velk_types::types::Precision::Double,
-                    "float" => velk_types::types::Precision::Single,
-                    _ => return None,
-                };
-                Some((local.name.clone(), precision))
-            })
-            .collect(),
-        signed_locals: locals
-            .declarations
-            .iter()
-            .flat_map(|local| local.named())
-            .filter(|local| match &local.ty {
-                Some(ty) => ty.integer().is_some_and(|(_, signed)| signed),
-                None => local.signed,
-            })
-            .map(|local| local.name.clone())
-            .collect(),
-        local_element_types,
-        local_scaled,
+        local_pointer_types: local_pointer_types(&locals.declarations),
+        local_floats: local_floats(&locals.declarations),
+        signed_locals: signed_locals(&locals.declarations),
+        local_element_types: local_element_types(&locals.declarations),
+        local_scaled: scaled_locals(&locals.declarations),
         wide_parameters,
         symbols,
         globals: {
@@ -1065,14 +589,7 @@ fn render_with(
             declared(&ir.ret_type, false)
         },
         declared: declared_registers,
-        pointer_types: ir
-            .params
-            .iter()
-            .map(|param| (param.index, &param.ty))
-            .chain(variable_types.iter().map(|(index, ty)| (*index, ty)))
-            .filter(|(_, ty)| ty.is_pointer())
-            .map(|(index, ty)| (index, ty.to_string().trim_end().to_owned()))
-            .collect(),
+        pointer_types: register_pointer_types(ir, &variable_types),
         return_pointer_type: (results == 0 && ir.ret_type.is_pointer())
             .then(|| ir.ret_type.to_string().trim_end().to_owned()),
         value_bits,
@@ -1082,23 +599,10 @@ fn render_with(
         memo: Default::default(),
     };
     super::go_values::bind_stack(&go_groups, &mut ctx);
-    for index in [velk_ir::ir::EXCEPTION, velk_ir::ir::SELECTOR] {
-        ctx.pointer_types.remove(&index);
-        ctx.element_types.remove(&index);
-        ctx.floats.remove(&index);
-        ctx.declared
-            .insert(index, declared(&CType::U64, false).expect("an integer"));
-    }
+    type_exception_registers(&mut ctx);
     if let Some(incoming) = incoming {
-        ctx.pointer_types
-            .insert(incoming.register, "unsigned char *".to_owned());
-        for &(offset, width) in &incoming.accesses {
-            let address = render_expr(&incoming.address(offset), &ctx);
-            ctx.parameter_addresses
-                .insert((address.clone(), width), address);
-        }
+        bind_incoming_bytes(incoming, &mut ctx);
     }
-
     if let Some(provider) = &return_slot {
         super::locals::bind_return_slot(ir, provider, &mut ctx);
     }
@@ -1113,26 +617,9 @@ fn render_with(
         .name
         .clone()
         .unwrap_or_else(|| format!("sub_{:x}", ir.addr));
-    out.push_str(&format!("/* velk pseudo-C: {name} @ 0x{:x} */\n", ir.addr));
+    out.push_str(&leading_comments(ir, references, &name, &ctx));
     // The function goes by the name its callers use.
     let name = symbols.functions.get(&ir.addr).cloned().unwrap_or(name);
-    for reference in references {
-        out.push_str(&format!(
-            "/* ref: {} */\n",
-            reference.describe().replace("*/", "* /")
-        ));
-    }
-    // A pointer read as one scalar is no structure, and one to a structure
-    // the debug info names needs no note of its fields.
-    for (access, line) in ir.accesses.iter().zip(ir.access_lines()) {
-        if naming::element_pointer(&Expr::reg(access.register, 64), &ctx).is_none()
-            && !ctx.element_types.get(&access.register).is_some_and(
-                |target| matches!(target, CType::Named(name) if name.starts_with("struct ")),
-            )
-        {
-            out.push_str(&format!("/* struct: {line} */\n"));
-        }
-    }
     // Each definition, to drop the ones nothing in the function names once
     // it is written: folding values into their readers can leave a
     // structure without its variable.
@@ -1143,51 +630,34 @@ fn render_with(
         out.push_str(&definition);
         definitions.push((structure.name.clone(), definition));
     }
-    if ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-        matches!(stmt, Stmt::Machine { instruction, .. } if matches!(instruction,
-            velk_ir::ir::MachineInstruction::Cpuid | velk_ir::ir::MachineInstruction::Xgetbv
-            | velk_ir::ir::MachineInstruction::Rdtsc | velk_ir::ir::MachineInstruction::Rdtscp
-            | velk_ir::ir::MachineInstruction::ReadFlags | velk_ir::ir::MachineInstruction::WriteFlags))
+    if uses_machine_instruction(ir, |instruction| {
+        matches!(
+            instruction,
+            MachineInstruction::Cpuid
+                | MachineInstruction::Xgetbv
+                | MachineInstruction::Rdtsc
+                | MachineInstruction::Rdtscp
+                | MachineInstruction::ReadFlags
+                | MachineInstruction::WriteFlags
+        )
     }) {
         out.push_str(&super::prelude::section(
             "#include <cpuid.h>\n\n#include <x86intrin.h>\n\n",
         ));
     }
     let prototypes_at = out.len();
-    if ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-        matches!(
-            stmt,
-            Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Xgetbv,
-                ..
-            }
-        )
+    if uses_machine_instruction(ir, |instruction| {
+        matches!(instruction, MachineInstruction::Xgetbv)
     }) {
         out.push_str("__attribute__((target(\"xsave\")))\n");
     }
-    out.push_str(&format!(
-        "{} {{\n",
-        declaration(
-            &if results > 0 {
-                CType::Named(super::results::type_name(results))
-            } else {
-                ir.ret_type.clone()
-            },
-            &format!(
-                "{}({})",
-                sanitize(&name),
-                if let Some(types) = symbols.unused_parameters.get(&ir.addr).filter(|_| ir
-                    .params
-                    .is_empty()
-                    && ir.stack_params.is_empty()
-                    && ir.declared_signature.is_none())
-                {
-                    unused_signature(&types.params, &mut call_reserved)
-                } else {
-                    logical.map_or_else(|| signature(ir), abi::Plan::signature)
-                }
-            )
-        )
+    out.push_str(&definition_heading(
+        ir,
+        symbols,
+        &name,
+        results,
+        logical,
+        &mut call_reserved,
     ));
     let decls = locals.declarations;
     // The body is rendered first so only slots it names get declared.
@@ -1226,39 +696,18 @@ fn render_with(
         taken: &ctx.taken.borrow(),
         call_returns_used: &ctx.call_returns_used.borrow(),
     });
-    if let Some(provider) = &stack_provider {
-        prototypes.push_str(&format!(
-            "uint64_t {provider}(void); /* target entry stack pointer */\n"
-        ));
-    }
-    if let Some(argument) = &caller_argument
-        && mentions.contains(&argument.name)
-    {
-        prototypes.push_str(&format!(
-            "extern uint8_t *{}; /* entry stack offset: 0x{:x} */\n",
-            argument.provider, argument.offset
-        ));
-    }
-    for (_, _, provider) in &exception_providers {
-        if code_names.contains(provider.as_str()) {
-            prototypes.push_str(&format!("uint64_t {provider}(void);\n"));
-        }
-    }
-    let provider = &ctx.call_outputs.dynamic_target;
-    if !provider.is_empty() && code_names.contains(provider.as_str()) {
-        prototypes.push_str(&format!("uint64_t {provider}(void);\n"));
-    }
-    if code_names.contains(ctx.jump_provider.as_str()) {
-        prototypes.push_str(&format!("uint64_t {}(uint64_t);\n", ctx.jump_provider));
-    }
-    for (_, _, provider, _) in &segment_bases {
-        prototypes.push_str(&format!("uint64_t {provider}(void);\n"));
-    }
-    if let Some(provider) = return_slot.filter(|provider| code_names.contains(provider.as_str())) {
-        prototypes.push_str(&format!(
-            "uint64_t *{provider}(void); /* target frame's return-address slot */\n"
-        ));
-    }
+    prototypes.push_str(&provider_prototypes(
+        &Providers {
+            stack: stack_provider.as_deref(),
+            caller_argument: caller_argument.as_ref(),
+            exceptions: &exception_providers,
+            segment_bases: &segment_bases,
+            return_slot: return_slot.as_deref(),
+        },
+        &ctx,
+        &mentions,
+        &code_names,
+    ));
     out.insert_str(prototypes_at, &super::prelude::section(&prototypes));
     let tables = ctx.virtual_tables.declarations(&body);
     out.insert_str(prototypes_at, &tables);
@@ -1268,10 +717,7 @@ fn render_with(
             ir,
             results,
             |address| {
-                let name = symbols
-                    .functions
-                    .get(&address)
-                    .map_or_else(|| format!("sub_{address:x}"), |name| sanitize(name));
+                let name = symbols.function_name(address);
                 code_names.contains(name.as_str())
             },
             ctx.call_outputs
@@ -1315,14 +761,7 @@ fn render_with(
     out.push_str(&declarations);
     out.push_str(&initialized);
     out.push_str("}\n");
-    // The definition is the one place a structure nothing uses is named.
-    for (name, definition) in definitions {
-        if out.matches(&format!("struct {name} ")).count() == 1 {
-            out = out.replacen(&definition, "", 1);
-        } else {
-            out = out.replacen(&definition, &super::prelude::section(&definition), 1);
-        }
-    }
+    let mut out = drop_unused_structures(out, definitions);
     let globals = ctx.globals.finish(&body, &mut out);
     out.insert_str(definitions_at, &super::prelude::section(&globals));
     let debug = debug_definitions(ir, &out, &ctx.arrays, &symbols.user_definitions);
@@ -1357,76 +796,134 @@ fn render_with(
     rendered
 }
 
-struct StructureMembers {
-    members: HashMap<(String, i64), velk_types::types::Member>,
-    member_views: HashMap<(String, i64), Vec<velk_types::types::Member>>,
+/// The text of each referenced string that is not reached through a
+/// pointer, by address.
+fn referenced_strings(references: &[Reference]) -> HashMap<u64, String> {
+    references
+        .iter()
+        .filter(|reference| reference.pointer.is_none())
+        .filter_map(|reference| reference.text.clone().map(|text| (reference.addr, text)))
+        .collect()
 }
 
-fn structure_members(ir: &FunctionIr) -> StructureMembers {
-    // Each field of a recovered structure, and for the fields that share a
-    // cell, the union member naming each.
-    let mut member_views: HashMap<(String, i64), Vec<velk_types::types::Member>> = HashMap::new();
-    let mut members: HashMap<(String, i64), velk_types::types::Member> = ir
-        .members
-        .iter()
-        .cloned()
-        .map(|member| ((member.structure.clone(), member.offset), member))
-        .collect();
-    for structure in &ir.structures {
-        for (start, size, fields) in velk_types::types::unions::cells(&structure.fields) {
-            let Ok(start) = i64::try_from(start) else {
-                continue;
-            };
-            let name = format!("f_{start:x}");
-            if let [(_, ty)] = fields.as_slice() {
-                members.insert(
-                    (structure.name.clone(), start),
-                    velk_types::types::Member {
-                        structure: structure.name.clone(),
-                        offset: start,
-                        name,
-                        ty: ty.clone(),
-                        width: size,
-                    },
-                );
-                continue;
-            }
-            let Ok(start_u64) = u64::try_from(start) else {
-                continue;
-            };
-            let views = union_views(start_u64, &fields);
-            for (offset, width, signed) in &views {
-                let indexed = views
-                    .iter()
-                    .any(|(other, size, _)| size == width && *other != 0);
-                let member = velk_types::types::unions::member(
-                    *width,
-                    *signed,
-                    *offset,
-                    if indexed {
-                        MemberIndex::Array
-                    } else {
-                        MemberIndex::Scalar
-                    },
-                );
-                let at = start.saturating_add(*offset);
-                member_views
-                    .entry((structure.name.clone(), at))
-                    .or_default()
-                    .push(velk_types::types::Member {
-                        structure: structure.name.clone(),
-                        offset: at,
-                        name: format!("{name}.{member}"),
-                        ty: CType::int(*width, *signed),
-                        width: u64::from(*width),
-                    });
-            }
+/// Types the registers a landing pad receives as plain 64-bit integers.
+fn type_exception_registers(ctx: &mut Ctx<'_>) {
+    for index in [velk_ir::ir::EXCEPTION, velk_ir::ir::SELECTOR] {
+        ctx.pointer_types.remove(&index);
+        ctx.element_types.remove(&index);
+        ctx.floats.remove(&index);
+        ctx.declared
+            .insert(index, declared(&CType::U64, false).expect("an integer"));
+    }
+}
+
+/// Types the register that holds the incoming stack bytes and records the
+/// address of each access into them.
+fn bind_incoming_bytes(incoming: &stack_bytes::Plan, ctx: &mut Ctx<'_>) {
+    ctx.pointer_types
+        .insert(incoming.register, "unsigned char *".to_owned());
+    for &(offset, width) in &incoming.accesses {
+        let address = render_expr(&incoming.address(offset), ctx);
+        ctx.parameter_addresses
+            .insert((address.clone(), width), address);
+    }
+}
+
+/// The comments ahead of the definition: its name and address, each
+/// reference, and the fields seen through each pointer read as a structure.
+fn leading_comments(
+    ir: &FunctionIr,
+    references: &[Reference],
+    name: &str,
+    ctx: &Ctx<'_>,
+) -> String {
+    let mut out = format!("/* velk pseudo-C: {name} @ 0x{:x} */\n", ir.addr);
+    for reference in references {
+        out.push_str(&format!(
+            "/* ref: {} */\n",
+            reference.describe().replace("*/", "* /")
+        ));
+    }
+    // A pointer read as one scalar is no structure, and one to a structure
+    // the debug info names needs no note of its fields.
+    for (access, line) in ir.accesses.iter().zip(ir.access_lines()) {
+        if naming::element_pointer(&Expr::reg(access.register, 64), ctx).is_none()
+            && !ctx.element_types.get(&access.register).is_some_and(
+                |target| matches!(target, CType::Named(name) if name.starts_with("struct ")),
+            )
+        {
+            out.push_str(&format!("/* struct: {line} */\n"));
         }
     }
-    StructureMembers {
-        members,
-        member_views,
+    out
+}
+
+/// Whether the body holds a machine instruction that `wanted` accepts.
+fn uses_machine_instruction(
+    ir: &FunctionIr,
+    wanted: impl Fn(&velk_ir::ir::MachineInstruction) -> bool,
+) -> bool {
+    ir.blocks
+        .iter()
+        .flat_map(|block| &block.stmts)
+        .any(|stmt| matches!(stmt, Stmt::Machine { instruction, .. } if wanted(instruction)))
+}
+
+/// The external functions and objects that stand for machine state the
+/// body reads without defining it.
+struct Providers<'a> {
+    stack: Option<&'a str>,
+    caller_argument: Option<&'a super::locals::CallerArgument>,
+    exceptions: &'a [(u16, String, String)],
+    segment_bases: &'a [&'a (SegmentBase, u16, String, String)],
+    return_slot: Option<&'a str>,
+}
+
+/// A declaration for each provider the body names.
+fn provider_prototypes(
+    providers: &Providers<'_>,
+    ctx: &Ctx<'_>,
+    mentions: &variables::Mentions<'_>,
+    code_names: &rustc_hash::FxHashSet<&str>,
+) -> String {
+    let mut prototypes = String::new();
+    if let Some(provider) = providers.stack {
+        prototypes.push_str(&format!(
+            "uint64_t {provider}(void); /* target entry stack pointer */\n"
+        ));
     }
+    if let Some(argument) = providers.caller_argument
+        && mentions.contains(&argument.name)
+    {
+        prototypes.push_str(&format!(
+            "extern uint8_t *{}; /* entry stack offset: 0x{:x} */\n",
+            argument.provider, argument.offset
+        ));
+    }
+    for (_, _, provider) in providers.exceptions {
+        if code_names.contains(provider.as_str()) {
+            prototypes.push_str(&format!("uint64_t {provider}(void);\n"));
+        }
+    }
+    let provider = &ctx.call_outputs.dynamic_target;
+    if !provider.is_empty() && code_names.contains(provider.as_str()) {
+        prototypes.push_str(&format!("uint64_t {provider}(void);\n"));
+    }
+    if code_names.contains(ctx.jump_provider.as_str()) {
+        prototypes.push_str(&format!("uint64_t {}(uint64_t);\n", ctx.jump_provider));
+    }
+    for (_, _, provider, _) in providers.segment_bases {
+        prototypes.push_str(&format!("uint64_t {provider}(void);\n"));
+    }
+    if let Some(provider) = providers
+        .return_slot
+        .filter(|provider| code_names.contains(provider))
+    {
+        prototypes.push_str(&format!(
+            "uint64_t *{provider}(void); /* target frame's return-address slot */\n"
+        ));
+    }
+    prototypes
 }
 
 fn render_body(
@@ -1498,26 +995,6 @@ fn render_body(
     body
 }
 
-pub(super) fn variable_name(reserved: &mut impl super::names::Taken) -> String {
-    for index in 1usize.. {
-        let name = format!("v{index}");
-        if reserved.take(name.clone()) {
-            return name;
-        }
-    }
-    unreachable!("all variable names are reserved")
-}
-
-pub(super) fn vacant_name(base: &str, reserved: &mut impl super::names::Taken) -> String {
-    let mut name = base.to_owned();
-    let mut suffix = 2;
-    while !reserved.take(name.clone()) {
-        name = format!("{base}_{suffix}");
-        suffix += 1;
-    }
-    name
-}
-
 pub fn code_mentions(text: &str, name: &str) -> bool {
     code_names(text).any(|identifier| identifier == name)
 }
@@ -1575,194 +1052,6 @@ pub(super) fn code_names(text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
-/// A structure's definition: on one line when short, else a member a line.
-pub fn structure_definition(structure: &velk_types::types::Structure) -> String {
-    let mut members = Vec::new();
-    let mut end = 0;
-    for (offset, size, fields) in velk_types::types::unions::cells(&structure.fields) {
-        if offset > end {
-            members.push(format!("uint8_t gap_0x{end:x}[0x{:x}];", offset - end));
-        }
-        let name = format!("f_{offset:x}");
-        match fields.as_slice() {
-            [(_, ty)] => members.push(format!("{};", declaration(ty, &name))),
-            _ => members.push(format!(
-                "union {{ {} }} {name};",
-                velk_types::types::unions::members(
-                    u8::try_from(size).unwrap_or(8),
-                    &union_views(offset, &fields)
-                )
-                .join(" ")
-            )),
-        }
-        end = offset.saturating_add(size);
-    }
-    if let Some(size) = structure.size
-        && size > end
-    {
-        members.push(format!("uint8_t gap_0x{end:x}[0x{:x}];", size - end));
-    }
-    defined(&format!("struct {}", structure.name), &members)
-}
-
-/// The accesses a structure's cell at `start` shares: each field's offset
-/// into the cell, width and sign.
-fn union_views(start: u64, fields: &[(u64, CType)]) -> Vec<(i64, u8, bool)> {
-    fields
-        .iter()
-        .filter_map(|(offset, ty)| {
-            let (bits, signed) = ty.integer()?;
-            let width = u8::try_from(bits / 8).ok()?;
-            let offset = i64::try_from(offset.checked_sub(start)?).ok()?;
-            Some((offset, width, signed))
-        })
-        .collect()
-}
-
-fn defined(name: &str, members: &[String]) -> String {
-    let line = format!("{name} {{ {} }};", members.join(" "));
-    if line.len() <= MAX_INLINE_STRUCTURE_LENGTH {
-        return format!("{line}\n");
-    }
-    let mut text = format!("{name} {{\n");
-    for member in members {
-        text.push_str(&format!("    {member}\n"));
-    }
-    format!("{text}}};\n")
-}
-
-/// The definitions from the debug info that the printed code needs to
-/// compile: those reached by member access, held by value, or sized for
-/// pointer arithmetic, after those they hold by value in turn.
-fn debug_definitions(
-    ir: &FunctionIr,
-    code: &str,
-    arrays: &HashMap<String, naming::Layout>,
-    user_definitions: &std::collections::HashSet<String>,
-) -> String {
-    let named = |name: &str| {
-        code.match_indices(name).any(|(at, _)| {
-            !code[at + name.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
-        })
-    };
-    let needed = |definition: &velk_types::types::Definition| {
-        named(&definition.name)
-            && (definition
-                .name
-                .strip_prefix("struct ")
-                .is_some_and(|name| arrays.contains_key(name))
-                || definition.fields.iter().any(|field| {
-                    code.contains(&format!("->{field}")) || code.contains(&format!(".{field}"))
-                })
-                || code
-                    .match_indices(&format!("{} ", definition.name))
-                    .any(|(at, _)| !code[at + definition.name.len() + 1..].starts_with('*')))
-    };
-    let mut ordered: Vec<&velk_types::types::Definition> = Vec::new();
-    fn place<'a>(
-        definition: &'a velk_types::types::Definition,
-        all: &'a [velk_types::types::Definition],
-        members: &[velk_types::types::Member],
-        code: &str,
-        ordered: &mut Vec<&'a velk_types::types::Definition>,
-        visited: &mut std::collections::HashSet<String>,
-        depth: usize,
-    ) {
-        if depth > 8 || !visited.insert(definition.name.clone()) {
-            return;
-        }
-        for inner in &definition.contains {
-            if let Some(inner) = all.iter().find(|candidate| candidate.name == *inner) {
-                place(inner, all, members, code, ordered, visited, depth + 1);
-            }
-        }
-        for member in members {
-            if definition.name.strip_prefix("struct ") != Some(member.structure.as_str())
-                || !code.contains(&format!("->{}", member.name))
-            {
-                continue;
-            }
-            let Some(name) = velk_prototypes::prototypes::record_name(&member.ty) else {
-                continue;
-            };
-            if let Some(inner) = all.iter().find(|candidate| candidate.name == name) {
-                place(inner, all, members, code, ordered, visited, depth + 1);
-            }
-        }
-        ordered.push(definition);
-    }
-    let mut visited = std::collections::HashSet::new();
-    for definition in ir
-        .definitions
-        .iter()
-        .filter(|definition| needed(definition))
-    {
-        place(
-            definition,
-            &ir.definitions,
-            &ir.members,
-            code,
-            &mut ordered,
-            &mut visited,
-            0,
-        );
-    }
-    let mut forwards = Vec::new();
-    for definition in &ordered {
-        if !definition
-            .members
-            .iter()
-            .any(|member| member.contains("(*"))
-        {
-            continue;
-        }
-        for member in &definition.members {
-            let words: Vec<&str> = member
-                .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
-                .filter(|word| !word.is_empty())
-                .collect();
-            for pair in words.windows(2) {
-                if matches!(pair[0], "struct" | "union") {
-                    forwards.push(format!("{} {};\n", pair[0], pair[1]));
-                }
-            }
-        }
-    }
-    forwards.sort();
-    forwards.dedup();
-    let declarations: String = ordered
-        .iter()
-        .filter(|definition| !user_definitions.contains(&definition.name))
-        .map(|definition| {
-            let mut members = definition.members.clone();
-            if let Some(alignment) = definition.alignment
-                && alignment.is_power_of_two()
-                && !definition.compatible_profiles.is_empty()
-                && let Some(first) = members.first_mut()
-            {
-                *first = format!("__attribute__((aligned({alignment}))) {first}");
-            }
-            let text = defined(&definition.name, &members);
-            if definition.name.starts_with("struct go_")
-                || velk_prototypes::prototypes::is_library_record(definition)
-                || code.contains("; /* address: 0x")
-            {
-                super::prelude::section(&format!("{text}\n"))
-            } else {
-                text
-            }
-        })
-        .collect();
-    if forwards.is_empty() {
-        declarations
-    } else {
-        format!(
-            "{}{declarations}",
-            super::prelude::section(&forwards.concat())
-        )
-    }
-}
-
 fn physical_float_parameters(ir: &mut FunctionIr) -> std::collections::HashSet<u16> {
     let mut captured = std::collections::HashSet::new();
     if !ir.params.iter().any(|param| {
@@ -1797,180 +1086,3 @@ fn physical_float_parameters(ir: &mut FunctionIr) -> std::collections::HashSet<u
     }
     captured
 }
-
-/// The general and vector slots the body reads or writes, except the stack pointer.
-fn machine_registers(
-    ir: &FunctionIr,
-) -> (
-    std::collections::BTreeSet<u16>,
-    std::collections::HashSet<u16>,
-) {
-    let general = match ir.isa {
-        velk_base::target::Isa::I386 => 0..8,
-        velk_base::target::Isa::X86_64 => 0..16,
-        velk_base::target::Isa::AArch64 => 0..31,
-        velk_base::target::Isa::Arm32 => 0..15,
-        velk_base::target::Isa::RiscV64 => 0..31,
-        velk_base::target::Isa::Mips32 => 0..33,
-        velk_base::target::Isa::Unsupported => 0..0,
-    };
-    let mut used = std::collections::HashSet::new();
-    let mut written = std::collections::HashSet::new();
-    for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        written.extend(velk_ir::ir::visit::statement_registers(stmt).0);
-        for value in stmt.operands() {
-            velk_ir::ir::visit::expr_reads(value, &mut used);
-        }
-        if let Stmt::Assign { dest, .. } = stmt {
-            used.insert(dest.index);
-        }
-        used.extend(stmt.call_outputs().iter().map(|output| output.dest.index));
-    }
-    let used = used
-        .into_iter()
-        .filter(|index| {
-            (general.contains(index) || velk_arch::arch::vector_half(ir.isa, *index).is_some())
-                && *index != stack_pointer(ir.isa)
-        })
-        .collect();
-    (used, written)
-}
-
-/// How each parameter, variable and register named for the body is
-/// declared, where its type is an integer or a pointer.
-fn declared_types(
-    ir: &FunctionIr,
-    variables: &std::collections::BTreeMap<u16, CType>,
-    machine: impl Iterator<Item = u16>,
-) -> HashMap<u16, expr::Declared> {
-    let mut types: HashMap<u16, expr::Declared> = machine
-        .map(|index| (index, declared(&CType::U64, false).expect("an integer")))
-        .collect();
-    for (index, ty) in variables {
-        types.extend(declared(ty, false).map(|declared| (*index, declared)));
-    }
-    for param in &ir.params {
-        types.extend(declared(&param.ty, true).map(|declared| (param.index, declared)));
-    }
-    types
-}
-
-/// How a value of type `ty` is declared, for an integer or a pointer.
-fn declared(ty: &CType, param: bool) -> Option<expr::Declared> {
-    match ty.integer() {
-        Some((bits, signed)) => Some(expr::Declared {
-            bits,
-            signed,
-            param,
-            integer: true,
-        }),
-        None => ty.is_pointer().then_some(expr::Declared {
-            bits: 64,
-            signed: false,
-            param,
-            integer: false,
-        }),
-    }
-}
-
-/// The union a field of a local declares for the accesses that share it,
-/// one member per width from the widest, `union { int64_t as_i64; uint32_t
-/// as_u32[2]; } f_8`, and one packed structure per layer of accesses that
-/// do not overlap one another.
-fn union_declaration(field: &super::locals::Local, name: &str) -> String {
-    let mut views: Vec<(i64, u8, bool)> = Vec::new();
-    let mut layers: std::collections::BTreeMap<&str, Vec<&super::locals::Local>> =
-        std::collections::BTreeMap::new();
-    for view in &field.views {
-        let Some(path) = view
-            .name
-            .strip_prefix(field.name.as_str())
-            .and_then(|path| path.strip_prefix('.'))
-        else {
-            continue;
-        };
-        if let Some((layer, _)) = path.split_once('.') {
-            layers.entry(layer).or_default().push(view);
-            continue;
-        }
-        views.push((
-            view.slot.saturating_sub(field.slot),
-            view.width,
-            view.signed,
-        ));
-    }
-    let mut members = velk_types::types::unions::members(field.width, &views);
-    for (layer, mut fields) in layers {
-        fields.sort_by_key(|view| view.slot);
-        let mut parts = Vec::new();
-        let mut end = 0;
-        for view in fields {
-            let offset = view.slot.saturating_sub(field.slot);
-            if offset > end {
-                parts.push(format!("uint8_t gap_{end:x}[0x{:x}];", offset - end));
-            }
-            let Some(member) = view.name.rsplit('.').next() else {
-                continue;
-            };
-            parts.push(format!("{} {member};", type_of(view.width, view.signed)));
-            end = offset.saturating_add(i64::from(view.width));
-        }
-        members.push(format!(
-            "struct __attribute__((packed)) {{ {} }} {layer};",
-            parts.join(" ")
-        ));
-    }
-    format!("union {{ {} }} {name}", members.join(" "))
-}
-
-/// `name` declared as `ty`, the star of a pointer next to the name.
-pub(crate) fn declaration(ty: &CType, name: &str) -> String {
-    ty.declaration(name)
-}
-
-fn signature(ir: &FunctionIr) -> String {
-    let declare = declaration;
-    // Parameters in the caller's frame take their declared places among the
-    // register ones.
-    let mut registers = ir.params.iter();
-    let mut parts = Vec::new();
-    for position in 0..ir.params.len() + ir.stack_params.len() {
-        match ir
-            .stack_params
-            .iter()
-            .find(|param| param.position == position)
-        {
-            Some(param) => parts.push(declare(&param.ty, &param.name)),
-            None => {
-                if let Some(param) = registers.next() {
-                    parts.push(declare(&param.ty, &param.name));
-                }
-            }
-        }
-    }
-    if ir.variadic {
-        parts.push("...".to_owned());
-    }
-    if parts.is_empty() {
-        return "void".to_owned();
-    }
-    parts.join(", ")
-}
-
-fn unused_signature(types: &[CType], reserved: &mut impl super::names::Taken) -> String {
-    if types.is_empty() {
-        return "void".into();
-    }
-    types
-        .iter()
-        .enumerate()
-        .map(|(position, ty)| {
-            let name = vacant_name(&format!("unused_arg_{position}"), reserved);
-            declaration(ty, &name)
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-/// The longest structure definition written on one line.
-const MAX_INLINE_STRUCTURE_LENGTH: usize = 100;

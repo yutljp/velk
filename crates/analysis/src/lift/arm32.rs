@@ -1,230 +1,33 @@
 //! Decodes and lifts little-endian A32 and T32 instructions.
 
+mod decode;
+mod disassembly;
 mod instruction_fallback;
+mod literals;
+
+pub use disassembly::{disassembly, position_independent_instruction};
+pub(super) use literals::resolve_internal_pc_loads;
+pub use literals::{fold_literals, literal};
 
 use std::collections::HashSet;
 
-use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand, RegShiftStyle, ShiftStyle};
+use yaxpeax_arm::armv7::{Instruction, Opcode, Operand, RegShiftStyle, ShiftStyle};
+
+use decode::{Step, decode};
+use disassembly::unsupported_declaration;
 
 use super::flags::{Flags, Test};
-use super::{Decoded, Machine, Summaries, Write};
+use super::{Machine, Summaries, Write};
 use velk_base::error::LiftError;
 use velk_base::target::Isa;
 use velk_ir::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
-use velk_loader::loader::{ArmMode, Image};
+#[cfg(test)]
+use velk_loader::loader::ArmMode;
+use velk_loader::loader::Image;
 use velk_program::program::Program;
 use velk_types::types::CallKind;
-
-pub fn position_independent_instruction(bytes: &[u8]) -> bool {
-    matches!(
-        instruction_fallback::decode(bytes, velk_loader::loader::ArmMode::Arm),
-        Some(
-            instruction_fallback::Instruction::Extend { .. }
-                | instruction_fallback::Instruction::Divide { .. }
-                | instruction_fallback::Instruction::Bitfield { .. }
-                | instruction_fallback::Instruction::Reverse { .. }
-                | instruction_fallback::Instruction::HalfMultiply { .. }
-                | instruction_fallback::Instruction::HighMultiply { .. }
-        )
-    )
-}
-
-pub(super) enum Step {
-    Guard {
-        condition: Cond,
-        target: u64,
-    },
-    Execute {
-        instruction: Instruction,
-        additional: Option<instruction_fallback::Instruction>,
-        pc: u64,
-        next: u64,
-        target: Option<u64>,
-    },
-}
-
-fn signed(value: u32, bits: u32) -> i64 {
-    i64::from((value << (32 - bits)) as i32 >> (32 - bits))
-}
-
-fn target(instruction: &Instruction, bytes: &[u8], pc: u64) -> Option<u64> {
-    if !matches!(
-        instruction.opcode,
-        Opcode::B | Opcode::BL | Opcode::BLX | Opcode::CBZ | Opcode::CBNZ
-    ) {
-        return None;
-    }
-    if matches!(instruction.operands[0], Operand::Reg(_))
-        && !matches!(instruction.opcode, Opcode::CBZ | Opcode::CBNZ)
-    {
-        return None;
-    }
-    let [first, second, ..] = bytes else {
-        return None;
-    };
-    let half = u32::from(u16::from_le_bytes([*first, *second]));
-    let offset = if !instruction.thumb {
-        let [a, b, c, d, ..] = bytes else {
-            return None;
-        };
-        let word = u32::from_le_bytes([*a, *b, *c, *d]);
-        signed((word & 0xffffff) << 2, 26)
-            + 8
-            + if instruction.opcode == Opcode::BLX {
-                i64::from((word >> 23) & 2)
-            } else {
-                0
-            }
-    } else if !instruction.wide {
-        if matches!(instruction.opcode, Opcode::CBZ | Opcode::CBNZ) {
-            i64::from(((half >> 3) & 0x1f) * 2 + ((half >> 9) & 1) * 64) + 4
-        } else if half & 0xf000 == 0xd000 {
-            signed((half & 255) << 1, 9) + 4
-        } else {
-            signed((half & 2047) << 1, 12) + 4
-        }
-    } else {
-        let [_, _, third, fourth, ..] = bytes else {
-            return None;
-        };
-        let low = u32::from(u16::from_le_bytes([*third, *fourth]));
-        let s = (half >> 10) & 1;
-        let j1 = (low >> 13) & 1;
-        let j2 = (low >> 11) & 1;
-        if low & 0xd000 == 0x8000 {
-            signed(
-                s << 20 | j2 << 19 | j1 << 18 | (half & 63) << 12 | (low & 2047) << 1,
-                21,
-            ) + 4
-        } else {
-            signed(
-                s << 24
-                    | (1 ^ j1 ^ s) << 23
-                    | (1 ^ j2 ^ s) << 22
-                    | (half & 1023) << 12
-                    | (low & 2047) << 1,
-                25,
-            ) + 4
-        }
-    };
-    let base = if instruction.thumb && instruction.opcode == Opcode::BLX {
-        pc & !3
-    } else {
-        pc
-    };
-    Some((base as u32).wrapping_add(offset as u32) as u64 & !1)
-}
-
-fn decode(image: &Image, bytes: &[u8], addr: u64) -> (Vec<Decoded<Step>>, Option<String>) {
-    use yaxpeax_arch::{Decoder, ReaderBuilder};
-
-    let mut decoded = Vec::new();
-    let mut offset = 0;
-    let mut it = 0u8;
-    while offset < bytes.len() {
-        let Some(pc) = addr.checked_add(offset as u64) else {
-            return (decoded, Some("ARM instruction address overflow".into()));
-        };
-        let mode = image.arm_mode(pc & !1);
-        if mode == ArmMode::Data {
-            offset += 1;
-            continue;
-        }
-        let decoder = armv7::InstDecoder::default()
-            .allow_nonconforming(false)
-            .with_thumb_mode(mode == ArmMode::Thumb);
-        let mut reader = ReaderBuilder::<u32, u8>::read_at(&bytes[offset..], 0);
-        let fallback_instruction = instruction_fallback::decode(&bytes[offset..], mode);
-        let mut instruction = match decoder.decode(&mut reader) {
-            Ok(instruction) => instruction,
-            Err(_) if mode == ArmMode::Arm && double_literal(&bytes[offset..]).is_some() => {
-                double_literal(&bytes[offset..]).expect("validated double-word literal encoding")
-            }
-            Err(_) if fallback_instruction.is_some() => Instruction {
-                condition: if mode == ArmMode::Thumb {
-                    armv7::ConditionCode::AL
-                } else {
-                    instruction_fallback::condition(bytes[offset + 3] >> 4)
-                },
-                thumb: mode == ArmMode::Thumb,
-                wide: mode == ArmMode::Thumb,
-                ..Instruction::default()
-            },
-            Err(error) => {
-                return (
-                    decoded,
-                    Some(format!("undecodable ARM instruction at 0x{pc:x}: {error}")),
-                );
-            }
-        };
-        let len = if instruction.thumb && !instruction.wide {
-            2
-        } else {
-            4
-        };
-        let Some(next) = pc.checked_add(len as u64) else {
-            return (
-                decoded,
-                Some(format!("ARM instruction address overflow at 0x{pc:x}")),
-            );
-        };
-        let mut condition = Cond::from_code(instruction.condition as u8);
-        if instruction.opcode == Opcode::IT {
-            if it != 0 {
-                return (decoded, Some(format!("nested IT at 0x{pc:x}")));
-            }
-            let [Operand::Imm32(cond), Operand::Imm32(mask), ..] = instruction.operands else {
-                return (decoded, Some(format!("invalid IT at 0x{pc:x}")));
-            };
-            it = ((cond << 4) | mask) as u8;
-        } else if it != 0 {
-            condition = Cond::from_code(it >> 4);
-            // Narrow Thumb arithmetic implicitly sets flags only outside IT.
-            if !instruction.wide
-                && !matches!(instruction.opcode, Opcode::CMP | Opcode::CMN | Opcode::TST)
-            {
-                instruction.s = false;
-            }
-            it = if it & 7 == 0 {
-                0
-            } else {
-                (it & 0xe0) | ((it << 1) & 0x1f)
-            };
-        }
-        let destination = image
-            .relocations
-            .get(&pc)
-            .map(|value| value & !1)
-            .or_else(|| target(&instruction, &bytes[offset..], pc));
-        let body = if let Some(cond) = condition {
-            decoded.push(Decoded {
-                pc,
-                next: pc + 1,
-                instruction: Step::Guard {
-                    condition: cond.invert(),
-                    target: next,
-                },
-            });
-            pc + 1
-        } else {
-            pc
-        };
-        decoded.push(Decoded {
-            pc: body,
-            next,
-            instruction: Step::Execute {
-                instruction,
-                additional: fallback_instruction,
-                pc,
-                next,
-                target: destination,
-            },
-        });
-        offset += len;
-    }
-    let stop = (it != 0).then(|| "truncated ARM IT block".into());
-    (decoded, stop)
-}
+#[cfg(test)]
+use yaxpeax_arm::armv7;
 
 pub(super) fn lift(
     program: &Program,
@@ -274,8 +77,7 @@ pub(super) fn lift_in_mode(
                 super::execution::Located::new(
                     Lifter {
                         image,
-                        stmts: Vec::new(),
-                        flags: super::flags::State::default(),
+                        out: super::Emitter::default(),
                         float_comparison: false,
                     },
                     mode,
@@ -330,262 +132,9 @@ pub(super) fn lift_in_mode(
     }
 }
 
-/// Resolves only destinations decoded in the instruction mode selected by the load.
-pub(super) fn resolve_internal_pc_loads(
-    program: &Program,
-    blocks: &mut [Block],
-    starts: &HashSet<u64>,
-) -> HashSet<u64> {
-    let image = &program.image;
-    if !blocks.iter().any(|block| {
-        matches!(block.stmts.last(),
-        Some(Stmt::BrIndirect { target, .. }) if *target == Expr::reg(velk_ir::ir::EXCHANGE, 64))
-    }) {
-        return HashSet::new();
-    }
-    let proven = crate::analysis::constant_branch_targets(blocks, program);
-    let mut targets = HashSet::new();
-    for block in blocks {
-        if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { target, .. })
-            if *target == Expr::reg(velk_ir::ir::EXCHANGE, 64))
-        {
-            continue;
-        }
-        let Some(&value) = proven.get(&block.start) else {
-            continue;
-        };
-        let destination = value & !1;
-        let mode = if value & 1 != 0 {
-            ArmMode::Thumb
-        } else {
-            ArmMode::Arm
-        };
-        if starts.contains(&destination)
-            && image.arm_mode(destination) == mode
-            && (mode == ArmMode::Thumb || destination & 3 == 0)
-        {
-            targets.insert(destination);
-            *block.stmts.last_mut().expect("indirect branch") = Stmt::Br {
-                target: Some(destination),
-                at: block.stmts.last().and_then(Stmt::origin),
-            };
-        }
-    }
-    targets
-}
-
-fn unsupported_declaration(image: &Image, address: u64) -> bool {
-    let Some(types) = velk_loader::loader::dwarf::function_types(image, address) else {
-        return false;
-    };
-    !crate::analysis::abi::aapcs32_words(&types)
-}
-
-pub fn disassembly(
-    image: &Image,
-    bytes: &[u8],
-    addr: u64,
-    max: usize,
-) -> Vec<super::RawInstruction> {
-    let (decoded, stop) = decode(image, bytes, addr);
-    let mut literal_values = [None; 16];
-    let mut lines: Vec<_> = decoded
-        .iter()
-        .filter_map(|d| match &d.instruction {
-            Step::Execute {
-                instruction,
-                additional,
-                pc,
-                next,
-                target,
-            } => {
-                let text = match additional {
-                    Some(extra) => {
-                        let text = extra.to_string();
-                        let (mnemonic, operands) = text.split_once(' ').unwrap_or((&text, ""));
-                        format!("{mnemonic}{} {operands}", instruction.condition)
-                    }
-                    None => instruction.to_string(),
-                };
-                let reference = target
-                    .map(|address| super::Reference {
-                        address,
-                        kind: super::ReferenceKind::Branch,
-                    })
-                    .or_else(|| {
-                        pc_relative_reference(instruction, *pc, bytes, addr, &literal_values)
-                    });
-                if instruction.opcode == Opcode::LDR
-                    && let (Some(reference), Operand::Reg(destination)) =
-                        (reference, instruction.operands[0])
-                    && matches!(reference.kind, super::ReferenceKind::LiteralPool)
-                {
-                    let register = usize::from(destination.number());
-                    literal_values.fill(None);
-                    if let Some(value) = image
-                        .read_vaddr(reference.address, 4)
-                        .and_then(|value| value.try_into().ok())
-                        .map(u32::from_le_bytes)
-                        && let Some(slot) = literal_values.get_mut(register)
-                    {
-                        *slot = Some(value);
-                    }
-                } else {
-                    literal_values.fill(None);
-                }
-                Some(super::RawInstruction {
-                    addr: *pc,
-                    end: *next,
-                    text,
-                    reference,
-                })
-            }
-            _ => None,
-        })
-        .take(max)
-        .collect();
-    if lines.len() < max && stop.is_some() {
-        let at = lines.last().map_or(addr, |line| line.end);
-        lines.push(super::RawInstruction {
-            addr: at,
-            end: at,
-            text: stop.unwrap_or_else(|| "undecodable ARM instruction".to_owned()),
-            reference: None,
-        });
-    }
-    lines
-}
-
-fn pc_relative_reference(
-    instruction: &Instruction,
-    pc: u64,
-    bytes: &[u8],
-    base: u64,
-    literal_values: &[Option<u32>; 16],
-) -> Option<super::Reference> {
-    use super::{Reference, ReferenceKind};
-
-    let Some(relative) = pc.checked_sub(base) else {
-        return None;
-    };
-    let Ok(offset) = usize::try_from(relative) else {
-        return None;
-    };
-    let thumb = instruction.thumb;
-    let word = if thumb && !instruction.wide {
-        let Some(end) = offset.checked_add(2) else {
-            return None;
-        };
-        let Some(encoded) = bytes.get(offset..end) else {
-            return None;
-        };
-        let Ok(encoded) = <[u8; 2]>::try_from(encoded) else {
-            return None;
-        };
-        u32::from(u16::from_le_bytes(encoded))
-    } else {
-        let Some(end) = offset.checked_add(4) else {
-            return None;
-        };
-        let Some(encoded) = bytes.get(offset..end) else {
-            return None;
-        };
-        let Ok(encoded) = <[u8; 4]>::try_from(encoded) else {
-            return None;
-        };
-        u32::from_le_bytes(encoded)
-    };
-    let pc_base = if thumb {
-        (pc as u32).wrapping_add(4) & !3
-    } else {
-        (pc as u32).wrapping_add(8)
-    };
-    if matches!(instruction.opcode, Opcode::ADR | Opcode::ADD | Opcode::SUB)
-        && let [
-            Operand::Reg(_),
-            Operand::Reg(base),
-            Operand::Imm32(immediate),
-            ..,
-        ] = instruction.operands
-        && base.number() == 15
-    {
-        let address = if thumb || word & (1 << 23) != 0 {
-            pc_base.wrapping_add(immediate)
-        } else {
-            pc_base.wrapping_sub(immediate)
-        };
-        return Some(Reference {
-            address: u64::from(address),
-            kind: ReferenceKind::Address,
-        });
-    }
-    for operand in instruction.operands {
-        let address = match operand {
-            Operand::RegDeref(base) if base.number() == 15 => Some(pc_base),
-            Operand::RegDerefPreindexOffset(base, immediate, add, _) if base.number() == 15 => {
-                Some(if add {
-                    pc_base.wrapping_add(u32::from(immediate))
-                } else {
-                    pc_base.wrapping_sub(u32::from(immediate))
-                })
-            }
-            Operand::RegDerefPostindexOffset(base, _, _, _) if base.number() == 15 => Some(pc_base),
-            Operand::RegDerefPreindexReg(base, index, add, _) if base.number() == 15 => {
-                let Some(value) = literal_values
-                    .get(usize::from(index.number()))
-                    .copied()
-                    .flatten()
-                else {
-                    continue;
-                };
-                Some(if add {
-                    pc_base.wrapping_add(value)
-                } else {
-                    pc_base.wrapping_sub(value)
-                })
-            }
-            Operand::RegDerefPreindexRegShift(base, shift, add, _) if base.number() == 15 => {
-                let RegShiftStyle::RegImm(shift) = shift.into_shift() else {
-                    continue;
-                };
-                if shift.stype() != ShiftStyle::LSL {
-                    continue;
-                }
-                let Some(value) = literal_values
-                    .get(usize::from(shift.shiftee().number()))
-                    .copied()
-                    .flatten()
-                else {
-                    continue;
-                };
-                let amount = u32::from(shift.imm());
-                let value = if amount >= 32 { 0 } else { value << amount };
-                Some(if add {
-                    pc_base.wrapping_add(value)
-                } else {
-                    pc_base.wrapping_sub(value)
-                })
-            }
-            Operand::RegDerefPostindexReg(base, _, _, _) if base.number() == 15 => Some(pc_base),
-            Operand::RegDerefPostindexRegShift(base, _, _, _) if base.number() == 15 => {
-                Some(pc_base)
-            }
-            _ => None,
-        };
-        if let Some(address) = address {
-            return Some(Reference {
-                address: u64::from(address),
-                kind: ReferenceKind::LiteralPool,
-            });
-        }
-    }
-    None
-}
-
 struct Lifter<'a> {
     image: &'a Image,
-    stmts: Vec<Stmt>,
-    flags: super::flags::State,
+    out: super::Emitter,
     float_comparison: bool,
 }
 
@@ -613,115 +162,6 @@ fn extend(value: Expr, width: u8, signed: bool, rotation: u8) -> Expr {
 fn bitfield(value: Expr, start: u64, width: u64) -> Expr {
     let shifted = Expr::bin(BinOp::Shr, value, Expr::constant(start));
     Expr::bin(BinOp::And, shifted, Expr::constant((1u64 << width) - 1))
-}
-
-pub fn literal(image: &Image, addr: &Expr, width: u8, signed: bool) -> Option<Expr> {
-    if !matches!(width, 1 | 2 | 4 | 8) {
-        return None;
-    }
-    let Expr::Const(address) = addr else {
-        return None;
-    };
-    let Some(end) = address.checked_add(u64::from(width)) else {
-        return None;
-    };
-    if !image
-        .literal_sections
-        .iter()
-        .any(|section| section.contains(address) && end <= section.end)
-        || image
-            .literal_relocations
-            .range(address.saturating_sub(7)..end)
-            .next()
-            .is_some()
-    {
-        return None;
-    }
-    let Some(bytes) = image.read_vaddr(*address, u64::from(width)) else {
-        return None;
-    };
-    let mut value = 0;
-    for (index, byte) in bytes.iter().enumerate() {
-        value |= u64::from(*byte) << (index * 8);
-    }
-    Some(if signed {
-        Expr::SignExtend {
-            value: Box::new(Expr::constant(value)),
-            width,
-        }
-    } else {
-        Expr::constant(value)
-    })
-}
-
-fn double_literal(bytes: &[u8]) -> Option<Instruction> {
-    let [a, b, c, d, ..] = bytes else { return None };
-    let word = u32::from_le_bytes([*a, *b, *c, *d]);
-    let register = ((word >> 12) & 15) as u8;
-    if word >> 28 >= 15 || word & 0x0f7f_00f0 != 0x014f_00d0 || register & 1 != 0 || register >= 14
-    {
-        return None;
-    }
-    Some(Instruction {
-        condition: instruction_fallback::condition((word >> 28) as u8),
-        opcode: Opcode::LDRD,
-        operands: [
-            Operand::Reg(armv7::Reg::from_u8(register)),
-            Operand::Reg(armv7::Reg::from_u8(register + 1)),
-            Operand::RegDerefPreindexOffset(
-                armv7::Reg::from_u8(15),
-                (((word >> 4) & 0xf0) | (word & 15)) as u16,
-                word & (1 << 23) != 0,
-                false,
-            ),
-            Operand::Nothing,
-        ],
-        ..Instruction::default()
-    })
-}
-
-pub fn fold_literals(ir: &mut velk_ir::ir::FunctionIr, image: &Image) {
-    if image.literal_sections.is_empty() {
-        return;
-    }
-    fn fold(expr: &mut Expr, image: &Image) {
-        for child in velk_ir::ir::visit::children_mut(expr) {
-            fold(child, image);
-        }
-        if let Expr::Load {
-            addr,
-            width,
-            signed,
-        } = expr
-            && let Some(value) = literal(image, addr, *width, *signed)
-        {
-            *expr = value;
-        }
-    }
-    for block in &mut ir.blocks {
-        for stmt in &mut block.stmts {
-            match stmt {
-                Stmt::Assign { value, .. } | Stmt::Ret { value, .. } => fold(value, image),
-                Stmt::Store { addr, value, .. } => {
-                    fold(addr, image);
-                    fold(value, image);
-                }
-                Stmt::Brif { lhs, rhs, .. } => {
-                    fold(lhs, image);
-                    fold(rhs, image);
-                }
-                Stmt::Call { through, args, .. } => {
-                    if let Some(through) = through {
-                        fold(through, image);
-                    }
-                    for arg in args.iter_mut().flatten() {
-                        fold(arg, image);
-                    }
-                }
-                _ => {}
-            }
-        }
-    }
 }
 
 fn divide(left: Expr, right: Expr, signed: bool) -> Expr {
@@ -760,6 +200,7 @@ impl Lifter<'_> {
 
     fn operand(&self, op: Operand, pc: u64, thumb: bool) -> Option<Expr> {
         let carry = self
+            .out
             .flags
             .pending
             .as_ref()
@@ -808,11 +249,7 @@ impl Lifter<'_> {
 
     fn assign(&mut self, index: u8, value: Expr) {
         let index = u16::from(index);
-        super::preserve_compare(
-            &mut self.flags.pending,
-            Write::Register(index, Some(&value)),
-            &mut self.stmts,
-        );
+        self.out.preserve(Write::Register(index, Some(&value)));
         // Stack analysis uses full-width IR registers; ARM values remain 32-bit.
         let frame = matches!(index, 7 | 11)
             && match &value {
@@ -834,7 +271,7 @@ impl Lifter<'_> {
         } else {
             low(value)
         };
-        self.stmts.push(Stmt::Assign {
+        self.out.stmts.push(Stmt::Assign {
             dest: RegRef { index, width: 64 },
             value,
             at: None,
@@ -911,12 +348,14 @@ impl Lifter<'_> {
         }
         let [a, b, c, d] = instruction.operands;
         let carry = self
+            .out
             .flags
             .pending
             .as_ref()
             .map_or(Test::Unknown, |flags| flags.test(Cond::Cs, Isa::Arm32))
             .select(Expr::constant(1), Expr::constant(0));
         let overflow = self
+            .out
             .flags
             .pending
             .as_ref()
@@ -926,14 +365,14 @@ impl Lifter<'_> {
         match instruction.opcode {
             Opcode::NOP | Opcode::IT => {}
             Opcode::B => {
-                self.stmts.push(Stmt::Br { target, at: None });
+                self.out.stmts.push(Stmt::Br { target, at: None });
                 return Some(true);
             }
             Opcode::CBZ | Opcode::CBNZ => {
                 let (Some(lhs), Some(target)) = (operand(a), target) else {
                     return None;
                 };
-                self.stmts.push(Stmt::Brif {
+                self.out.stmts.push(Stmt::Brif {
                     cond: if instruction.opcode == Opcode::CBZ {
                         Cond::Eq
                     } else {
@@ -947,7 +386,7 @@ impl Lifter<'_> {
                 return Some(true);
             }
             Opcode::BX if matches!(a, Operand::Reg(reg) if reg.number() == 14) => {
-                self.stmts.push(Stmt::Ret {
+                self.out.stmts.push(Stmt::Ret {
                     value: Expr::reg(0, 32),
                     at: None,
                 });
@@ -972,7 +411,7 @@ impl Lifter<'_> {
                     width: 1,
                     signed: false,
                 };
-                self.stmts.push(Stmt::BrIndirect {
+                self.out.stmts.push(Stmt::BrIndirect {
                     target: low(Expr::bin(
                         BinOp::Add,
                         table,
@@ -986,7 +425,7 @@ impl Lifter<'_> {
                 let Some(value) = operand(a) else {
                     return None;
                 };
-                self.stmts.push(Stmt::BrIndirect {
+                self.out.stmts.push(Stmt::BrIndirect {
                     target: low(value),
                     at: None,
                 });
@@ -994,7 +433,8 @@ impl Lifter<'_> {
             }
             Opcode::BL | Opcode::BLX => {
                 if target.is_some_and(|target| unsupported_declaration(self.image, target)) {
-                    self.stmts
+                    self.out
+                        .stmts
                         .push(Stmt::unsupported("AAPCS32 callee declaration"));
                 }
                 let through = if target.is_none() {
@@ -1009,18 +449,19 @@ impl Lifter<'_> {
                     // Capture a target in lr before the call writes its link.
                     self.assign_temp(through);
                     self.assign(14, Expr::constant(next | u64::from(instruction.thumb)));
-                    self.stmts.push(super::call_through(
+                    self.out.stmts.push(super::call_through(
                         CallKind::Invoke,
                         self.image,
                         Expr::reg(velk_ir::ir::EXCHANGE, 64),
                     ));
                 } else {
                     self.assign(14, Expr::constant(next | u64::from(instruction.thumb)));
-                    self.stmts
+                    self.out
+                        .stmts
                         .push(super::calls::bare(CallKind::Invoke, self.image, target));
                 }
-                self.flags.pending = None;
-                self.flags.touched = true;
+                self.out.flags.pending = None;
+                self.out.flags.touched = true;
             }
             Opcode::MOV | Opcode::MVN | Opcode::MOVT => {
                 let Operand::Reg(reg) = a else {
@@ -1031,7 +472,7 @@ impl Lifter<'_> {
                         && instruction.opcode == Opcode::MOV
                         && !instruction.s
                     {
-                        self.stmts.push(Stmt::Ret {
+                        self.out.stmts.push(Stmt::Ret {
                             value: Expr::reg(0, 32),
                             at: None,
                         });
@@ -1306,12 +747,8 @@ impl Lifter<'_> {
                             });
                         self.assign(register.number(), value);
                     } else {
-                        super::preserve_compare(
-                            &mut self.flags.pending,
-                            Write::Memory,
-                            &mut self.stmts,
-                        );
-                        self.stmts.push(Stmt::Store {
+                        self.out.preserve(Write::Memory);
+                        self.out.stmts.push(Stmt::Store {
                             addr: address,
                             value: Self::read(register.number(), pc, instruction.thumb),
                             width: 4,
@@ -1348,45 +785,7 @@ impl Lifter<'_> {
                 };
                 if load {
                     if reg.number() == 15 {
-                        if instruction.opcode == Opcode::LDR
-                            && addr == Expr::reg(13, 64)
-                            && let Some((13, value)) = &back
-                            && *value == Expr::bin(BinOp::Add, Expr::reg(13, 64), Expr::constant(4))
-                        {
-                            self.assign(13, value.clone());
-                            self.stmts.push(Stmt::Ret {
-                                value: Expr::reg(0, 32),
-                                at: None,
-                            });
-                            return Some(true);
-                        }
-                        if instruction.opcode == Opcode::LDR
-                            && matches!(
-                                b,
-                                Operand::RegDerefPreindexOffset(..)
-                                    | Operand::RegDerefPreindexReg(..)
-                                    | Operand::RegDerefPreindexRegShift(..)
-                            )
-                            && let Some((base, value)) = back
-                            && base != 15
-                        {
-                            let target =
-                                literal(self.image, &addr, 4, false).unwrap_or_else(|| {
-                                    Expr::Load {
-                                        addr: Box::new(addr),
-                                        width: 4,
-                                        signed: false,
-                                    }
-                                });
-                            self.assign_temp(target);
-                            self.assign(base, value);
-                            self.stmts.push(Stmt::BrIndirect {
-                                target: Expr::reg(velk_ir::ir::EXCHANGE, 64),
-                                at: None,
-                            });
-                            return Some(true);
-                        }
-                        return None;
+                        return self.load_program_counter(instruction, addr, back);
                     }
                     if let Some((_, value)) = &back {
                         let mut reads = HashSet::new();
@@ -1410,12 +809,8 @@ impl Lifter<'_> {
                     let Some(value) = operand(a) else {
                         return None;
                     };
-                    super::preserve_compare(
-                        &mut self.flags.pending,
-                        Write::Memory,
-                        &mut self.stmts,
-                    );
-                    self.stmts.push(Stmt::Store {
+                    self.out.preserve(Write::Memory);
+                    self.out.stmts.push(Stmt::Store {
                         addr,
                         value,
                         width,
@@ -1472,7 +867,7 @@ impl Lifter<'_> {
                 );
             }
             Opcode::UDF | Opcode::BKPT => {
-                self.stmts.push(Stmt::Trap { at: None });
+                self.out.stmts.push(Stmt::Trap { at: None });
                 return Some(true);
             }
             _ => return None,
@@ -1592,7 +987,7 @@ impl Lifter<'_> {
                 if instruction.opcode != Opcode::ADD || instruction.s || instruction.thumb {
                     return None;
                 }
-                self.stmts.push(Stmt::BrIndirect {
+                self.out.stmts.push(Stmt::BrIndirect {
                     target: low(value),
                     at: None,
                 });
@@ -1708,6 +1103,53 @@ impl Lifter<'_> {
         Some(false)
     }
 
+    /// A load into the program counter: a return where it pops the stack,
+    /// and a jump through the loaded word where a pre-indexed `ldr` writes
+    /// its base back.
+    fn load_program_counter(
+        &mut self,
+        instruction: &Instruction,
+        addr: Expr,
+        back: Option<(u8, Expr)>,
+    ) -> Option<bool> {
+        if instruction.opcode != Opcode::LDR {
+            return None;
+        }
+        if addr == Expr::reg(13, 64)
+            && let Some((13, value)) = &back
+            && *value == Expr::bin(BinOp::Add, Expr::reg(13, 64), Expr::constant(4))
+        {
+            self.assign(13, value.clone());
+            self.out.stmts.push(Stmt::Ret {
+                value: Expr::reg(0, 32),
+                at: None,
+            });
+            return Some(true);
+        }
+        if matches!(
+            instruction.operands[1],
+            Operand::RegDerefPreindexOffset(..)
+                | Operand::RegDerefPreindexReg(..)
+                | Operand::RegDerefPreindexRegShift(..)
+        ) && let Some((base, value)) = back
+            && base != 15
+        {
+            let target = literal(self.image, &addr, 4, false).unwrap_or_else(|| Expr::Load {
+                addr: Box::new(addr),
+                width: 4,
+                signed: false,
+            });
+            self.assign_temp(target);
+            self.assign(base, value);
+            self.out.stmts.push(Stmt::BrIndirect {
+                target: Expr::reg(velk_ir::ir::EXCHANGE, 64),
+                at: None,
+            });
+            return Some(true);
+        }
+        None
+    }
+
     fn transfer_multiple(&mut self, instruction: &Instruction, pc: u64, next: u64) -> Option<bool> {
         let [a, b, _, _] = instruction.operands;
         let (base, list, load, add, pre, back) = match instruction.opcode {
@@ -1788,8 +1230,8 @@ impl Lifter<'_> {
                     );
                 }
             } else {
-                super::preserve_compare(&mut self.flags.pending, Write::Memory, &mut self.stmts);
-                self.stmts.push(Stmt::Store {
+                self.out.preserve(Write::Memory);
+                self.out.stmts.push(Stmt::Store {
                     addr,
                     value: Self::read(index, pc, instruction.thumb),
                     width: 4,
@@ -1813,7 +1255,7 @@ impl Lifter<'_> {
             if base != 13 {
                 return None;
             }
-            self.stmts.push(Stmt::Ret {
+            self.out.stmts.push(Stmt::Ret {
                 value: Expr::reg(0, 32),
                 at: None,
             });
@@ -1823,12 +1265,9 @@ impl Lifter<'_> {
     }
 
     fn assign_temp(&mut self, value: Expr) {
-        super::preserve_compare(
-            &mut self.flags.pending,
-            Write::Register(velk_ir::ir::EXCHANGE, Some(&value)),
-            &mut self.stmts,
-        );
-        self.stmts.push(Stmt::Assign {
+        self.out
+            .preserve(Write::Register(velk_ir::ir::EXCHANGE, Some(&value)));
+        self.out.stmts.push(Stmt::Assign {
             dest: RegRef {
                 index: velk_ir::ir::EXCHANGE,
                 width: 64,
@@ -1850,8 +1289,7 @@ impl Lifter<'_> {
             }
         }
         flags.width = Some(32);
-        self.flags.pending = Some(flags);
-        self.flags.touched = true;
+        self.out.set_flags(Some(flags));
     }
 }
 
@@ -1941,6 +1379,10 @@ fn shift_value(value: Expr, style: ShiftStyle, amount: Expr) -> Option<Expr> {
 
 impl Machine for Lifter<'_> {
     type Instruction = Step;
+
+    fn out(&mut self) -> &mut super::Emitter {
+        &mut self.out
+    }
     fn branch_target(&self, instruction: &Step, _: u64) -> Option<u64> {
         match instruction {
             Step::Guard { target, .. } => Some(*target),
@@ -1952,38 +1394,19 @@ impl Machine for Lifter<'_> {
             _ => None,
         }
     }
-    fn step(&mut self, instruction: &Step, pc: u64) -> bool {
-        let pc = match instruction {
-            Step::Execute { pc, .. } => *pc,
-            Step::Guard { .. } => pc,
-        };
-        let first = self.stmts.len();
-        let ended = self.step_instruction(instruction);
-        for stmt in &mut self.stmts[first..] {
-            if !matches!(stmt, Stmt::Assign { dest, .. } if velk_ir::ir::is_temp(dest.index)) {
-                stmt.set_origin(Some(pc));
-            }
-        }
-        ended
-    }
-    fn take_statements(&mut self) -> Vec<Stmt> {
-        std::mem::take(&mut self.stmts)
+    fn step(&mut self, instruction: &Step, _: u64) -> bool {
+        self.step_instruction(instruction)
     }
 
-    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
-        Some(&mut self.stmts)
+    fn origin(&self, instruction: &Step, pc: u64) -> u64 {
+        match instruction {
+            Step::Execute { pc, .. } => *pc,
+            Step::Guard { .. } => pc,
+        }
     }
-    fn block_ended(&mut self) {
-        self.float_comparison = false;
-    }
-    fn block_split(&mut self) {
-        self.float_comparison = false;
-    }
+
     fn enter_block(&mut self) {
         self.float_comparison = false;
-    }
-    fn flags(&mut self) -> Option<&mut super::flags::State> {
-        Some(&mut self.flags)
     }
 }
 
@@ -1992,12 +1415,13 @@ impl Lifter<'_> {
         match instruction {
             Step::Guard { condition, target } => {
                 let test = self
+                    .out
                     .flags
                     .pending
                     .as_ref()
                     .map_or(Test::Unknown, |flags| flags.test(*condition, Isa::Arm32));
                 if let Some(branch) = test.branch(*condition, *target) {
-                    self.stmts.push(branch);
+                    self.out.stmts.push(branch);
                     return true;
                 }
                 false
@@ -2013,17 +1437,18 @@ impl Lifter<'_> {
                     extra.execute(self, *pc, instruction.thumb);
                     return false;
                 }
-                let first = self.stmts.len();
+                let first = self.out.stmts.len();
                 // Operand failures discard every partial effect of this instruction.
                 match self.execute(instruction, *pc, *next, *target) {
                     Some(ended) => ended,
                     None => {
-                        self.stmts.truncate(first);
-                        self.stmts
+                        self.out.stmts.truncate(first);
+                        self.out
+                            .stmts
                             .push(Stmt::unsupported(format!("ARM {instruction} at 0x{pc:x}")));
-                        self.flags.pending = None;
+                        self.out.flags.pending = None;
                         self.float_comparison = false;
-                        self.flags.touched = true;
+                        self.out.flags.touched = true;
                         false
                     }
                 }
@@ -2036,617 +1461,4 @@ impl Lifter<'_> {
 mod smt_tests;
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use velk_eval::eval;
-    use velk_ir::ir::FunctionIr;
-
-    fn run(code: Vec<u8>, thumb: bool, registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u64 {
-        let size = code.len() as u64;
-        let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
-        program
-            .image
-            .arm_modes
-            .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
-        let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-        ir.blocks = super::lift(
-            &program,
-            0,
-            program.image.read_vaddr(0, size).unwrap(),
-            &HashSet::new(),
-            &|_| Default::default(),
-        )
-        .unwrap();
-        let setup = eval::Setup {
-            seed: 0,
-            convention: eval::Convention {
-                arguments: &[0, 1, 2, 3],
-                clobbered: &[0, 1, 2, 3, 12, 14],
-            },
-            registers,
-            memory,
-            step_limit: 200,
-        };
-        match eval::run(&ir, &setup) {
-            eval::Outcome::Return { value, .. } => value,
-            other => panic!("{other:?}\n{}", ir.render()),
-        }
-    }
-
-    fn words(words: &[u32]) -> Vec<u8> {
-        words.iter().flat_map(|word| word.to_le_bytes()).collect()
-    }
-    fn halves(words: &[u16]) -> Vec<u8> {
-        words.iter().flat_map(|word| word.to_le_bytes()).collect()
-    }
-
-    #[test]
-    fn the_high_word_of_a_signed_product_is_kept_with_and_without_rounding() {
-        for (left, right) in [
-            (0u32, 0u32),
-            (7, 0x9249_2493),
-            (0xffff_fff9, 0x9249_2493),
-            (0x7fff_ffff, 0x7fff_ffff),
-            (0x8000_0000, 0x8000_0000),
-            (0x8000_0000, 0x7fff_ffff),
-            (0xffff_ffff, 1),
-            (0x1234_5678, 0x8000_0001),
-        ] {
-            let product = i64::from(left as i32) * i64::from(right as i32);
-            for (word, expected) in [
-                (0xe750_f110, (product >> 32) as u32),
-                (
-                    0xe750_f130,
-                    (product.wrapping_add(0x8000_0000) >> 32) as u32,
-                ),
-            ] {
-                // smmul r0, r0, r1 or smmulr r0, r0, r1; bx lr
-                let value = run(
-                    words(&[word, 0xe12f_ff1e]),
-                    false,
-                    &[(0, u64::from(left)), (1, u64::from(right))],
-                    &[],
-                );
-                assert_eq!(value, u64::from(expected), "{word:#x} {left:#x} {right:#x}");
-            }
-        }
-    }
-
-    #[test]
-    fn adr_uses_the_aligned_pc_and_encoded_direction() {
-        for (code, thumb, expected) in [
-            (words(&[0xe28f0010, 0xe12fff1e]), false, 24),
-            (words(&[0xe24f0010, 0xe12fff1e]), false, 0xffff_fff8),
-            (halves(&[0xbf00, 0xa000, 0x4770]), true, 4),
-        ] {
-            assert_eq!(run(code.clone(), thumb, &[], &[]), expected);
-            let mut program =
-                velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
-            program
-                .image
-                .arm_modes
-                .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
-            let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-            ir.blocks =
-                super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default()).unwrap();
-            crate::passes::simplify::simplify(&mut ir);
-            ir.name = Some("address_value".into());
-            let printed = velk_render::render::render(
-                &ir,
-                &[],
-                &velk_render::render::Symbols::default(),
-                &[],
-            );
-            crate::lift::atomic_tests::compile_run(
-                &format!(
-                    "#include <stdint.h>\n{printed}\nint main(void) {{ return address_value() != {expected}ULL; }}"
-                ),
-                &format!("arm32_adr_{expected}"),
-            );
-        }
-    }
-
-    #[test]
-    fn carry_arithmetic_sets_all_condition_flags() {
-        use std::fmt::Write as _;
-
-        let mut printed = String::from("#include <stdint.h>\n#include <stdbool.h>\n");
-        let mut checks = String::new();
-        for subtract in [false, true] {
-            for condition in 0..14u32 {
-                let name = format!("carry_flags_{}_{}", u8::from(subtract), condition);
-                let code = words(&[
-                    0xe3530001,
-                    if subtract { 0xe0d02001 } else { 0xe0b02001 },
-                    0xe3a00000,
-                    condition << 28 | 0x03a00001,
-                    0xe12fff1e,
-                ]);
-                let program = velk_program::program::Program::new(Image::from_code(
-                    Isa::Arm32,
-                    0,
-                    code.clone(),
-                ));
-                let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-                ir.blocks =
-                    super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default())
-                        .unwrap();
-                ir.name = Some(name.clone());
-                ir.params = [(0, "a"), (1, "b"), (3, "carry")]
-                    .iter()
-                    .map(|(index, name)| velk_types::types::Param {
-                        index: *index,
-                        name: (*name).into(),
-                        ty: velk_types::types::CType::U32,
-                    })
-                    .collect();
-                crate::passes::simplify::simplify(&mut ir);
-                printed.push_str(&velk_render::render::render(
-                    &ir,
-                    &[],
-                    &velk_render::render::Symbols::default(),
-                    &[],
-                ));
-                for a in [0u32, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX] {
-                    for b in [0u32, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX] {
-                        for carry in [0u64, 1] {
-                            let exact = if subtract {
-                                i64::from(a as i32) - i64::from(b as i32) - (1 - carry as i64)
-                            } else {
-                                i64::from(a as i32) + i64::from(b as i32) + carry as i64
-                            };
-                            let result = exact as u32;
-                            let negative = result >> 31 != 0;
-                            let zero = result == 0;
-                            let carried = if subtract {
-                                u64::from(a) >= u64::from(b) + 1 - carry
-                            } else {
-                                u64::from(a) + u64::from(b) + carry > u64::from(u32::MAX)
-                            };
-                            let overflow =
-                                exact < i64::from(i32::MIN) || exact > i64::from(i32::MAX);
-                            let expected = match condition {
-                                0 => zero,
-                                1 => !zero,
-                                2 => carried,
-                                3 => !carried,
-                                4 => negative,
-                                5 => !negative,
-                                6 => overflow,
-                                7 => !overflow,
-                                8 => carried && !zero,
-                                9 => !carried || zero,
-                                10 => negative == overflow,
-                                11 => negative != overflow,
-                                12 => !zero && negative == overflow,
-                                _ => zero || negative != overflow,
-                            };
-                            assert_eq!(
-                                run(
-                                    code.clone(),
-                                    false,
-                                    &[(0, u64::from(a)), (1, u64::from(b)), (3, carry)],
-                                    &[]
-                                ),
-                                u64::from(expected),
-                                "{name}({a}, {b}, {carry})"
-                            );
-                            writeln!(
-                                checks,
-                                "if ({name}({a}u, {b}u, {carry}u) != {}) return 1;",
-                                u8::from(expected)
-                            )
-                            .unwrap();
-                        }
-                    }
-                }
-            }
-        }
-        writeln!(printed, "int main(void) {{ {checks} return 0; }}").unwrap();
-        crate::lift::atomic_tests::compile_run(
-            &velk_render::render::combine(&printed),
-            "arm32_carry_flags",
-        );
-    }
-
-    #[test]
-    fn arm_arithmetic_wraps_at_32_bits() {
-        for value in [0, 1, 0x7fff_ffff, 0xffff_ffff, u64::MAX] {
-            assert_eq!(
-                run(
-                    words(&[0xe2800001, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &[(0, value)],
-                    &[]
-                ),
-                u64::from((value as u32).wrapping_add(1))
-            );
-        }
-    }
-
-    #[test]
-    fn predicated_writes_and_returns_use_the_comparison() {
-        // cmp r0, r1; movlt r0, r1; bx lr
-        for (a, b) in [(1, 3), (3, 1), (0x8000_0000, 1), (0xffff_ffff, 0)] {
-            assert_eq!(
-                run(
-                    words(&[0xe1500001, 0xb1a00001, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &[(0, a), (1, b)],
-                    &[]
-                ),
-                if (a as i32) < (b as i32) { b } else { a }
-            );
-        }
-        // cmp r0, #0; bxeq lr; add r0, r0, #1; bx lr
-        for a in [0, 1, 0xffff_ffff] {
-            assert_eq!(
-                run(
-                    words(&[0xe3500000, 0x012fff1e, 0xe2800001, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &[(0, a)],
-                    &[]
-                ),
-                if a == 0 {
-                    0
-                } else {
-                    u64::from((a as u32).wrapping_add(1))
-                }
-            );
-        }
-        let image = Image::from_code(Isa::Arm32, 0, words(&[0xb1a00001]));
-        let lines = super::disassembly(&image, image.read_vaddr(0, 4).unwrap(), 0, 1);
-        assert!(lines[0].text.contains("movlt"), "{lines:?}");
-    }
-
-    #[test]
-    fn conditional_moves_keep_addition_carry_and_overflow() {
-        for (a, b) in [
-            (0u32, 0u32),
-            (1, 2),
-            (u32::MAX, 1),
-            (0x7fff_ffff, 1),
-            (0x8000_0000, 0x8000_0000),
-        ] {
-            let registers = [(0, u64::from(a)), (1, u64::from(b))];
-            let sum = a.wrapping_add(b);
-            let carry = u64::from(u64::from(a) + u64::from(b) > u64::from(u32::MAX));
-            let overflow = u64::from((a ^ sum) & (b ^ sum) & 0x8000_0000 != 0);
-            assert_eq!(
-                run(
-                    words(&[0xe0902001, 0x23a00001, 0x33a00000, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &registers,
-                    &[]
-                ),
-                carry
-            );
-            assert_eq!(
-                run(
-                    words(&[0xe0902001, 0x63a00001, 0x73a00000, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &registers,
-                    &[]
-                ),
-                overflow
-            );
-        }
-    }
-
-    #[test]
-    fn immediate_flag_results_test_bit_31() {
-        for (instruction, expected) in [(0xe3b00102, 1), (0xe3b0007f, 0), (0xe3b00000, 0)] {
-            let code = words(&[instruction, 0x43a00001, 0x53a00000, 0xe12fff1e]);
-            assert_eq!(run(code.clone(), /* thumb */ false, &[], &[]), expected);
-            let program =
-                velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
-            let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-            ir.blocks = super::lift(
-                &program,
-                0,
-                program.image.read_vaddr(0, 16).unwrap(),
-                &HashSet::new(),
-                &|_| Default::default(),
-            )
-            .unwrap();
-            ir.name = Some("flag_sign".into());
-            let printed = velk_render::render::render(
-                &ir,
-                &[],
-                &velk_render::render::Symbols::default(),
-                &[],
-            );
-            crate::lift::atomic_tests::compile_run(
-                &format!(
-                    "#include <stdint.h>\n{printed}\nint main(void) {{ return flag_sign() != {expected}; }}"
-                ),
-                &format!("arm32_flag_sign_{instruction:x}"),
-            );
-        }
-    }
-
-    #[test]
-    fn thumb_register_shifts_use_eight_bit_counts_and_saturate() {
-        for amount in [0u32, 1, 31, 32, 33, 63, 64, 255, 256] {
-            let count = amount & 255;
-            let registers = [(0, 0x8000_0001), (1, u64::from(amount))];
-            let left = if count >= 32 {
-                0
-            } else {
-                0x8000_0001u32 << count
-            };
-            let right = (0x8000_0001u32 as i32 >> count.min(31)) as u32;
-            assert_eq!(
-                run(
-                    halves(&[0x4088, 0x4770]),
-                    /* thumb */ true,
-                    &registers,
-                    &[]
-                ),
-                u64::from(left)
-            );
-            assert_eq!(
-                run(
-                    halves(&[0x4108, 0x4770]),
-                    /* thumb */ true,
-                    &registers,
-                    &[]
-                ),
-                u64::from(right)
-            );
-        }
-    }
-
-    #[test]
-    fn thumb_it_and_branches_use_physical_addresses() {
-        // cmp r0, r1; it lt; movlt r0, r1; bx lr
-        for (a, b) in [(1, 3), (3, 1), (0xffff_ffff, 0)] {
-            assert_eq!(
-                run(
-                    halves(&[0x4288, 0xbfb8, 0x4608, 0x4770]),
-                    /* thumb */ true,
-                    &[(0, a), (1, b)],
-                    &[]
-                ),
-                if (a as i32) < (b as i32) { b } else { a }
-            );
-        }
-        // b +4; movs r0, #9; movs r0, #7; bx lr
-        assert_eq!(
-            run(
-                halves(&[0xe000, 0x2009, 0x2007, 0x4770]),
-                /* thumb */ true,
-                &[],
-                &[]
-            ),
-            7
-        );
-    }
-
-    #[test]
-    fn stack_saves_and_stack_arguments_are_four_bytes() {
-        // push {r4, lr}; ldr r0, [sp, #8]; pop {r4, pc}
-        assert_eq!(
-            run(
-                words(&[0xe92d4010, 0xe59d0008, 0xe8bd8010]),
-                /* thumb */ false,
-                &[(13, 0x1000), (4, 7), (14, 0x2001)],
-                &[(eval::stack_top(Isa::Arm32), 0x12345678)]
-            ),
-            0x12345678
-        );
-        // push {r4, lr}; ldr r0, [sp, #8]; pop {r4, pc}
-        assert_eq!(
-            run(
-                halves(&[0xb510, 0x9802, 0xbd10]),
-                /* thumb */ true,
-                &[(13, 0x1000), (4, 7), (14, 0x2001)],
-                &[(eval::stack_top(Isa::Arm32), 0x12345678)]
-            ),
-            0x12345678
-        );
-    }
-
-    #[test]
-    fn halfword_post_indexed_transfers_update_the_base() {
-        for instruction in [0xe0d100b2, 0xe0c100b2] {
-            assert_eq!(
-                run(
-                    words(&[instruction, 0xe1a00001, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &[(0, 7), (1, 0x1000)],
-                    &[(0x1000, 0x1234)]
-                ),
-                0x1002
-            );
-        }
-        assert_eq!(
-            run(
-                words(&[0xe09100b2, 0xe1a00001, 0xe12fff1e]),
-                /* thumb */ false,
-                &[(1, 0x1000), (2, 4)],
-                &[(0x1000, 0x1234)]
-            ),
-            0x1004
-        );
-        for (instruction, expected) in [
-            (0xe0d100b2, 0x2236),
-            (0xe09100b2, 0x2238),
-            (0xe5b10004, 0x667c),
-        ] {
-            assert_eq!(
-                run(
-                    words(&[instruction, 0xe0800001, 0xe12fff1e]),
-                    /* thumb */ false,
-                    &[(1, 0x1000), (2, 4)],
-                    &[(0x1000, 0x0000_5678_0000_1234)]
-                ),
-                expected
-            );
-        }
-    }
-
-    #[test]
-    fn calls_define_the_link_and_use_word_stack_slots() {
-        for thumb in [false, true] {
-            let code = if thumb {
-                halves(&[0xf000, 0xf800, 0x4770])
-            } else {
-                words(&[0xeb000000, 0xe12fff1e])
-            };
-            let mut program =
-                velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
-            program
-                .image
-                .arm_modes
-                .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
-            let summary = |_| velk_loader::loader::Summary {
-                arity: Some(4),
-                stack: 2,
-                ..Default::default()
-            };
-            let bytes = program
-                .image
-                .read_vaddr(0, if thumb { 6 } else { 8 })
-                .unwrap();
-            let blocks = super::lift(&program, 0, bytes, &HashSet::new(), &summary).unwrap();
-            let statements: Vec<_> = blocks.iter().flat_map(|block| &block.stmts).collect();
-            assert!(statements.iter().any(|stmt| matches!(stmt, Stmt::Assign { dest, value: Expr::Const(value), .. } if dest.index == 14 && *value == if thumb { 5 } else { 4 })));
-            let args = statements
-                .iter()
-                .find_map(|stmt| match stmt {
-                    Stmt::Call { args, .. } => args.as_ref(),
-                    _ => None,
-                })
-                .unwrap();
-            assert_eq!(args.len(), 6);
-            for arg in &args[..4] {
-                assert!(matches!(arg, Expr::Reg { width: 32, .. }));
-            }
-            let stack_args = args[4..].iter().enumerate();
-            for (slot, arg) in stack_args {
-                let Expr::Load { addr, width: 4, .. } = arg else {
-                    panic!("{arg:?}");
-                };
-                assert_eq!(
-                    addr.as_ref(),
-                    &Expr::bin(
-                        BinOp::Add,
-                        Expr::reg(13, 64),
-                        Expr::constant(slot as u64 * 4)
-                    )
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn blx_reads_the_old_link_register_before_defining_the_return_address() {
-        for thumb in [false, true] {
-            let code = if thumb {
-                halves(&[0x47f0])
-            } else {
-                words(&[0xe12fff3e])
-            };
-            let size = code.len() as u64;
-            let mut program =
-                velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
-            program
-                .image
-                .arm_modes
-                .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
-            let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-            ir.blocks = super::lift(
-                &program,
-                0,
-                program.image.read_vaddr(0, size).unwrap(),
-                &HashSet::new(),
-                &|_| Default::default(),
-            )
-            .unwrap();
-            let setup = eval::Setup {
-                seed: 0,
-                convention: eval::Convention {
-                    arguments: &[],
-                    clobbered: &[],
-                },
-                registers: &[(14, 0x2001)],
-                memory: &[],
-                step_limit: 20,
-            };
-            let outcome = eval::run(&ir, &setup);
-            let eval::Outcome::Trap { calls, .. } = outcome else {
-                panic!("{outcome:?}");
-            };
-            assert_eq!(calls.len(), 1);
-            assert_eq!(calls[0].target, Some(0x2000));
-            assert!(
-                calls[0]
-                    .arguments
-                    .iter()
-                    .all(|value| *value <= u64::from(u32::MAX))
-            );
-        }
-    }
-
-    #[test]
-    fn register_exchange_reaches_thumb_code_in_the_same_function() {
-        let mut program = velk_program::program::Program::new(Image::from_code(
-            Isa::Arm32,
-            0,
-            words(&[0xe3a03009, 0xe12fff13, 0x47702007]),
-        ));
-        program
-            .image
-            .arm_modes
-            .extend([(0, ArmMode::Arm), (8, ArmMode::Thumb)]);
-        let bytes = program.image.read_vaddr(0, 12).unwrap();
-        let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
-        ir.blocks =
-            super::lift(&program, 0, bytes, &HashSet::new(), &|_| Default::default()).unwrap();
-        let setup = eval::Setup {
-            seed: 0,
-            convention: eval::Convention {
-                arguments: &[],
-                clobbered: &[],
-            },
-            registers: &[],
-            memory: &[],
-            step_limit: 20,
-        };
-        assert!(matches!(
-            eval::run(&ir, &setup),
-            eval::Outcome::Return { value: 7, .. }
-        ));
-        crate::passes::simplify::simplify(&mut ir);
-        assert!(
-            !ir.blocks
-                .iter()
-                .flat_map(|block| &block.stmts)
-                .any(|stmt| matches!(stmt, Stmt::BrIndirect { .. }))
-        );
-        ir.name = Some("exchange".into());
-        let code =
-            velk_render::render::render(&ir, &[], &velk_render::render::Symbols::default(), &[]);
-        assert!(code.contains("return 7;"), "{code}");
-        crate::lift::atomic_tests::compile_run(
-            &format!("#include <stdint.h>\n{code}\nint main(void) {{ return exchange() != 7; }}"),
-            "arm32_exchange",
-        );
-    }
-
-    #[test]
-    fn mapping_symbols_skip_data_and_switch_instruction_sets() {
-        let mut image =
-            Image::from_code(Isa::Arm32, 0, words(&[0xea000000, 0xffff_ffff, 0x47702007]));
-        image
-            .arm_modes
-            .extend([(0, ArmMode::Arm), (4, ArmMode::Data), (8, ArmMode::Thumb)]);
-        let bytes = image.read_vaddr(0, 12).unwrap();
-        let (decoded, stop) = decode(&image, bytes, 0);
-        assert!(stop.is_none());
-        assert_eq!(decoded.iter().map(|d| d.pc).collect::<Vec<_>>(), [0, 8, 10]);
-        assert_eq!(image.arm_mode(1), ArmMode::Thumb);
-    }
-}
+mod tests;

@@ -273,83 +273,89 @@ impl Types {
                     trivial: true,
                 })
             }
-            0x1504 | 0x1505 => {
-                let Some(index) = self.complete(index) else {
-                    return None;
-                };
-                let Some((flags, fields, _, size)) = self.structure(index) else {
-                    return None;
-                };
-                // Packed and nontrivial C++ layouts require more than member offsets.
-                if flags & !0x600 != 0 {
-                    return None;
-                }
-                let Some(fields) = self.fields(fields) else {
-                    return None;
-                };
-                let Some((_, mut header)) = self.record(index) else {
-                    return None;
-                };
-                if header.u16().map(usize::from) != Some(fields.len()) {
-                    return None;
-                }
-                let names: std::collections::HashSet<_> =
-                    fields.iter().map(|(name, _, _)| name.clone()).collect();
-                if names.len() != fields.len() {
-                    return None;
-                }
-                let mut layouts = Vec::new();
-                let mut end = 0u64;
-                let mut alignment = 1;
-                for (_, ty, at) in fields {
-                    if at > end && names.contains(&format!("gap_0x{end:x}")) {
-                        return None;
-                    }
-                    let Some(layout) = self.layout_with_budget(ty, depth - 1, budget) else {
-                        return None;
-                    };
-                    let Some(align) = layout.alignment else {
-                        return None;
-                    };
-                    if layout.size == 0 || at < end || at % align != 0 {
-                        return None;
-                    }
-                    let Some(next) = at.checked_add(layout.size) else {
-                        return None;
-                    };
-                    if next > size {
-                        return None;
-                    }
-                    end = next;
-                    alignment = alignment.max(align);
-                    let Some(bit_offset) = at.checked_mul(8) else {
-                        return None;
-                    };
-                    layouts.push(LayoutField {
-                        bit_offset,
-                        bit_size: None,
-                        defined: true,
-                        layout,
-                    });
-                }
-                let rounded = end
-                    .checked_add(alignment - 1)
-                    .map(|end| end / alignment * alignment);
-                if size == 0
-                    || rounded != Some(size)
-                    || (size > end && names.contains(&format!("gap_0x{end:x}")))
-                {
-                    return None;
-                }
-                Some(TypeLayout {
-                    size,
-                    alignment: Some(alignment),
-                    kind: LayoutKind::Struct(layouts),
-                    trivial: true,
-                })
-            }
+            0x1504 | 0x1505 => self.structure_layout(index, depth, budget),
             _ => None,
         }
+    }
+
+    /// The layout of the structure or class record at `index`, from the
+    /// offsets of its members. `None` for a packed or non-trivial one, where
+    /// members overlap or are misaligned, and where the size is not the end
+    /// of the last member rounded up to the alignment.
+    fn structure_layout(&self, index: u32, depth: usize, budget: &mut usize) -> Option<TypeLayout> {
+        let Some(index) = self.complete(index) else {
+            return None;
+        };
+        let Some((flags, fields, _, size)) = self.structure(index) else {
+            return None;
+        };
+        // Packed and nontrivial C++ layouts require more than member offsets.
+        if flags & !0x600 != 0 {
+            return None;
+        }
+        let Some(fields) = self.fields(fields) else {
+            return None;
+        };
+        let Some((_, mut header)) = self.record(index) else {
+            return None;
+        };
+        if header.u16().map(usize::from) != Some(fields.len()) {
+            return None;
+        }
+        let names: std::collections::HashSet<_> =
+            fields.iter().map(|(name, _, _)| name.clone()).collect();
+        if names.len() != fields.len() {
+            return None;
+        }
+        let mut layouts = Vec::new();
+        let mut end = 0u64;
+        let mut alignment = 1;
+        for (_, ty, at) in fields {
+            if at > end && names.contains(&format!("gap_0x{end:x}")) {
+                return None;
+            }
+            let Some(layout) = self.layout_with_budget(ty, depth - 1, budget) else {
+                return None;
+            };
+            let Some(align) = layout.alignment else {
+                return None;
+            };
+            if layout.size == 0 || at < end || at % align != 0 {
+                return None;
+            }
+            let Some(next) = at.checked_add(layout.size) else {
+                return None;
+            };
+            if next > size {
+                return None;
+            }
+            end = next;
+            alignment = alignment.max(align);
+            let Some(bit_offset) = at.checked_mul(8) else {
+                return None;
+            };
+            layouts.push(LayoutField {
+                bit_offset,
+                bit_size: None,
+                defined: true,
+                layout,
+            });
+        }
+        let rounded = end
+            .checked_add(alignment - 1)
+            .map(|end| end / alignment * alignment);
+        if size == 0
+            || rounded != Some(size)
+            || (size > end && names.contains(&format!("gap_0x{end:x}")))
+        {
+            return None;
+        }
+        Some(TypeLayout {
+            size,
+            alignment: Some(alignment),
+            kind: LayoutKind::Struct(layouts),
+            trivial: true,
+        })
     }
 
     pub fn procedure(&self, index: u32) -> Option<(u32, Vec<u32>, bool)> {

@@ -376,72 +376,80 @@ impl Runner<'_> {
                 socket.listening = true;
                 Ok(0)
             }
-            Hook::Accept => {
-                let Some(socket) = self.sockets.get(&first).copied() else {
-                    return self.error_result(9);
-                };
-                if !socket.listening {
-                    return self.error_result(22);
-                }
-                let address = match self.argument(1, convention, kind) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                let length_pointer = match self.argument(2, convention, kind) {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                if address != 0 {
-                    if length_pointer == 0 {
-                        return self.error_result(14);
-                    }
-                    let length = match self.read_integer(length_pointer, 4) {
-                        Ok(value) => value,
-                        Err(error) => return Err(error),
-                    };
-                    let written = length.min(16);
-                    if let Err(error) = self.check_memory_range(address, written, true) {
-                        return Err(error);
-                    }
-                    for offset in 0..written {
-                        let Some(at) = address.checked_add(offset) else {
-                            return Err(Stop::Error(
-                                "accepted socket address overflows".to_owned(),
-                            ));
-                        };
-                        if let Err(error) = self.write_byte(at, 0) {
-                            return Err(error);
-                        }
-                    }
-                    if written >= 2
-                        && let Err(error) = self.write_byte(address, 2)
-                    {
-                        return Err(error);
-                    }
-                    if let Err(error) = self.write_integer(length_pointer, 4, 16) {
-                        return Err(error);
-                    }
-                }
-                let descriptor = match self.next_socket_descriptor() {
-                    Ok(value) => value,
-                    Err(error) => return Err(error),
-                };
-                self.sockets.insert(
-                    descriptor,
-                    super::SocketState {
-                        listening: false,
-                        connected: true,
-                        bound: false,
-                    },
-                );
-                Ok(descriptor)
-            }
+            Hook::Accept => self.accept_hook(first, convention, kind),
             Hook::Send | Hook::Receive => self.socket_data(hook, first, convention, kind),
             Hook::Sort => self.sort(first, convention, kind, depth),
             Hook::BinarySearch => self.binary_search(first, convention, kind, depth),
             Hook::ErrnoLocation => Ok(self.errno_location()),
             _ => Err(Stop::Error("invalid extended library hook".to_owned())),
         }
+    }
+
+    /// Models `accept` on a listening socket: returns a new connected
+    /// descriptor and writes an IPv4 peer address of zeros when the caller asks
+    /// for one.
+    fn accept_hook(
+        &mut self,
+        first: u64,
+        convention: Convention,
+        kind: CallKind,
+    ) -> Result<u64, Stop> {
+        let Some(socket) = self.sockets.get(&first).copied() else {
+            return self.error_result(9);
+        };
+        if !socket.listening {
+            return self.error_result(22);
+        }
+        let address = match self.argument(1, convention, kind) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        let length_pointer = match self.argument(2, convention, kind) {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        if address != 0 {
+            if length_pointer == 0 {
+                return self.error_result(14);
+            }
+            let length = match self.read_integer(length_pointer, 4) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
+            let written = length.min(16);
+            if let Err(error) = self.check_memory_range(address, written, true) {
+                return Err(error);
+            }
+            for offset in 0..written {
+                let Some(at) = address.checked_add(offset) else {
+                    return Err(Stop::Error("accepted socket address overflows".to_owned()));
+                };
+                if let Err(error) = self.write_byte(at, 0) {
+                    return Err(error);
+                }
+            }
+            if written >= 2
+                && let Err(error) = self.write_byte(address, 2)
+            {
+                return Err(error);
+            }
+            if let Err(error) = self.write_integer(length_pointer, 4, 16) {
+                return Err(error);
+            }
+        }
+        let descriptor = match self.next_socket_descriptor() {
+            Ok(value) => value,
+            Err(error) => return Err(error),
+        };
+        self.sockets.insert(
+            descriptor,
+            super::SocketState {
+                listening: false,
+                connected: true,
+                bound: false,
+            },
+        );
+        Ok(descriptor)
     }
 
     fn error_result(&mut self, error: u32) -> Result<u64, Stop> {
@@ -938,53 +946,10 @@ impl Runner<'_> {
                 value & velk_ir::ir::semantics::mask(u32::from(width) * 8)
             }
             Hook::ClockGettime | Hook::Gettimeofday => {
-                let pointer_index = if matches!(hook, Hook::ClockGettime) {
-                    1
-                } else {
-                    0
-                };
-                let pointer = match self.argument(pointer_index, convention, kind) {
-                    Ok(pointer) => pointer,
+                match self.clock_hook(hook, convention, kind) {
+                    Ok(value) => value,
                     Err(stop) => return Err(stop),
-                };
-                let seconds = match &self.options.time {
-                    Some(word) => match word.value() {
-                        Ok(value) => value,
-                        Err(error) => return Err(Stop::Error(error.to_string())),
-                    },
-                    None => 0,
-                };
-                let elapsed = self.clock_ticks();
-                let nanos = elapsed % 1_000_000_000;
-                let seconds = seconds.saturating_add(elapsed / 1_000_000_000);
-                let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
-                let subsecond = if matches!(hook, Hook::Gettimeofday) {
-                    nanos / 1_000
-                } else {
-                    nanos
-                };
-                let Some(second_address) = pointer.checked_add(u64::from(width)) else {
-                    return Err(Stop::Error("clock output address overflows".to_owned()));
-                };
-                for (address, value) in [(pointer, seconds), (second_address, subsecond)] {
-                    if let Err(stop) = self.check_memory_range(address, u64::from(width), true) {
-                        return Err(stop);
-                    }
-                    for (offset, byte) in
-                        value.to_le_bytes().iter().take(width as usize).enumerate()
-                    {
-                        if let Err(stop) = self.write_byte(address + offset as u64, *byte) {
-                            return Err(stop);
-                        }
-                    }
                 }
-                self.anti_analysis
-                    .push(if matches!(hook, Hook::ClockGettime) {
-                        "clock_gettime".to_owned()
-                    } else {
-                        "gettimeofday".to_owned()
-                    });
-                0
             }
             Hook::ParentProcess => {
                 self.anti_analysis.push("getppid".to_owned());
@@ -1096,73 +1061,10 @@ impl Runner<'_> {
                     Err(stop) => return Err(stop),
                 }
             }
-            Hook::SystemCall => {
-                let number = first;
-                let (ptrace_number, parent_number, prctl_number, protect_number) =
-                    match self.program.image.isa {
-                        velk_base::target::Isa::X86_64 => (101, 110, 157, 10),
-                        velk_base::target::Isa::I386 => (26, 64, 172, 125),
-                        velk_base::target::Isa::AArch64 => (117, 173, 167, 226),
-                        _ => {
-                            return Err(Stop::Error("unsupported syscall architecture".to_owned()));
-                        }
-                    };
-                if number == protect_number {
-                    if !self.stop_on_write && self.stop_address.is_none() {
-                        return Err(Stop::Error(format!("unsupported Linux syscall {number}")));
-                    }
-                    let length = match self.argument(1, convention, kind) {
-                        Ok(length) => length,
-                        Err(stop) => return Err(stop),
-                    };
-                    if let Err(stop) = self.check_memory_range(first, length, false) {
-                        return Err(stop);
-                    }
-                    let _protection = match self.argument(2, convention, kind) {
-                        Ok(protection) => protection,
-                        Err(stop) => return Err(stop),
-                    };
-                    0
-                } else if number == ptrace_number {
-                    let request = match self.argument(1, convention, kind) {
-                        Ok(request) => request,
-                        Err(stop) => return Err(stop),
-                    };
-                    if request != 0 {
-                        return Err(Stop::Error(format!("unsupported ptrace request {request}")));
-                    }
-                    self.anti_analysis.push("ptrace(PTRACE_TRACEME)".to_owned());
-                    if self.ptrace_traceme_count == 0
-                        && self.options.anti_analysis.ptrace_traceme_succeeds
-                    {
-                        self.ptrace_traceme_count = 1;
-                        0
-                    } else {
-                        u64::MAX
-                    }
-                } else if number == parent_number {
-                    self.anti_analysis.push("getppid".to_owned());
-                    u64::from(self.options.anti_analysis.parent_process_id)
-                } else if number == prctl_number {
-                    let operation = match self.argument(1, convention, kind) {
-                        Ok(operation) => operation as u32,
-                        Err(stop) => return Err(stop),
-                    };
-                    if operation != 4 {
-                        return Err(Stop::Error(format!(
-                            "unsupported prctl operation {operation}"
-                        )));
-                    }
-                    self.anti_analysis.push("prctl(PR_SET_DUMPABLE)".to_owned());
-                    if self.options.anti_analysis.dumpable {
-                        0
-                    } else {
-                        u64::MAX
-                    }
-                } else {
-                    return Err(Stop::Error(format!("unsupported Linux syscall {number}")));
-                }
-            }
+            Hook::SystemCall => match self.system_call_hook(first, convention, kind) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            },
             Hook::Allocate => self.allocate(first),
             Hook::MemoryProtect => {
                 if !self.stop_on_write && self.stop_address.is_none() {
@@ -1304,49 +1206,10 @@ impl Runner<'_> {
                 found
             }
             Hook::Getline => return self.getline_hook(first, convention, kind),
-            Hook::ComplementSpan => {
-                let reject = match self.argument(1, convention, kind) {
-                    Ok(value) => value,
-                    Err(stop) => return Err(stop),
-                };
-                let mut rejected = [false; 256];
-                let mut terminated = false;
-                for offset in 0..HEAP_SIZE {
-                    let Some(address) = reject.checked_add(offset) else {
-                        return Err(Stop::Error("string address overflows".into()));
-                    };
-                    let byte = match self.read_byte(address) {
-                        Ok(value) => value,
-                        Err(stop) => return Err(stop),
-                    };
-                    if byte == 0 {
-                        terminated = true;
-                        break;
-                    }
-                    rejected[usize::from(byte)] = true;
-                }
-                if !terminated {
-                    return Err(Stop::Error("string operation exceeds 16 MiB".into()));
-                }
-                let mut length = None;
-                for offset in 0..HEAP_SIZE {
-                    let Some(address) = first.checked_add(offset) else {
-                        return Err(Stop::Error("string address overflows".into()));
-                    };
-                    let byte = match self.read_byte(address) {
-                        Ok(value) => value,
-                        Err(stop) => return Err(stop),
-                    };
-                    if byte == 0 || rejected[usize::from(byte)] {
-                        length = Some(offset);
-                        break;
-                    }
-                }
-                match length {
-                    Some(length) => length,
-                    None => return Err(Stop::Error("string operation exceeds 16 MiB".into())),
-                }
-            }
+            Hook::ComplementSpan => match self.complement_span_hook(first, convention, kind) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            },
             Hook::Upper | Hook::Lower => {
                 let value = first as u32;
                 if matches!(hook, Hook::Upper) && (97..=122).contains(&value) {
@@ -1415,54 +1278,10 @@ impl Runner<'_> {
             | Hook::CompareN
             | Hook::MemoryCompare
             | Hook::CompareCase
-            | Hook::CompareCaseN => {
-                let second = match self.argument(1, convention, kind) {
-                    Ok(value) => value,
-                    Err(stop) => return Err(stop),
-                };
-                let limit = if !matches!(hook, Hook::Compare | Hook::CompareCase) {
-                    match self.argument(2, convention, kind) {
-                        Ok(value) => value,
-                        Err(stop) => return Err(stop),
-                    }
-                } else {
-                    u64::MAX
-                };
-                let mut result = 0;
-                for offset in 0..limit {
-                    let (Some(left), Some(right)) =
-                        (first.checked_add(offset), second.checked_add(offset))
-                    else {
-                        return Err(Stop::Error("string address overflows".to_owned()));
-                    };
-                    let left = match self.read_byte(left) {
-                        Ok(value) => value,
-                        Err(stop) => return Err(stop),
-                    };
-                    let right = match self.read_byte(right) {
-                        Ok(value) => value,
-                        Err(stop) => return Err(stop),
-                    };
-                    let left = if matches!(hook, Hook::CompareCase | Hook::CompareCaseN) {
-                        left.to_ascii_lowercase()
-                    } else {
-                        left
-                    };
-                    let right = if matches!(hook, Hook::CompareCase | Hook::CompareCaseN) {
-                        right.to_ascii_lowercase()
-                    } else {
-                        right
-                    };
-                    if left != right {
-                        result = u64::from((i32::from(left) - i32::from(right)) as u32);
-                        break;
-                    }
-                    if left == 0 && !matches!(hook, Hook::MemoryCompare) {
-                        break;
-                    }
-                }
-                result
-            }
+            | Hook::CompareCaseN => match self.compare_hook(hook, first, convention, kind) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            },
         };
         let returns_64_bits = matches!(
             hook,
@@ -1478,6 +1297,236 @@ impl Runner<'_> {
             .registers
             .insert(velk_arch::arch::RETURN, value);
         Ok(value)
+    }
+
+    /// Models `clock_gettime` and `gettimeofday`: writes the configured or
+    /// advancing time to the result structure.
+    fn clock_hook(
+        &mut self,
+        hook: Hook,
+        convention: Convention,
+        kind: CallKind,
+    ) -> Result<u64, Stop> {
+        let pointer_index = if matches!(hook, Hook::ClockGettime) {
+            1
+        } else {
+            0
+        };
+        let pointer = match self.argument(pointer_index, convention, kind) {
+            Ok(pointer) => pointer,
+            Err(stop) => return Err(stop),
+        };
+        let seconds = match &self.options.time {
+            Some(word) => match word.value() {
+                Ok(value) => value,
+                Err(error) => return Err(Stop::Error(error.to_string())),
+            },
+            None => 0,
+        };
+        let elapsed = self.clock_ticks();
+        let nanos = elapsed % 1_000_000_000;
+        let seconds = seconds.saturating_add(elapsed / 1_000_000_000);
+        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let subsecond = if matches!(hook, Hook::Gettimeofday) {
+            nanos / 1_000
+        } else {
+            nanos
+        };
+        let Some(second_address) = pointer.checked_add(u64::from(width)) else {
+            return Err(Stop::Error("clock output address overflows".to_owned()));
+        };
+        for (address, value) in [(pointer, seconds), (second_address, subsecond)] {
+            if let Err(stop) = self.check_memory_range(address, u64::from(width), true) {
+                return Err(stop);
+            }
+            for (offset, byte) in value.to_le_bytes().iter().take(width as usize).enumerate() {
+                if let Err(stop) = self.write_byte(address + offset as u64, *byte) {
+                    return Err(stop);
+                }
+            }
+        }
+        self.anti_analysis
+            .push(if matches!(hook, Hook::ClockGettime) {
+                "clock_gettime".to_owned()
+            } else {
+                "gettimeofday".to_owned()
+            });
+        Ok(0)
+    }
+
+    /// Models the `syscall` library function for `mprotect` and the
+    /// process-inspection calls that programs use to detect analysis.
+    fn system_call_hook(
+        &mut self,
+        first: u64,
+        convention: Convention,
+        kind: CallKind,
+    ) -> Result<u64, Stop> {
+        let number = first;
+        let Some(numbers) = crate::eval::syscalls::library_call_numbers(self.program.image.isa)
+        else {
+            return Err(Stop::Error("unsupported syscall architecture".to_owned()));
+        };
+        let result = if number == numbers.mprotect {
+            if !self.stop_on_write && self.stop_address.is_none() {
+                return Err(Stop::Error(format!("unsupported Linux syscall {number}")));
+            }
+            let length = match self.argument(1, convention, kind) {
+                Ok(length) => length,
+                Err(stop) => return Err(stop),
+            };
+            if let Err(stop) = self.check_memory_range(first, length, false) {
+                return Err(stop);
+            }
+            let _protection = match self.argument(2, convention, kind) {
+                Ok(protection) => protection,
+                Err(stop) => return Err(stop),
+            };
+            0
+        } else if number == numbers.ptrace {
+            let request = match self.argument(1, convention, kind) {
+                Ok(request) => request,
+                Err(stop) => return Err(stop),
+            };
+            if request != 0 {
+                return Err(Stop::Error(format!("unsupported ptrace request {request}")));
+            }
+            self.anti_analysis.push("ptrace(PTRACE_TRACEME)".to_owned());
+            if self.ptrace_traceme_count == 0 && self.options.anti_analysis.ptrace_traceme_succeeds
+            {
+                self.ptrace_traceme_count = 1;
+                0
+            } else {
+                u64::MAX
+            }
+        } else if number == numbers.getppid {
+            self.anti_analysis.push("getppid".to_owned());
+            u64::from(self.options.anti_analysis.parent_process_id)
+        } else if number == numbers.prctl {
+            let operation = match self.argument(1, convention, kind) {
+                Ok(operation) => operation as u32,
+                Err(stop) => return Err(stop),
+            };
+            if operation != 4 {
+                return Err(Stop::Error(format!(
+                    "unsupported prctl operation {operation}"
+                )));
+            }
+            self.anti_analysis.push("prctl(PR_SET_DUMPABLE)".to_owned());
+            if self.options.anti_analysis.dumpable {
+                0
+            } else {
+                u64::MAX
+            }
+        } else {
+            return Err(Stop::Error(format!("unsupported Linux syscall {number}")));
+        };
+        Ok(result)
+    }
+
+    /// Models `strcspn` on the string at `first`.
+    fn complement_span_hook(
+        &mut self,
+        first: u64,
+        convention: Convention,
+        kind: CallKind,
+    ) -> Result<u64, Stop> {
+        let reject = match self.argument(1, convention, kind) {
+            Ok(value) => value,
+            Err(stop) => return Err(stop),
+        };
+        let mut rejected = [false; 256];
+        let mut terminated = false;
+        for offset in 0..HEAP_SIZE {
+            let Some(address) = reject.checked_add(offset) else {
+                return Err(Stop::Error("string address overflows".into()));
+            };
+            let byte = match self.read_byte(address) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            };
+            if byte == 0 {
+                terminated = true;
+                break;
+            }
+            rejected[usize::from(byte)] = true;
+        }
+        if !terminated {
+            return Err(Stop::Error("string operation exceeds 16 MiB".into()));
+        }
+        let mut length = None;
+        for offset in 0..HEAP_SIZE {
+            let Some(address) = first.checked_add(offset) else {
+                return Err(Stop::Error("string address overflows".into()));
+            };
+            let byte = match self.read_byte(address) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            };
+            if byte == 0 || rejected[usize::from(byte)] {
+                length = Some(offset);
+                break;
+            }
+        }
+        match length {
+            Some(length) => Ok(length),
+            None => Err(Stop::Error("string operation exceeds 16 MiB".into())),
+        }
+    }
+
+    /// Models the string and memory comparison functions.
+    fn compare_hook(
+        &mut self,
+        hook: Hook,
+        first: u64,
+        convention: Convention,
+        kind: CallKind,
+    ) -> Result<u64, Stop> {
+        let second = match self.argument(1, convention, kind) {
+            Ok(value) => value,
+            Err(stop) => return Err(stop),
+        };
+        let limit = if !matches!(hook, Hook::Compare | Hook::CompareCase) {
+            match self.argument(2, convention, kind) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            }
+        } else {
+            u64::MAX
+        };
+        let mut result = 0;
+        for offset in 0..limit {
+            let (Some(left), Some(right)) = (first.checked_add(offset), second.checked_add(offset))
+            else {
+                return Err(Stop::Error("string address overflows".to_owned()));
+            };
+            let left = match self.read_byte(left) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            };
+            let right = match self.read_byte(right) {
+                Ok(value) => value,
+                Err(stop) => return Err(stop),
+            };
+            let left = if matches!(hook, Hook::CompareCase | Hook::CompareCaseN) {
+                left.to_ascii_lowercase()
+            } else {
+                left
+            };
+            let right = if matches!(hook, Hook::CompareCase | Hook::CompareCaseN) {
+                right.to_ascii_lowercase()
+            } else {
+                right
+            };
+            if left != right {
+                result = u64::from((i32::from(left) - i32::from(right)) as u32);
+                break;
+            }
+            if left == 0 && !matches!(hook, Hook::MemoryCompare) {
+                break;
+            }
+        }
+        Ok(result)
     }
 }
 

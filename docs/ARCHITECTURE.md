@@ -67,6 +67,17 @@ operations. Instructions that read machine state C cannot express (for example `
 compiler intrinsics such as `__rdtsc()`. An instruction velk cannot translate yet is printed as `unsupported`. arm64e pointer-authentication instructions are lifted as if authentication succeeds: signing and
 authentication keep the address, and authenticated calls, returns, branches and loads use it.
 
+A lifter translates one instruction at a time into the block being built and keeps no state of its own
+between instructions. The block (`lift/machine.rs`) holds the statements so far and the condition flags the
+code leaves pending; the block builder (`lift/build.rs`) owns it and does what does not belong to one
+instruction: it completes each call from its callee's summary (`lift/calls.rs`), follows the constants that
+registers and frame slots hold within a block and across blocks (`lift/constants.rs`), carries flags from a
+block to the blocks after it (`lift/carry.rs`), and stamps each statement with its instruction's address. What
+differs between instruction sets in that work is given as data: what registers hold where a function begins,
+which registers keep one value through a function, which a function saves in its frame, and whether the
+convention makes its calls through a register. What loading a file needs of an instruction set, such as
+where functions start in code without symbols, is in `lift/scan.rs`.
+
 The x86-32 lifter handles ELF and PE, four-byte stack slots, and cdecl, stdcall, fastcall and thiscall integer arguments; calls with unknown argument counts are rejected.
 
 The ARM32 lifter handles A32 and T32, conditional execution, and AAPCS register and stack arguments.
