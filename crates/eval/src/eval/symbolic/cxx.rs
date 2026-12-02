@@ -81,7 +81,9 @@ impl Machine for Adapter<'_, '_> {
         self.state.number(self.binary, self.convention, index)
     }
     fn indirect_result(&mut self) -> Evaluation<u64> {
-        let Some(register) = crate::eval::abi::indirect_result_register(self.isa()) else {
+        let Some(register) =
+            velk_types::types::Convention::of(self.isa(), self.format(), false).indirect_result()
+        else {
             return self.argument(0);
         };
         let value = match self.state.read_register(register) {

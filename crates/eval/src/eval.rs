@@ -8,7 +8,6 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-mod abi;
 mod cxx;
 pub mod emulation;
 mod random;

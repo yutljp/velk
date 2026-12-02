@@ -688,7 +688,10 @@ pub(super) trait Machine {
     /// Index of the first ordinary argument of a function that returns a
     /// class object through a hidden pointer.
     fn indirect_result_argument_offset(&self) -> usize {
-        if super::abi::indirect_result_register(self.isa()).is_some() {
+        if velk_types::types::Convention::of(self.isa(), self.format(), false)
+            .indirect_result()
+            .is_some()
+        {
             0
         } else {
             1

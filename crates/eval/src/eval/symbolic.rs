@@ -312,7 +312,9 @@ impl State {
             self.registers
                 .insert(register, Term::constant(memory.tls_base));
         }
-        let stack = super::stack_top(image.isa) - super::abi::return_address_bytes(image.isa);
+        let stack = super::stack_top(image.isa)
+            - velk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
+                as u64;
         self.registers.insert(
             velk_arch::arch::stack_pointer(image.isa),
             Term::constant(stack),

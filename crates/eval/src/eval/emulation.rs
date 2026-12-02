@@ -396,7 +396,9 @@ fn initialize_registers(
     }
     let sp = velk_arch::arch::stack_pointer(image.isa);
     let width = velk_arch::arch::pointer_bytes(image.isa);
-    let stack = super::stack_top(image.isa) - super::abi::return_address_bytes(image.isa);
+    let stack = super::stack_top(image.isa)
+        - velk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
+            as u64;
     machine.registers.insert(sp, stack);
     let memory = machine
         .strict_memory
