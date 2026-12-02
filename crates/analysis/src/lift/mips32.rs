@@ -10,8 +10,10 @@ use std::collections::HashSet;
 
 use decode::{Alu, Branch, FloatFormat, FloatOp, FloatTest, Instruction, Op, Rounding};
 
+use super::calls::bare;
+use super::constants::{Known, Rules};
 use super::flags::Flags;
-use super::{Decoded, Machine, call};
+use super::{Decoded, Machine};
 use velk_arch::arch::mips32::{F0, FLAG0, FP, GP, HI, LO, RA, SP, THREAD, slot};
 use velk_ir::ir::{BinOp, Cond, Expr, MachineInstruction, Operation, RegRef, Stmt};
 use velk_types::types::{CallKind, Convention, Precision};
@@ -42,25 +44,9 @@ pub(super) struct Step {
 pub(super) struct Lifter<'a> {
     stmts: Vec<Stmt>,
     image: &'a velk_loader::loader::Image,
-    summaries: super::Summaries<'a>,
     /// The function's start, which t9 holds on entry to position-
     /// independent code.
     start: u64,
-    /// The address each register holds, where the block so far computed
-    /// one.
-    known: [Option<u32>; 32],
-    /// The value the function gives gp, once its entry code has set it.
-    global: Option<u32>,
-    /// The addresses the entry code leaves in saved registers, as a copy
-    /// of gp, until something other than the epilogue writes them.
-    saved: [Option<u32>; 32],
-    /// For each register, the table entry of an import it was read from.
-    imported: [Option<u64>; 32],
-    /// Whether `global` is a constant gp was set to, which an addition
-    /// of t9 in the same block may still complete.
-    global_from_constant: bool,
-    /// Whether the entry block is still being lifted.
-    entry: bool,
     /// Whether the image stores the most significant byte of a word first.
     big: bool,
     /// The registers the block has set to one or zero, the outcome of a
@@ -74,11 +60,6 @@ pub(super) struct Lifter<'a> {
     /// The low two bits a register is known to hold where its whole value
     /// is not, as after `ori` with 3.
     ends: [Option<u8>; 32],
-    /// Whether t9 still holds the function's own address, as the caller
-    /// of position-independent code leaves it: in the first block, until
-    /// something writes it.
-    own_address: bool,
-    entered: bool,
 }
 
 fn low(value: Expr) -> Expr {
@@ -160,34 +141,17 @@ fn sign_extend(value: Expr) -> Expr {
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(
-        image: &'a velk_loader::loader::Image,
-        summaries: super::Summaries<'a>,
-        start: u64,
-    ) -> Self {
+    pub(super) fn new(image: &'a velk_loader::loader::Image, start: u64) -> Self {
         Self {
             stmts: Vec::new(),
             image,
-            summaries,
             start,
-            known: [None; 32],
-            global: None,
-            saved: [None; 32],
-            imported: [None; 32],
-            global_from_constant: false,
-            entry: true,
             big: image.byte_order() == Some(object::Endianness::Big),
             truth: [false; 32],
             shared_pairs: u16::MAX,
             control: Control::Unwritten,
             ends: [None; 32],
-            own_address: false,
-            entered: false,
         }
-    }
-
-    fn global_pointer(&self) -> Option<u64> {
-        self.global.map(u64::from).or(self.image.global_pointer)
     }
 
     /// A register's value: 32 bits, except the stack and frame pointers,
@@ -195,8 +159,6 @@ impl<'a> Lifter<'a> {
     fn read(&self, register: u8) -> Expr {
         match slot(register) {
             None => Expr::constant(0),
-            Some(GP) if let Some(address) = self.global_pointer() => Expr::constant(address),
-            Some(_) if register == 25 && self.own_address => Expr::constant(self.start),
             Some(index @ (SP | FP)) => Expr::reg(index, 64),
             Some(index) => Expr::reg(index, 32),
         }
@@ -214,21 +176,7 @@ impl<'a> Lifter<'a> {
         self.truth[usize::from(register & 31)] = register != 0
             && matches!(&value, Expr::Select { then, els, .. }
                 if **then == Expr::constant(1) && **els == Expr::constant(0));
-        self.known[usize::from(register & 31)] = None;
         self.ends[usize::from(register & 31)] = None;
-        self.imported[usize::from(register & 31)] = None;
-        // A saved register read back from the frame is the caller's
-        // again, on that path alone: other paths still hold the address.
-        let restored = matches!(&value, Expr::Load { addr, .. }
-            if matches!(addr.as_ref(), Expr::Bin { lhs, .. }
-                if matches!(lhs.as_ref(), Expr::Reg { index: SP | FP, .. }))
-                || matches!(addr.as_ref(), Expr::Reg { index: SP | FP, .. }));
-        if !restored {
-            self.saved[usize::from(register & 31)] = None;
-        }
-        if register == 25 {
-            self.own_address = false;
-        }
         let Some(index) = slot(register) else {
             return;
         };
@@ -270,16 +218,6 @@ impl<'a> Lifter<'a> {
         }
     }
 
-    fn known_address(&self, base: u8, offset: i64) -> Option<u32> {
-        let base = self.known[usize::from(base & 31)]
-            .or(self.saved[usize::from(base & 31)])
-            .or_else(|| match slot(base) {
-                Some(GP) => self.global_pointer().map(|address| address as u32),
-                _ => None,
-            });
-        base.map(|base| base.wrapping_add(offset as u32))
-    }
-
     fn unsupported(&mut self, instruction: &Instruction, pc: u64, writes: Option<Vec<u16>>) {
         self.stmts.push(Stmt::Unsupported {
             at: None,
@@ -294,13 +232,9 @@ impl<'a> Lifter<'a> {
             return Some(0);
         }
         self.ends[usize::from(register)]
-            .or_else(|| self.known[usize::from(register)].map(|value| (value & 3) as u8))
     }
 
     fn forget(&mut self) {
-        self.known = [None; 32];
-        self.imported = [None; 32];
-        self.own_address = false;
         self.truth = [false; 32];
         self.control = Control::Unwritten;
         self.ends = [None; 32];
@@ -352,24 +286,12 @@ impl<'a> Lifter<'a> {
     }
 
     /// A call that returns past the delay slot.
-    fn call(&mut self, target: Option<u64>, through: Option<Expr>) -> bool {
-        let known = self.known;
+    fn call(&mut self, target: Option<u64>, through: Option<Expr>) {
         self.forget();
         match (target, through) {
             (Some(target), _) => {
-                let mut made = call(CallKind::Invoke, self.image, self.summaries, Some(target));
-                // A callee that takes further arguments is passed as many
-                // as its format, the last argument it names, asks for,
-                // where the code sets the format's address just before.
-                let named = usize::from((self.summaries)(target).further_from);
-                if (1..=4).contains(&named) {
-                    count_from_format(self.image, &mut made, named, known[3 + named]);
-                }
-                self.stmts.push(made);
-                if (self.summaries)(target).noreturn {
-                    self.stmts.push(Stmt::Trap { at: None });
-                    return true;
-                }
+                self.stmts
+                    .push(bare(CallKind::Invoke, self.image, Some(target)));
             }
             (None, Some(through)) => {
                 self.stmts.push(super::call_through_as(
@@ -381,7 +303,6 @@ impl<'a> Lifter<'a> {
             }
             (None, None) => {}
         }
-        false
     }
 
     /// An instruction that is no transfer.
@@ -400,40 +321,15 @@ impl<'a> Lifter<'a> {
                     alu,
                     Alu::ShiftLeft | Alu::ShiftRight | Alu::ShiftRightArithmetic | Alu::Rotate
                 );
-                let known = match (
-                    alu,
-                    self.known[usize::from(rs)],
-                    self.known[usize::from(rt)],
-                ) {
-                    (Alu::Add, Some(a), Some(b)) => Some(a.wrapping_add(b)),
-                    (Alu::Add | Alu::Or, Some(a), None) if rt == 0 => Some(a),
-                    _ => None,
-                };
                 let value = if shift {
                     let count = Expr::bin(BinOp::And, self.read(rs), Expr::constant(31));
                     Self::alu(alu, self.read(rt), count)
                 } else {
                     Self::alu(alu, self.read(rs), self.read(rt))
                 };
-                // Position-independent code sets gp from t9 as it starts.
-                // A constant the same block gave gp before was one term of
-                // this sum.
-                if slot(rd) == Some(GP)
-                    && let Some(value) = known
-                    && (self.global.is_none() || self.global_from_constant)
-                {
-                    self.global = Some(value);
-                    self.global_from_constant = false;
-                }
-                // An address the block has worked out is written as itself.
-                let value = match known {
-                    Some(address) => Expr::constant(u64::from(address)),
-                    None => value,
-                };
                 self.write(rd, value);
-                self.known[usize::from(rd)] = known.filter(|_| rd != 0);
-                if self.entry && matches!(rd, 16..=23 | 30) {
-                    self.saved[usize::from(rd)] = known;
+                if matches!(alu, Alu::Add | Alu::Or) && rt == 0 {
+                    self.ends[usize::from(rd)] = self.ends(rs).filter(|_| rd != 0);
                 }
             }
             Op::Immediate(alu) => {
@@ -445,34 +341,17 @@ impl<'a> Lifter<'a> {
                     Alu::Or => ends.map(|ends| ends | set),
                     Alu::And => ends.map(|ends| ends & set),
                     Alu::Xor => ends.map(|ends| ends ^ set),
+                    Alu::Add => ends.map(|ends| (ends + set) & 3),
                     _ => None,
                 }
                 .filter(|_| rt != 0);
-                let known = match alu {
-                    Alu::Add => self.known_address(rs, imm),
-                    Alu::Or => self.known[usize::from(rs)].map(|base| base | imm as u32),
-                    _ => None,
-                }
-                .filter(|_| rs != 0 || alu == Alu::Add);
                 let frame = matches!(slot(rs), Some(SP | FP)) && alu == Alu::Add;
                 let operand = if frame {
                     Expr::constant(imm as u64)
                 } else {
                     Expr::constant(u64::from(imm as u32))
                 };
-                let known = known.filter(|_| rt != 0 && rs != 0);
-                // Code at a fixed address sets gp from a constant as it
-                // starts.
-                if slot(rt) == Some(GP)
-                    && self.entry
-                    && self.global.is_none()
-                    && let Some(value) = known
-                {
-                    self.global = Some(value);
-                    self.global_from_constant = true;
-                }
-                let value = match known {
-                    Some(address) if !frame => Expr::constant(u64::from(address)),
+                let value = match alu {
                     // A negative amount reads as a subtraction.
                     _ if alu == Alu::Add && !frame && rs != 0 && imm < 0 => Expr::bin(
                         BinOp::Sub,
@@ -482,7 +361,6 @@ impl<'a> Lifter<'a> {
                     _ => Self::alu(alu, self.read(rs), operand),
                 };
                 self.write(rt, value);
-                self.known[usize::from(rt)] = known;
                 self.ends[usize::from(rt)] = ends;
             }
             Op::Shift(alu) => {
@@ -491,7 +369,7 @@ impl<'a> Lifter<'a> {
             }
             Op::Lui => {
                 self.write(rt, Expr::constant(imm as u64));
-                self.known[usize::from(rt)] = (rt != 0).then_some(imm as u32);
+                self.ends[usize::from(rt)] = (rt != 0).then_some(0);
             }
             Op::Multiply { signed } => {
                 let product = self.product(rs, rt, signed);
@@ -602,44 +480,14 @@ impl<'a> Lifter<'a> {
             }
             Op::Load { bytes, signed } => {
                 let address = self.address(rs, imm);
-                // A saved gp read back after a call is the function's own.
-                if slot(rt) == Some(GP) && self.global.is_some() {
-                    return;
-                }
-                // An entry of the global offset table that names no import
-                // holds an address of the image, fixed before it runs.
-                let entry = self
-                    .known_address(rs, imm)
-                    .and_then(|slot| self.image.fixed_table_entry(u64::from(slot)));
-                let import = self
-                    .known_address(rs, imm)
-                    .map(u64::from)
-                    .filter(|slot| bytes == 4 && self.image.imports.contains_key(slot));
-                match entry {
-                    Some(value) if bytes == 4 => {
-                        self.write(rt, Expr::constant(value));
-                        self.known[usize::from(rt)] = (rt != 0).then_some(value as u32);
-                    }
-                    _ if let Some(slot) = import => {
-                        self.write(
-                            rt,
-                            Expr::Load {
-                                addr: Box::new(Expr::constant(slot)),
-                                width: 4,
-                                signed: false,
-                            },
-                        );
-                        self.imported[usize::from(rt)] = (rt != 0).then_some(slot);
-                    }
-                    _ => self.write(
-                        rt,
-                        Expr::Load {
-                            addr: Box::new(address),
-                            width: bytes,
-                            signed,
-                        },
-                    ),
-                }
+                self.write(
+                    rt,
+                    Expr::Load {
+                        addr: Box::new(address),
+                        width: bytes,
+                        signed,
+                    },
+                );
             }
             Op::Store { bytes } => {
                 let value = self.read(rt);
@@ -1130,13 +978,6 @@ impl<'a> Lifter<'a> {
         self.shared_pairs = step.shared_pairs;
         let instruction = &step.instruction;
         let Instruction { op, rs, rt, rd, .. } = *instruction;
-        if !self.entered {
-            self.entered = true;
-            if pc == self.start {
-                self.known[25] = Some(self.start as u32);
-                self.own_address = true;
-            }
-        }
         let slot_pc = pc.wrapping_add(4);
         let ended = match op {
             Op::Branch { test, likely, link } => {
@@ -1195,7 +1036,8 @@ impl<'a> Lifter<'a> {
                         self.plain(slot_instruction, slot_pc, false);
                     }
                     if always && link {
-                        self.call(Some(target), None)
+                        self.call(Some(target), None);
+                        false
                     } else if always {
                         self.stmts.push(Stmt::Br {
                             target: Some(target),
@@ -1269,8 +1111,14 @@ impl<'a> Lifter<'a> {
                     signed: false,
                 });
                 match (link, outside) {
-                    (true, Some(through)) => self.call(None, Some(through)),
-                    (true, None) => self.call(target, None),
+                    (true, Some(through)) => {
+                        self.call(None, Some(through));
+                        false
+                    }
+                    (true, None) => {
+                        self.call(target, None);
+                        false
+                    }
                     (false, Some(through)) => {
                         self.stmts.push(super::call_through_as(
                             CallKind::Tail,
@@ -1291,18 +1139,8 @@ impl<'a> Lifter<'a> {
                 }
             }
             Op::JumpRegister { link } => {
-                let known = self.known[usize::from(rs)].map(u64::from);
                 let returns = !link && slot(rs) == Some(RA);
-                // A call through an import's entry names the entry, so
-                // that the import is known where the call is.
-                let through = match self.imported[usize::from(rs)] {
-                    Some(slot) => Expr::Load {
-                        addr: Box::new(Expr::constant(slot)),
-                        width: 4,
-                        signed: false,
-                    },
-                    None => self.read(rs),
-                };
+                let through = self.read(rs);
                 let [through, _] =
                     self.held([(rs, through), (0, Expr::constant(0))], step.slot.as_ref());
                 if link {
@@ -1318,22 +1156,10 @@ impl<'a> Lifter<'a> {
                     });
                     true
                 } else if link {
-                    match known {
-                        Some(target) => self.call(Some(target), None),
-                        None => self.call(None, Some(through)),
-                    }
-                } else if let Some(target) = known.filter(|_| rs == 25) {
-                    // The ABI calls through t9: a jump through it to a
-                    // known address leaves for another function.
-                    self.stmts
-                        .extend(super::tail_call(self.image, self.summaries, Some(target)));
-                    true
-                } else if let Some(target) = known {
-                    self.stmts.push(Stmt::Br {
-                        target: Some(target),
-                        at: None,
-                    });
-                    true
+                    // What the block built in the register may make this
+                    // a call to a known function, when the block is built.
+                    self.call(None, Some(through));
+                    false
                 } else if rs == 25 {
                     // The ABI calls through t9; a table of a switch is
                     // followed through another register. This is a call
@@ -1447,239 +1273,29 @@ pub(crate) fn count_from_block_format(
     count_from_format(image, made, named, format);
 }
 
-/// Names the callee of a call through t9 whose address is set in two
-/// instructions with a block's start between them: a branch to the second
-/// carries a copy of the first in its delay slot. Every block that comes
-/// before must itself give t9 the same constant. A callee that does not
-/// return ends the block.
-pub(super) fn name_split_calls(
+/// Gives a direct call the arguments its format asks for, where `held`
+/// gives the address the format's register holds at the call.
+pub(super) fn count_format(
     image: &velk_loader::loader::Image,
     summaries: super::Summaries<'_>,
-    blocks: &mut [velk_ir::ir::Block],
+    made: &mut Stmt,
+    held: impl Fn(u16) -> Option<u64>,
 ) {
-    const T9: u16 = 15;
-    fn value(expr: &Expr, held: Option<u64>) -> Option<u64> {
-        match expr {
-            Expr::Const(value) => Some(*value),
-            Expr::Reg { index: T9, .. } => held,
-            Expr::Bin { op, lhs, rhs } => {
-                let (Some(a), Some(b)) = (value(lhs, held), value(rhs, held)) else {
-                    return None;
-                };
-                match op {
-                    BinOp::Add => Some(a.wrapping_add(b)),
-                    BinOp::Sub => Some(a.wrapping_sub(b)),
-                    BinOp::And => Some(a & b),
-                    BinOp::Or => Some(a | b),
-                    _ => None,
-                }
-            }
-            _ => None,
-        }
-    }
-    fn step(stmt: &Stmt, held: Option<u64>) -> Option<u64> {
-        match stmt {
-            Stmt::Assign {
-                dest, value: set, ..
-            } if dest.index == T9 => value(set, held),
-            other
-                if velk_ir::ir::visit::statement_registers(other)
-                    .0
-                    .contains(&T9) =>
-            {
-                None
-            }
-            _ => held,
-        }
-    }
-    let through_t9 = |stmt: &Stmt| {
-        matches!(
-            stmt,
-            Stmt::Call {
-                kind: CallKind::Invoke,
-                target: None,
-                through: Some(_),
-                convention: Convention::O32,
-                ..
-            }
-        )
+    let Stmt::Call {
+        target: Some(target),
+        convention: Convention::O32,
+        ..
+    } = made
+    else {
+        return;
     };
-    if !blocks.iter().flat_map(|block| &block.stmts).any(through_t9) {
+    let named = usize::from(summaries(*target).further_from);
+    if !(1..=4).contains(&named) {
         return;
     }
-    // What each block leaves in t9 by its own statements alone.
-    let left: Vec<Option<u64>> = blocks
-        .iter()
-        .map(|block| block.stmts.iter().fold(None, |held, stmt| step(stmt, held)))
-        .collect();
-    let mut entering: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
-    for index in 0..blocks.len() {
-        for next in velk_ir::ir::cfg::block_successors(blocks, index) {
-            entering[next].push(index);
-        }
-    }
-    for index in 1..blocks.len() {
-        let Some((first, rest)) = entering[index].split_first() else {
-            continue;
-        };
-        let Some(start) = left[*first] else {
-            continue;
-        };
-        if rest.iter().any(|before| left[*before] != Some(start)) {
-            continue;
-        }
-        let mut held = Some(start);
-        let mut named = None;
-        for (position, stmt) in blocks[index].stmts.iter().enumerate() {
-            if through_t9(stmt)
-                && let Stmt::Call {
-                    through: Some(through),
-                    ..
-                } = stmt
-                && let Some(target) = value(through, held)
-                && image.functions.contains_key(&target)
-            {
-                named = Some((position, target));
-                break;
-            }
-            held = step(stmt, held);
-            if held.is_none() {
-                break;
-            }
-        }
-        let Some((position, target)) = named else {
-            continue;
-        };
-        let stmts = &mut blocks[index].stmts;
-        let mut made = call(CallKind::Invoke, image, summaries, Some(target));
-        count_from_block_format(image, summaries, &stmts[..position], &mut made);
-        stmts[position] = made;
-        if summaries(target).noreturn {
-            stmts.truncate(position + 1);
-            stmts.push(Stmt::Trap { at: None });
-        }
-    }
-}
-
-/// Counts the arguments of a call from its format where the format's
-/// address is set in two instructions with a block's start between them,
-/// as `name_split_calls` names a callee: every block that comes before
-/// must itself give the register the same constant.
-pub(super) fn count_split_formats(
-    image: &velk_loader::loader::Image,
-    summaries: super::Summaries<'_>,
-    blocks: &mut [velk_ir::ir::Block],
-) {
-    fn value(expr: &Expr, register: u16, held: Option<u64>) -> Option<u64> {
-        match expr {
-            Expr::Const(value) => Some(*value),
-            Expr::Reg { index, .. } if *index == register => held,
-            Expr::Bin { op, lhs, rhs } => {
-                let (Some(a), Some(b)) = (value(lhs, register, held), value(rhs, register, held))
-                else {
-                    return None;
-                };
-                match op {
-                    BinOp::Add => Some(a.wrapping_add(b)),
-                    BinOp::Sub => Some(a.wrapping_sub(b)),
-                    BinOp::And => Some(a & b),
-                    BinOp::Or => Some(a | b),
-                    _ => None,
-                }
-            }
-            _ => None,
-        }
-    }
-    fn step(stmt: &Stmt, register: u16, held: Option<u64>) -> Option<u64> {
-        match stmt {
-            Stmt::Assign {
-                dest, value: set, ..
-            } if dest.index == register => value(set, register, held),
-            other
-                if velk_ir::ir::visit::statement_registers(other)
-                    .0
-                    .contains(&register) =>
-            {
-                None
-            }
-            _ => held,
-        }
-    }
-    // The calls that take further arguments: block, position, how many
-    // arguments the callee names, and whether the call is a jump out of
-    // the function, which is made a call only after its block is lifted.
-    let mut calls = Vec::new();
-    for (index, block) in blocks.iter().enumerate() {
-        for (position, stmt) in block.stmts.iter().enumerate() {
-            if let Stmt::Call {
-                kind: kind @ (CallKind::Invoke | CallKind::Tail),
-                target: Some(target),
-                through: None,
-                convention: Convention::O32,
-                ..
-            } = stmt
-            {
-                let named = usize::from(summaries(*target).further_from);
-                if (1..=4).contains(&named) {
-                    calls.push((index, position, named, *kind == CallKind::Tail));
-                }
-            }
-        }
-    }
-    if calls.is_empty() {
-        return;
-    }
-    let mut entering: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
-    for index in 0..blocks.len() {
-        for next in velk_ir::ir::cfg::block_successors(blocks, index) {
-            entering[next].push(index);
-        }
-    }
-    for (index, position, named, tail) in calls {
-        let register = Convention::O32.arguments()[named - 1];
-        let through = |from: Option<u64>, stmts: &[Stmt]| {
-            stmts
-                .iter()
-                .fold(from, |held, stmt| step(stmt, register, held))
-        };
-        let before = &blocks[index].stmts[..position];
-        // Set whole in the block: a call that returns has its count
-        // already.
-        if let Some(address) = through(None, before) {
-            if tail {
-                count_from_format(
-                    image,
-                    &mut blocks[index].stmts[position],
-                    named,
-                    u32::try_from(address).ok(),
-                );
-            }
-            continue;
-        }
-        let Some((first, rest)) = entering[index].split_first() else {
-            continue;
-        };
-        let Some(start) = through(None, &blocks[*first].stmts) else {
-            continue;
-        };
-        if rest
-            .iter()
-            .any(|other| through(None, &blocks[*other].stmts) != Some(start))
-        {
-            continue;
-        }
-        let Some(address) =
-            through(Some(start), before).and_then(|address| u32::try_from(address).ok())
-        else {
-            continue;
-        };
-        count_from_format(
-            image,
-            &mut blocks[index].stmts[position],
-            named,
-            Some(address),
-        );
-    }
+    let format = held(Convention::O32.arguments()[named - 1])
+        .and_then(|address| u32::try_from(address).ok());
+    count_from_format(image, made, named, format);
 }
 
 /// Reads the address of a jump table from the frame slot it is kept in:
@@ -2923,7 +2539,30 @@ impl Machine for Lifter<'_> {
 
     fn block_ended(&mut self) {
         self.forget();
-        self.entry = false;
+    }
+
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        Some(&mut self.stmts)
+    }
+
+    fn rules(&self) -> Rules {
+        // The caller of position-independent code leaves the function's
+        // address in t9, and a file may give the gp its code runs with.
+        let mut at_entry = Known::new();
+        if let Some(t9) = slot(25) {
+            at_entry.insert(t9, self.start & WORD);
+        }
+        if let Some(address) = self.image.global_pointer {
+            at_entry.insert(GP, address);
+        }
+        Rules {
+            at_entry,
+            fixed: &[GP],
+            frame: &[SP, FP],
+            saved: &[16, 17, 18, 19, 20, 21, 22, 23, FP],
+            folds: true,
+            calls_through_registers: true,
+        }
     }
 
     fn block_split(&mut self) {
@@ -3439,7 +3078,11 @@ mod tests {
         // A callee that does not return ends the code there.
         let ending = lift(&words, true);
         assert!(direct(&ending), "{ending:?}");
-        assert!(matches!(ending.last(), Some(Stmt::Trap { .. })));
+        let call = ending
+            .iter()
+            .position(|stmt| matches!(stmt, Stmt::Call { .. }))
+            .expect("call");
+        assert!(matches!(ending.get(call + 1), Some(Stmt::Trap { .. })));
         // The branch's slot gives t9 another value: lui $t9, 1
         let mut other = words;
         other[1] = 0x3c19_0001;

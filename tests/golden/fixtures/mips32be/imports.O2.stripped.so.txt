@@ -11,7 +11,6 @@
 #include <string.h>
 
 extern uint32_t sink; /* address: 0x204d0 */
-extern uint8_t sink; /* address: 0x204d0 */
 
 uint64_t sub_10364();
 uint64_t sub_10410();
@@ -49,23 +48,21 @@ fn report @ 0x102f0 (size 116)
 /* velk pseudo-C: sub_10364 @ 0x10364 */
 /* ref: 0x204d0 .bss */
 int32_t sub_10364(uint32_t a0, uint32_t a1) {
-    uintptr_t v3;
-    uintptr_t v5;
+    uintptr_t v2;
 
     int32_t v1 = *(uint8_t *)(a0);
     if (v1 == 0) {
         return 0;
     }
-    v3 = a0 + 1;
-    int32_t v4 = 0;
-    v5 = (uintptr_t)(&sink);
+    v2 = a0 + 1;
+    int32_t v3 = 0;
     do {
-        v4 = a1 * (int8_t)v1 + v4;
-        *(uint32_t *)(v5) = v4;
-        v1 = *(uint8_t *)((uint32_t)v3);
-        v3 = (uint32_t)v3 + 1;
+        v3 = a1 * (int8_t)v1 + v3;
+        sink = v3;
+        v1 = *(uint8_t *)((uint32_t)v2);
+        v2 = (uint32_t)v2 + 1;
     } while (v1 != 0);
-    return v4;
+    return v3;
 }
 -- signature
 int32_t (uint32_t a0, uint32_t a1)
@@ -77,17 +74,16 @@ fn <unnamed> @ 0x10364 (size 80)
     v1 = load8(a0)
     brif eq v1, #0x0 -> 0x103ac
   blk1 @ 0x10378:
-    v3 = (a0 + #0x1)
-    v4 = #0x0
-    v5 = #0x204d0
+    v2 = (a0 + #0x1)
+    v3 = #0x0
   blk2 @ 0x10384:
-    v4 = (((a1 * sext8(v1)) + v4) & #0xffffffff)
-    store32(v4, v5)
-    v1 = load8(v3)
-    v3 = ((v3 + #0x1) & #0xffffffff)
+    v3 = (((a1 * sext8(v1)) + v3) & #0xffffffff)
+    store32(v3, #0x204d0)
+    v1 = load8(v2)
+    v2 = ((v2 + #0x1) & #0xffffffff)
     brif ne v1, #0x0 -> 0x10384
   blk3 @ 0x103a4:
-    ret v4
+    ret v3
   blk4 @ 0x103ac:
     ret #0x0
 -- card

@@ -8,6 +8,7 @@ pub use arm32::position_independent_instruction as arm32_position_independent_in
 #[cfg(test)]
 mod atomic_tests;
 mod calls;
+mod constants;
 pub mod execution;
 mod exits;
 mod flags;
@@ -66,6 +67,10 @@ trait Machine {
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
         None
     }
+    /// How the driver follows constants while it completes the calls.
+    fn rules(&self) -> constants::Rules {
+        constants::Rules::default()
+    }
     /// Blocks an instruction that loops by itself adds after the one it ends
     /// (an x86 `rep` string instruction's body).
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<flags::Flags>)> {
@@ -81,10 +86,12 @@ struct Exit {
     touched: bool,
 }
 
-/// The flags each block that reads them unknown should start from, and the
-/// blocks before them that pass their flags on.
+/// What blocks begin with, found by lifting once: the flags each block
+/// that reads them unknown should start from, with the blocks before them
+/// that pass their flags on, and the constants the registers hold.
 #[derive(Default)]
-struct CarriedFlags {
+struct Carried {
+    constants: HashMap<u64, constants::Known>,
     entry: HashMap<u64, flags::Flags>,
     exporters: HashSet<u64>,
     zero_exporters: HashSet<u64>,
@@ -460,7 +467,7 @@ fn lift_bytes(
             let mut blocks = match lift_continuing(
                 program,
                 summaries,
-                || execution::Located::new(mips32::Lifter::new(image, summaries, addr), mode),
+                || execution::Located::new(mips32::Lifter::new(image, addr), mode),
                 addr,
                 bytes,
                 if image.byte_order() == Some(object::Endianness::Big) {
@@ -476,8 +483,6 @@ fn lift_bytes(
             if mode == execution::Mode::Analysis {
                 mips32::fold_global_table(image, &mut blocks);
                 mips32::fold_table_slots(image, &mut blocks, extra_targets, &[]);
-                mips32::name_split_calls(image, summaries, &mut blocks);
-                mips32::count_split_formats(image, summaries, &mut blocks);
             }
             Ok(blocks)
         }
@@ -1210,7 +1215,7 @@ fn build_carrying<M: Machine>(
     extra_targets: &HashSet<u64>,
 ) -> Result<(Vec<Block>, exits::ContinuedCode), LiftError> {
     let image = &program.image;
-    let none = CarriedFlags::default();
+    let none = Carried::default();
     let (blocks, exits, pulled) = match build(
         program,
         summaries,
@@ -1242,7 +1247,25 @@ fn build_carrying<M: Machine>(
         &predecessors,
         &mut carried,
     );
-    if carried.entry.is_empty() {
+    // Constants matter to a second lift only where a call through a
+    // register is left that they may resolve.
+    let through = |stmt: &Stmt| {
+        matches!(
+            stmt,
+            Stmt::Call {
+                target: None,
+                through: Some(_),
+                ..
+            }
+        )
+    };
+    let rules = machine().rules();
+    if machine().bare_calls().is_some()
+        && (rules.folds || blocks.iter().any(|block| block.stmts.iter().any(through)))
+    {
+        carried.constants = constants::entries(image, &blocks, extra_targets, &rules);
+    }
+    if carried.entry.is_empty() && carried.constants.is_empty() {
         return Ok((blocks, pulled));
     }
     let (blocks, _, pulled) = match build(
@@ -1315,7 +1338,7 @@ fn carry_conditions(
     exits: &HashMap<u64, Exit>,
     extra_targets: &HashSet<u64>,
     predecessors: &[Vec<usize>],
-    carried: &mut CarriedFlags,
+    carried: &mut Carried,
 ) {
     if !matches!(isa, Isa::Arm32 | Isa::AArch64 | Isa::I386 | Isa::X86_64) {
         return;
@@ -1395,8 +1418,8 @@ fn carry_flags(
     exits: &HashMap<u64, Exit>,
     extra_targets: &HashSet<u64>,
     predecessors: &[Vec<usize>],
-) -> CarriedFlags {
-    let mut carried = CarriedFlags::default();
+) -> Carried {
+    let mut carried = Carried::default();
     let count = blocks.len();
     let exit = |index: usize| exits.get(&blocks[index].start);
     // The shape of the flags on entry to each block: None for unknown.
@@ -1454,7 +1477,7 @@ fn carry_zero(
     exits: &HashMap<u64, Exit>,
     extra_targets: &HashSet<u64>,
     predecessors: &[Vec<usize>],
-    carried: &mut CarriedFlags,
+    carried: &mut Carried,
 ) {
     if !matches!(isa, Isa::X86_64 | Isa::I386 | Isa::Arm32) {
         return;
@@ -1574,7 +1597,7 @@ fn finish_block(
     isa: Isa,
     start: u64,
     mut stmts: Vec<Stmt>,
-    carried: &CarriedFlags,
+    carried: &Carried,
     exits: &mut HashMap<u64, Exit>,
 ) -> Block {
     if carried.condition_exporters.contains(&start)
@@ -1691,7 +1714,7 @@ fn build<M: Machine>(
     decoded: &[Decoded<M::Instruction>],
     stop: Option<String>,
     extra_targets: &HashSet<u64>,
-    carried: &CarriedFlags,
+    carried: &Carried,
 ) -> Result<BuiltBlocks, LiftError> {
     let image = &program.image;
     let mut exits = HashMap::new();
@@ -1713,7 +1736,9 @@ fn build<M: Machine>(
     let mut pending = Vec::new();
     let mut expected = start;
     let entry = |address: u64| carried.entry.get(&address).cloned();
-    let mut calls = calls::Calls::default();
+    let rules = machine.rules();
+    let mut calls = calls::Calls::new(rules.clone(), start);
+    calls.enter(start, carried.constants.get(&start));
     machine.enter_block(entry(start));
     for d in decoded {
         // A fragment follows the code before it in the list, not in memory:
@@ -1738,7 +1763,7 @@ fn build<M: Machine>(
                 machine.block_ended();
             }
             block_start = d.pc;
-            calls.clear();
+            calls.enter(block_start, carried.constants.get(&block_start));
             machine.enter_block(entry(block_start));
         }
         expected = d.next;
@@ -1766,7 +1791,7 @@ fn build<M: Machine>(
                 ));
             }
             block_start = d.pc;
-            calls.clear();
+            calls.enter(block_start, carried.constants.get(&block_start));
             machine.block_split();
             machine.enter_block(entry(block_start));
         }
@@ -1801,7 +1826,7 @@ fn build<M: Machine>(
                 ));
             }
             block_start = d.next;
-            calls.clear();
+            calls.enter(block_start, carried.constants.get(&block_start));
             machine.block_ended();
             machine.enter_block(entry(block_start));
         }
@@ -1840,6 +1865,16 @@ fn build<M: Machine>(
         arm32::resolve_internal_pc_loads(program, &mut blocks, &starts);
     }
     let pulled = exits::resolve_exits(image, summaries, start, &mut blocks, &ends);
+    if image.isa == Isa::Mips32 {
+        calls::count_tail_formats(
+            image,
+            summaries,
+            &rules,
+            start,
+            &carried.constants,
+            &mut blocks,
+        );
+    }
     drop_unread_compare_operands(&mut blocks);
     Ok((blocks, exits, pulled))
 }
@@ -1987,7 +2022,7 @@ mod tests {
             for address in &extra {
                 assert!(!carried.entry.contains_key(address));
             }
-            let mut zero = super::CarriedFlags::default();
+            let mut zero = super::Carried::default();
             super::carry_zero(
                 Isa::X86_64,
                 &blocks,
