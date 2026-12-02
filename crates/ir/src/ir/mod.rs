@@ -18,6 +18,7 @@ use velk_types::types::{
     EntryAlignment, Member, Param, Precision, Registers, StackParam, Structure,
 };
 
+/// An operation on two integer values.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BinOp {
     Add,
@@ -41,6 +42,8 @@ pub enum BinOp {
     ModU,
 }
 
+/// How two values compare, named after the condition codes a compare
+/// leaves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(kani, derive(kani::Arbitrary))]
 pub enum Cond {
@@ -373,6 +376,7 @@ impl Operation {
     }
 }
 
+/// A value computed from registers, constants and memory.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Expr {
     Reg {
@@ -513,6 +517,7 @@ pub struct Via {
     pub candidates: Vec<u64>,
 }
 
+/// How an indirect call finds the function it calls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Table {
     /// A C++ virtual table, read through the object.
@@ -548,6 +553,7 @@ impl Via {
     }
 }
 
+/// A register as the destination of a write, with the width in bits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RegRef {
     pub index: u16,
@@ -589,6 +595,8 @@ pub fn fallback_call_outputs(
         .collect()
 }
 
+/// A machine operation the IR keeps whole, with inputs and outputs,
+/// instead of expressing it in assignments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MachineInstruction {
     /// `AArch64` system register encoded as o0:op1:CRn:CRm:op2.
@@ -643,6 +651,7 @@ pub enum MachineInstruction {
     WriteFlags,
 }
 
+/// What an atomic instruction does to the value in memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AtomicOp {
     Add,
@@ -707,6 +716,7 @@ impl AtomicOp {
     }
 }
 
+/// The memory ordering an atomic operation asks for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Ordering {
     Relaxed,
@@ -728,6 +738,8 @@ impl Ordering {
     }
 }
 
+/// One effect of the code: an assignment, a store, a call or a transfer
+/// of control.
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Stmt {
     /// An indivisible machine operation. Outputs are simultaneous writes.
@@ -1034,12 +1046,16 @@ impl Stmt {
     }
 }
 
+/// The statements lifted from the code at `start`, up to the next branch
+/// or branch target.
 #[derive(Debug, Clone)]
 pub struct Block {
     pub start: u64,
     pub stmts: Vec<Stmt>,
 }
 
+/// A function's blocks with what the analysis has found of it, such as
+/// its convention, parameters and types.
 #[derive(Debug, Clone)]
 pub struct FunctionIr {
     pub isa: Isa,
