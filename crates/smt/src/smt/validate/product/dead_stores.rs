@@ -313,11 +313,10 @@ fn reload(stmt: &Stmt, sp: u16) -> Option<u16> {
     }
 }
 
-/// The stores and the assignments of a whole register that the
-/// rewritten blocks lack, by block and position, when the rewritten blocks
+/// The stores and the assignments that the rewritten blocks lack, by block and position, when the rewritten blocks
 /// are otherwise the original ones statement for statement; none when they
 /// differ in any other way or in nothing.
-fn removed(before: &[Block], after: &[Block], sp: u16) -> Option<Vec<(usize, usize)>> {
+fn removed(before: &[Block], after: &[Block]) -> Option<Vec<(usize, usize)>> {
     if before.len() != after.len() {
         return None;
     }
@@ -330,7 +329,7 @@ fn removed(before: &[Block], after: &[Block], sp: u16) -> Option<Vec<(usize, usi
         for (position, stmt) in old.stmts.iter().enumerate() {
             if kept.peek() == Some(&stmt) {
                 kept.next();
-            } else if matches!(stmt, Stmt::Store { .. }) || reload(stmt, sp).is_some() {
+            } else if matches!(stmt, Stmt::Store { .. } | Stmt::Assign { .. }) {
                 removed.push((index, position));
             } else {
                 return None;
@@ -370,7 +369,7 @@ fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
 /// established.
 pub(super) fn check(application: &Application) -> Option<Result<(), &'static str>> {
     let sp = application.stack_entries.0;
-    let removed = removed(&application.before, &application.after, sp)?;
+    let removed = removed(&application.before, &application.after)?;
     // Removed assignments alone are for the solver: an assignment is not
     // something the two functions are compared at.
     if !removed.iter().any(|(block, position)| {
@@ -462,7 +461,19 @@ fn dead(
         .map(|(position, block)| (block.start, position))
         .collect();
     let absent: BTreeSet<(usize, usize)> = removed.iter().copied().collect();
+    let moves = |stmt: &Stmt| matches!(stmt, Stmt::Assign { dest, .. } if dest.index == sp);
+    if removed
+        .iter()
+        .any(|(block, position)| moves(&blocks[*block].stmts[*position]))
+        && let Err(reason) = unframed(blocks, &frame, &reads, &absent)
+    {
+        return Err(reason);
+    }
     for &(block, position) in removed {
+        // The stack pointer's moves were dealt with together.
+        if moves(&blocks[block].stmts[position]) {
+            continue;
+        }
         if let Some(register) = reload(&blocks[block].stmts[position], sp) {
             // Only a register the convention has the function keep for its
             // caller, or the one it returns through, may leave it changed
@@ -594,6 +605,50 @@ fn unread(
                 return Err("a removed reload is followed off the end of the blocks");
             }
             pending.push((current + 1, 0));
+        }
+    }
+    Ok(())
+}
+
+/// Checks a function whose moves of the stack pointer were removed: every
+/// move is gone, the moves bring the stack pointer back to where it was
+/// wherever the function returns, and nothing that is kept uses the stack
+/// pointer or the frame, so that nothing can tell where the stack pointer
+/// stands in between.
+fn unframed(
+    blocks: &[Block],
+    frame: &Frame,
+    reads: &[Vec<Reads>],
+    absent: &BTreeSet<(usize, usize)>,
+) -> Result<(), &'static str> {
+    for (block, contents) in blocks.iter().enumerate() {
+        for (number, stmt) in contents.stmts.iter().enumerate() {
+            let at = (block, number);
+            if matches!(stmt, Stmt::Ret { .. })
+                && frame.places[block][number].is_some_and(|place| place.stack != 0)
+            {
+                return Err("the stack pointer's moves were removed and do not cancel");
+            }
+            if absent.contains(&at) {
+                continue;
+            }
+            let (written, read) = velk_ir::ir::visit::statement_registers(stmt);
+            let uses = written.contains(&frame.sp)
+                || read.contains(&frame.sp)
+                || !reads[block][number].loads.is_empty()
+                || matches!(stmt, Stmt::Store { addr, .. } if frame.slot(addr, at).is_some());
+            if uses {
+                return Err(
+                    "the stack pointer's moves were removed from a function that uses its frame",
+                );
+            }
+            // A callee whose arguments are not known may take some from
+            // the stack, which it finds from the stack pointer.
+            if matches!(stmt, Stmt::Call { args: None, .. }) {
+                return Err(
+                    "the stack pointer's moves were removed before a call of unknown arguments",
+                );
+            }
         }
     }
     Ok(())

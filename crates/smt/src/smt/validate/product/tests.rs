@@ -2340,3 +2340,45 @@ fn framed_unfollowed(before: Vec<Block>, after: Vec<Block>) -> Application {
         ..application(before, after)
     }
 }
+
+#[test]
+fn the_moves_of_the_stack_pointer_may_go_with_the_saves_they_made_room_for() {
+    let saved = || store(plus(4, 8), r(3));
+    let reload = || assign(3, frame_load(8));
+    let unframed = |body: Vec<Stmt>| {
+        let mut all = body;
+        all.push(ret(r(0)));
+        vec![block(0x1000, all)]
+    };
+    let framed_body = |body: Vec<Stmt>| {
+        let mut all = vec![saved()];
+        all.extend(body);
+        all.push(reload());
+        in_frame(all)
+    };
+    let checked = |body: Vec<Stmt>| {
+        check(
+            &framed_unfollowed(framed_body(body.clone()), unframed(body)),
+            50_000_000,
+            1_000_000_000,
+        )
+    };
+    // Nothing else uses the frame, with a call that names its arguments.
+    assert_eq!(
+        checked(vec![assign(3, plus(1, 1)), call(), assign(0, r(3))]),
+        Verdict::Proved
+    );
+    // A local in the frame would be found somewhere else.
+    assert_eq!(
+        checked(vec![store(plus(4, 16), r(1))]),
+        Verdict::Unchecked(
+            "the stack pointer's moves were removed from a function that uses its frame"
+        )
+    );
+    // A call that may take arguments from the stack.
+    let mut unknown = call();
+    if let Stmt::Call { args, .. } = &mut unknown {
+        *args = None;
+    }
+    assert!(matches!(checked(vec![unknown]), Verdict::Unchecked(_)));
+}
