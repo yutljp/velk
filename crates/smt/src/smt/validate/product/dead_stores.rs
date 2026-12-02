@@ -99,12 +99,13 @@ fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
     }
 }
 
-/// The register a statement writes whole, when that is all it does and
-/// the register is not the stack pointer: a reload from the frame, or the
-/// return address set before a call.
+/// The register an assignment writes, when it is not the stack pointer:
+/// a reload from the frame, or the return address set before a call. An
+/// assignment of any width leaves the register holding nothing but what
+/// it wrote.
 fn reload(stmt: &Stmt, sp: Option<u16>) -> Option<u16> {
     match stmt {
-        Stmt::Assign { dest, .. } if Some(dest.index) != sp && dest.width == 64 => Some(dest.index),
+        Stmt::Assign { dest, .. } if Some(dest.index) != sp => Some(dest.index),
         _ => None,
     }
 }
@@ -343,7 +344,7 @@ fn unread(
                 return Err("a register whose reload was removed is read");
             }
             match stmt {
-                Stmt::Assign { dest, .. } if dest.index == register && dest.width == 64 => {
+                Stmt::Assign { dest, .. } if dest.index == register => {
                     ended = true;
                 }
                 Stmt::Ret { .. } | Stmt::Trap { .. } => ended = true,
