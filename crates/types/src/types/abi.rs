@@ -54,6 +54,9 @@ pub struct ClassPiece {
     pub class: RegisterClass,
 }
 
+/// The layout with the alignment filled in where it is not given: an
+/// array takes its element's, a structure or union the largest of its
+/// fields'. Fails where a scalar has none or an alignment is not valid.
 pub fn canonical(layout: &TypeLayout) -> Result<TypeLayout, AbiIssue> {
     fn resolve(layout: &TypeLayout, depth: u8, budget: &mut usize) -> Result<TypeLayout, AbiIssue> {
         if let Err(issue) = spend(budget) {
@@ -135,6 +138,8 @@ pub fn canonical(layout: &TypeLayout) -> Result<TypeLayout, AbiIssue> {
     resolve(layout, 0, &mut 65536)
 }
 
+/// Every layout the given one may stand for: where an alignment is not
+/// known, one layout for each power of two that divides the size.
 pub fn alternatives(layout: &TypeLayout) -> Result<Vec<TypeLayout>, AbiIssue> {
     fn expand(
         layout: &TypeLayout,
@@ -256,6 +261,8 @@ fn valid_alignment(layout: &TypeLayout) -> Result<(), AbiIssue> {
     Ok(())
 }
 
+/// How a value of the layout is passed under `profile`: in which
+/// registers or in memory, and which of its bits hold data.
 pub fn classify(profile: AbiProfile, layout: &TypeLayout) -> Result<ClassifiedValue, AbiIssue> {
     let mut inspection = Inspection {
         budget: 65536,
@@ -368,6 +375,9 @@ fn natural_alignment(layout: &TypeLayout) -> Result<u64, AbiIssue> {
     }
 }
 
+/// Checks that a value of the `generated` layout is passed as one of the
+/// `original` layout is, whatever alignments the original leaves open:
+/// the same size and place, with every bit the original defines defined.
 pub fn compatible(
     profile: AbiProfile,
     original: &TypeLayout,
@@ -604,6 +614,8 @@ fn mark(slots: &mut [Option<RegisterClass>; 2], offset: u64, bits: u64, class: R
     }
 }
 
+/// Sorts ranges of `(offset, length)` and joins those that touch or
+/// overlap.
 pub fn merge_ranges(ranges: &mut Vec<(u64, u64)>) {
     ranges.sort_unstable();
     let mut merged: Vec<(u64, u64)> = Vec::new();
@@ -679,6 +691,8 @@ fn homogeneous(layout: &TypeLayout) -> Option<Vec<ClassPiece>> {
     )
 }
 
+/// The calling-convention profile whose classification rules are
+/// modelled for the target; an error for any other target.
 pub fn profile(
     isa: velk_base::target::Isa,
     format: velk_base::target::Format,
