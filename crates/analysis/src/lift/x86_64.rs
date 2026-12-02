@@ -47,8 +47,8 @@ pub(super) const DIRECTION: u16 = velk_ir::ir::TEMP_BASE + 0x4d;
 
 pub(super) struct Lifter<'a> {
     stmts: Vec<Stmt>,
-    last_compare: Option<Flags>,
-    /// Whether the instruction being lifted set `last_compare`.
+    flags: flags::State,
+    /// Whether the instruction being lifted set `flags.pending`.
     flags_written: bool,
     /// Whether an operand of the instruction being lifted was one the lifter
     /// cannot express, so that its effect would be lost.
@@ -56,8 +56,6 @@ pub(super) struct Lifter<'a> {
     /// What each instruction reads and writes, for the registers an
     /// unsupported one may change.
     info: iced_x86::InstructionInfoFactory,
-    /// Whether an instruction of the current block may have changed the flags.
-    flags_touched: bool,
     /// The body of a `rep` string instruction's loop, after its test.
     extra: Vec<(Block, Option<Flags>)>,
     extended_dividend: Option<u8>,
@@ -71,11 +69,10 @@ impl<'a> Lifter<'a> {
     pub(super) fn new(image: &'a Image) -> Self {
         Self {
             stmts: Vec::new(),
-            last_compare: None,
+            flags: flags::State::default(),
             flags_written: false,
             incomplete: false,
             info: iced_x86::InstructionInfoFactory::new(),
-            flags_touched: false,
             extra: Vec::new(),
             extended_dividend: None,
             zeroed_dividend: None,
@@ -92,13 +89,13 @@ impl<'a> Lifter<'a> {
     }
 
     fn set_flags(&mut self, flags: Flags) {
-        self.last_compare = Some(flags);
+        self.flags.pending = Some(flags);
         self.flags_written = true;
     }
 
     /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
-        self.last_compare.as_ref().map_or(Test::Unknown, |flags| {
+        self.flags.pending.as_ref().map_or(Test::Unknown, |flags| {
             flags.test(cond, velk_base::target::Isa::X86_64)
         })
     }
@@ -106,7 +103,8 @@ impl<'a> Lifter<'a> {
     /// The condition code `code` under the flags.
     fn condition_test(&self, code: ConditionCode) -> Test {
         let parity = |even| {
-            self.last_compare
+            self.flags
+                .pending
                 .as_ref()
                 .map_or(Test::Unknown, |flags| flags.parity(even))
         };
@@ -135,7 +133,7 @@ impl<'a> Lifter<'a> {
 
     fn assign(&mut self, index: u16, width: u8, value: Expr) {
         preserve_compare(
-            &mut self.last_compare,
+            &mut self.flags.pending,
             // A partial write keeps the register's other bits.
             Write::Register(index, matches!(width, 32 | 64).then_some(&value)),
             &mut self.stmts,
@@ -537,7 +535,7 @@ fn lift_instruction(
                 let return_register = return_address_register(lifter.image, target);
                 if target == ins.next_ip() || return_register.is_some() {
                     stack_adjust(lifter, -4);
-                    preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+                    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
                     lifter.stmts.push(Stmt::Store {
                         addr: Lifter::read_reg(RSP, 32),
                         value: Expr::constant(ins.next_ip()),
@@ -553,7 +551,7 @@ fn lift_instruction(
             }
             // A call leaves the flags undefined: none of the compare before
             // it is read after it.
-            lifter.last_compare = None;
+            lifter.flags.pending = None;
             if matches!(
                 ins.op0_kind(),
                 OpKind::NearBranch16 | OpKind::NearBranch32 | OpKind::NearBranch64
@@ -666,7 +664,7 @@ fn lift_instruction(
             let value = stack_reads_before(value, u64::from(bytes));
             stack_adjust(lifter, -i64::from(bytes));
             let address = Lifter::read_reg(RSP, 64);
-            preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+            preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
             lifter.stmts.push(Stmt::Store {
                 addr: address,
                 value,
@@ -952,9 +950,9 @@ impl Machine for Lifter<'_> {
         // Flags the instruction sets in a way not modelled are unknown.
         let modified = instruction.rflags_modified() & CONDITION_FLAGS != 0;
         if modified && !self.flags_written {
-            self.last_compare = None;
+            self.flags.pending = None;
         }
-        self.flags_touched |= modified
+        self.flags.touched |= modified
             || self.flags_written
             || self.stmts[first..]
                 .iter()
@@ -971,29 +969,12 @@ impl Machine for Lifter<'_> {
         std::mem::take(&mut self.stmts)
     }
 
+    fn flags(&mut self) -> Option<&mut flags::State> {
+        Some(&mut self.flags)
+    }
+
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
         Some(&mut self.stmts)
-    }
-
-    fn block_ended(&mut self) {
-        self.last_compare = None;
-    }
-
-    fn block_split(&mut self) {
-        self.last_compare = None;
-    }
-
-    fn exit_flags(&self) -> Option<Flags> {
-        self.last_compare.clone()
-    }
-
-    fn enter_block(&mut self, flags: Option<Flags>) {
-        self.last_compare = flags;
-        self.flags_touched = false;
-    }
-
-    fn flags_touched(&self) -> bool {
-        self.flags_touched
     }
 
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<Flags>)> {

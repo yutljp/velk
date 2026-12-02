@@ -119,10 +119,10 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
         Cmpsb | Cmpsw | Cmpsd | Cmpsq | Scasb | Scasw | Scasd | Scasq
     );
     let repeated = ins.has_rep_prefix() || ins.has_repne_prefix();
-    preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+    preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
     for index in [rsi, rdi, rcx, RAX] {
         preserve_compare(
-            &mut lifter.last_compare,
+            &mut lifter.flags.pending,
             Write::Register(index, None),
             &mut lifter.stmts,
         );
@@ -189,7 +189,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
     if comparing {
         // Only a zero count needs the incoming flags. A nonempty comparison
         // sets them before any following instruction can read them.
-        let initial = save_flags(lifter.last_compare.as_ref(), lifter.image.isa);
+        let initial = save_flags(lifter.flags.pending.as_ref(), lifter.image.isa);
         for stmt in initial {
             if let Stmt::Assign { dest, value, .. } = stmt {
                 lifter.stmts.push(Stmt::Assign {
@@ -259,7 +259,7 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
             start: ins.ip() + 1,
             stmts: step,
         },
-        lifter.last_compare.clone(),
+        lifter.flags.pending.clone(),
     ));
     true
 }

@@ -24,7 +24,7 @@ pub(super) fn lift(lifter: &mut Lifter<'_>, mnemonic: Mnemonic) {
         Mnemonic::Pushf | Mnemonic::Pushfd | Mnemonic::Pushfq => {
             let mut mask = 1 << 10;
             let mut bits = Expr::bin(BinOp::Shl, Expr::reg(DIRECTION, 64), Expr::constant(10));
-            if let Some(flags) = &lifter.last_compare {
+            if let Some(flags) = &lifter.flags.pending {
                 for (test, bit) in [
                     (lifter.test(Cond::Cc), 0),
                     (flags.parity(true), 2),
@@ -58,7 +58,7 @@ pub(super) fn lift(lifter: &mut Lifter<'_>, mnemonic: Mnemonic) {
     };
     for offset in 0..count {
         crate::lift::preserve_compare(
-            &mut lifter.last_compare,
+            &mut lifter.flags.pending,
             crate::lift::Write::Register(OUTPUT + offset, None),
             &mut lifter.stmts,
         );
@@ -104,7 +104,7 @@ pub(super) fn lift(lifter: &mut Lifter<'_>, mnemonic: Mnemonic) {
         MachineInstruction::ReadFlags => {
             stack_adjust(lifter, -i64::from(bytes));
             crate::lift::preserve_compare(
-                &mut lifter.last_compare,
+                &mut lifter.flags.pending,
                 crate::lift::Write::Memory,
                 &mut lifter.stmts,
             );

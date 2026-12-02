@@ -283,7 +283,7 @@ pub(super) fn write_operand(
             if let (Some(addr), Some(width)) =
                 (memory_address(instruction), memory_width(instruction))
             {
-                preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+                preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
                 lifter.stmts.push(Stmt::Store {
                     addr,
                     value,

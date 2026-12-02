@@ -275,9 +275,8 @@ pub(super) fn lift_in_mode(
                     Lifter {
                         image,
                         stmts: Vec::new(),
-                        flags: None,
+                        flags: super::flags::State::default(),
                         float_comparison: false,
-                        touched: false,
                     },
                     mode,
                 )
@@ -586,9 +585,8 @@ fn pc_relative_reference(
 struct Lifter<'a> {
     image: &'a Image,
     stmts: Vec<Stmt>,
-    flags: Option<Flags>,
+    flags: super::flags::State,
     float_comparison: bool,
-    touched: bool,
 }
 
 pub(super) fn low(value: Expr) -> Expr {
@@ -763,6 +761,7 @@ impl Lifter<'_> {
     fn operand(&self, op: Operand, pc: u64, thumb: bool) -> Option<Expr> {
         let carry = self
             .flags
+            .pending
             .as_ref()
             .map_or(Test::Unknown, |flags| flags.test(Cond::Cs, Isa::Arm32))
             .select(Expr::constant(1), Expr::constant(0));
@@ -810,7 +809,7 @@ impl Lifter<'_> {
     fn assign(&mut self, index: u8, value: Expr) {
         let index = u16::from(index);
         super::preserve_compare(
-            &mut self.flags,
+            &mut self.flags.pending,
             Write::Register(index, Some(&value)),
             &mut self.stmts,
         );
@@ -913,11 +912,13 @@ impl Lifter<'_> {
         let [a, b, c, d] = instruction.operands;
         let carry = self
             .flags
+            .pending
             .as_ref()
             .map_or(Test::Unknown, |flags| flags.test(Cond::Cs, Isa::Arm32))
             .select(Expr::constant(1), Expr::constant(0));
         let overflow = self
             .flags
+            .pending
             .as_ref()
             .map_or(Test::Unknown, |flags| flags.test(Cond::Vs, Isa::Arm32))
             .select(Expr::constant(1), Expr::constant(0));
@@ -1018,8 +1019,8 @@ impl Lifter<'_> {
                     self.stmts
                         .push(super::calls::bare(CallKind::Invoke, self.image, target));
                 }
-                self.flags = None;
-                self.touched = true;
+                self.flags.pending = None;
+                self.flags.touched = true;
             }
             Opcode::MOV | Opcode::MVN | Opcode::MOVT => {
                 let Operand::Reg(reg) = a else {
@@ -1305,7 +1306,11 @@ impl Lifter<'_> {
                             });
                         self.assign(register.number(), value);
                     } else {
-                        super::preserve_compare(&mut self.flags, Write::Memory, &mut self.stmts);
+                        super::preserve_compare(
+                            &mut self.flags.pending,
+                            Write::Memory,
+                            &mut self.stmts,
+                        );
                         self.stmts.push(Stmt::Store {
                             addr: address,
                             value: Self::read(register.number(), pc, instruction.thumb),
@@ -1405,7 +1410,11 @@ impl Lifter<'_> {
                     let Some(value) = operand(a) else {
                         return None;
                     };
-                    super::preserve_compare(&mut self.flags, Write::Memory, &mut self.stmts);
+                    super::preserve_compare(
+                        &mut self.flags.pending,
+                        Write::Memory,
+                        &mut self.stmts,
+                    );
                     self.stmts.push(Stmt::Store {
                         addr,
                         value,
@@ -1779,7 +1788,7 @@ impl Lifter<'_> {
                     );
                 }
             } else {
-                super::preserve_compare(&mut self.flags, Write::Memory, &mut self.stmts);
+                super::preserve_compare(&mut self.flags.pending, Write::Memory, &mut self.stmts);
                 self.stmts.push(Stmt::Store {
                     addr,
                     value: Self::read(index, pc, instruction.thumb),
@@ -1815,7 +1824,7 @@ impl Lifter<'_> {
 
     fn assign_temp(&mut self, value: Expr) {
         super::preserve_compare(
-            &mut self.flags,
+            &mut self.flags.pending,
             Write::Register(velk_ir::ir::EXCHANGE, Some(&value)),
             &mut self.stmts,
         );
@@ -1841,8 +1850,8 @@ impl Lifter<'_> {
             }
         }
         flags.width = Some(32);
-        self.flags = Some(flags);
-        self.touched = true;
+        self.flags.pending = Some(flags);
+        self.flags.touched = true;
     }
 }
 
@@ -1965,23 +1974,16 @@ impl Machine for Lifter<'_> {
         Some(&mut self.stmts)
     }
     fn block_ended(&mut self) {
-        self.flags = None;
         self.float_comparison = false;
     }
     fn block_split(&mut self) {
-        self.flags = None;
         self.float_comparison = false;
     }
-    fn exit_flags(&self) -> Option<Flags> {
-        self.flags.clone()
-    }
-    fn flags_touched(&self) -> bool {
-        self.touched
-    }
-    fn enter_block(&mut self, flags: Option<Flags>) {
+    fn enter_block(&mut self) {
         self.float_comparison = false;
-        self.flags = flags;
-        self.touched = false;
+    }
+    fn flags(&mut self) -> Option<&mut super::flags::State> {
+        Some(&mut self.flags)
     }
 }
 
@@ -1991,6 +1993,7 @@ impl Lifter<'_> {
             Step::Guard { condition, target } => {
                 let test = self
                     .flags
+                    .pending
                     .as_ref()
                     .map_or(Test::Unknown, |flags| flags.test(*condition, Isa::Arm32));
                 if let Some(branch) = test.branch(*condition, *target) {
@@ -2018,9 +2021,9 @@ impl Lifter<'_> {
                         self.stmts.truncate(first);
                         self.stmts
                             .push(Stmt::unsupported(format!("ARM {instruction} at 0x{pc:x}")));
-                        self.flags = None;
+                        self.flags.pending = None;
                         self.float_comparison = false;
-                        self.touched = true;
+                        self.flags.touched = true;
                         false
                     }
                 }

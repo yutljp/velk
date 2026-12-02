@@ -43,7 +43,7 @@ pub(super) fn wide_divide(lifter: &mut Lifter, signed: bool, width: u8, divisor:
 
 pub(super) fn hold(lifter: &mut Lifter, value: Expr) -> Expr {
     preserve_compare(
-        &mut lifter.last_compare,
+        &mut lifter.flags.pending,
         Write::Register(EXCHANGE, None),
         &mut lifter.stmts,
     );
@@ -300,7 +300,7 @@ pub(super) fn lift_bits(lifter: &mut Lifter, instruction: &Instruction) {
                     Expr::bin(from, source.clone(), back),
                 )
             };
-            lifter.last_compare = None;
+            lifter.flags.pending = None;
             let value = match count {
                 Expr::Const(count) => match count & (bits - 1) {
                     0 => return,
@@ -512,7 +512,7 @@ pub(super) fn shift(lifter: &mut Lifter, instruction: &Instruction, op: BinOp) {
         }
         Expr::Const(count) if count != 0 => lifter.set_flags(Flags::result(shifted.clone())),
         Expr::Const(_) => {
-            if let Some(flags) = lifter.last_compare.clone() {
+            if let Some(flags) = lifter.flags.pending.clone() {
                 lifter.set_flags(flags);
             }
         }
@@ -722,7 +722,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
 /// `lahf`: sign, zero, adjust, parity and carry into bits 7, 6, 4, 2 and 0
 /// of `ah`, with bit 1 set; unsupported when the flags here leave one open.
 pub(super) fn lift_lahf(lifter: &mut Lifter, instruction: &Instruction) {
-    let bits = lifter.last_compare.as_ref().and_then(|flags| {
+    let bits = lifter.flags.pending.as_ref().and_then(|flags| {
         flags
             .byte_tests(velk_base::target::Isa::X86_64)
             .into_iter()

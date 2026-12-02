@@ -12,7 +12,6 @@ use decode::{Alu, Branch, FloatFormat, FloatOp, FloatTest, Instruction, Op, Roun
 
 use super::calls::bare;
 use super::constants::{Known, Rules};
-use super::flags::Flags;
 use super::{Decoded, Machine};
 use velk_arch::arch::mips32::{F0, FLAG0, FP, GP, HI, LO, RA, SP, THREAD, slot};
 use velk_ir::ir::{BinOp, Cond, Expr, MachineInstruction, Operation, RegRef, Stmt};
@@ -2259,16 +2258,8 @@ impl Machine for Lifter<'_> {
         self.forget();
     }
 
-    fn exit_flags(&self) -> Option<Flags> {
-        None
-    }
-
-    fn enter_block(&mut self, _: Option<Flags>) {
+    fn enter_block(&mut self) {
         self.forget();
-    }
-
-    fn flags_touched(&self) -> bool {
-        false
     }
 }
 

@@ -57,7 +57,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     };
     let bytes = bits / 8;
     if store {
-        preserve_compare(&mut lifter.last_compare, Write::Memory, &mut lifter.stmts);
+        preserve_compare(&mut lifter.flags.pending, Write::Memory, &mut lifter.stmts);
     }
     let load = |offset| Expr::Load {
         addr: Box::new(Expr::bin(

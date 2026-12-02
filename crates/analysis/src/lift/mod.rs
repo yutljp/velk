@@ -52,16 +52,15 @@ trait Machine {
     fn step(&mut self, instruction: &Self::Instruction, pc: u64) -> bool;
     fn take_statements(&mut self) -> Vec<Stmt>;
     /// The previous instruction ended its block.
-    fn block_ended(&mut self);
+    fn block_ended(&mut self) {}
     /// A branch target splits the block; the fall-through path continues into it.
-    fn block_split(&mut self);
-    /// The flags as the code so far leaves them.
-    fn exit_flags(&self) -> Option<flags::Flags>;
-    /// Whether an instruction since the block began may have changed the
-    /// flags.
-    fn flags_touched(&self) -> bool;
-    /// The flags a new block starts from.
-    fn enter_block(&mut self, flags: Option<flags::Flags>);
+    fn block_split(&mut self) {}
+    /// A block begins.
+    fn enter_block(&mut self) {}
+    /// The flags the lifter keeps, for one that models them.
+    fn flags(&mut self) -> Option<&mut flags::State> {
+        None
+    }
     /// The statements of the block so far, for a lifter that leaves its
     /// calls bare for the driver to complete.
     fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
@@ -75,6 +74,31 @@ trait Machine {
     /// (an x86 `rep` string instruction's body).
     fn take_extra_blocks(&mut self) -> Vec<(Block, Option<flags::Flags>)> {
         Vec::new()
+    }
+}
+
+/// The flags the machine's code leaves pending.
+fn exit_flags<M: Machine>(machine: &mut M) -> Option<flags::Flags> {
+    machine.flags().and_then(|state| state.pending.clone())
+}
+
+fn flags_touched<M: Machine>(machine: &mut M) -> bool {
+    machine.flags().is_some_and(|state| state.touched)
+}
+
+/// A block begins with `flags` pending.
+fn enter<M: Machine>(machine: &mut M, flags: Option<flags::Flags>) {
+    if let Some(state) = machine.flags() {
+        state.pending = flags;
+        state.touched = false;
+    }
+    machine.enter_block();
+}
+
+/// A block is over: the next begins with the flags the builder gives it.
+fn leave<M: Machine>(machine: &mut M) {
+    if let Some(state) = machine.flags() {
+        state.pending = None;
     }
 }
 
@@ -1729,7 +1753,7 @@ fn build<M: Machine>(
     let rules = machine.rules();
     let mut calls = calls::Calls::new(rules.clone(), start);
     calls.enter(start, carried.constants.get(&start));
-    machine.enter_block(entry(start));
+    enter(&mut machine, entry(start));
     for d in decoded {
         // A fragment follows the code before it in the list, not in memory:
         // code running off the end goes on at the next address.
@@ -1742,19 +1766,20 @@ fn build<M: Machine>(
                 });
                 let stmts = std::mem::take(&mut pending);
                 blocks.push(finish_block(
-                    machine.exit_flags(),
-                    machine.flags_touched(),
+                    exit_flags(&mut machine),
+                    flags_touched(&mut machine),
                     image.isa,
                     block_start,
                     stmts,
                     carried,
                     &mut exits,
                 ));
+                leave(&mut machine);
                 machine.block_ended();
             }
             block_start = d.pc;
             calls.enter(block_start, carried.constants.get(&block_start));
-            machine.enter_block(entry(block_start));
+            enter(&mut machine, entry(block_start));
         }
         expected = d.next;
         if d.pc != block_start && targets.contains(&d.pc) {
@@ -1764,15 +1789,15 @@ fn build<M: Machine>(
             // jump table lands on them. The branches to them go on to the
             // next block instead.
             if pending.is_empty()
-                && !machine.flags_touched()
+                && !flags_touched(&mut machine)
                 && !extra_targets.contains(&block_start)
             {
                 passed.insert(block_start, d.pc);
             } else {
                 let stmts = std::mem::take(&mut pending);
                 blocks.push(finish_block(
-                    machine.exit_flags(),
-                    machine.flags_touched(),
+                    exit_flags(&mut machine),
+                    flags_touched(&mut machine),
                     image.isa,
                     block_start,
                     stmts,
@@ -1782,8 +1807,9 @@ fn build<M: Machine>(
             }
             block_start = d.pc;
             calls.enter(block_start, carried.constants.get(&block_start));
+            leave(&mut machine);
             machine.block_split();
-            machine.enter_block(entry(block_start));
+            enter(&mut machine, entry(block_start));
         }
         let from = machine.bare_calls().map(|stmts| stmts.len());
         let mut ended = machine.step(&d.instruction, d.pc);
@@ -1795,8 +1821,8 @@ fn build<M: Machine>(
             ends.insert(block_start, d.pc);
             let stmts = std::mem::take(&mut pending);
             blocks.push(finish_block(
-                machine.exit_flags(),
-                machine.flags_touched(),
+                exit_flags(&mut machine),
+                flags_touched(&mut machine),
                 image.isa,
                 block_start,
                 stmts,
@@ -1817,8 +1843,9 @@ fn build<M: Machine>(
             }
             block_start = d.next;
             calls.enter(block_start, carried.constants.get(&block_start));
+            leave(&mut machine);
             machine.block_ended();
-            machine.enter_block(entry(block_start));
+            enter(&mut machine, entry(block_start));
         }
     }
     pending.extend(machine.take_statements());
