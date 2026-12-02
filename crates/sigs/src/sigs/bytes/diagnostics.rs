@@ -156,7 +156,7 @@ fn classify(
         }
         if matches!(image.isa, Isa::X86_64 | Isa::I386) {
             let mut decoder = iced_x86::Decoder::new(
-                if image.isa == Isa::I386 { 32 } else { 64 },
+                velk_arch::arch::x86::bits(image.isa),
                 bytes,
                 iced_x86::DecoderOptions::NONE,
             );

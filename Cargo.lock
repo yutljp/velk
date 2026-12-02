@@ -926,6 +926,7 @@ dependencies = [
  "serde",
  "serde_json",
  "velk-analysis",
+ "velk-arch",
  "velk-base",
  "velk-ir",
  "velk-loader",

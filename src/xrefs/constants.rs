@@ -107,7 +107,7 @@ fn scan_x86(
     deadline: Option<Instant>,
     add: &mut impl FnMut(u64, usize, u64),
 ) -> Result<()> {
-    let bitness = if isa == Isa::I386 { 32 } else { 64 };
+    let bitness = crate::arch::x86::bits(isa);
     let mut decoder = Decoder::with_ip(bitness, bytes, base, DecoderOptions::NONE);
     let mut count = 0usize;
     while decoder.can_decode() {

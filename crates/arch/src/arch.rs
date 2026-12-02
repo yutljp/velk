@@ -7,6 +7,12 @@ pub const RETURN: u16 = 0;
 pub const STACK_SPAN: u64 = 1 << 24;
 
 pub mod x86 {
+    /// The word size of the code in bits: 32 or 64.
+    #[must_use]
+    pub fn bits(isa: super::Isa) -> u32 {
+        if isa == super::Isa::I386 { 32 } else { 64 }
+    }
+
     pub const RAX: u16 = 0;
     pub const RDX: u16 = 2;
     pub const RSP: u16 = 4;
