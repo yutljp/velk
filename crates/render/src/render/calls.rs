@@ -14,6 +14,7 @@ const LINE: usize = 100;
 const CONDITION_CALL: usize = 60;
 
 mod expression;
+pub(super) mod formats;
 mod outputs;
 
 pub(super) use expression::expression;
@@ -248,6 +249,17 @@ impl Outputs {
     /// The numbers of values the calls through pointers return.
     pub(super) fn site_results(&self) -> impl Iterator<Item = usize> + '_ {
         self.sites.values().copied()
+    }
+
+    /// The call `to` is the call `from` with other arguments: what is known
+    /// of the one holds for the other.
+    pub(super) fn same_call(&mut self, from: &Stmt, to: &Stmt) {
+        if let Some(live) = self.live.get(&key(from)).cloned() {
+            self.live.insert(key(to), live);
+        }
+        if let Some(count) = self.sites.get(&key(from)).copied() {
+            self.sites.insert(key(to), count);
+        }
     }
 
     pub(super) fn used(&self, stmt: &Stmt, output: &CallOutput) -> bool {

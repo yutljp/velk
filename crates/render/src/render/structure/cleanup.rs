@@ -711,7 +711,7 @@ pub(super) fn children(node: &Node) -> Vec<&Vec<Node>> {
 }
 
 /// The same, to change.
-pub(super) fn children_mut(node: &mut Node) -> Vec<&mut Vec<Node>> {
+pub(in crate::render) fn children_mut(node: &mut Node) -> Vec<&mut Vec<Node>> {
     match node {
         Node::If { then, els, .. } => vec![then, els],
         Node::DoWhile { body, .. } | Node::Forever { body } => vec![body],

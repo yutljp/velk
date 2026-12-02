@@ -46,6 +46,29 @@ fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {
     ];
     assert_eq!(from(saves.clone(), Convention::O32), 1);
     assert_eq!(from(saves, Convention::SysV), 0);
+    // The address taken in a later block, where only some paths need the
+    // list; not past a move of the stack pointer.
+    let later = |second: Vec<Stmt>| {
+        super::further_arguments_from(
+            &[
+                Block {
+                    start: 0x1000,
+                    stmts: vec![open.clone(), save(3, 0x2c), save(4, 0x30), save(5, 0x34)],
+                },
+                Block {
+                    start: 0x1010,
+                    stmts: second,
+                },
+            ],
+            Convention::O32,
+        )
+    };
+    assert_eq!(later(vec![assign(3, slot(0x2c))]), 1);
+    let close = assign(
+        SP,
+        Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x28)),
+    );
+    assert_eq!(later(vec![close, assign(3, slot(0x2c))]), 0);
     // From a2 on: f(a0, a1, ...).
     assert_eq!(
         from(
