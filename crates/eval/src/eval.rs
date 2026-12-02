@@ -264,9 +264,7 @@ impl Machine<'_> {
             .get(&index)
             .copied()
             .unwrap_or_else(|| hash(self.seed, 0x1_0000 + u64::from(index)));
-        if (self.isa == velk_base::target::Isa::Arm32 && index < 16)
-            || (self.isa == velk_base::target::Isa::I386 && index < 8)
-        {
+        if velk_arch::arch::narrow_registers(self.isa).contains(&index) {
             value & 0xffff_ffff
         } else {
             value

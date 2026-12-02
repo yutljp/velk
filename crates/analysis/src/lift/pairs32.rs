@@ -40,7 +40,7 @@ pub(crate) fn definition_types(program: &Program, address: u64) -> Option<(Vec<C
 }
 
 fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    if !matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) {
+    if velk_arch::arch::pointer_bytes(image.isa) != 4 {
         return None;
     }
     if let Some(types) = velk_loader::loader::dwarf::function_types(image, address) {
@@ -176,7 +176,11 @@ pub(crate) fn high_first(image: &Image) -> bool {
 
 /// The registers that return the low and the high word of a 64-bit value.
 pub(crate) fn result_registers(image: &Image) -> (u16, u16) {
-    match (image.isa, high_first(image)) {
+    result_pair(image.isa, high_first(image))
+}
+
+fn result_pair(isa: Isa, high_first: bool) -> (u16, u16) {
+    match (isa, high_first) {
         (Isa::I386, _) => (0, 2),
         (_, true) => (1, 0),
         (_, false) => (0, 1),
@@ -349,11 +353,7 @@ pub(super) fn split_word_result() -> [Stmt; 2] {
 }
 
 pub(super) fn split_result(isa: Isa, high_first: bool) -> [Stmt; 2] {
-    let (low, high) = match (isa, high_first) {
-        (Isa::I386, _) => (0, 2),
-        (_, true) => (1, 0),
-        (_, false) => (0, 1),
-    };
+    let (low, high) = result_pair(isa, high_first);
     [
         Stmt::Assign {
             dest: velk_ir::ir::RegRef {

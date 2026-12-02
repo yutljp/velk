@@ -1657,18 +1657,10 @@ fn lift_function(program: &Program, function: &Function) -> Result<Lifted, LiftE
         .and_then(|types| types.ret.as_ref())
         .or_else(|| inferred.as_ref().map(|(_, ret)| ret))
         .or_else(|| runtime.map(|prototype| &prototype.ret));
-    if matches!(
-        image.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) && declared.is_some_and(crate::lift::pairs32::wide)
+    if velk_arch::arch::pointer_bytes(image.isa) == 4
+        && declared.is_some_and(crate::lift::pairs32::wide)
     {
-        let (low, high) = match (image.isa, crate::lift::pairs32::high_first(image)) {
-            (velk_base::target::Isa::I386, _) => (0, 2),
-            (_, true) => (1, 0),
-            (_, false) => (0, 1),
-        };
+        let (low, high) = crate::lift::pairs32::result_registers(image);
         for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if let Stmt::Ret { value, .. } = stmt {
                 *value = crate::lift::pairs32::join(

@@ -25,6 +25,12 @@ pub trait Scan: Sync {
         None
     }
 
+    /// Whether the names a file exports can leave functions between them
+    /// unnamed, so that code is scanned though exports name some of it.
+    fn scans_beside_exports(&self) -> bool {
+        false
+    }
+
     /// What decodes the instructions, for an instruction set whose code
     /// is followed to find called functions and the extents of functions.
     fn decoder(&self) -> Option<&dyn Decode> {

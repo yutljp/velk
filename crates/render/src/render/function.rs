@@ -1204,12 +1204,7 @@ fn render_with(
     // with no type known for it.
     let own = sanitize(&name);
     let stack_name = velk_ir::ir::reg_name(ir.isa, stack_pointer(ir.isa), 64);
-    if matches!(
-        ir.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) {
+    if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
         super::frame_registers::drop_unused_adjustments(&mut body, &stack_name);
     }
     let mentions = variables::Mentions::new(&body);

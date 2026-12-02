@@ -8,8 +8,7 @@ use super::{Runner, Stop};
 
 impl Runner<'_> {
     pub(super) fn register_fact(&self, register: u16, bits: u32) -> Result<Fact, Stop> {
-        let bits = if (self.program.image.isa == velk_base::target::Isa::I386 && register < 8)
-            || (self.program.image.isa == velk_base::target::Isa::Arm32 && register < 16)
+        let bits = if velk_arch::arch::narrow_registers(self.program.image.isa).contains(&register)
         {
             bits.min(32)
         } else {

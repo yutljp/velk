@@ -464,11 +464,7 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
                     }
                     Stmt::Ret { .. } => {
                         if let Value::Word(Object::Result(target, _), true) =
-                            state.register(match (image.isa, high_first) {
-                                (Isa::I386, _) => 2,
-                                (_, true) => 0,
-                                (_, false) => 1,
-                            })
+                            state.register(super::result_registers(image).1)
                         {
                             returned.entry(function.addr).or_default().insert(target);
                             if super::declared_types(image, function.addr)

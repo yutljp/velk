@@ -408,12 +408,8 @@ pub(super) fn stack_locals_with_roles(
             .filter(|(start, _)| **start >= *slot && (**start < next || **start == *slot))
             .map(|(_, end)| *end)
             .max();
-        let end = if matches!(
-            ir.isa,
-            velk_base::target::Isa::I386
-                | velk_base::target::Isa::Arm32
-                | velk_base::target::Isa::Mips32
-        ) && proven.is_none()
+        let end = if velk_arch::arch::pointer_bytes(ir.isa) == 4
+            && proven.is_none()
             && signed.is_none()
         {
             // An escaping pointer can advance across other local objects.

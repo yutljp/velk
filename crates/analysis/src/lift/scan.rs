@@ -60,6 +60,12 @@ impl Scan for AArch64 {
 struct RiscV64;
 
 impl Scan for RiscV64 {
+    // RISC-V and MIPS images often carry no unwind entries, so the names
+    // they export do not stand for the functions inside.
+    fn scans_beside_exports(&self) -> bool {
+        true
+    }
+
     fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
         super::riscv64::function_starts(bytes, base)
     }
@@ -76,6 +82,12 @@ impl Scan for RiscV64 {
 struct Mips32;
 
 impl Scan for Mips32 {
+    // RISC-V and MIPS images often carry no unwind entries, so the names
+    // they export do not stand for the functions inside.
+    fn scans_beside_exports(&self) -> bool {
+        true
+    }
+
     fn function_starts(&self, image: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
         super::mips32::function_starts(
             bytes,

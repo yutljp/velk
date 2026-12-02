@@ -228,11 +228,7 @@ fn applied(
                     .map(|alignment| (velk_arch::arch::stack_pointer(ir.isa), alignment)),
                 narrow_results: callees.narrow_results.iter().copied().collect(),
                 without_result_address: callees.without_result_address.iter().copied().collect(),
-                narrow_registers: match ir.isa {
-                    velk_base::target::Isa::Arm32 => (0..16).collect(),
-                    velk_base::target::Isa::I386 => (0..8).collect(),
-                    _ => BTreeSet::new(),
-                },
+                narrow_registers: velk_arch::arch::narrow_registers(ir.isa).collect(),
                 entry_pairs: ir
                     .params
                     .iter()

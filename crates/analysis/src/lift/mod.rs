@@ -240,7 +240,7 @@ pub fn lift_with(
     let image = &program.image;
     let lifted = lift_unpaired(program, addr, size, extra_targets, summaries);
     lifted.map(|mut blocks| {
-        if matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) {
+        if velk_arch::arch::pointer_bytes(image.isa) == 4 {
             for block in &mut blocks {
                 let mut statements = Vec::new();
                 for mut stmt in std::mem::take(&mut block.stmts) {

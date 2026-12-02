@@ -51,12 +51,7 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
         decls,
     } = input;
     let mut addresses = std::collections::HashSet::new();
-    if matches!(
-        ir.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) {
+    if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
         addresses.extend(ctx.frame_origins.keys().copied());
         fn base(expr: &velk_ir::ir::Expr) -> Option<u16> {
             match expr {
