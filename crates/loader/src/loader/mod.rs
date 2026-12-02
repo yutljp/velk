@@ -578,7 +578,11 @@ impl Image {
 
     /// Removes the given starts where only the prologue scan found them, and
     /// estimates again the sizes they cut short. Returns whether any went.
-    pub fn drop_scanned_starts(&mut self, starts: &std::collections::HashSet<u64>) -> bool {
+    pub fn drop_scanned_starts(
+        &mut self,
+        starts: &std::collections::HashSet<u64>,
+        scan: Option<&dyn Scan>,
+    ) -> bool {
         let before = self.functions.len();
         self.functions.retain(|address, function| {
             !(starts.contains(address)
@@ -597,7 +601,9 @@ impl Image {
             }
         }
         estimate_sizes(&self.sections, &mut self.functions);
-        discover::refine_sizes(self);
+        if let Some(decode) = scan.and_then(Scan::decoder) {
+            discover::refine_sizes(self, decode);
+        }
         true
     }
 
@@ -1512,10 +1518,9 @@ pub fn load(
             .push((region.start, region.end));
     }
     // Only an image without symbols, debug info or a Go pclntab needs the
-    // prologue scan, and only for the code no unwind entry covers. RISC-V
-    // and MIPS images often carry no unwind entries, so the names they
-    // export do not stand for the functions inside.
-    let exported = matches!(image.isa, Isa::RiscV64 | Isa::Mips32);
+    // prologue scan, and only for the code no unwind entry covers.
+    let scan = scan(image.isa);
+    let exported = scan.is_some_and(Scan::scans_beside_exports);
     if image.functions.values().all(|function| {
         function.sources.iter().all(|source| {
             matches!(
@@ -1523,11 +1528,17 @@ pub fn load(
                 NameSource::Entry | NameSource::Unwind | NameSource::Plt | NameSource::Objc
             ) || (exported && *source == NameSource::Dynamic)
         })
-    }) && let Some(scan) = scan(image.isa)
+    }) && let Some(scan) = scan
     {
         image.scan_prologues(scan);
     }
-    discover::direct_calls(&mut image);
+    if let Some(scan) = scan {
+        discover::startup_main(&mut image, scan);
+    }
+    let decode = scan.and_then(Scan::decoder);
+    if let Some(decode) = decode {
+        discover::direct_calls(&mut image, decode);
+    }
     image.retain_code_functions();
     classes::discover(&mut image);
     // An estimated size may cover starts found later; cut it at the next start.
@@ -1551,7 +1562,9 @@ pub fn load(
         }
     }
     estimate_sizes(&image.sections, &mut image.functions);
-    discover::refine_sizes(&mut image);
+    if let Some(decode) = decode {
+        discover::refine_sizes(&mut image, decode);
+    }
     Ok(image)
 }
 

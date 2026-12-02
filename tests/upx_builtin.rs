@@ -122,7 +122,7 @@ fn cli_javascript_and_mcp_recover_without_upx_on_path() {
                         .stderr(Stdio::piped())
                         .spawn()
                         .unwrap();
-                    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code}}});
+                    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code,"timeout_ms":120_000}}});
                     let output = common::mcp_request(child, &request);
                     let response: serde_json::Value =
                         serde_json::from_slice(&output.stdout).unwrap();

@@ -1091,13 +1091,9 @@ fn compute(
             if declaration.signature.ret == velk_types::types::CType::Void
                 && declaration.signature.params.is_empty()
                 && !declaration.signature.variadic);
-    let wide_return = matches!(
-        image.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) && crate::lift::pairs32::types(program, addr)
-        .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
+    let wide_return = velk_arch::arch::pointer_bytes(image.isa) == 4
+        && crate::lift::pairs32::types(program, addr)
+            .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
     let runtime = super::go_types::runtime(image, addr);
     // Go's function table gives the bytes of a function's arguments, among
     // them a spill slot of at least one byte for each argument a register

@@ -205,6 +205,17 @@ pub fn extends_words(isa: Isa) -> bool {
     isa == Isa::RiscV64
 }
 
+/// The general registers that the IR keeps to 32 bits: reading one gives
+/// no more than its low 32 bits.
+#[must_use]
+pub fn narrow_registers(isa: Isa) -> std::ops::Range<u16> {
+    match isa {
+        Isa::I386 => 0..8,
+        Isa::Arm32 => 0..16,
+        Isa::X86_64 | Isa::AArch64 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => 0..0,
+    }
+}
+
 /// The size of a pointer and an integer stack slot, in bytes.
 #[must_use]
 pub fn pointer_bytes(isa: Isa) -> u8 {

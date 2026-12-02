@@ -146,7 +146,7 @@ pub(super) fn load_raw(
             "load address plus file size overflows".to_owned(),
         ));
     };
-    if matches!(isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) && end > 1 << 32 {
+    if velk_arch::arch::pointer_bytes(isa) == 4 && end > 1 << 32 {
         return Err(Error::Raw(
             "image exceeds the 32-bit address space".to_owned(),
         ));

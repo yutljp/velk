@@ -139,12 +139,7 @@ pub(super) fn optimize(
             }
             _ => false,
         });
-    let word_temporaries: &[u16] = if matches!(
-        ir.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) {
+    let word_temporaries: &[u16] = if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
         &crate::lift::pairs32::TEMPORARIES
     } else {
         &[]

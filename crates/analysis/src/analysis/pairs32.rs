@@ -6,12 +6,7 @@ use velk_loader::loader::dwarf::FunctionTypes;
 use velk_types::types::{Param, StackParam};
 
 pub(super) fn type_temporaries(ir: &mut FunctionIr) {
-    if !matches!(
-        ir.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) {
+    if velk_arch::arch::pointer_bytes(ir.isa) != 4 {
         return;
     }
     for (variable, register) in &ir.variable_registers {

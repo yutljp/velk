@@ -94,12 +94,7 @@ pub fn settle(ir: &mut FunctionIr) {
 }
 
 fn settle_unchecked(ir: &mut FunctionIr) {
-    if matches!(
-        ir.isa,
-        velk_base::target::Isa::I386
-            | velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::Mips32
-    ) {
+    if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
         settle_i386(ir);
     }
     // A declared call reads the stack pointer as it stands at the call.
@@ -324,7 +319,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
                     ..
                 }
             ) || matches!(stmt, Stmt::Assign { value: Expr::Bin { op: BinOp::And, lhs, rhs }, .. }
-                if matches!(ir.isa, velk_base::target::Isa::I386 | velk_base::target::Isa::Arm32 | velk_base::target::Isa::Mips32)
+                if velk_arch::arch::pointer_bytes(ir.isa) == 4
                     && matches!(lhs.as_ref(), Expr::Load { width: 4, signed: false, .. })
                     && matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
             );

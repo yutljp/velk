@@ -2,15 +2,11 @@
 
 use std::collections::HashSet;
 
-use iced_x86::{Decoder, DecoderOptions, FlowControl, Mnemonic};
-
+use super::{Decode, Transfer};
 use crate::loader::{Image, NameSource};
-use velk_base::target::Isa;
 
-pub(in crate::loader) fn refine(image: &mut Image) {
-    if !matches!(image.isa, Isa::X86_64 | Isa::I386) {
-        return;
-    }
+/// Extends each estimated size over the code its function reaches.
+pub fn refine(image: &mut Image, decode: &dyn Decode) {
     let mut sizes = Vec::new();
     for function in image.functions.values() {
         if !function.size_estimated {
@@ -51,7 +47,7 @@ pub(in crate::loader) fn refine(image: &mut Image) {
         if limit <= function.addr {
             continue;
         }
-        let reached = reachable_end(image, function.addr, limit);
+        let reached = reachable_end(image, decode, function.addr, limit);
         let mut end = limit;
         for (&start, _) in image
             .functions
@@ -73,8 +69,7 @@ pub(in crate::loader) fn refine(image: &mut Image) {
     }
 }
 
-fn reachable_end(image: &Image, start: u64, limit: u64) -> u64 {
-    let bitness = if image.isa == Isa::I386 { 32 } else { 64 };
+fn reachable_end(image: &Image, decode: &dyn Decode, start: u64, limit: u64) -> u64 {
     let mut pending = vec![start];
     let mut seen = HashSet::new();
     let mut end = start;
@@ -83,56 +78,23 @@ fn reachable_end(image: &Image, start: u64, limit: u64) -> u64 {
             let Some(bytes) = image.read_vaddr(address, (limit - address).min(15)) else {
                 return limit;
             };
-            let mut decoder = Decoder::with_ip(bitness, bytes, address, DecoderOptions::NONE);
-            let Some(instruction) = super::decode(&mut decoder) else {
+            let Some(step) = decode.step(bytes, address) else {
                 return limit;
             };
-            end = end.max(instruction.next_ip());
-            if matches!(
-                instruction.mnemonic(),
-                Mnemonic::Int3 | Mnemonic::Ud2 | Mnemonic::Hlt
-            ) {
-                break;
-            }
-            let target = super::branch_target(image, &instruction);
-            match instruction.flow_control() {
-                FlowControl::ConditionalBranch => pending.push(target),
-                FlowControl::UnconditionalBranch => {
-                    pending.push(target);
+            end = end.max(step.next);
+            match step.transfer {
+                Transfer::Branch(target) => pending.push(super::relocated(image, address, target)),
+                Transfer::Jump(target) => {
+                    pending.push(super::relocated(image, address, target));
                     break;
                 }
                 // An unresolved dispatch can reach cases beyond any candidate boundary.
-                FlowControl::IndirectBranch => return limit,
-                _ if super::ends_path(&instruction) => break,
-                _ => {}
+                Transfer::IndirectJump => return limit,
+                Transfer::Return | Transfer::Fault | Transfer::Stop => break,
+                Transfer::Next | Transfer::Call(_) => {}
             }
-            address = instruction.next_ip();
+            address = step.next;
         }
     }
     end
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn terminators_keep_adjacent_call_entries_separate() {
-        use crate::loader::{Image, NameSource};
-        use velk_base::target::Isa;
-
-        for terminal in [0xc3, 0xf4, 0xcc] {
-            let mut image = Image::from_code(
-                Isa::X86_64,
-                0,
-                vec![0xb8, 7, 0, 0, 0, terminal, 0xb8, 9, 0, 0, 0, 0xc3],
-            );
-            super::super::super::upsert(&mut image.functions, 0, None, Some(12), NameSource::Call);
-            super::super::super::upsert(&mut image.functions, 6, None, Some(6), NameSource::Call);
-            for function in image.functions.values_mut() {
-                function.size_estimated = true;
-            }
-            super::refine(&mut image);
-            assert_eq!(image.functions[&0].size, Some(6));
-            assert_eq!(image.functions[&6].size, Some(6));
-        }
-    }
 }

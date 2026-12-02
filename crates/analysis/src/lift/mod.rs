@@ -15,6 +15,8 @@ mod hardware;
 pub mod mips32;
 pub mod pairs32;
 pub mod riscv64;
+mod scan;
+pub use scan::scan;
 mod stack_results;
 mod windows;
 mod x86_64;
@@ -122,82 +124,6 @@ pub struct RawInstruction {
     pub end: u64,
     pub text: String,
     pub reference: Option<Reference>,
-}
-
-struct X86(u32);
-
-impl velk_loader::loader::Scan for X86 {
-    fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
-        velk_loader::loader::discover::x86_prologues(bytes, base, self.0)
-    }
-
-    fn opens(&self, bytes: &[u8]) -> bool {
-        bytes
-            .first()
-            .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00))
-    }
-}
-
-struct AArch64;
-
-impl velk_loader::loader::Scan for AArch64 {
-    fn function_starts(&self, image: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
-        velk_loader::loader::discover::aarch64_prologues(bytes, base, &image.relocated_branches())
-    }
-
-    fn opens(&self, bytes: &[u8]) -> bool {
-        velk_loader::loader::discover::read_word(bytes, 0)
-            .is_some_and(|word| !velk_loader::loader::discover::is_aarch64_padding(word))
-    }
-}
-
-struct RiscV64;
-
-impl velk_loader::loader::Scan for RiscV64 {
-    fn function_starts(&self, _: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
-        riscv64::function_starts(bytes, base)
-    }
-
-    fn opens(&self, bytes: &[u8]) -> bool {
-        riscv64::opens(bytes)
-    }
-
-    fn global_pointer(&self, image: &Image) -> Option<u64> {
-        riscv64::global_pointer_at_entry(image)
-    }
-}
-
-struct Mips32;
-
-impl velk_loader::loader::Scan for Mips32 {
-    fn function_starts(&self, image: &Image, bytes: &[u8], base: u64) -> Vec<u64> {
-        mips32::function_starts(
-            bytes,
-            base,
-            image.byte_order() == Some(object::Endianness::Big),
-            &image.code_addresses_in_data(),
-        )
-    }
-
-    fn opens(&self, bytes: &[u8]) -> bool {
-        bytes
-            .first()
-            .is_some_and(|byte| !matches!(byte, 0x90 | 0xcc | 0x00))
-    }
-}
-
-/// What finds the functions in code of `isa`; none for 32-bit ARM, whose
-/// code is not scanned.
-#[must_use]
-pub fn scan(isa: Isa) -> Option<&'static dyn velk_loader::loader::Scan> {
-    match isa {
-        Isa::X86_64 => Some(&X86(64)),
-        Isa::I386 => Some(&X86(32)),
-        Isa::AArch64 => Some(&AArch64),
-        Isa::RiscV64 => Some(&RiscV64),
-        Isa::Mips32 => Some(&Mips32),
-        Isa::Arm32 | Isa::Unsupported => None,
-    }
 }
 
 /// Loads a binary and finds its functions.
@@ -314,7 +240,7 @@ pub fn lift_with(
     let image = &program.image;
     let lifted = lift_unpaired(program, addr, size, extra_targets, summaries);
     lifted.map(|mut blocks| {
-        if matches!(image.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32) {
+        if velk_arch::arch::pointer_bytes(image.isa) == 4 {
             for block in &mut blocks {
                 let mut statements = Vec::new();
                 for mut stmt in std::mem::take(&mut block.stmts) {

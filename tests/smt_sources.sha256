@@ -36,7 +36,7 @@ cdf942bc6ba297934b86d03d7b201ffadd7a8bb2c005ba2dce7c1106cc96459e  crates/analysi
 39c0a8e9071239caa09a265b169244f04f93c5222aa0a0113cbea16d2738223d  crates/analysis/src/lift/pairs32.rs	pub fn join(
 faa2931452f163f7c8f95bf03ed743c6f93c57d0f3e6d9b51d4a81ee4a20a84e  crates/analysis/src/lift/pairs32.rs	pub(super) fn call(
 72e525bebfabfaa70c51bfccf959029389ad9f4d8d7ca7b4745ab87d92875736  crates/analysis/src/lift/pairs32.rs	pub(super) fn remainder_value(
-fd033e6c209177fa4d9efe9dc90434594c1c7ce26260cd8ff435372a487c0610  crates/analysis/src/lift/pairs32.rs	pub(super) fn split_result(
+41ecdf0df5618675dcdaff0cbbe440ca704c81e5513849cd8c5e66fd9ae304e4  crates/analysis/src/lift/pairs32.rs	pub(super) fn split_result(
 0cd4a8f764dc058d61bb3f44a36c900e2f0b871b6ab1d115e201962028c7d39d  crates/analysis/src/lift/x86_64.rs	fn return_address_register(
 acff9d3172015014b091827f7e2076815548b08a719d69cb6b25ea80c74f176c  crates/analysis/src/lift/x86_64.rs	if target == ins.next_ip() || return_register.is_some()
 a38be22a2da48455b12f51caa3d1dc7b0a9f6a27a00c5d575abd2c9e06aeeba1  crates/analysis/src/lift/x86_64/operands.rs	pub(super) fn write_operand(
@@ -69,7 +69,7 @@ df2a7625f968ae4a728446fd0a971ded409f32b48a12ab3b0bc170f0f8b1db2c  crates/analysi
 44f255f2fe8b3dff4e490a2b1206400d8347a1dc8ee587dc17e080b8bb4782b9  crates/analysis/src/passes/division/widened.rs	pub(crate) fn widened_signed_site(
 2a273a8d8934bb773b0faa8dc9d0d5c76f436e65a4621adc0afe1a01f21c732e  crates/analysis/src/passes/frame.rs	fn drop_dead_frame_stores_unchecked(
 3e52b15819b80cbd7560f6c23f178eb5dad489200d2e432e44da628306dafa82  crates/analysis/src/passes/frame_slots.rs	fn rewrite_expr_frame(
-834eceb9e47a299d397ac6e07891dc58c436f35e5f61cb260878a52a0913d795  crates/analysis/src/passes/frame_slots.rs	fn substitute_frame_pointer(
+86dbd70477eb320435574d495d51139f4f8500951aad969788679c42efc25eed  crates/analysis/src/passes/frame_slots.rs	fn substitute_frame_pointer(
 8ef265b121c6505f70820cb24c4cfce84c8b9d50d80f37653c6ac6541f144046  crates/analysis/src/passes/frame_slots.rs	pub fn frame_slot(
 051097047d599f203c2622c3e6ffcfbc704030400bfae21796f809e2c07cfa8b  crates/analysis/src/passes/frame_slots/i386.rs	fn settle_unchecked(
 352ad9b3fda729b3ddb7079562bb7a7b39abba5f3fa3b92fb76dfda8a366c867  crates/analysis/src/passes/mba.rs	fn expression(
@@ -134,7 +134,7 @@ f006069b236f8305266edce75bb9289c5bc4c6ac814c452042d2fe243fe21ced  crates/render/
 52488dd583e58a952ab4278d405745c6f66f063b185956f203c911514e12f1be  crates/render/src/render/expr.rs	fn shift(
 b00ae40caccfac18642500d008cbf19aafb732f15dcbc9c72d41ee9af1fb935b  crates/render/src/render/expr.rs	fn shift_count(
 49144702b3d928d17ba1839faf22d9f0efe1b96caa3d6d9be56d43597fb2a902  crates/render/src/render/expr.rs	fn unfitted(
-067ccb71b42d8205fcfc209062c9a18f54c9ae1cd76bf2335fb8ab89961af174  crates/render/src/render/expr.rs	pub(super) fn print_declared_value(
+90f44f3f96044643dc6af48cc89aced64ad6a79c6ba4e15904fb37f8e2ea3b11  crates/render/src/render/expr.rs	pub(super) fn print_declared_value(
 d9c916fd353757f5c6d3f591226e4b853395e50d588e932c49a16aa0e861e18d  crates/render/src/render/expr/condition.rs	fn compared(
 ae828ddb895fcfdac467c72efe762f4646a77c2d4c0d690eb9f3b5a6bd8a08b3  crates/render/src/render/expr/condition.rs	pub(crate) fn condition(
 8ff487a64264bf0ce20c673a63e787dc912ca994daa50850e7264c2d77e4376f  crates/render/src/render/expr/condition.rs	pub(super) fn logic(
@@ -148,7 +148,7 @@ a71cc10a7b6e308e42852ae6df2bbd924fffb55c0591fe06a4326ee5922cf8dc  crates/render/
 194a209a48bef39faef97ae460e8181453c76302b4ebb07da31c57b748b80190  crates/render/src/render/int.rs	pub(crate) fn cast(
 90722a245ac596a508f88cfe3c156f6fd9c4948cfa404fbb029b832af2037cec  crates/render/src/render/int.rs	pub(crate) fn fit(
 1019ff695ad26d03107d906d356c5a5cf058bea30c1c05eeeb6be01d196e718d  crates/render/src/render/locals.rs	fn slot_types(
-a0666d753b7410a9fa72ed14a7f18c77b0718fdb9d14f7da366ec44b1265b67f  crates/render/src/render/locals.rs	pub(super) fn stack_locals_with_roles(
+f911c758f2b86298cb79caae6077554dddbec40b400fbc26b0f057929d1bee4e  crates/render/src/render/locals.rs	pub(super) fn stack_locals_with_roles(
 46b4d589d13ca80bb7f83b464684033b0bcf8ed7e64080a5cce13b9acca1bc7e  crates/render/src/render/locals/copies.rs	pub(super) fn fold(
 9225d8087c250d5edc9e51799bf12104e1c1187cedb97aeb04e0e0ebd88a1eb4  crates/render/src/render/locals/indexed.rs	pub(super) fn offsets_frame_pointer(
 bc243649b17ce480d06bcd4639dbab36a1b236bbadcad5ab357dd8f837ff1c86  crates/render/src/render/locals/returns.rs	fn replace_returns(

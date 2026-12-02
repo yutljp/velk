@@ -1311,8 +1311,7 @@ pub(super) fn print_declared_value(
         let printed = printed.address_integer();
         // Some 32-bit address locals are emitted as uintptr_t, which can be wider
         // when the C is compiled on another architecture.
-        let narrow_address =
-            declared.bits <= 32 && matches!(ctx.isa, Isa::I386 | Isa::Arm32 | Isa::Mips32);
+        let narrow_address = declared.bits <= 32 && velk_arch::arch::pointer_bytes(ctx.isa) == 4;
         if (declared.signed || declared.bits > 8) && !narrow_address {
             printed.assigned(declared.bits)
         } else {
