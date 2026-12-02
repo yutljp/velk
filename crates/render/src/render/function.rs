@@ -247,6 +247,11 @@ fn render_prepared(
     velk_analysis::analysis::variables::pointer_fields(&mut folded, &types);
     let ir = &folded;
     let (mut nodes, structured_ir) = super::structure::best_structure(ir);
+    let strings: HashMap<u64, &str> = references
+        .iter()
+        .filter_map(|reference| Some((reference.addr, reference.text.as_deref()?)))
+        .collect();
+    let trimmed_calls = super::calls::formats::trim(&mut nodes, ir, &strings);
     super::locals::fold_returns(ir, &mut nodes);
     let block_addresses = structured_ir
         .blocks
@@ -323,6 +328,7 @@ fn render_prepared(
         },
         PreparedBody {
             nodes,
+            trimmed_calls,
             #[cfg(test)]
             classification,
             roles,
@@ -342,6 +348,8 @@ struct EntryStorage<'a> {
 
 struct PreparedBody {
     nodes: Vec<Node>,
+    /// The calls left fewer arguments, as they were and as they are.
+    trimmed_calls: Vec<(velk_ir::ir::Stmt, velk_ir::ir::Stmt)>,
     #[cfg(test)]
     classification: (FunctionIr, Vec<Node>),
     block_addresses: std::collections::HashSet<u64>,
@@ -361,6 +369,7 @@ fn render_with(
 ) -> Rendered {
     let PreparedBody {
         mut nodes,
+        trimmed_calls,
         #[cfg(test)]
         classification,
         roles,
@@ -498,6 +507,9 @@ fn render_with(
     }
     let mut call_reserved = super::names::Names::over(shared_all, reserved.iter().cloned());
     let mut call_outputs = calls::Outputs::new(ir, &machine, &mut call_reserved);
+    for (from, to) in &trimmed_calls {
+        call_outputs.same_call(from, to);
+    }
     if !symbols.objc_selectors.is_empty() {
         call_outputs.find_selector_slots(ir);
     }

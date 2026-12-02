@@ -554,6 +554,23 @@ fn record_callees(ir: &mut FunctionIr, program: &Program) {
     ir.callee_signatures = crate::analysis::calls::printable_signatures(program, &*ir);
     ir.callee_results = crate::analysis::results::callee_results(program, &*ir);
     ir.callee_float_returns = crate::analysis::results::callee_float_returns(program, &*ir);
+    ir.callee_named_arguments = ir
+        .blocks
+        .iter()
+        .flat_map(|block| &block.stmts)
+        .filter_map(|stmt| match stmt {
+            velk_ir::ir::Stmt::Call {
+                target: Some(target),
+                convention: velk_types::types::Convention::O32,
+                ..
+            } => Some(*target),
+            _ => None,
+        })
+        .filter_map(|target| {
+            let named = crate::analysis::summary::summary(program, target).further_from;
+            (named != 0).then_some((target, named))
+        })
+        .collect();
     if image.go {
         ir.listed_callees = ir
             .blocks

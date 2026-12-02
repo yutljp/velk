@@ -618,6 +618,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
         callee_signatures: Default::default(),
         big_endian: image.byte_order() == Some(object::Endianness::Big),
         callee_results: Default::default(),
+        callee_named_arguments: Default::default(),
         callee_float_returns: Default::default(),
         listed_callees: Default::default(),
         callee_floats: Default::default(),

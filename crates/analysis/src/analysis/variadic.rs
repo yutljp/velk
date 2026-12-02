@@ -290,7 +290,7 @@ pub(crate) fn further_arguments_from(blocks: &[velk_ir::ir::Block], convention: 
 /// after `named` arguments, and which of those words hold no argument: a
 /// 64-bit value or a double takes two words, the first of them at an even
 /// position, and the word skipped to get there is left unset.
-pub(crate) fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
+pub fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     let mut words = named;
     let mut skipped = Vec::new();
     for ty in velk_prototypes::prototypes::all_conversion_types(format, false) {

@@ -2,6 +2,7 @@ mod build;
 #[cfg(test)]
 pub(super) mod classify;
 mod cleanup;
+pub(in crate::render) use cleanup::children_mut;
 pub mod compare_chain;
 mod dominance;
 mod duplicate;
