@@ -48,9 +48,6 @@ pub(super) struct Lifter<'a> {
     start: u64,
     /// Whether the image stores the most significant byte of a word first.
     big: bool,
-    /// The registers the block has set to one or zero, the outcome of a
-    /// comparison.
-    truth: [bool; 32],
     /// The step's `shared_pairs`.
     shared_pairs: u16,
     /// What the block has left in the low two bits of the float control
@@ -146,7 +143,6 @@ impl<'a> Lifter<'a> {
             image,
             start,
             big: image.byte_order() == Some(object::Endianness::Big),
-            truth: [false; 32],
             shared_pairs: u16::MAX,
             control: Control::Unwritten,
             ends: [None; 32],
@@ -172,9 +168,6 @@ impl<'a> Lifter<'a> {
     }
 
     fn write(&mut self, register: u8, value: Expr) {
-        self.truth[usize::from(register & 31)] = register != 0
-            && matches!(&value, Expr::Select { then, els, .. }
-                if **then == Expr::constant(1) && **els == Expr::constant(0));
         self.ends[usize::from(register & 31)] = None;
         let Some(index) = slot(register) else {
             return;
@@ -234,7 +227,6 @@ impl<'a> Lifter<'a> {
     }
 
     fn forget(&mut self) {
-        self.truth = [false; 32];
         self.control = Control::Unwritten;
         self.ends = [None; 32];
     }
@@ -990,13 +982,6 @@ impl<'a> Lifter<'a> {
                     Branch::GreaterZero => (Cond::Gt, Expr::constant(0)),
                     Branch::LessZero => (Cond::Lt, Expr::constant(0)),
                     Branch::GreaterEqualZero => (Cond::Ge, Expr::constant(0)),
-                };
-                // The outcome of a comparison is above zero when it is not
-                // zero.
-                let cond = match cond {
-                    Cond::Gt if self.truth[usize::from(rs)] => Cond::Ne,
-                    Cond::Le if self.truth[usize::from(rs)] => Cond::Eq,
-                    cond => cond,
                 };
                 let compared = match test {
                     Branch::Equal | Branch::NotEqual => rt,
@@ -3507,27 +3492,6 @@ mod tests {
                 target: 0x1010,
                 ..
             }) if *index == HELD[0]
-        ));
-    }
-
-    #[test]
-    fn a_branch_on_the_outcome_of_a_comparison_tests_it() {
-        // slt $v0, $a0, $a1; bgtz $v0, +8; nop; jr $ra; nop; jr $ra; nop
-        let ir = lifted(code(&[
-            0x0085_102a,
-            0x1c40_0002,
-            NOP,
-            RETURN,
-            NOP,
-            RETURN,
-            NOP,
-        ]));
-        assert!(matches!(
-            ir.blocks[0].stmts.last(),
-            Some(Stmt::Brif {
-                cond: velk_ir::ir::Cond::Ne,
-                ..
-            })
         ));
     }
 

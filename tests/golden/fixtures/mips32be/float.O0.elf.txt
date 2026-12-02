@@ -116,7 +116,7 @@ fn widen @ 0x202d4 (size 72)
 -- decompile
 /* velk pseudo-C: compare_doubles @ 0x2031c */
 int compare_doubles(double a, double b) {
-    if ((a < b) > 0) {
+    if (a < b) {
         return -1;
     }
     int32_t v3 = ((a <= b) | isunordered(a, b)) == 0;
@@ -131,7 +131,7 @@ fn compare_doubles @ 0x2031c (size 156)
   blk0 @ 0x2031c:
     v4 = f12
     v5 = f14
-    brif gt select ne flt.d(f12, f14), #0x0 ? #0x1, #0x0, #0x0 -> 0x2035c
+    brif ne select ne flt.d(f12, f14), #0x0 ? #0x1, #0x0, #0x0 -> 0x2035c
   blk1 @ 0x20354:
     br 0x20370
   blk2 @ 0x2035c:

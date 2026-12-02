@@ -1230,6 +1230,7 @@ pub struct Changes {
     pub extensions: usize,
     pub constants: usize,
     pub branches: usize,
+    pub comparisons: usize,
     pub cases: usize,
     pub defaults: usize,
 }
@@ -1242,8 +1243,9 @@ impl Changes {
 
 /// Rewrites what the facts make redundant: a mask over a value that already
 /// fits it, a sign extension of a value that is never negative, a read of a
-/// value the branches leave one choice for, a branch they decide, and the
-/// cases of a switch its index never takes. A mask or an extension goes
+/// value the branches leave one choice for, a branch they decide, a signed
+/// test against zero of a value that is one or zero, and the cases of a
+/// switch its index never takes. A mask or an extension goes
 /// only where the expression keeps its width, which types are read from,
 /// and reads under a comparison or a signed operation keep the width it
 /// acts at, as constant propagation's do.
@@ -1322,9 +1324,24 @@ fn drop_unreachable(ir: &mut FunctionIr) {
 
 fn rewrite_stmt(stmt: &mut Stmt, ranges: &Ranges, block: usize, changes: &mut Changes) {
     match stmt {
-        Stmt::Brif { lhs, rhs, .. } => {
+        Stmt::Brif { cond, lhs, rhs, .. } => {
             rewrite(lhs, ranges, block, true, changes);
             rewrite(rhs, ranges, block, true, changes);
+            // A value that is one or zero is above zero when it is not
+            // zero: the outcome of a comparison, tested as a signed number.
+            let truth = || {
+                ranges
+                    .eval(lhs, block, MAX_GUARD_DEPTH)
+                    .is_some_and(|fact| fact.hi <= 1)
+            };
+            if matches!(rhs, Expr::Const(0)) && matches!(cond, Cond::Gt | Cond::Le) && truth() {
+                *cond = if *cond == Cond::Gt {
+                    Cond::Ne
+                } else {
+                    Cond::Eq
+                };
+                changes.comparisons += 1;
+            }
         }
         Stmt::Assign { value, .. } | Stmt::Ret { value, .. } => {
             rewrite_value(value, ranges, block, changes);
