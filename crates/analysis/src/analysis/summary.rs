@@ -1009,11 +1009,7 @@ fn recover_signature(
         return signature::recover_for(image, function, blocks, landing_pads);
     }
     let mut blocks = blocks.to_vec();
-    for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
-        if let Stmt::Ret { value, .. } = stmt {
-            *value = velk_ir::ir::Expr::Const(0);
-        }
-    }
+    super::lifted::set_returns(&mut blocks, &velk_ir::ir::Expr::Const(0));
     signature::recover_for(image, function, &blocks, landing_pads)
 }
 

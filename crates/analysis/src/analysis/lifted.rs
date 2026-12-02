@@ -241,7 +241,7 @@ fn lift_with_tables(
 }
 
 /// Makes every return of `blocks` return `returned`.
-fn set_returns(blocks: &mut [Block], returned: &Expr) {
+pub(super) fn set_returns(blocks: &mut [Block], returned: &Expr) {
     for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         if let Stmt::Ret { value, .. } = stmt {
             *value = returned.clone();
