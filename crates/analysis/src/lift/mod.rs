@@ -397,7 +397,7 @@ fn lift_bytes(
             let mut blocks = match lift_continuing(
                 program,
                 summaries,
-                || execution::Located::new(x86_64::Lifter::new(image, summaries), mode),
+                || execution::Located::new(x86_64::Lifter::new(image), mode),
                 addr,
                 bytes,
                 &if image.isa == Isa::I386 {

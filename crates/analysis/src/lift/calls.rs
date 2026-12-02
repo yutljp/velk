@@ -28,6 +28,33 @@ pub(super) fn bare(kind: CallKind, image: &Image, target: Option<u64>) -> Stmt {
     }
 }
 
+/// The stack pointer's move past the arguments that the callee at `target`
+/// removes itself.
+fn cleanup(image: &Image, target: u64) -> Option<Stmt> {
+    let Some(bytes) = crate::lift::callee_cleanup(image, target).filter(|bytes| *bytes != 0) else {
+        return None;
+    };
+    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let moved = Expr::bin(
+        BinOp::Add,
+        Expr::reg(sp, 64),
+        Expr::constant(u64::from(bytes)),
+    );
+    let value = if velk_arch::arch::pointer_bytes(image.isa) == 4 {
+        Expr::bin(BinOp::And, moved, Expr::constant(0xffff_ffff))
+    } else {
+        moved
+    };
+    Some(Stmt::Assign {
+        dest: velk_ir::ir::RegRef {
+            index: sp,
+            width: 64,
+        },
+        value,
+        at: None,
+    })
+}
+
 /// The addresses the registers hold, where the statements of the block so
 /// far give them.
 #[derive(Default)]
@@ -105,9 +132,12 @@ impl Calls {
                     let mut made = vec![call];
                     let ends = *kind == CallKind::Invoke
                         && target.is_some_and(|target| summaries(target).noreturn);
+                    let tail_ends = *kind == CallKind::Tail
+                        && target.is_some_and(|target| summaries(target).noreturn);
                     if ends {
                         made.push(Stmt::Trap { at: None });
                     } else if let (CallKind::Invoke, Some(target)) = (*kind, target) {
+                        made.extend(cleanup(image, target));
                         made.extend(super::stack_results(image, summaries, target));
                     }
                     for stmt in &mut made {
@@ -119,7 +149,17 @@ impl Calls {
                     let count = made.len();
                     stmts.splice(index..=index, made);
                     if ends {
+                        // Nothing of the instruction runs after the call.
+                        stmts.truncate(index + count);
                         return true;
+                    }
+                    // A jump to a function that does not return ends in
+                    // it, not in a return to the caller.
+                    if tail_ends
+                        && let Some(after @ Stmt::Ret { .. }) = stmts.get_mut(index + count)
+                    {
+                        let at = after.origin();
+                        *after = Stmt::Trap { at };
                     }
                     index += count;
                     continue;

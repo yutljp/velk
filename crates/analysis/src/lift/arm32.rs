@@ -274,7 +274,6 @@ pub(super) fn lift_in_mode(
                 super::execution::Located::new(
                     Lifter {
                         image,
-                        summaries,
                         stmts: Vec::new(),
                         flags: None,
                         float_comparison: false,
@@ -586,7 +585,6 @@ fn pc_relative_reference(
 
 struct Lifter<'a> {
     image: &'a Image,
-    summaries: Summaries<'a>,
     stmts: Vec<Stmt>,
     flags: Option<Flags>,
     float_comparison: bool,
@@ -1017,12 +1015,8 @@ impl Lifter<'_> {
                     ));
                 } else {
                     self.assign(14, Expr::constant(next | u64::from(instruction.thumb)));
-                    self.stmts.push(super::call(
-                        CallKind::Invoke,
-                        self.image,
-                        self.summaries,
-                        target,
-                    ));
+                    self.stmts
+                        .push(super::calls::bare(CallKind::Invoke, self.image, target));
                 }
                 self.flags = None;
                 self.touched = true;
@@ -1965,6 +1959,10 @@ impl Machine for Lifter<'_> {
     }
     fn take_statements(&mut self) -> Vec<Stmt> {
         std::mem::take(&mut self.stmts)
+    }
+
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        Some(&mut self.stmts)
     }
     fn block_ended(&mut self) {
         self.flags = None;
