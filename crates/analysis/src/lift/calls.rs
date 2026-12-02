@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use velk_ir::ir::{BinOp, Expr, Stmt};
+use velk_ir::ir::{BinOp, Expr, Stmt, Table, Via};
 use velk_loader::loader::Image;
 use velk_types::types::{CallKind, Convention};
 
@@ -83,6 +83,7 @@ impl Calls {
                     through,
                     ..
                 } if *kind != CallKind::Syscall => {
+                    let through_known = target.is_none();
                     let target =
                         target.or_else(|| through.as_ref().and_then(|expr| self.value(expr)));
                     self.known.clear();
@@ -90,7 +91,18 @@ impl Calls {
                         index += 1;
                         continue;
                     }
-                    let mut made = vec![super::call(*kind, image, summaries, target)];
+                    let mut call = super::call(*kind, image, summaries, target);
+                    // The call the machine code makes is through a register.
+                    if let (true, Some(_), Stmt::Call { via, .. }) =
+                        (through_known, target, &mut call)
+                    {
+                        *via = Some(Box::new(Via {
+                            table: Table::Register,
+                            slot: 0,
+                            candidates: Vec::new(),
+                        }));
+                    }
+                    let mut made = vec![call];
                     let ends = *kind == CallKind::Invoke
                         && target.is_some_and(|target| summaries(target).noreturn);
                     if ends {

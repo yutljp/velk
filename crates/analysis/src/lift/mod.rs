@@ -376,7 +376,7 @@ fn lift_bytes(
             let mut blocks = match lift_continuing(
                 program,
                 summaries,
-                || execution::Located::new(aarch64::Lifter::new(image, summaries, addr), mode),
+                || execution::Located::new(aarch64::Lifter::new(image, addr), mode),
                 addr,
                 bytes,
                 &aarch64::decode,
@@ -386,7 +386,7 @@ fn lift_bytes(
                 Err(error) => return Err(error),
             };
             if mode == execution::Mode::Analysis {
-                aarch64::recover_atomic_loops(image, summaries, &mut blocks);
+                aarch64::recover_atomic_loops(image, &mut blocks);
                 if image.go {
                     take_stack_results(&mut blocks, image, summaries);
                 }

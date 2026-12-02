@@ -30,10 +30,9 @@ use vector::lift_vector;
 use yaxpeax_arch::{Decoder, ReaderBuilder};
 use yaxpeax_arm::armv8::a64::{self, Instruction, Operand, SizeCode};
 
+use super::calls::bare;
 use super::flags::{Flags, Test};
-use super::{
-    Decoded, Machine, Write, call, flags, preserve_compare, reverse_bytes, rotate, tail_call,
-};
+use super::{Decoded, Machine, Write, flags, preserve_compare, reverse_bytes, rotate};
 use velk_arch::arch::aarch64::LR;
 use velk_ir::ir::{BinOp, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
 use velk_types::types::{CallKind, Precision};
@@ -77,7 +76,6 @@ pub(super) struct Lifter<'a> {
     flags_touched: bool,
     last_compare: Option<Flags>,
     image: &'a velk_loader::loader::Image,
-    summaries: super::Summaries<'a>,
     /// The convention of a call through a register: the procedure call
     /// standard's in Go's assembly, which calls C code such as the vDSO
     /// that way and keeps values in the registers C preserves.
@@ -85,11 +83,7 @@ pub(super) struct Lifter<'a> {
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(
-        image: &'a velk_loader::loader::Image,
-        summaries: super::Summaries<'a>,
-        addr: u64,
-    ) -> Self {
+    pub(super) fn new(image: &'a velk_loader::loader::Image, addr: u64) -> Self {
         let indirect = if crate::lift::convention_of(image, addr).go_assembly() {
             velk_types::types::Convention::Aapcs64
         } else {
@@ -101,7 +95,6 @@ impl<'a> Lifter<'a> {
             flags_touched: false,
             last_compare: None,
             image,
-            summaries,
             indirect,
         }
     }
@@ -615,9 +608,13 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
             // another function; lift it as a tail call. In a linked image it
             // is an endless loop.
             if target == Some(pc) && lifter.image.relocatable {
-                lifter
-                    .stmts
-                    .extend(tail_call(lifter.image, lifter.summaries, None));
+                lifter.stmts.extend([
+                    bare(CallKind::Tail, lifter.image, None),
+                    Stmt::Ret {
+                        value: Expr::reg(velk_arch::arch::RETURN, 64),
+                        at: None,
+                    },
+                ]);
                 return true;
             }
             // Whether a branch out of the function is a tail call is
@@ -668,17 +665,9 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
             }
             lifter.last_compare = None;
             link(lifter, pc);
-            let made = call(CallKind::Invoke, lifter.image, lifter.summaries, target);
-            lifter.stmts.push(made);
-            if target.is_some_and(|target| (lifter.summaries)(target).noreturn) {
-                lifter.stmts.push(Stmt::Trap { at: None });
-                return true;
-            }
-            if let Some(target) = target {
-                lifter
-                    .stmts
-                    .extend(super::stack_results(lifter.image, lifter.summaries, target));
-            }
+            lifter
+                .stmts
+                .push(bare(CallKind::Invoke, lifter.image, target));
         }
         O::BRK | O::UDF => {
             lifter.stmts.push(Stmt::Trap { at: None });
@@ -982,6 +971,10 @@ impl Machine for Lifter<'_> {
 
     fn take_statements(&mut self) -> Vec<Stmt> {
         std::mem::take(&mut self.stmts)
+    }
+
+    fn bare_calls(&mut self) -> Option<&mut Vec<Stmt>> {
+        Some(&mut self.stmts)
     }
 
     fn block_ended(&mut self) {
