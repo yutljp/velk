@@ -11,8 +11,13 @@ use std::process::{Child, Output};
 
 use serde_json::Value;
 
+/// The workspace root: the directory above the manifest that has the lock file.
 pub fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .find(|directory| directory.join("Cargo.lock").is_file())
+        .expect("workspace root")
+        .to_path_buf()
 }
 
 pub fn fixtures_dir() -> PathBuf {

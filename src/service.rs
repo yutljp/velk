@@ -438,7 +438,8 @@ impl Binary {
             };
             unpacking = Some(output.report);
             if let Some(recovered) = output.image {
-                program = match loader::load_unpacked(&program.image, recovered) {
+                program = match loader::load_unpacked(&program.image, recovered, &crate::lift::scan)
+                {
                     Ok(image) => Program::new(image),
                     Err(error) => return Err(error),
                 };

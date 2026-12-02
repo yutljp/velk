@@ -24,7 +24,27 @@ optimized FunctionIr
 C · disassembly · IR · function summary (JSON)
 ```
 
-## Loader (`src/loader/`)
+## Crates
+
+The repository is a Cargo workspace. Each crate depends only on the crates listed before it.
+
+| Crate | Modules | Contents |
+| --- | --- | --- |
+| `velk-base` | `addr`, `error`, `deadline`, `timing`, `parallel`, `target` | addresses, errors, time limits, instruction sets and file formats |
+| `velk-types` | `types` | C types, calling conventions, ABI layouts |
+| `velk-arch` | `arch` | register numbers and names of each instruction set |
+| `velk-ir` | `ir` | the intermediate representation and its semantics |
+| `velk-loader` | `loader`, `memory`, `tables` | file formats, debug information, the `Image` |
+| `velk-program` | `program` | an `Image` together with the results cached while analysing it |
+| `velk-prototypes` | `prototypes` | prototypes of library functions and system calls |
+| `velk-analysis` | `lift`, `analysis`, `passes`, `ssa` | lifting, analyses and optimization passes |
+| `velk-render` | `render` | structuring and C output |
+| `velk-smt` | `smt` | translation of the IR to bit-vector formulas |
+| `velk-eval` | `eval`, `emulation`, `symbolic`, `unpack` | interpretation, emulation and symbolic evaluation |
+| `velk-sigs` | `sigs` | signatures of library functions |
+| `velk` | `service`, `xrefs`, `script`, `mcp`, `serve`, the command line, … | the public library and the `velk` binary; re-exports the modules above |
+
+## Loader (`crates/loader/src/loader/`)
 
 The loader reads ELF (including ELF32), PE / COFF (including PE32) and Mach-O files and builds
 an `Image`: the sections, the functions with their names and sizes, data symbols, and imports.
@@ -39,7 +59,7 @@ an `Image`: the sections, the functions with their names and sizes, data symbols
 - Debug information also provides the names and types of parameters, local variables and structure fields, which
   later stages use when printing.
 
-## Lifting (`src/lift/`)
+## Lifting (`crates/analysis/src/lift/`)
 
 The lifters for x86-32, x86-64, AArch64, ARM32, 64-bit RISC-V and 32-bit MIPS decode each instruction and translate it into IR statements. Supported
 instructions are translated exactly, including flags, partial register writes, vector (SIMD) operations and atomic
@@ -104,7 +124,7 @@ its lowest address. The passes forward a stored value only to a load of the same
 address, which does not depend on the order; the few places that number the bytes of a value follow it.
 The solver's memory model and the other architectures' code are little-endian only.
 
-The instruction semantics are checked against the real CPU (`src/lift/hardware/`): the same instruction runs on
+The instruction semantics are checked against the real CPU (`crates/analysis/src/lift/hardware/`): the same instruction runs on
 the processor and through the IR interpreter with many inputs, and the results must match.
 
 ARM32 and x86-32 integer instruction results are also compared with Linux execution through Docker
@@ -113,16 +133,16 @@ RISC-V integer, atomic and floating-point results are compared the same way (`li
 decoder's text is compared with the toolchain's disassembler on every fixture. MIPS integer and float results are
 compared with a user-mode emulator installed in a container, and its decoder's text with the disassembler.
 
-## Intermediate representation (`src/ir/`)
+## Intermediate representation (`crates/ir/src/ir/`)
 
 A function is a list of basic blocks. A block holds statements (assignments, loads, stores, calls, branches,
 returns) over expressions (registers, constants, arithmetic, comparisons, loads, conversions). Calls record the
 calling convention and, when known, the callee's declared parameters.
 
-`src/eval.rs` interprets the IR. Tests use it to check that every transformation keeps the behaviour of the
+`crates/eval/src/eval.rs` interprets the IR. Tests use it to check that every transformation keeps the behaviour of the
 function, and that the printed C computes the same results.
 
-## Analysis (`src/analysis/`)
+## Analysis (`crates/analysis/src/analysis/`)
 
 - **Function summaries**: which registers and stack slots a function reads as arguments, what it returns, and
   whether it returns at all. Summaries are computed over the call graph so that callers see accurate callees.
@@ -134,7 +154,7 @@ The C API type library lazily loads compiler-checked declarations and layouts fr
 for Mach-O, mingw-w64 and C runtime headers for PE/COFF (using DLL-qualified imports), and glibc headers for ELF,
 with separate target layouts.
 
-## Optimization passes (`src/passes/`, `src/ssa/`)
+## Optimization passes (`crates/analysis/src/passes/`, `crates/analysis/src/ssa/`)
 
 The passes simplify the IR without changing what it computes:
 
@@ -148,7 +168,7 @@ The passes simplify the IR without changing what it computes:
 Memory accesses are only reordered or removed when the analysis proves no other access can observe the
 difference; atomic operations keep their ordering.
 
-## Rendering C (`src/render/`)
+## Rendering C (`crates/render/src/render/`)
 
 Rendering turns the optimized IR into C:
 
@@ -164,23 +184,23 @@ Rendering turns the optimized IR into C:
 - **Output**: helper definitions and declarations the code needs are printed once, at the top of the file, so the
   output compiles on its own.
 
-## Executing lifted code (`src/eval/`)
+## Executing lifted code (`crates/eval/src/eval/`)
 
 The IR can also be run on the code of a loaded binary:
 
-- `src/eval/emulation.rs` executes lifted code. Memory comes from the loaded sections plus zero-filled areas
-  (`src/emulation/memory.rs`). Calls to imported C library functions are selected by symbol name
-  (`src/eval/emulation/hooks.rs`). Standard streams and Linux system calls are in `src/eval/stdio.rs` and
-  `src/eval/syscalls.rs`, C++ streams and strings in `src/eval/cxx.rs`, and Windows process state and API
-  calls in `src/eval/emulation/windows/`.
-- `src/eval/symbolic.rs` evaluates the IR symbolically. It uses the bit-vector translation in `src/smt.rs`,
+- `crates/eval/src/eval/emulation.rs` executes lifted code. Memory comes from the loaded sections plus zero-filled areas
+  (`crates/eval/src/emulation/memory.rs`). Calls to imported C library functions are selected by symbol name
+  (`crates/eval/src/eval/emulation/hooks.rs`). Standard streams and Linux system calls are in `crates/eval/src/eval/stdio.rs` and
+  `crates/eval/src/eval/syscalls.rs`, C++ streams and strings in `crates/eval/src/eval/cxx.rs`, and Windows process state and API
+  calls in `crates/eval/src/eval/emulation/windows/`.
+- `crates/eval/src/eval/symbolic.rs` evaluates the IR symbolically. It uses the bit-vector translation in `crates/smt/src/smt.rs`,
   which the equivalence checks also use, and an external Z3 or Bitwuzla process.
-- `src/emulation.rs` and `src/symbolic.rs` are the public interfaces to these two engines. Both stop at a step
+- `crates/eval/src/emulation.rs` and `crates/eval/src/symbolic.rs` are the public interfaces to these two engines. Both stop at a step
   limit; the other limits are listed in [EMULATION.md](EMULATION.md) and [SYMBOLIC.md](SYMBOLIC.md).
 
 These features use emulation:
 
-- `src/unpack.rs` runs a packed program from its entry point until it reaches bytes written during the run, then
+- `crates/eval/src/unpack.rs` runs a packed program from its entry point until it reaches bytes written during the run, then
   analyzes the resulting image.
 - `src/string_decoding.rs` runs decoder calls with known buffers, lengths and keys and records the resulting strings.
 - `src/api_hashes.rs` runs the hash routines used in export-name lookups and compares the results with export names.
@@ -193,8 +213,8 @@ These features use emulation:
 - `src/main.rs` is the command line; `src/script/` runs JavaScript against the scripting API; `src/mcp.rs` is the MCP server that
   exposes that API to agents; `src/serve.rs` serves the same API as newline-delimited JSON.
 - `src/xrefs.rs` indexes cross references and the call graph, and provides string and constant queries and function summaries.
-- `src/memory.rs` searches bytes and reads typed values from sections; `src/tables.rs` recognizes standard constant tables.
-- `src/sigs/bytes.rs` matches byte signatures to identify stripped library functions.
+- `crates/loader/src/memory.rs` searches bytes and reads typed values from sections; `crates/loader/src/tables.rs` recognizes standard constant tables.
+- `crates/sigs/src/sigs/bytes.rs` matches byte signatures to identify stripped library functions.
 - `src/compare.rs` matches functions between program versions; `src/similar.rs` ranks similar functions.
 - `src/project/` persists binary-bound names, types and comments as JSON and applies them to analysis and output.
 

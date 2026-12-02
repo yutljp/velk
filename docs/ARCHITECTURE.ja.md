@@ -23,7 +23,27 @@ FunctionIr     文と式からなる基本ブロック
 C · 逆アセンブル · IR · 関数の要約 (JSON)
 ```
 
-## ローダー (`src/loader/`)
+## クレート
+
+リポジトリは Cargo のワークスペースです。各クレートは、表でそれより上にあるクレートだけに依存します。
+
+| クレート | モジュール | 内容 |
+| --- | --- | --- |
+| `velk-base` | `addr`、`error`、`deadline`、`timing`、`parallel`、`target` | アドレス、エラー、時間制限、命令セットとファイル形式 |
+| `velk-types` | `types` | C の型、呼び出し規約、ABI のレイアウト |
+| `velk-arch` | `arch` | 各命令セットのレジスタ番号と名前 |
+| `velk-ir` | `ir` | 中間表現とその意味 |
+| `velk-loader` | `loader`、`memory`、`tables` | ファイル形式、デバッグ情報、`Image` |
+| `velk-program` | `program` | `Image` と、解析中にキャッシュする結果 |
+| `velk-prototypes` | `prototypes` | ライブラリ関数とシステムコールのプロトタイプ |
+| `velk-analysis` | `lift`、`analysis`、`passes`、`ssa` | リフト、解析、最適化パス |
+| `velk-render` | `render` | 構造化と C の出力 |
+| `velk-smt` | `smt` | IR からビットベクトルの式への変換 |
+| `velk-eval` | `eval`、`emulation`、`symbolic`、`unpack` | 解釈実行、エミュレーション、記号的評価 |
+| `velk-sigs` | `sigs` | ライブラリ関数のシグネチャ |
+| `velk` | `service`、`xrefs`、`script`、`mcp`、`serve`、コマンドラインなど | 公開ライブラリと `velk` バイナリ。上のモジュールを再エクスポートします |
+
+## ローダー (`crates/loader/src/loader/`)
 
 ELF（ELF32 を含む）、PE / COFF（PE32 を含む）、Mach-O を読み込み、`Image` を作ります。
 `Image` にはセクション、名前とサイズ付きの関数、データシンボル、インポートが入ります。
@@ -37,7 +57,7 @@ ELF（ELF32 を含む）、PE / COFF（PE32 を含む）、Mach-O を読み込�
   メソッドの一覧、Windows の例外処理 (SEH) テーブルです。
 - デバッグ情報からは引数、ローカル変数、構造体フィールドの名前と型も得られ、後の段階で出力に使います。
 
-## リフト (`src/lift/`)
+## リフト (`crates/analysis/src/lift/`)
 
 x86-32、x86-64、AArch64、ARM32、64 ビット RISC-V、32 ビット MIPS のリフターが各命令をデコードし、IR の文に変換します。フラグ、レジスタの部分書き込み、ベクタ (SIMD) 命令、
 アトミック命令を含め、対応している命令を正確に変換します。C で表せないマシン状態を読む命令 (`cpuid` や `rdtsc` など) は`__rdtsc()` のような
@@ -92,7 +112,7 @@ o32 に従い、それより前の引数がすべて浮動小数点であるあ�
 ソルバーのメモリーモデルとほかのアーキテクチャーのコードはリトルエンディアン専用です。最適化なしのコードはテーブルのアドレスをフレームのスロットに置くため、関数が一度だけ書く定数として
 そのスロットを読みます。
 
-命令の意味は実際の CPU と照合して確認しています (`src/lift/hardware/`)。同じ命令をプロセッサ上と IR インタプリタで多数の
+命令の意味は実際の CPU と照合して確認しています (`crates/analysis/src/lift/hardware/`)。同じ命令をプロセッサ上と IR インタプリタで多数の
 入力に対して実行し、結果が一致することを確かめます。
 
 ARM32 と x86-32 の整数命令の結果は Docker（`linux/arm/v7` / `linux/386`）での Linux 実行とも比較し、
@@ -101,15 +121,15 @@ RISC-V の整数・アトミック・浮動小数点命令の結果も同じ方�
 すべてのフィクスチャでツールチェーンの逆アセンブラーの出力と比較します。MIPS の整数命令と浮動小数点命令の結果は、コンテナに
 導入したユーザーモードのエミュレーターでの実行と比較し、デコーダーの表示も逆アセンブラーの出力と比較します。
 
-## 中間表現 (`src/ir/`)
+## 中間表現 (`crates/ir/src/ir/`)
 
 関数は基本ブロックのリストです。ブロックは文 (代入、ロード、ストア、呼び出し、分岐、リターン) を持ち、文は式 (レジスタ、定数、
 算術演算、比較、ロード、型変換) から成ります。呼び出しには呼び出し規約と、わかる場合は呼び出し先で宣言された引数を記録します。
 
-`src/eval.rs` は IR のインタプリタです。テストではこれを使い、各変換が関数の動作を変えないこと、出力した C が同じ結果を
+`crates/eval/src/eval.rs` は IR のインタプリタです。テストではこれを使い、各変換が関数の動作を変えないこと、出力した C が同じ結果を
 計算することを確かめます。
 
-## 解析 (`src/analysis/`)
+## 解析 (`crates/analysis/src/analysis/`)
 
 - **関数の要約**: 関数が引数として読むレジスタとスタック領域、戻り値、そして関数が戻るかどうか。要約はコールグラフ全体で
   計算するので、呼び出し側は正確な呼び出し先の情報を使えます。
@@ -121,7 +141,7 @@ C API 型ライブラリは、ターゲットごとに検証した宣言と構�
 Mach-O には macOS SDK、PE/COFF には mingw-w64 と C ランタイム（DLL 名付きのインポートを使用）、ELF には glibc の
 ヘッダーを使い、ターゲットごとに異なるレイアウトを保持します。
 
-## 最適化パス (`src/passes/`、`src/ssa/`)
+## 最適化パス (`crates/analysis/src/passes/`、`crates/analysis/src/ssa/`)
 
 パスは計算内容を変えずに IR を簡単にします。
 
@@ -133,7 +153,7 @@ Mach-O には macOS SDK、PE/COFF には mingw-w64 と C ランタイム（DLL �
 メモリアクセスの並べ替えや削除は、他のアクセスから違いが観測できないと解析で証明できた場合だけ行います。アトミック操作の
 順序は保ちます。
 
-## C の出力 (`src/render/`)
+## C の出力 (`crates/render/src/render/`)
 
 最適化済みの IR を C にします。
 
@@ -147,23 +167,23 @@ Mach-O には macOS SDK、PE/COFF には mingw-w64 と C ランタイム（DLL �
   `va_arg` を使います。
 - **出力**: コードに必要な補助定義と宣言はファイルの先頭に 1 度だけ出力するので、出力はそのままコンパイルできます。
 
-## リフトしたコードの実行（`src/eval/`）
+## リフトしたコードの実行（`crates/eval/src/eval/`）
 
 IR は、読み込んだバイナリのコードを実行するのにも使います。
 
-- `src/eval/emulation.rs` はリフトしたコードを実行します。メモリは読み込んだセクションと、ゼロで埋めた領域から
-  なります（`src/emulation/memory.rs`）。インポートした C ライブラリ関数の呼び出しは、シンボル名で処理を選びます
-  （`src/eval/emulation/hooks.rs`）。標準ストリームと Linux のシステムコールは `src/eval/stdio.rs` と
-  `src/eval/syscalls.rs`、C++ のストリームと文字列は `src/eval/cxx.rs`、Windows のプロセスの状態と API 呼び出しは
-  `src/eval/emulation/windows/` にあります。
-- `src/eval/symbolic.rs` は IR を記号的に評価します。等価性の検査と同じ `src/smt.rs` のビットベクターへの変換を使い、
+- `crates/eval/src/eval/emulation.rs` はリフトしたコードを実行します。メモリは読み込んだセクションと、ゼロで埋めた領域から
+  なります（`crates/eval/src/emulation/memory.rs`）。インポートした C ライブラリ関数の呼び出しは、シンボル名で処理を選びます
+  （`crates/eval/src/eval/emulation/hooks.rs`）。標準ストリームと Linux のシステムコールは `crates/eval/src/eval/stdio.rs` と
+  `crates/eval/src/eval/syscalls.rs`、C++ のストリームと文字列は `crates/eval/src/eval/cxx.rs`、Windows のプロセスの状態と API 呼び出しは
+  `crates/eval/src/eval/emulation/windows/` にあります。
+- `crates/eval/src/eval/symbolic.rs` は IR を記号的に評価します。等価性の検査と同じ `crates/smt/src/smt.rs` のビットベクターへの変換を使い、
   外部プロセスの Z3 または Bitwuzla に問い合わせます。
-- `src/emulation.rs` と `src/symbolic.rs` が、この 2 つの実行器の公開インターフェイスです。どちらもステップ数の上限で
+- `crates/eval/src/emulation.rs` と `crates/eval/src/symbolic.rs` が、この 2 つの実行器の公開インターフェイスです。どちらもステップ数の上限で
   停止します。そのほかの上限は [EMULATION.ja.md](EMULATION.ja.md) と [SYMBOLIC.ja.md](SYMBOLIC.ja.md) にあります。
 
 次の機能はエミュレーションを使います。
 
-- `src/unpack.rs` はパックされたプログラムを入口から実行し、実行中に書き込んだバイトに到達したら停止して、
+- `crates/eval/src/unpack.rs` はパックされたプログラムを入口から実行し、実行中に書き込んだバイトに到達したら停止して、
   その時点のイメージを解析します。
 - `src/string_decoding.rs` は、バッファー、長さ、鍵が既知の復号関数の呼び出しを実行し、得られた文字列を記録します。
 - `src/api_hashes.rs` は、エクスポート名の検索に使われるハッシュ関数を実行し、結果をエクスポート名と照合します。
@@ -176,8 +196,8 @@ IR は、読み込んだバイナリのコードを実行するのにも使い�
 - `src/main.rs` がコマンドライン、`src/script/` がスクリプト API に対して JavaScript を実行する部分、`src/mcp.rs` がその API を
   エージェントに公開する MCP サーバーです。`src/serve.rs` は同じ API を改行区切りの JSON で提供します。
 - `src/xrefs.rs` はクロスリファレンスとコールグラフを索引化し、文字列・定数の検索と関数の要約を提供します。
-- `src/memory.rs` はバイト列を検索し、セクションから型を指定して値を読みます。`src/tables.rs` は標準的な定数表を認識します。
-- `src/sigs/bytes.rs` はバイトシグネチャを照合して、シンボルを削除したライブラリ関数を識別します。
+- `crates/loader/src/memory.rs` はバイト列を検索し、セクションから型を指定して値を読みます。`crates/loader/src/tables.rs` は標準的な定数表を認識します。
+- `crates/sigs/src/sigs/bytes.rs` はバイトシグネチャを照合して、シンボルを削除したライブラリ関数を識別します。
 - `src/compare.rs` はプログラムのバージョン間で関数を対応付け、`src/similar.rs` は似た関数を順位付けします。
 - `src/project/` はバイナリに結び付いた名前・型・コメントを JSON に保存し、解析と出力に適用します。
 

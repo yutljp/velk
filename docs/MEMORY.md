@@ -72,7 +72,7 @@ velk --detect-constants app
 b.detectConstants().matches.slice(0, 10);
 ```
 
-The signature list is in `src/tables/signatures.json`. It includes complete AES
+The signature list is in `crates/loader/src/tables/signatures.json`. It includes complete AES
 forward/inverse S-boxes and round constants; MD5 and SHA-1/SHA-224/SHA-256/SHA-384/
 SHA-512 initial values and round constants; CRC32, CRC32C, reflected CRC64-ECMA,
 CRC64-ISO and forward CRC64-ECMA tables; base64/base64url alphabets; ChaCha/Salsa

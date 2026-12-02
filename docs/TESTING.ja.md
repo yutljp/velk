@@ -103,7 +103,7 @@ Linux のデータとフィクスチャは x86-64 と AArch64 を対象としま
 関数ポインタのフィールドは、呼び出し規約を含む型の互換性もコンパイラで確認します。
 Rust のテストでは、出力された宣言を Windows の両対象向けにコンパイルします。
 型やアラインメントを表現できないフィールドはパディングとして残します。
-ヘッダーのライセンス表記は [windows.LICENSE](../src/prototypes/windows.LICENSE) にあります。
+ヘッダーのライセンス表記は [windows.LICENSE](../crates/prototypes/src/prototypes/windows.LICENSE) にあります。
 
 スクリプト API は、メソッドの引数・戻り値の型と呼び出し規約を含むレイアウトをデータとして返します。
 次の例は CLI の `-r` と MCP の `velk_run_script` でも実行できます。
@@ -226,7 +226,7 @@ chained pointer の検査は固定の 60 バイトの開始位置テーブルを
 別のハーネスはペイロード 0 のポインター 2 個について、両方のストライドでの走査と終端を検証します。
 ファイル全体への適用、インポート名の検索、任意長・任意のリンク値と任意のペイロードを同時に扱うチェーン、
 重なるポインター、ページの配置条件は証明しません。これらの経路は通常の
-`src/loader/macho/fixups/tests.rs` で検査します。エクスポートの上限はエラーを含む
+`crates/loader/src/loader/macho/fixups/tests.rs` で検査します。エクスポートの上限はエラーを含む
 返却エントリー数に対するもので、反復子の `next` 内部の処理量やトライの復号は
 証明しません。循環するエクスポートファイルは、通常の堅牢性テスト
 `cyclic_export_tries_finish_loading` でも検査します。
@@ -248,7 +248,7 @@ userland24 形式は単独で 1 並列にして検証しました。
 
 ### UPX の展開と Windows のページ範囲
 
-これらのハーネスは `src/loader/packed/` の組み込み UPX デコーダーと、Windows の仮想メモリ
+これらのハーネスは `crates/loader/src/loader/packed/` の組み込み UPX デコーダーと、Windows の仮想メモリ
 呼び出しで使うページ境界の丸めを対象とします。2026-10-31 UTC に x86-64 Linux 上で
 Kani 0.68.0 と CBMC 6.11.0 を使い、3 並列で検証しました。`x86_branch_filters` だけは
 単独で実行しました。秒数にコンパイルと準備の時間は含みません。
@@ -344,10 +344,10 @@ AddressSanitizer、デバッグ表明、オーバーフロー検査を有効に�
 | 位置 | 関連テストと Miri の制約 |
 | --- | --- |
 | `src/main.rs` の `exit_on_closed_pipe` | Miri の場合だけコンパイルする `tests::closed_pipe_signal`。外部関数 `signal` は未対応。 |
-| `src/lift/hardware/aarch64.rs:137` | `Page` のテストが登録するシグナルコールバック。カーネルのシグナルコンテキストが必要。ネイティブ実行でのコールバックの被覆は未確認。 |
-| `src/lift/hardware/aarch64.rs:179`, `:183`, `:213`, `:231` | `lifted_instructions_match_the_processor` などの `Page` を使うテスト。シグナル設定、実行可能マッピング、生成コード、Darwin FFI。 |
-| `src/lift/hardware/aarch64.rs:466`, `:473` | `sqdmulh_vector_results_match_the_processor`。FPSR の読み出し・復元にインラインアセンブリを使用。 |
-| `src/lift/hardware/aarch64.rs:832`, `:842`, `:868`, `:890`, `:901` | `scalar_half_immediates_match_the_processor_without_status_changes`。FPCR/FPSR の読み書きにインラインアセンブリを使用。 |
+| `crates/analysis/src/lift/hardware/aarch64.rs:137` | `Page` のテストが登録するシグナルコールバック。カーネルのシグナルコンテキストが必要。ネイティブ実行でのコールバックの被覆は未確認。 |
+| `crates/analysis/src/lift/hardware/aarch64.rs:179`, `:183`, `:213`, `:231` | `lifted_instructions_match_the_processor` などの `Page` を使うテスト。シグナル設定、実行可能マッピング、生成コード、Darwin FFI。 |
+| `crates/analysis/src/lift/hardware/aarch64.rs:466`, `:473` | `sqdmulh_vector_results_match_the_processor`。FPSR の読み出し・復元にインラインアセンブリを使用。 |
+| `crates/analysis/src/lift/hardware/aarch64.rs:832`, `:842`, `:868`, `:890`, `:901` | `scalar_half_immediates_match_the_processor_without_status_changes`。FPCR/FPSR の読み書きにインラインアセンブリを使用。 |
 
 AArch64 ハードウェアモジュールは macOS AArch64 だけでコンパイルされ、Linux では実行できません。
 Miri は生成した機械語やそのインラインアセンブリを解釈できません。

@@ -1,0 +1,15 @@
+[package]
+name = "velk-program"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+velk-base = { path = "../base" }
+velk-ir = { path = "../ir" }
+velk-loader = { path = "../loader" }
+velk-types = { path = "../types" }
+
+[lints]
+workspace = true

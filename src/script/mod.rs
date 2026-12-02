@@ -51,7 +51,7 @@ pub struct Outcome {
 impl Engine {
     /// Creates a runtime with a memory limit and an empty analysis session.
     pub fn new() -> Result<Self> {
-        let runtime = match Runtime::new().map_err(Error::Engine) {
+        let runtime = match Runtime::new().map_err(|error| Error::Engine(error.to_string())) {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
@@ -84,13 +84,14 @@ impl Engine {
 
     /// Creates a context whose globals and handles persist across evaluations.
     pub fn session(&self) -> Result<ScriptSession<'_>> {
-        let context = match Context::full(&self.runtime).map_err(Error::Engine) {
-            Ok(value) => value,
-            Err(error) => return Err(error),
-        };
+        let context =
+            match Context::full(&self.runtime).map_err(|error| Error::Engine(error.to_string())) {
+                Ok(value) => value,
+                Err(error) => return Err(error),
+            };
         if let Err(error) = context
             .with(|ctx| self.install(&ctx))
-            .map_err(Error::Engine)
+            .map_err(|error| Error::Engine(error.to_string()))
         {
             return Err(error);
         }

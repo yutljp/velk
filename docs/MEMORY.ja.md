@@ -71,7 +71,7 @@ velk --detect-constants app
 b.detectConstants().matches.slice(0, 10);
 ```
 
-シグネチャは `src/tables/signatures.json` にあります。AES の正逆 S-box と
+シグネチャは `crates/loader/src/tables/signatures.json` にあります。AES の正逆 S-box と
 ラウンド定数、MD5 と SHA-1/SHA-224/SHA-256/SHA-384/SHA-512 の初期値と
 ラウンド定数、CRC32、CRC32C、反射型 CRC64-ECMA、CRC64-ISO、正方向の
 CRC64-ECMA テーブル、base64/base64url の文字集合、ChaCha/Salsa の鍵定数、
