@@ -67,8 +67,10 @@ operations. Instructions that read machine state C cannot express (for example `
 compiler intrinsics such as `__rdtsc()`. An instruction velk cannot translate yet is printed as `unsupported`. arm64e pointer-authentication instructions are lifted as if authentication succeeds: signing and
 authentication keep the address, and authenticated calls, returns, branches and loads use it.
 
-A lifter translates one instruction at a time into the block being built and keeps no state of its own
-between instructions. The block (`lift/machine.rs`) holds the statements so far and the condition flags the
+A lifter translates one instruction at a time into the block being built. What it remembers from one
+instruction to the next is little and ends with the block: on x86 the dividend the instruction before
+extended or cleared, on ARM whether a float comparison set the flags, on MIPS the rounding the block wrote
+to the float control register. The block (`lift/machine.rs`) holds the statements so far and the condition flags the
 code leaves pending; the block builder (`lift/build.rs`) owns it and does what does not belong to one
 instruction: it completes each call from its callee's summary (`lift/calls.rs`), follows the constants that
 registers and frame slots hold within a block and across blocks (`lift/constants.rs`), carries flags from a
