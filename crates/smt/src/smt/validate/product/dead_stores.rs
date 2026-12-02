@@ -1,9 +1,9 @@
 //! A rewrite that only removes stores to the function's own frame and
-//! loads from it into registers, checked without the solver: the rewritten
-//! function is the original less those statements, no path reads a removed
-//! store's bytes before it writes them again or returns, and no path reads
-//! a register a removed load gave its value before it is written again or
-//! the function returns. The second is what dropping the save and the
+//! assignments of whole registers, checked without the solver: the
+//! rewritten function is the original less those statements, no path reads
+//! a removed store's bytes before it writes them again or returns, and no
+//! path reads a register a removed assignment gave its value before it is
+//! written again or the function returns. The second is what dropping the save and the
 //! restore of a register the caller keeps comes to: the register then
 //! leaves the function changed, which the function's own behaviour, as it
 //! is compared here, does not show.
@@ -99,23 +99,17 @@ fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
     }
 }
 
-/// The register a statement loads whole from the frame, when that is all
-/// it does.
+/// The register a statement writes whole, when that is all it does and
+/// the register is not the stack pointer: a reload from the frame, or the
+/// return address set before a call.
 fn reload(stmt: &Stmt, sp: Option<u16>) -> Option<u16> {
-    let sp = sp?;
     match stmt {
-        Stmt::Assign {
-            dest,
-            value: Expr::Load { addr, .. },
-            ..
-        } if dest.index != sp && dest.width == 64 && frame_address(addr, sp).is_some() => {
-            Some(dest.index)
-        }
+        Stmt::Assign { dest, .. } if Some(dest.index) != sp && dest.width == 64 => Some(dest.index),
         _ => None,
     }
 }
 
-/// The stores and the loads from the frame into a register that the
+/// The stores and the assignments of a whole register that the
 /// rewritten blocks lack, by block and position, when the rewritten blocks
 /// are otherwise the original ones statement for statement; none when they
 /// differ in any other way or in nothing.
@@ -160,6 +154,16 @@ pub(super) fn check(application: &Application) -> Option<Result<(), &'static str
         &application.after,
         application.private_frame,
     )?;
+    // Removed assignments alone are for the solver: an assignment is not
+    // something the two functions are compared at.
+    if !removed.iter().any(|(block, position)| {
+        matches!(
+            application.before[*block].stmts[*position],
+            Stmt::Store { .. }
+        )
+    }) {
+        return None;
+    }
     Some(dead(application, &removed))
 }
 
@@ -167,14 +171,16 @@ fn dead(application: &Application, removed: &[(usize, usize)]) -> Result<(), &'s
     let Some(sp) = application.private_frame else {
         return Err("a store was removed from a frame whose address the code hands out");
     };
-    let Some(frames) = &application.frames else {
+    // How far each statement finds the stack pointer from its value on
+    // entry: followed here for any width of address, since nothing of it
+    // goes to the solver.
+    let Some(offsets) = super::stack_offsets(&application.before, sp) else {
         return Err("a store was removed where the stack pointer is not followed");
     };
     if application.landing_pads {
         return Err("a store was removed from a function with landing pads");
     }
     let blocks = &application.before;
-    let offsets = &frames.before;
     let reads: Vec<Vec<Reads>> = blocks
         .iter()
         .map(|block| {
