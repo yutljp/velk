@@ -734,7 +734,7 @@ fn goto_causes() {
     }
     let mut summary = String::from(
         "# Every printed goto, counted once by the first matching control-flow shape.\n\
-         # Reproduce: cargo test --release --lib goto_causes -- --ignored --nocapture\n\
+         # Reproduce: cargo test --release -p velk-render --lib goto_causes -- --ignored --nocapture\n\
          # Includes named, stripped, x86-64, AArch64 and ARM fixtures.\n\
          # These are structural classifications, not recovered source constructs.\n\
          shape | Rust | Go | C/C++ | total\n",
@@ -860,7 +860,7 @@ fn stmt_kind(stmt: &Stmt) -> &'static str {
 
 /// Prints the shape the structurer gives one function, before and after
 /// its variants and cleanups, with the blocks the chosen one structured:
-/// `VELK_FIXTURE=go_probe VELK_FUNCTION=0x45eec0 cargo test --release --lib structure_sketch -- --ignored --nocapture`
+/// `VELK_FIXTURE=go_probe VELK_FUNCTION=0x45eec0 cargo test --release -p velk-render --lib structure_sketch -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn structure_sketch() {

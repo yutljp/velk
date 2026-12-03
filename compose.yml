@@ -57,7 +57,7 @@ services:
       CARGO_TERM_COLOR: never
       # Timings are meaningless under emulation; benchmark locally instead.
       VELK_BENCH: "0"
-    command: ["sh", "-c", "cargo test && ./tests/scripts/smoke.sh && ./tests/scripts/ladder.sh"]
+    command: ["sh", "-c", "cargo test --workspace && ./tests/scripts/smoke.sh && ./tests/scripts/ladder.sh"]
 
 volumes:
   cargo-registry:

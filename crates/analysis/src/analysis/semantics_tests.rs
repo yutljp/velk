@@ -1,7 +1,7 @@
 //! The optimization passes must not change what a function does: every fixture
 //! function runs through the interpreter before and after them, on the same inputs.
 //! Current mismatches are listed in tests/golden/semantics.txt; a new one fails,
-//! and a fixed one must be removed with `VELK_BLESS=1 cargo test semantics`.
+//! and a fixed one must be removed with `VELK_BLESS=1 cargo test -p velk-analysis semantics`.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -339,7 +339,7 @@ fn open(path: &std::path::Path) -> velk_program::program::Program {
 }
 
 /// Prints both versions of one function and their runs:
-/// `VELK_FIXTURE=arm64.o VELK_FUNCTION=0x0 cargo test --release explain_function -- --ignored --nocapture`
+/// `VELK_FIXTURE=arm64.o VELK_FUNCTION=0x0 cargo test --release -p velk-analysis explain_function -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn explain_function() {
