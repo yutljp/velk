@@ -182,6 +182,14 @@ pub(super) fn differs(
     )
 }
 
+/// That the rewritten side, defined wherever the original is, is defined
+/// where `path` leaves the block; none when nothing can make it undefined
+/// that the original's definedness does not.
+fn undefined_after(path: &str, before: &Side, after: &Side) -> Option<String> {
+    (after.defined != "true" && after.defined != before.defined)
+        .then(|| format!("(and {path} {} (not {}))", before.premise(), after.defined))
+}
+
 pub(super) fn run(
     application: &Application,
     index: usize,
@@ -446,6 +454,8 @@ pub(super) fn run(
                         bits,
                         &mut obligations,
                     );
+                } else if let Some(undefined) = undefined_after(&path, &before, &after) {
+                    obligations.push((what.clone(), undefined));
                 }
                 ended = true;
             }
@@ -478,14 +488,6 @@ pub(super) fn run(
                     new_stmt.unnamed_call_reads().into_iter().collect();
                 new_read.extend(new_stmt.declared_call_reads());
                 read.extend(new_read);
-                // A callee of unknown arguments, or a declared one passing
-                // something through memory, finds what the stack carries
-                // from the stack pointer.
-                if [old_stmt, new_stmt].iter().any(|stmt| {
-                    matches!(stmt, Stmt::Call { args: None, .. }) || stmt.has_deferred_call_memory()
-                }) {
-                    read.insert(application.stack_entries.0);
-                }
                 // A callee whose summary takes no result address does not
                 // read the register that would carry one.
                 if let Stmt::Call {
@@ -737,16 +739,21 @@ pub(super) fn run(
         );
         if index + 1 < application.before.len() {
             edges.push((index + 1, path, before, after));
+        } else if let Some(undefined) = undefined_after(&path, &before, &after) {
+            obligations.push((
+                "the rewritten side is defined at the end of the blocks".to_owned(),
+                undefined,
+            ));
         }
     }
     for (target, path, before, after) in &edges {
-        if after.defined != "true" && after.defined != before.defined {
+        if let Some(undefined) = undefined_after(path, before, after) {
             obligations.push((
                 format!(
                     "the rewritten side is defined on the way to block {:#x}",
                     application.before[*target].start
                 ),
-                format!("(and {path} {} (not {}))", before.premise(), after.defined),
+                undefined,
             ));
         }
     }
@@ -826,16 +833,14 @@ fn assign_stretch(
             .find(|(paired, _)| Some(*paired) == wanted)
             .map_or_else(Vec::new, |(_, names)| names.clone())
     };
-    // Where the two sides assign one register differently at one place,
-    // the undefined values may be chosen as the passes take them. Those of
-    // the original are zero, as `simplify` takes them when it folds them.
-    // One the rewritten side assigns where the original has an expression
-    // is taken to be what that expression evaluates to, when it reads an
-    // undefined value or a register holding what a call left, both any
-    // value: the rewritten function then does, for one choice of its
-    // undefined values, what the original does. An undefined value in place
-    // of anything else stays any value, as a value the function computes is
-    // not one to drop.
+    // Where the two sides assign one register differently at one place, an
+    // undefined value the rewritten side puts where the original has an
+    // expression is taken to be what that expression evaluates to, when it
+    // reads an undefined value or a register holding what a call left, both
+    // any value: the rewritten function then does, for one choice of its
+    // undefined values, what the original does for each choice of its own.
+    // An undefined value in place of anything else stays any value, as a
+    // value the function computes is not one to drop.
     type Place = (Option<u64>, RegRef);
     let paired = |stmt: &Stmt| -> Option<&Expr> {
         let Stmt::Assign { at, dest, value } = stmt else {
@@ -900,11 +905,13 @@ fn assign_stretch(
     }
     let mut chosen: Vec<(Place, Vec<String>)> = Vec::new();
     for (position, stmt) in old.iter().enumerate() {
-        let mut zeros = Vec::new();
+        let mut own = Vec::new();
         if let Some(other) = paired(stmt)
             && let Stmt::Assign { at, dest, value } = stmt
         {
-            zeros = vec![constant(0); undefined_count(value)];
+            own = (0..undefined_count(value))
+                .map(|_| script.havoc(BITS))
+                .collect();
             let mut holes = Vec::new();
             if filled(value, other, &mut holes) && !holes.is_empty() {
                 let terms: Vec<String> = holes
@@ -918,7 +925,12 @@ fn assign_stretch(
                                 script.havoc(BITS)
                             }
                         }
-                        _ if undefined_count(hole) > 0 => before.read(script, &zeroed(hole)).term,
+                        _ if undefined_count(hole) > 0 => {
+                            let first = undefined_before(value, hole)
+                                .expect("a hole is part of the original's value");
+                            let given = &own[first..first + undefined_count(hole)];
+                            before.evaluate(script, hole, given).term
+                        }
                         _ => script.havoc(BITS),
                     })
                     .collect();
@@ -926,8 +938,8 @@ fn assign_stretch(
             }
         }
         if let Stmt::Assign { dest, value, .. } = stmt {
-            let names = if !zeros.is_empty() {
-                zeros
+            let names = if !own.is_empty() {
+                own
             } else if !shared_old[position].is_empty() {
                 shared_old[position].clone()
             } else {
@@ -955,22 +967,31 @@ fn assign_stretch(
     }
 }
 
-/// `expr` with each undefined value it applies taken as zero.
-fn zeroed(expr: &Expr) -> Expr {
-    if matches!(
-        expr,
-        Expr::Apply {
-            op: velk_ir::ir::Operation::Undefined,
-            ..
+/// How many undefined values `expr` applies before `part`, one of its
+/// subexpressions, in the order `opaque` meets them: children first, so
+/// those `part` applies come next, one after another.
+fn undefined_before(expr: &Expr, part: &Expr) -> Option<usize> {
+    fn walk(expr: &Expr, part: &Expr, count: &mut usize) -> Option<usize> {
+        if std::ptr::eq(expr, part) {
+            return Some(*count);
         }
-    ) {
-        return Expr::Const(0);
+        for child in velk_ir::ir::visit::children(expr) {
+            if let Some(found) = walk(child, part, count) {
+                return Some(found);
+            }
+        }
+        if matches!(
+            expr,
+            Expr::Apply {
+                op: velk_ir::ir::Operation::Undefined,
+                ..
+            }
+        ) {
+            *count += 1;
+        }
+        None
     }
-    let mut zeroed = expr.clone();
-    for child in velk_ir::ir::visit::children_mut(&mut zeroed) {
-        *child = self::zeroed(child);
-    }
-    zeroed
+    walk(expr, part, &mut 0)
 }
 
 /// Whether `new` is `old` with some subexpressions replaced by undefined

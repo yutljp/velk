@@ -173,18 +173,34 @@ impl Side {
         value: &Expr,
         undefined: &[String],
     ) {
+        let value = self.evaluate(script, value, undefined);
+        self.assume(script, &value.defined);
+        let term = script.define(BITS, value.term);
+        self.set(dest, &term);
+    }
+
+    /// The value of `expr`, its undefined values being `undefined` in order,
+    /// as many as given, and any values after them; its definedness that of
+    /// every operation it applies, which this leaves to the caller to assume.
+    pub(super) fn evaluate(
+        &mut self,
+        script: &mut Script,
+        expr: &Expr,
+        undefined: &[String],
+    ) -> Value {
         let mut read = BTreeSet::new();
-        registers_read(value, &mut read);
+        registers_read(expr, &mut read);
         for index in read {
             self.term(script, index);
         }
-        self.layer_facts(script, value);
+        self.layer_facts(script, expr);
         // Each undefined value is any value, independently unless given; an
         // operation the solver does not model is one function of its
         // arguments on both sides.
         let mut unmodeled = Vec::new();
-        opaque(value, &mut unmodeled);
+        opaque(expr, &mut unmodeled);
         let mut operands: Vec<(&Expr, String)> = Vec::new();
+        let mut defined = Vec::new();
         let mut given = undefined.iter();
         for node in unmodeled {
             let Expr::Apply { op, args } = node else {
@@ -202,7 +218,7 @@ impl Side {
                             .collect();
                         let arg =
                             memory_value_resolved(arg, &self.registers, &self.memory, &resolved);
-                        self.assume(script, &arg.defined);
+                        defined.push(arg.defined);
                         arg.term
                     })
                     .collect();
@@ -214,10 +230,12 @@ impl Side {
             .iter()
             .map(|(node, term)| (*node, term.as_str()))
             .collect();
-        let value = memory_value_resolved(value, &self.registers, &self.memory, &resolved);
-        self.assume(script, &value.defined);
-        let term = script.define(BITS, value.term);
-        self.set(dest, &term);
+        let value = memory_value_resolved(expr, &self.registers, &self.memory, &resolved);
+        defined.push(value.defined);
+        Value {
+            term: value.term,
+            defined: format!("(and true {})", defined.join(" ")),
+        }
     }
 
     pub(super) fn store(&mut self, script: &mut Script, addr: &str, value: &str, width: u8) {

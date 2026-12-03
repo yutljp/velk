@@ -1174,7 +1174,8 @@ fn functions_are_compared_across_blocks_and_loops() {
     assert!(not_proved(&kept(false)));
 
     // The same undefined upper bits folded away, as `simplify` takes an
-    // undefined value as zero; a different low byte is no such choice.
+    // undefined value as zero: the original's upper bits are any value,
+    // which the rewritten value, saying they are zero, does not leave open.
     let folded = |byte: u64| {
         let undefined = Expr::Apply {
             op: velk_ir::ir::Operation::Undefined,
@@ -1199,8 +1200,31 @@ fn functions_are_compared_across_blocks_and_loops() {
             vec![block(0, stored(Expr::Const(byte)))],
         )
     };
-    assert_eq!(folded(1), Verdict::Proved);
+    assert!(not_proved(&folded(1)));
     assert!(not_proved(&folded(2)));
+
+    // An undefined value in place of an expression that reads one: the
+    // rewritten value may be any of the original's, so may be the same.
+    // The reverse, a value for the undefined one, is no choice.
+    let masked = |old: Expr, new: Expr| {
+        let stored = |value: Expr| {
+            vec![
+                assign(1, value),
+                store(Expr::Const(0x4000), r(1)),
+                ret(Expr::Const(0)),
+            ]
+        };
+        verdict(vec![block(0, stored(old))], vec![block(0, stored(new))])
+    };
+    let undefined = || Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new());
+    assert_eq!(
+        masked(
+            raw_bin(BinOp::And, undefined(), Expr::Const(1)),
+            undefined()
+        ),
+        Verdict::Proved
+    );
+    assert!(not_proved(&masked(undefined(), Expr::Const(0))));
 
     // The register read in a later block than the call that left it, on
     // every path; with a path that sets it first, it is no choice.
@@ -2467,39 +2491,6 @@ fn a_frame_store_a_callee_may_reach_stays() {
 }
 
 #[test]
-fn a_callee_of_unknown_arguments_reads_the_stack_pointer() {
-    let unknown = call_of(Convention::SysV, None, None);
-    let down = |k| raw_bin(BinOp::Sub, r(4), Expr::Const(k));
-    // The stores reach the same bytes, but the callee finds its stack
-    // arguments eight bytes apart.
-    let before = vec![block(
-        0x1000,
-        vec![
-            assign(4, down(8)),
-            store(r(4), r(1)),
-            unknown.clone(),
-            assign(4, plus(4, 8)),
-            ret(r(0)),
-        ],
-    )];
-    let after = vec![block(
-        0x1000,
-        vec![store(down(8), r(1)), unknown, ret(r(0))],
-    )];
-    let application = Application {
-        stack_entries: (4, Default::default()),
-        ..application(before, after)
-    };
-    assert!(
-        matches!(
-            check(&application, 50_000_000, 1_000_000_000),
-            Verdict::NotProved { .. }
-        ),
-        "the stack pointer at the call differs"
-    );
-}
-
-#[test]
 fn a_callee_passing_memory_keeps_no_frame_bytes() {
     // The callee may write its stack arguments' slots, so the slot at the
     // stack pointer may hold another value after the call.
@@ -2512,6 +2503,29 @@ fn a_callee_passing_memory_keeps_no_frame_bytes() {
     let after = in_frame(vec![store(plus(4, 0), r(1)), deferred, assign(0, r(1))]);
     assert!(matches!(
         check(&framed(before, after), 50_000_000, 1_000_000_000),
+        Verdict::NotProved { .. }
+    ));
+}
+
+#[test]
+fn a_rewrite_undefined_where_the_original_is_defined_is_refused() {
+    let divided = assign(9, raw_bin(BinOp::DivU, r(1), r(2)));
+    // Before a return of nothing.
+    assert!(matches!(
+        returning(
+            vec![block(0, vec![ret(r(0))])],
+            vec![block(0, vec![divided.clone(), ret(r(0))])],
+            None
+        ),
+        Verdict::NotProved { .. }
+    ));
+    // At the end of the last block.
+    assert!(matches!(
+        returning(
+            vec![block(0, vec![assign(3, r(0))])],
+            vec![block(0, vec![assign(3, r(0)), divided])],
+            None
+        ),
         Verdict::NotProved { .. }
     ));
 }

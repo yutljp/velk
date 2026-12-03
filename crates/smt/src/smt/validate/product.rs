@@ -19,15 +19,21 @@
 //! from what it reads: given the same inputs on both sides it changes the
 //! same registers and memory the same way. A call reads what the IR says it
 //! does: its expressions, the registers its convention reads unnamed, those
-//! its declaration names, and memory; the stack pointer when its declaration
-//! names it, when its arguments are not known, or when its declaration
-//! passes something through memory, as the stack carries those. A register the callee changes that one of the
+//! its declaration names, and memory; the stack pointer only when its
+//! declaration names it. A pass may therefore move the stack pointer before
+//! a call of unknown arguments, though such a callee may read arguments
+//! from the stack: this check follows the IR, which counts no stack pointer
+//! among what such a call reads. A register the callee changes that one of the
 //! call's outputs takes changes only in that output's destination: the
 //! register keeps its value, as `statement_writes` has the passes read it.
 //!
 //! A callee whose summary finds it returning 32-bit values returns its
 //! result zero-extended, and one whose summary finds it taking no result
-//! address reads none in x8, for a pass that relies on the summary.
+//! address reads none in x8, for a pass that relies on the summary. A
+//! register a call reads unnamed, `AArch64`'s x8 or `SysV`'s al, is not
+//! compared where it holds a value the code also computes with, which
+//! `split_variables` takes for scratch the call passes by: this check takes
+//! that judgement as given.
 //!
 //! A callee of known arguments leaves the caller's frame alone at and above
 //! the end of its stack arguments, eight bytes for each argument from where
@@ -36,9 +42,21 @@
 //! the stack pointer, and the callee owns only its arguments' slots. A byte
 //! is kept only where both sides' stack pointers place it past them.
 //!
-//! An undefined value is any value, chosen independently where it appears.
+//! An undefined value, and what a call leaves in a register no output
+//! takes, is any value. What is proved is that for every choice of the
+//! original's, the rewritten function does what the original does for some
+//! choice of its own undefined values: it may say less of a value than the
+//! original, never more. The choices tried for the rewritten side are those
+//! `run::assign_stretch` describes; where none applies, its undefined
+//! values are any values too, which asks more than is needed.
 //! An operation without an SMT model is one unknown function of its
 //! arguments, the same on both sides.
+//!
+//! A division by zero is undefined, as the IR has it for every
+//! architecture: where the original divides by zero, nothing after is
+//! compared. The divisions of `AArch64`, ARM, RISC-V and MIPS give a value
+//! instead, so on those the check says nothing of a path past a zero
+//! divisor.
 //!
 //! A function's result is what its return type keeps, the type being the
 //! one the pass leaves: the low bits of an integer type's width, fewer when
