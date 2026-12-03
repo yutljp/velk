@@ -244,6 +244,60 @@ pub struct Application {
 }
 
 impl Application {
+    /// A digest of all the check reads of the application, which leaves out
+    /// where it was recorded: equal digests make equal checks.
+    #[must_use]
+    pub fn key(&self) -> super::Digest {
+        use sha2::Digest as _;
+        use std::fmt::Write as _;
+        struct Hashing(sha2::Sha256);
+        impl std::fmt::Write for Hashing {
+            fn write_str(&mut self, text: &str) -> std::fmt::Result {
+                self.0.update(text.as_bytes());
+                Ok(())
+            }
+        }
+        // Naming every field makes a field added later fail to compile here
+        // until it is hashed or shown to say where, not what, is checked.
+        let Self {
+            site,
+            tag: _,
+            index: _,
+            before,
+            after,
+            landing_pads,
+            narrow_stack,
+            stack_entries,
+            private_frame,
+            frames,
+            convention,
+            entry_alignment,
+            returned,
+            narrow_results,
+            without_result_address,
+            scratch_reads,
+            narrow_registers,
+            entry_pairs,
+        } = self;
+        let mut hashing = Hashing(sha2::Sha256::new());
+        // Debug output escapes line breaks inside values, so each field ends
+        // where its line does.
+        write!(
+            hashing,
+            "site {site:?}\nbefore {before:?}\nafter {after:?}\n\
+             landing_pads {landing_pads:?}\nnarrow_stack {narrow_stack:?}\n\
+             stack_entries {stack_entries:?}\nprivate_frame {private_frame:?}\n\
+             frames {frames:?}\nconvention {convention:?}\n\
+             entry_alignment {entry_alignment:?}\nreturned {returned:?}\n\
+             narrow_results {narrow_results:?}\n\
+             without_result_address {without_result_address:?}\n\
+             scratch_reads {scratch_reads:?}\nnarrow_registers {narrow_registers:?}\n\
+             entry_pairs {entry_pairs:?}\n"
+        )
+        .expect("hashing does not fail");
+        hashing.0.finalize().into()
+    }
+
     /// The value register `index` enters the function with, in terms of the
     /// entry symbols `r{index}`: a parameter in two registers joins them.
     fn entry(&self, index: u16) -> String {

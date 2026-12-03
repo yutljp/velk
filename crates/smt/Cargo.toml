@@ -8,6 +8,9 @@ publish = false
 [features]
 validate = ["velk-analysis/validate"]
 
+[build-dependencies]
+sha2 = "0.11.1"
+
 [dependencies]
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 sha2 = "0.11.1"

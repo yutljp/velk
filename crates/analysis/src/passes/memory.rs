@@ -3,6 +3,8 @@ use velk_arch::arch::stack_pointer;
 use velk_ir::ir::visit::statement_registers;
 use velk_ir::ir::{Expr, FunctionIr, Stmt};
 
+pub use velk_ir::ir::memory::{disjoint, loads_avoid, memory_ordering_barrier, split_offset};
+
 mod frame_values;
 
 pub fn promote_frame_slots(ir: &mut FunctionIr) {
@@ -218,24 +220,6 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-pub fn memory_ordering_barrier(stmt: &Stmt) -> bool {
-    matches!(
-        stmt,
-        Stmt::Machine {
-            instruction: velk_ir::ir::MachineInstruction::Atomic { .. }
-                | velk_ir::ir::MachineInstruction::ArmSystem { .. }
-                | velk_ir::ir::MachineInstruction::RiscvCsr { .. }
-                | velk_ir::ir::MachineInstruction::MipsFloatControl { .. }
-                | velk_ir::ir::MachineInstruction::RiscvRounded { .. }
-                | velk_ir::ir::MachineInstruction::ArmBarrier { .. }
-                | velk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
-                | velk_ir::ir::MachineInstruction::ArmExclusive { .. }
-                | velk_ir::ir::MachineInstruction::ArmCacheZero,
-            ..
-        }
-    )
-}
-
 pub fn fixed_private_frame(ir: &FunctionIr, sp: u16) -> bool {
     fixed_private_frame_blocks(&ir.blocks, sp)
 }
@@ -344,53 +328,6 @@ pub fn frame_addresses_escape(blocks: &[velk_ir::ir::Block], sp: u16) -> bool {
             }
             other => other.operands().into_iter().any(|value| escapes(value, sp)),
         })
-}
-
-/// True when the two accesses provably touch different bytes: the same base
-/// at constant offsets whose ranges do not meet.
-fn disjoint(a: &Expr, a_width: u8, b: &Expr, b_width: u8) -> bool {
-    let (a_base, a_offset) = split_offset(a);
-    let (b_base, b_offset) = split_offset(b);
-    if a_base != b_base {
-        return false;
-    }
-    let (Some(a_end), Some(b_end)) = (
-        a_offset.checked_add(i64::from(a_width)),
-        b_offset.checked_add(i64::from(b_width)),
-    ) else {
-        return false;
-    };
-    a_end <= b_offset || b_end <= a_offset
-}
-
-/// True when every load in the value provably reads other bytes than the
-/// `width` bytes at `addr`.
-pub fn loads_avoid(value: &Expr, addr: &Expr, width: u8) -> bool {
-    match value {
-        Expr::Load {
-            addr: read,
-            width: read_width,
-            ..
-        } => disjoint(read, *read_width, addr, width) && loads_avoid(read, addr, width),
-        _ => velk_ir::ir::visit::children(value)
-            .into_iter()
-            .all(|child| loads_avoid(child, addr, width)),
-    }
-}
-
-/// An address as a base and a constant byte offset.
-pub fn split_offset(addr: &Expr) -> (&Expr, i64) {
-    match addr {
-        Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
-            lhs,
-            rhs,
-        } => match rhs.as_ref() {
-            Expr::Const(offset) => (lhs, *offset as i64),
-            _ => (addr, 0),
-        },
-        _ => (addr, 0),
-    }
 }
 
 fn forward_comparison(

@@ -666,9 +666,10 @@ impl Written {
     fn loads_kept(&self, expr: &Expr) -> bool {
         !loads(expr)
             || (!self.memory
-                && self.stores.iter().all(|(addr, width)| {
-                    velk_analysis::passes::memory::loads_avoid(expr, addr, *width)
-                }))
+                && self
+                    .stores
+                    .iter()
+                    .all(|(addr, width)| velk_ir::ir::memory::loads_avoid(expr, addr, *width)))
     }
 
     /// Whether `expr` still has the value it had at the block's entry: it

@@ -10,6 +10,7 @@ pub use registers::{
 };
 
 pub mod cfg;
+pub mod memory;
 pub mod semantics;
 pub mod visit;
 

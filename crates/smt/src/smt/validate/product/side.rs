@@ -98,7 +98,7 @@ impl Side {
             if opaque_any(addr) {
                 continue;
             }
-            let base = velk_analysis::passes::memory::split_offset(addr).0;
+            let base = velk_ir::ir::memory::split_offset(addr).0;
             let address = memory_value(addr, &self.registers, &self.memory).term;
             let mut facts = Vec::new();
             for byte in 0..u64::from(width) {

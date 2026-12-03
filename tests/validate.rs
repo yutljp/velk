@@ -11,6 +11,12 @@
 //! 60 unless given and unbounded when 0; an application it runs out on is
 //! listed undecided, to be checked again alone without the bound.
 //!
+//! Answers are kept in `target/validate-kept` by a digest of what was
+//! checked and reused, in any fixture, while the source of the checks, the
+//! solver and the work allowed stay the same; an application undecided is
+//! checked again when a run allows more time, one not proved always, and
+//! `VELK_VALIDATE_APPLICATIONS` reuses none.
+//!
 //! A binary's statements are checked a function at a time and its
 //! applications as each is recorded, so that the queries held at once are
 //! those of one function and the applications about as many as the workers.
@@ -88,6 +94,119 @@ fn saved_at(directory: &std::path::Path, tag: &str, index: usize) -> std::path::
     directory.join(format!("not-proved-{tag}-{index}.txt"))
 }
 
+/// Answers kept from earlier runs, by the digest of what was checked, in a
+/// directory named by everything else the answer depends on: the source of
+/// the checks, the solver and the work allowed. A run of anything else
+/// starts empty and removes what other runs kept.
+struct Kept {
+    directory: std::path::PathBuf,
+    /// Answers reused in this run: statements, then applications.
+    reused: [std::sync::atomic::AtomicUsize; 2],
+}
+
+impl Kept {
+    fn open() -> Self {
+        use sha2::Digest as _;
+        let solver = std::process::Command::new("z3")
+            .arg("-version")
+            .output()
+            .expect("z3 runs")
+            .stdout;
+        let mut context = sha2::Sha256::new();
+        context.update(validate::SOURCE.as_bytes());
+        context.update(&solver);
+        context.update(
+            format!(
+                "{RLIMIT} {BOUNDED_RLIMIT} {:?}",
+                [Strategy::WordLevel, Strategy::Integer].map(|strategy| strategy.check())
+            )
+            .as_bytes(),
+        );
+        let root = common::root().join("target/validate-kept");
+        let name = hex(&context.finalize().into());
+        if let Ok(entries) = std::fs::read_dir(&root) {
+            for entry in entries.flatten() {
+                if entry.file_name() != name.as_str() {
+                    let _ = std::fs::remove_dir_all(entry.path());
+                }
+            }
+        }
+        let directory = root.join(name);
+        for kind in ["statement", "application"] {
+            std::fs::create_dir_all(directory.join(kind)).expect("create the kept answers");
+        }
+        Self {
+            directory,
+            reused: Default::default(),
+        }
+    }
+
+    fn path(&self, kind: &str, key: &validate::Digest) -> std::path::PathBuf {
+        self.directory.join(kind).join(hex(key))
+    }
+
+    fn get(&self, kind: &str, key: &validate::Digest) -> Option<String> {
+        std::fs::read_to_string(self.path(kind, key)).ok()
+    }
+
+    /// Writes whole or not at all, for runs at once and runs cut short.
+    fn put(&self, kind: &str, key: &validate::Digest, text: &str) {
+        let path = self.path(kind, key);
+        let partial = path.with_extension(format!("{}", std::process::id()));
+        std::fs::write(&partial, text).expect("keep an answer");
+        std::fs::rename(&partial, &path).expect("keep an answer");
+    }
+
+    /// Whether a statement's query was proved, when a run answered it.
+    fn statement(&self, key: &validate::Digest) -> Option<bool> {
+        let proved = self.get("statement", key).map(|text| text == "proved")?;
+        self.reused[0].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Some(proved)
+    }
+
+    /// An application's verdict, when a run proved it or ran out of time on
+    /// it with no more time than `seconds` allows; any other verdict is
+    /// found again, for what it reports.
+    fn application(&self, key: &validate::Digest, seconds: Option<u64>) -> Option<Verdict> {
+        let text = self.get("application", key)?;
+        let kept: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let verdict = match kept["verdict"].as_str()? {
+            "proved" => Verdict::Proved,
+            "undecided" => {
+                let allowed = kept["seconds"].as_u64()?;
+                if seconds.is_none_or(|seconds| seconds > allowed) {
+                    return None;
+                }
+                Verdict::Unknown {
+                    what: kept["what"].as_str()?.to_owned(),
+                    reason: kept["reason"].as_str()?.to_owned(),
+                }
+            }
+            _ => return None,
+        };
+        self.reused[1].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Some(verdict)
+    }
+
+    fn keep_application(&self, key: &validate::Digest, verdict: &Verdict, seconds: Option<u64>) {
+        let kept = match (verdict, seconds) {
+            (Verdict::Proved, _) => serde_json::json!({ "verdict": "proved" }),
+            (Verdict::Unknown { what, reason }, Some(seconds)) => serde_json::json!({
+                "verdict": "undecided",
+                "seconds": seconds,
+                "what": what,
+                "reason": reason,
+            }),
+            _ => return,
+        };
+        self.put("application", key, &kept.to_string());
+    }
+}
+
+fn hex(digest: &validate::Digest) -> String {
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 /// What became of one application checked whole.
 struct Checked {
     site: &'static str,
@@ -115,9 +234,23 @@ fn check_one(
     seconds: Option<u64>,
     profile: &Mutex<std::fs::File>,
     directory: &std::path::Path,
+    kept: Option<&Kept>,
 ) -> Checked {
+    let kept = kept.map(|kept| (kept, application.key()));
+    if let Some((kept, key)) = &kept
+        && let Some(verdict) = kept.application(key, seconds)
+    {
+        return Checked {
+            site: application.site,
+            index: application.index,
+            verdict,
+        };
+    }
     let started = std::time::Instant::now();
     let (verdict, stats) = product::check_measured(application, RLIMIT, BOUNDED_RLIMIT, seconds);
+    if let Some((kept, key)) = &kept {
+        kept.keep_application(key, &verdict, seconds);
+    }
     let line = format!(
         "{}\t{}\t{}\t{:.1}\t{}\t{}\t{}\t{:?}\t{:?}\t{:?}\t{}\n",
         application.tag,
@@ -213,6 +346,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             .expect("create the slow queries"),
     );
     std::fs::create_dir_all(&directory).expect("create target/validate");
+    let kept = Kept::open();
     let start = std::time::Instant::now();
     let mut sites: BTreeMap<&'static str, Sites> = BTreeMap::new();
     let mut skipped: BTreeMap<(&'static str, String), usize> = BTreeMap::new();
@@ -235,15 +369,24 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             if only.is_some() {
                 return;
             }
+            let mut fresh = Vec::new();
+            for obligation in &recorded.obligations {
+                match kept.statement(&obligation.key) {
+                    Some(proved) => {
+                        answered.insert(obligation.key, proved);
+                    }
+                    None => fresh.push(obligation.clone()),
+                }
+            }
             let started = std::time::Instant::now();
             let answers = validate::solve(
-                &recorded.obligations,
-                workers.min(recorded.obligations.len()),
+                &fresh,
+                workers.min(fresh.len()),
                 RLIMIT,
                 &[Strategy::WordLevel, Strategy::Integer],
                 &|index, answer, seconds| {
                     if seconds >= SLOW_SECONDS {
-                        let obligation = &recorded.obligations[index];
+                        let obligation = &fresh[index];
                         let line = format!(
                             "{tag}\t{}\t{}\t{seconds:.1}\t{}\n",
                             obligation.site,
@@ -275,8 +418,14 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
                 },
             );
             local += started.elapsed();
-            for (obligation, answer) in recorded.obligations.iter().zip(&answers) {
-                answered.insert(obligation.key, *answer == Answer::Proved);
+            for (obligation, answer) in fresh.iter().zip(&answers) {
+                let proved = *answer == Answer::Proved;
+                answered.insert(obligation.key, proved);
+                kept.put(
+                    "statement",
+                    &obligation.key,
+                    if proved { "proved" } else { "not proved" },
+                );
             }
             let checks = recorded
                 .obligations
@@ -326,7 +475,13 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
                             // A check that panics would leave the
                             // decompiling thread waiting for a worker.
                             let ending = EndRunOnPanic;
-                            let one = check_one(&application, seconds, &profile, &directory);
+                            let one = check_one(
+                                &application,
+                                seconds,
+                                &profile,
+                                &directory,
+                                only.is_none().then_some(&kept),
+                            );
                             drop(ending);
                             checked.lock().expect("verdicts").push(one);
                         }
@@ -390,7 +545,13 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             start.elapsed().as_secs()
         );
     }
-    eprintln!("validation over {} fixtures:", fixtures.len());
+    eprintln!(
+        "validation over {} fixtures, reusing {} statement answers and {} application \
+         verdicts kept from earlier runs:",
+        fixtures.len(),
+        kept.reused[0].load(std::sync::atomic::Ordering::Relaxed),
+        kept.reused[1].load(std::sync::atomic::Ordering::Relaxed)
+    );
     for (site, tally) in &sites {
         eprintln!(
             "  {site}: {} statements proved, {} left to the whole-function check; \

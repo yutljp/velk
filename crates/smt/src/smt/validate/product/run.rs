@@ -693,7 +693,7 @@ pub(super) fn run(
                     && let Some(frames) = &application.frames
                     && let (Some(old_offset), Some(new_offset)) =
                         (frames.before[index][at_old], frames.after[index][at_new])
-                    && velk_analysis::passes::memory::memory_ordering_barrier(old_stmt)
+                    && velk_ir::ir::memory::memory_ordering_barrier(old_stmt)
                 {
                     let stack = (
                         format!(

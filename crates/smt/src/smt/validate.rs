@@ -77,6 +77,10 @@ pub struct Obligation {
 /// The SHA-256 digest of a query.
 pub type Digest = [u8; 32];
 
+/// A digest of the source the checks are built from and read the IR
+/// through: an answer kept from a build of other source is not reused.
+pub const SOURCE: &str = env!("VELK_CHECK_SOURCE");
+
 /// A rewritten statement whose query is one recorded before since the last
 /// [`take`]: its application is proved or deferred as that query is.
 #[derive(Debug, Clone)]
