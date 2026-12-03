@@ -1,5 +1,7 @@
 # C++ のクラスと例外テーブル
 
+[English](CPP_CLASSES.md) | 日本語
+
 `velk --classes app.elf` は実行時型情報（RTTI）で記述されたクラスを JSON で一覧表示します。
 JavaScript の `velk.open("app.elf").classes()` も同じ配列を返します。
 MCP ツール `velk_classes` は `path` と、省略可能な Mach-O の `arch` を受け取ります。

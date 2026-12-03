@@ -1,5 +1,7 @@
 # 疑似Cの命令アドレス
 
+[English](INSTRUCTION_ADDRESSES.md) | 日本語
+
 `--addresses` を付けると、対応する命令が確実に分かる文の行末に
 `/* 0x... */` を追加します。
 

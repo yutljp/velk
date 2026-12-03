@@ -2,8 +2,7 @@
 
 English | [日本語](TESTING.ja.md)
 
-velk changes its output only when every check below passes. This document lists the checks, how to run them, and
-how to regenerate the test binaries.
+This document lists the checks, how to run them, and how to regenerate the test binaries.
 
 ## Requirements
 
@@ -19,17 +18,19 @@ From the repository root:
 ```bash
 export UV_CACHE_DIR=target/uv-cache
 cargo build --release
-cargo test
+cargo test --workspace
 cargo fmt -- --check
-cargo clippy --release --all-targets -- -D warnings
+cargo clippy --release --workspace --all-targets -- -D warnings
 BIN=target/release/velk bash tests/scripts/smoke.sh
 BIN=target/release/velk bash tests/scripts/ladder.sh
 ```
 
-- `cargo test` builds with the `test` profile: it recompiles only what changed, and it checks integer overflow and
-  debug assertions, which a release build leaves out. `cargo test --test mips32` runs one test file and
-  `cargo test lift::mips32` the unit tests of one module. Where `cargo-nextest` is installed, `cargo nextest run`
-  runs the test files in parallel.
+- `cargo test --workspace` tests the `velk` package and every crate under `crates/`; without
+  `--workspace`, only the `velk` package is tested. It builds with the `test` profile, which recompiles only
+  what changed and checks integer overflow and debug assertions that a release build leaves out.
+  `cargo test --test mips32` runs one test file, and `cargo test -p velk-analysis lift::mips32` the unit tests
+  of one module. Where `cargo-nextest` is installed, `cargo nextest run --workspace` runs the test files in
+  parallel.
 - `tests/scripts/smoke.sh` runs the command line and the MCP server end to end.
 - `tests/scripts/ladder.sh` checks expected results on functions of increasing difficulty. Entries marked `known_*` are
   known gaps.
@@ -74,7 +75,7 @@ and reused when their inputs are unchanged.
 When an output change is intended, regenerate the golden files and review the diff:
 
 ```bash
-VELK_BLESS=1 cargo test --release -- --test-threads 3
+VELK_BLESS=1 cargo test --release --workspace -- --test-threads 3
 git diff tests/golden
 ```
 

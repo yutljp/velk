@@ -1,6 +1,6 @@
 # Recovered structures
 
-[日本語](STRUCTURES.ja.md)
+English | [日本語](STRUCTURES.ja.md)
 
 Without debug information, fixed offsets and access widths can describe memory access views.
 Indexed accesses and pointer steps can establish an access stride. A stride does not prove the original array element size. Direct

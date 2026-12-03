@@ -1,5 +1,11 @@
 # Function similarity
 
+English | [日本語](SIMILARITY.ja.md)
+
+`--similar` ranks functions by how much their analyzed structure and references overlap with
+one function, in the same binary or in another one. Scores measure feature overlap, not the
+probability of a match or equivalent behavior.
+
 ```sh
 velk --similar pair_sum tests/fixtures/arm64.o --in tests/fixtures/arm64_macho.o --limit 5 --json
 velk --similar pair_sum tests/fixtures/arm64.o --limit 3

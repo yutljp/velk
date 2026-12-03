@@ -1,5 +1,7 @@
 # Control-flow simplification
 
+English | [日本語](CONTROL_FLOW.ja.md)
+
 The default analysis removes conditional branches only when it proves their outcome.
 It recognizes the even low bit of `x * (x + odd)` and `x * (x - odd)`, unsigned
 remainder by two of those products, subtraction or exclusive-or of an integer with

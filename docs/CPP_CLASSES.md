@@ -1,5 +1,7 @@
 # C++ classes and exception tables
 
+English | [日本語](CPP_CLASSES.ja.md)
+
 Use `velk --classes app.elf` to list classes described by runtime type information (RTTI).
 The result is JSON. In JavaScript, `velk.open("app.elf").classes()` returns the same array.
 The MCP tool `velk_classes` takes `path` and an optional Mach-O `arch`.

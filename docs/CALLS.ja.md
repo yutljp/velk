@@ -1,5 +1,7 @@
 # 関数のシグネチャ
 
+[English](CALLS.md) | 日本語
+
 `velk --summary BIN FUNCTION` は JSON オブジェクトを返します。
 `signature` には次のフィールドがあります。
 

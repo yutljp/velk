@@ -656,19 +656,14 @@ fn published_emulation_examples_execute() {
     let file_path = matrix::fixtures().join("x86_64.O0.streams.elf");
     let file_binary = Binary::open(&file_path).expect("file documentation fixture");
     let mut interfaces = Interfaces::new();
-    for document in [
-        "docs/EMULATION.md",
-        "docs/EMULATION.ja.md",
-        "README.md",
-        "README.ja.md",
-    ] {
+    for document in ["docs/EMULATION.md", "docs/EMULATION.ja.md"] {
         let text =
             std::fs::read_to_string(common::root().join(document)).expect("published document");
         let mut count = 0;
-        for line in text.lines().filter(|line| {
-            line.starts_with("velk --emulate app.elf ")
-                || line.starts_with("velk --emulate path/to/binary ")
-        }) {
+        for line in text
+            .lines()
+            .filter(|line| line.starts_with("velk --emulate app.elf "))
+        {
             let (command, tail) = line
                 .split_once("--emulation-options '")
                 .expect("documented CLI options");

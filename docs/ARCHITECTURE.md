@@ -190,6 +190,10 @@ Rendering turns the optimized IR into C:
 - **Variables**: each value gets a name and the C type its uses need. Names come from debug information when
   present, otherwise from the role of the value (`i` for a loop counter, `result` for the returned value) or
   `vN`.
+- **Copies**: a variable that only copies another is replaced by its source when every definition copies the
+  same source, the source is unchanged at every read, and the printed types match. A saved parameter prints as the
+  parameter when every alias holds its entry value. A replacement is kept only when casts, lines and gotos do not
+  increase.
 - **Memory**: stack objects are declared as structures, unions or arrays; pointers get element types so accesses
   print as `p->field` or `p[i]`. Array bounds are only assumed when they are proven.
 - **Calls**: callee prototypes come from debug information or a built-in table of common library functions; variadic functions use

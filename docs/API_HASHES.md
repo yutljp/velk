@@ -1,5 +1,7 @@
 # API hashes
 
+English | [日本語](API_HASHES.ja.md)
+
 An indirect call can use an address returned by a function that walks a table of
 names and compares their hashes with a constant. velk follows the call result and
 comparison operands through the IR. It evaluates the recovered hash routine on a

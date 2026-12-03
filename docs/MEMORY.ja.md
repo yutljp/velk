@@ -1,7 +1,11 @@
 # バイト列の検索、メモリの値、標準的な定数
 
-CLI の三つの操作はいずれも JSON を返します。JavaScript の各メソッドは
-MCP の `velk_run_script` でも利用できます。
+[English](MEMORY.md) | 日本語
+
+読み込んだイメージを読む操作が 3 つあります。バイト列・テキスト・整数の検索(`--search`)、型を指定した
+読み出し(`--read-memory`)、標準の定数表と即値の組の検出(`--detect-constants`)です。CLI ではいずれも JSON を返します。
+JavaScript の `b.search`、`b.readMemory`、`b.detectConstants` は MCP の `velk_run_script` でも使えます。
+最後の節では、インライン化されたコピー、埋め、文字列の処理を標準関数の呼び出しとして出力する方法を説明します。
 
 ## 検索
 

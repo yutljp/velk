@@ -1,7 +1,12 @@
 # Byte search, memory values and standard constants
 
-All three operations return JSON in the CLI. The JavaScript methods also work
-through MCP's `velk_run_script` tool.
+English | [日本語](MEMORY.ja.md)
+
+Three operations read the loaded image: search for bytes, text or an integer (`--search`), typed
+reads (`--read-memory`), and detection of standard constant tables and immediate groups
+(`--detect-constants`). All three return JSON in the CLI. The JavaScript methods `b.search`,
+`b.readMemory` and `b.detectConstants` also work through MCP's `velk_run_script` tool. The last
+section describes how inlined copy, fill and string code prints as standard function calls.
 
 ## Search
 

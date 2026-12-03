@@ -1,5 +1,7 @@
 # Instruction addresses in pseudo-C
 
+English | [日本語](INSTRUCTION_ADDRESSES.ja.md)
+
 Add `--addresses` to append `/* 0x... */` to statement lines with a known
 instruction origin:
 

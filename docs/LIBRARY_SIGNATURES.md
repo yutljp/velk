@@ -1,5 +1,7 @@
 # Library function names
 
+English | [日本語](LIBRARY_SIGNATURES.ja.md)
+
 velk applies embedded instruction signatures when opening a binary with unnamed
 functions. A unique, confirmed match supplies the function's name in the function
 list and printed C. Existing symbol names remain in place. The `library` field

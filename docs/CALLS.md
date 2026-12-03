@@ -1,5 +1,12 @@
 # Function signatures
 
+English | [日本語](CALLS.ja.md)
+
+Calls to C library and system functions use declarations and type layouts taken from
+headers: the macOS SDK for Mach-O, mingw-w64 and the C runtime for PE/COFF, and glibc
+for ELF. Other functions take their types from debug information where it has them,
+and otherwise from the machine code.
+
 `velk --summary BIN FUNCTION` returns a JSON object. Its `signature` contains:
 
 | Field | Meaning |

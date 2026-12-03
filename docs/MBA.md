@@ -1,5 +1,7 @@
 # Mixed bitwise and arithmetic expressions
 
+English | [日本語](MBA.ja.md)
+
 The default analysis simplifies expressions such as `(x ^ y) + 2 * (x & y)`
 to `x + y`, `x + y - 2 * (x & y)` to `x ^ y`, and
 `(x | y) + (x & y) - y` to `x`. Constant cancellation, constant scaling,

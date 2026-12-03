@@ -1,6 +1,10 @@
 # Raw bytes and packed executables
 
-[日本語](INPUT.ja.md)
+English | [日本語](INPUT.ja.md)
+
+velk recognizes ELF, PE and Mach-O files by their headers. This page covers code without a
+recognized header and UPX-packed executables. Other packed Linux ELF and Windows PE files can be
+unpacked by bounded emulation; see [running loaded code](EMULATION.md).
 
 ## Headerless code
 

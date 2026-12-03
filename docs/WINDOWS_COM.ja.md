@@ -1,5 +1,7 @@
 # Windows COM
 
+[English](WINDOWS_COM.md) | 日本語
+
 Windows のヘッダー型ライブラリは、対応する関数ポインタのフィールドについて、
 引数・戻り値の型と呼び出し規約を保持します。`IUnknown`、`IDispatch`、`IStream` と、
 取り込んだ mingw-w64 ヘッダーにあるほかのインターフェイスの vtable も対象です。

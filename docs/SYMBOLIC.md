@@ -1,5 +1,7 @@
 # Symbolic execution
 
+English | [日本語](SYMBOLIC.ja.md)
+
 Symbolic execution represents selected inputs as bit vectors and searches for values that reach an instruction address. It uses the execution lifter and the existing IR-to-SMT expression translation. Concrete scalar expressions use the IR evaluator. An external SMT solver is required: install `z3` or `bitwuzla` on PATH, or set `VELK_SOLVER` to a command line such as `z3 -in`. Arguments may be quoted; no shell is invoked. Other operations do not start a solver.
 
 List functions and disassemble the function to choose virtual addresses. Then run:

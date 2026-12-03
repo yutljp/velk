@@ -1,5 +1,11 @@
 # 関数の類似度
 
+[English](SIMILARITY.md) | 日本語
+
+`--similar` は、解析した構造と参照が 1 つの関数とどれだけ重なるかで、同じバイナリまたは別のバイナリの
+関数を順位付けします。スコアは特徴の重なりを表すもので、一致する確率や同じ動作をすることを表すものでは
+ありません。
+
 ```sh
 velk --similar pair_sum tests/fixtures/arm64.o --in tests/fixtures/arm64_macho.o --limit 5 --json
 velk --similar pair_sum tests/fixtures/arm64.o --limit 3
