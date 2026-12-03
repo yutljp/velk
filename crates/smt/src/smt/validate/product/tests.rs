@@ -2529,3 +2529,43 @@ fn a_rewrite_undefined_where_the_original_is_defined_is_refused() {
         Verdict::NotProved { .. }
     ));
 }
+
+#[test]
+fn concrete_runs_break_only_equations_some_state_breaks() {
+    // r1 is 5 on entering block 1 the first time and 6 the second.
+    let blocks = vec![
+        block(0, vec![assign(1, Expr::Const(5)), br(1)]),
+        block(
+            1,
+            vec![
+                assign(1, plus(1, 1)),
+                Stmt::Brif {
+                    at: None,
+                    cond: Cond::Eq,
+                    lhs: r(1),
+                    rhs: Expr::Const(6),
+                    target: 1,
+                },
+                ret(r(1)),
+            ],
+        ),
+    ];
+    let candidates = [
+        (r(1), r(1)),
+        (r(1), Expr::Const(5)),
+        (Expr::Const(5), Expr::Const(5)),
+    ];
+    let broken = samples::broken(&application(blocks.clone(), blocks.clone()), &candidates);
+    assert_eq!(broken[1], BTreeSet::from([1]));
+    // r1 is any value on entering block 0.
+    assert_eq!(broken[0], BTreeSet::from([1]));
+
+    // A rewritten side with an undefined value of its own is not run.
+    let mut undefined = blocks.clone();
+    undefined[0].stmts[0] = assign(
+        1,
+        Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new()),
+    );
+    let broken = samples::broken(&application(blocks, undefined), &candidates);
+    assert!(broken.iter().all(BTreeSet::is_empty));
+}

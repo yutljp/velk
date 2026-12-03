@@ -78,6 +78,7 @@ mod candidates;
 mod dead_stores;
 mod horn;
 mod run;
+mod samples;
 mod side;
 mod solver;
 #[cfg(test)]
@@ -461,6 +462,8 @@ struct Product {
     /// The registers each block enters holding what a call left, on the
     /// original side.
     left: Vec<BTreeSet<u16>>,
+    /// The candidates a concrete run breaks on entering each block.
+    broken: Vec<BTreeSet<usize>>,
 }
 
 /// The most candidate equations times blocks an application is checked
@@ -523,6 +526,7 @@ impl Product {
             })
             .collect::<Result<Vec<_>, _>>()?;
         let start = start(application, &candidates);
+        let broken = samples::broken(application, &candidates);
         // The function starts in its first block; one no path from there
         // reaches never runs, as the function has no landing pads and no
         // indirect branches.
@@ -546,6 +550,7 @@ impl Product {
             reached,
             entered_again,
             left,
+            broken,
         })
     }
 
@@ -561,8 +566,15 @@ impl Product {
         thorough: bool,
     ) -> Equations {
         let before = &application.before;
-        let all: BTreeSet<usize> = (0..self.candidates.len()).collect();
-        let mut invariants: Vec<BTreeSet<usize>> = vec![all; before.len()];
+        let mut invariants: Vec<BTreeSet<usize>> = self
+            .broken
+            .iter()
+            .map(|broken| {
+                (0..self.candidates.len())
+                    .filter(|candidate| !broken.contains(candidate))
+                    .collect()
+            })
+            .collect();
         // An invariant the solver leaves undecided on an edge is dropped
         // without a counterexample, so an obligation that fails later proves
         // nothing about the rewrite.
