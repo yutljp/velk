@@ -2569,3 +2569,67 @@ fn concrete_runs_break_only_equations_some_state_breaks() {
     let broken = samples::broken(&application(blocks, undefined), &candidates);
     assert!(broken.iter().all(BTreeSet::is_empty));
 }
+
+#[test]
+fn undefined_bits_handed_on_may_be_anything() {
+    let undefined = || Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new());
+    // A byte written over a register left undefined on one path, defined
+    // on the other, and returned through a 32-bit mask in a later block.
+    let partial = || {
+        raw_bin(
+            BinOp::Or,
+            raw_bin(BinOp::And, undefined(), Expr::Const(!0xff)),
+            Expr::Const(1),
+        )
+    };
+    let returned = |set: Expr, handed_on: fn(Expr) -> Stmt| {
+        let blocks = |set: Expr| {
+            vec![
+                block(
+                    0,
+                    vec![
+                        Stmt::Brif {
+                            at: None,
+                            cond: Cond::Eq,
+                            lhs: r(2),
+                            rhs: Expr::Const(0),
+                            target: 2,
+                        },
+                        br(1),
+                    ],
+                ),
+                block(1, vec![assign(1, set), br(3)]),
+                block(2, vec![assign(1, Expr::Const(0)), br(3)]),
+                block(
+                    3,
+                    vec![
+                        assign(0, raw_bin(BinOp::And, r(1), Expr::Const(0xffff_ffff))),
+                        handed_on(r(0)),
+                    ],
+                ),
+            ]
+        };
+        verdict(blocks(partial()), blocks(set))
+    };
+    let ret = |value: Expr| ret(value);
+    // The bits the original defines are kept; the others may be any.
+    assert_eq!(returned(Expr::Const(1), ret), Verdict::Proved);
+    assert_eq!(returned(Expr::Const(0x1201), ret), Verdict::Proved);
+    assert!(not_proved(&returned(Expr::Const(7), ret)));
+    // A callee is handed the value as the caller is.
+    let called = |value: Expr| call_of(Convention::SysV, Some(vec![value]), None);
+    assert_eq!(returned(Expr::Const(1), called), Verdict::Proved);
+    assert!(not_proved(&returned(Expr::Const(7), called)));
+    // A branch on the value is compared whole.
+    let branched = |value: Expr| Stmt::Brif {
+        at: None,
+        cond: Cond::Eq,
+        lhs: value,
+        rhs: Expr::Const(1),
+        target: 0,
+    };
+    assert!(matches!(
+        returned(Expr::Const(1), branched),
+        Verdict::NotProved { what, .. } if what.contains("Brif")
+    ));
+}

@@ -48,7 +48,10 @@
 //! choice of its own undefined values: it may say less of a value than the
 //! original, never more. The choices tried for the rewritten side are those
 //! `run::assign_stretch` describes; where none applies, its undefined
-//! values are any values too, which asks more than is needed.
+//! values are any values too, which asks more than is needed. Where the
+//! function hands a value to its caller or a callee, the bits of the
+//! original's value that come from undefined values, as `poison` follows
+//! them, are not compared: no code may rely on them.
 //! An operation without an SMT model is one unknown function of its
 //! arguments, the same on both sides.
 //!
@@ -77,6 +80,7 @@
 mod candidates;
 mod dead_stores;
 mod horn;
+mod poison;
 mod run;
 mod samples;
 mod side;
@@ -544,11 +548,13 @@ impl Product {
             .enumerate()
             .map(|(index, block)| (block.start, index))
             .collect();
-        let candidates = candidates(application);
+        let masked = poison::registers(before).ok_or("a register past the masks' registers")?;
+        let mut candidates = candidates(application);
+        candidates.extend(masked.iter().map(|&register| poison::candidate(register)));
         if candidates.len().saturating_mul(before.len()) > SIZE {
             return Err("more candidate equations and blocks than the check takes");
         }
-        let registers: Vec<u16> = candidates
+        let mut registers: Vec<u16> = candidates
             .iter()
             .filter_map(|candidate| match candidate {
                 (
@@ -564,6 +570,7 @@ impl Product {
                 _ => None,
             })
             .collect();
+        registers.extend(masked.iter().map(|&register| poison::of(register)));
         let unshared = Rc::new(BTreeSet::new());
         let left = left_on_entry(before);
         let runs = (0..before.len())
@@ -770,7 +777,7 @@ impl Product {
             if !self.reached[index] {
                 continue;
             }
-            let shared: BTreeSet<u16> = invariant
+            let mut shared: BTreeSet<u16> = invariant
                 .iter()
                 .filter_map(|&candidate| match &self.candidates[candidate] {
                     (
@@ -786,6 +793,11 @@ impl Product {
                     _ => None,
                 })
                 .collect();
+            shared.extend(
+                self.registers
+                    .iter()
+                    .filter(|&&register| poison::is(register)),
+            );
             let mut run = run(
                 application,
                 index,

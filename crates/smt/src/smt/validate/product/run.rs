@@ -3,6 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+use super::poison;
 use super::side::{Facts, Kept, Layer, Side, undefined_count};
 use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled};
@@ -52,6 +53,11 @@ pub(super) fn starting(
     };
     let mut facts = Vec::new();
     for &register in registers {
+        if poison::is(register) {
+            let mask = name("s", register);
+            facts.push(format!("(= {mask} {})", constant(0)));
+            continue;
+        }
         let (before, after) = (name("b", register), name("a", register));
         if before != after {
             facts.push(format!("(= {before} {after})"));
@@ -170,15 +176,20 @@ pub(super) fn differs(
     old: &Value,
     new: &Value,
     bits: u32,
+    undefined: Option<&str>,
 ) -> String {
+    let compared = |term: &str| match undefined {
+        Some(undefined) => format!("(bvand {} (bvnot {undefined}))", low(term, bits)),
+        None => low(term, bits),
+    };
     format!(
         "(and {path} {} {} (or (not {}) (not {}) (not (= {} {}))))",
         before.premise(),
         old.defined,
         after.defined,
         new.defined,
-        low(&old.term, bits),
-        low(&new.term, bits)
+        compared(&old.term),
+        compared(&new.term)
     )
 }
 
@@ -199,6 +210,7 @@ pub(super) fn run(
     shared: &Rc<BTreeSet<u16>>,
     left: &BTreeSet<u16>,
 ) -> Result<Run, &'static str> {
+    let masked = &poison::masked(registers);
     let old = &application.before[index].stmts;
     let new = &application.after[index].stmts;
     let pointer_bits = if application.narrow_stack.is_some() {
@@ -283,6 +295,7 @@ pub(super) fn run(
             &old[next_old..at_old],
             &new[next_new..at_new],
             &left_by_calls,
+            masked,
         );
         (next_old, next_new) = (at_old + 1, at_new + 1);
         let (old_stmt, new_stmt) = (&old[at_old], &new[at_new]);
@@ -303,14 +316,18 @@ pub(super) fn run(
                        old: &Expr,
                        new: &Expr,
                        bits: u32,
+                       handed_on: bool,
                        obligations: &mut Vec<(String, String)>|
          -> (Value, Value) {
+            let undefined = handed_on
+                .then(|| poison::mask(script, before, old, masked))
+                .flatten();
             let old = before.read(script, old);
             let new = after.read(script, new);
             if !same(before, after, &old, &new) {
                 obligations.push((
                     what.clone(),
-                    differs(&path, before, after, &old, &new, bits),
+                    differs(&path, before, after, &old, &new, bits, undefined.as_deref()),
                 ));
             }
             (old, new)
@@ -333,6 +350,7 @@ pub(super) fn run(
                     addr,
                     new_addr,
                     64,
+                    false,
                     &mut obligations,
                 );
                 let (v, w) = compare(
@@ -342,6 +360,7 @@ pub(super) fn run(
                     value,
                     new_value,
                     u32::from(*width) * 8,
+                    false,
                     &mut obligations,
                 );
                 before.assume(&mut script, &a.defined);
@@ -421,6 +440,7 @@ pub(super) fn run(
                     index,
                     new_index,
                     64,
+                    false,
                     &mut obligations,
                 );
                 before.assume(&mut script, &old.defined);
@@ -452,6 +472,7 @@ pub(super) fn run(
                         value,
                         new_value,
                         bits,
+                        true,
                         &mut obligations,
                     );
                 } else if let Some(undefined) = undefined_after(&path, &before, &after) {
@@ -477,6 +498,7 @@ pub(super) fn run(
                         old,
                         new,
                         64,
+                        true,
                         &mut obligations,
                     );
                     before.assume(&mut script, &a.defined);
@@ -510,9 +532,25 @@ pub(super) fn run(
                     read.retain(|register| !scratch.contains(register));
                 }
                 for register in read {
+                    let undefined = poison::mask(
+                        &mut script,
+                        &mut before,
+                        &Expr::Reg {
+                            index: register,
+                            width: 64,
+                        },
+                        masked,
+                    );
                     let old = before.term(&mut script, register);
                     let new = after.term(&mut script, register);
                     if old != new {
+                        let (old, new) = match undefined {
+                            Some(undefined) => (
+                                format!("(bvand {old} (bvnot {undefined}))"),
+                                format!("(bvand {new} (bvnot {undefined}))"),
+                            ),
+                            None => (old, new),
+                        };
                         obligations.push((
                             format!("{what}: register {register} read by the callee"),
                             format!("(and {path} {} (not (= {old} {new})))", before.premise()),
@@ -565,6 +603,15 @@ pub(super) fn run(
                     for (dest, value) in outputs {
                         side.set(dest, &value);
                     }
+                }
+                let written = fresh.keys().copied().chain(
+                    old_stmt
+                        .call_outputs()
+                        .iter()
+                        .map(|output| output.dest.index),
+                );
+                for register in written.filter(|register| masked.contains(register)) {
+                    poison::set(&mut before, &mut after, register, &constant(0));
                 }
                 let memory = script.havoc(MEMORY);
                 let standard = |convention: velk_types::types::Convention| {
@@ -676,6 +723,7 @@ pub(super) fn run(
                         old,
                         new,
                         64,
+                        false,
                         &mut obligations,
                     );
                     before.assume(&mut script, &a.defined);
@@ -685,6 +733,9 @@ pub(super) fn run(
                     let term = script.havoc(BITS);
                     before.set(*output, &term);
                     after.set(*output, &term);
+                    if masked.contains(&output.index) {
+                        poison::set(&mut before, &mut after, output.index, &constant(0));
+                    }
                 }
                 let memory = script.havoc(MEMORY);
                 // The frame is kept below where each side's stack pointer
@@ -736,6 +787,7 @@ pub(super) fn run(
             &old[next_old..],
             &new[next_new..],
             &left_by_calls,
+            masked,
         );
         if index + 1 < application.before.len() {
             edges.push((index + 1, path, before, after));
@@ -802,6 +854,7 @@ fn assign_stretch(
     old: &[Stmt],
     new: &[Stmt],
     left_by_calls: &BTreeSet<String>,
+    masked: &BTreeSet<u16>,
 ) {
     type Key<'a> = (Option<u64>, RegRef, &'a Expr);
     fn key(stmt: &Stmt) -> Option<Key<'_>> {
@@ -945,7 +998,17 @@ fn assign_stretch(
             } else {
                 names(stmt)
             };
+            let undefined = masked
+                .contains(&dest.index)
+                .then(|| poison::mask(script, before, value, masked));
             before.assign(script, *dest, value, &names);
+            if let Some(undefined) = undefined {
+                let term = undefined.map_or_else(
+                    || constant(0),
+                    |undefined| low(&undefined, u32::from(dest.width)),
+                );
+                poison::set(before, after, dest.index, &term);
+            }
         }
     }
     for (position, stmt) in new.iter().enumerate() {

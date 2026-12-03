@@ -133,7 +133,7 @@ impl Side {
         if let Some(term) = self.registers.get(&index) {
             return term.clone();
         }
-        let name = if self.shared.contains(&index) {
+        let name = if self.shared.contains(&index) || super::poison::is(index) {
             format!("s{index}")
         } else {
             format!("{}{index}", self.entry)

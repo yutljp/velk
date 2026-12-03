@@ -244,7 +244,11 @@ fn sample(
     loop {
         let mut none = || chosen(&[seed, 3]);
         for (number, (old_expr, new_expr)) in candidates.iter().enumerate() {
-            if applies_undefined(old_expr) || applies_undefined(new_expr) {
+            // A run does not follow the masks of undefined bits.
+            if applies_undefined(old_expr)
+                || applies_undefined(new_expr)
+                || super::poison::reads_mask(old_expr)
+            {
                 continue;
             }
             if let (Some(a), Some(b)) = (
