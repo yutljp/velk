@@ -1,7 +1,5 @@
 # Control-flow simplification
 
-English | [日本語](CONTROL_FLOW.ja.md)
-
 The default analysis removes conditional branches whose outcome it proves and undoes
 control-flow flattening. The `simplification` object in the CLI's `--card` and `--summary`
 output, and in JavaScript's `f.card()` and `f.summary()` (including scripts run through

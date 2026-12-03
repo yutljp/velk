@@ -1,7 +1,5 @@
 # Function signatures
 
-English | [日本語](CALLS.ja.md)
-
 velk recovers each function's C signature and its calls. Read them with
 `velk --summary BIN FUNCTION`, with `f.signature()` and `f.summary()` in JavaScript, or by
 passing the same script to `velk_run_script` in MCP:

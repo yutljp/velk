@@ -1,7 +1,5 @@
 # SMT checks
 
-English | [日本語](SMT_RULES.ja.md)
-
 velk checks with the Z3 SMT solver that its rewrites preserve meaning. Two kinds of check exist.
 Unit tests take rewrite rules from the [inventory](../tests/smt_inventory.tsv), apply the real
 Rust code to chosen expressions, and prove the result equal to the input for every value of the

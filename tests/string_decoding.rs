@@ -249,7 +249,8 @@ fn batch_comments_match_single_requests() {
 #[test]
 fn documentation_examples() {
     let path = fixtures().join("x86_64.O0.elf");
-    for document in ["docs/STRING_DECODING.md", "docs/STRING_DECODING.ja.md"] {
+    {
+        let document = "docs/STRING_DECODING.md";
         let text = fs::read_to_string(common::root().join(document)).unwrap();
         let mut language = "";
         let mut script = String::new();

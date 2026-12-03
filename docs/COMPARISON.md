@@ -1,7 +1,5 @@
 # Comparing program versions
 
-English | [日本語](COMPARISON.ja.md)
-
 Compare two binaries of the same program:
 
 ```sh

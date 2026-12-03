@@ -1,7 +1,5 @@
 # Windows COM
 
-English | [日本語](WINDOWS_COM.ja.md)
-
 The Windows header library keeps supported function pointer fields, including their
 parameter types, return types, and calling conventions. This includes vtables for
 `IUnknown`, `IDispatch`, `IStream`, and other interfaces declared by the included

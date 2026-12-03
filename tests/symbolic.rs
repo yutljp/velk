@@ -391,7 +391,8 @@ fn cli_javascript_mcp_and_documentation() {
         .expect("symbolic fixture operation succeeds");
     assert!(output.status.success());
     assert!(String::from_utf8_lossy(&output.stdout).contains("interface Symbolic"));
-    for file in ["docs/SYMBOLIC.md", "docs/SYMBOLIC.ja.md"] {
+    {
+        let file = "docs/SYMBOLIC.md";
         let text = std::fs::read_to_string(common::root().join(file))
             .expect("symbolic fixture operation succeeds");
         let example = text

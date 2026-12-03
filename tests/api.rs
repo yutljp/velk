@@ -11,12 +11,7 @@ use velk::script::Engine;
 
 #[test]
 fn windows_header_documentation_examples_run() {
-    for file in [
-        "docs/WINDOWS_COM.md",
-        "docs/WINDOWS_COM.ja.md",
-        "docs/TESTING.md",
-        "docs/TESTING.ja.md",
-    ] {
+    for file in ["docs/WINDOWS_COM.md", "docs/TESTING.md"] {
         let text = std::fs::read_to_string(common::root().join(file)).unwrap();
         let example = text
             .split("```js\n")
@@ -175,7 +170,8 @@ fn com_calls_and_guid_references_match_in_scripts_and_cli() {
 
 #[test]
 fn documented_call_summary_example_runs() {
-    for document in ["docs/CALLS.md", "docs/CALLS.ja.md"] {
+    {
+        let document = "docs/CALLS.md";
         let text = std::fs::read_to_string(common::root().join(document)).unwrap();
         let script = text
             .split_once("```js\n")

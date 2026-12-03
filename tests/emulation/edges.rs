@@ -656,7 +656,8 @@ fn published_emulation_examples_execute() {
     let file_path = matrix::fixtures().join("x86_64.O0.streams.elf");
     let file_binary = Binary::open(&file_path).expect("file documentation fixture");
     let mut interfaces = Interfaces::new();
-    for document in ["docs/EMULATION.md", "docs/EMULATION.ja.md"] {
+    {
+        let document = "docs/EMULATION.md";
         let text =
             std::fs::read_to_string(common::root().join(document)).expect("published document");
         let mut count = 0;

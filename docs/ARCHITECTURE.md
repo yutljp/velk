@@ -1,7 +1,5 @@
 # Architecture
 
-English | [日本語](ARCHITECTURE.ja.md)
-
 This document describes how velk turns a binary into C, stage by stage, and which module is responsible for each
 stage.
 

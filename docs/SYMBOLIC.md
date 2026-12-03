@@ -1,7 +1,5 @@
 # Symbolic execution
 
-English | [日本語](SYMBOLIC.ja.md)
-
 Symbolic execution treats selected inputs as bit vectors and asks an SMT solver for values
 that reach an address, produce a return value, or take a branch. It supports little-endian
 i386, x86-64 and AArch64. Install `z3` or `bitwuzla` on PATH, or set `VELK_SOLVER` to a

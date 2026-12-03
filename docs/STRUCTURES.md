@@ -1,7 +1,5 @@
 # Recovered structures
 
-English | [日本語](STRUCTURES.ja.md)
-
 Without debug information, velk infers structure layouts from memory accesses through
 pointers and prints them as C structures. The CLI's `--card` output and JavaScript's
 `f.card()` include `structureLayouts` when a function has one; MCP exposes the same data

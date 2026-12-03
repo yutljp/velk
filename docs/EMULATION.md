@@ -1,7 +1,5 @@
 # Running loaded code
 
-English | [日本語](EMULATION.ja.md)
-
 `velk --emulate BIN FUNCTION --emulation-options JSON`, `b.emulate()` in JavaScript and
 `velk_emulate` in MCP run a function's lifted instructions through the IR interpreter.
 `--unpack` runs a packed Linux ELF or Windows PE file from its entry point and analyzes the

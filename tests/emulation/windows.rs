@@ -1265,7 +1265,8 @@ fn windows_documented_command() {
         .output()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
-    for path in ["docs/EMULATION.md", "docs/EMULATION.ja.md"] {
+    {
+        let path = "docs/EMULATION.md";
         let text = fs::read_to_string(common::root().join(path)).unwrap();
         let lines = text
             .lines()

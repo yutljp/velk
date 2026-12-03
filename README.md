@@ -6,8 +6,6 @@
 
 Turn machine code back into C that compiles.
 
-English | [日本語](README.ja.md)
-
 </div>
 
 velk is a decompiler: it reads executables and object files and prints C that computes the same

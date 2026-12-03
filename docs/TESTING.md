@@ -1,7 +1,5 @@
 # Testing
 
-English | [日本語](TESTING.ja.md)
-
 This document lists the checks, how to run them, and how to regenerate the test binaries.
 
 ## Requirements

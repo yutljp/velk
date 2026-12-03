@@ -8,7 +8,7 @@ use std::process::Stdio;
 #[test]
 fn fixture_commands_run() {
     let mut count = 0;
-    let mut paths = vec!["README.md".into(), "README.ja.md".into()];
+    let mut paths = vec!["README.md".into()];
     for entry in fs::read_dir("docs").unwrap() {
         paths.push(entry.unwrap().path());
     }
@@ -43,7 +43,7 @@ fn fixture_commands_run() {
 #[test]
 fn fixture_scripts_run() {
     let mut count = 0;
-    let mut paths = vec!["README.md".into(), "README.ja.md".into()];
+    let mut paths = vec!["README.md".into()];
     for entry in fs::read_dir("docs").unwrap() {
         paths.push(entry.unwrap().path());
     }
@@ -83,5 +83,5 @@ fn fixture_scripts_run() {
             count += 1;
         }
     }
-    assert!(count >= 12);
+    assert!(count >= 8);
 }

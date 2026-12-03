@@ -1,7 +1,5 @@
 # Automatic string recovery
 
-English | [日本語](STRING_DECODING.ja.md)
-
 String recovery runs loaded instructions through the IR interpreter. It observes
 calls with buffer pointers and a known following integer byte length, and inline buffer
 writes before a call that uses the buffer. Decoder names do not select candidates.

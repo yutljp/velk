@@ -1,7 +1,5 @@
 # Command-line guide
 
-English | [日本語](USAGE.ja.md)
-
 Every command names one operation, then the input file, then the operation's arguments:
 `velk <OPERATION> [OPTIONS] INPUT [FUNCTION]`. A function is a name or a virtual address.
 `velk --help` lists every option.

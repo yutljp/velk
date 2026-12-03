@@ -281,7 +281,8 @@ fn public_interfaces_and_documentation_return_the_same_candidates() {
     let response: Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(response["result"], resolver_expected);
 
-    for document in ["docs/API_HASHES.md", "docs/API_HASHES.ja.md"] {
+    {
+        let document = "docs/API_HASHES.md";
         let text = std::fs::read_to_string(common::root().join(document)).unwrap();
         let code = text
             .split("```js\n")

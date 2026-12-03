@@ -1,7 +1,5 @@
 # Saved analysis
 
-English | [日本語](ANALYSIS_CACHE.ja.md)
-
 Opening a binary saves discovered functions and boundaries, library signature
 matches, exception information, and completed call summaries. A completed
 navigation index is saved after its first query. These results are reused by a

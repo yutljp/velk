@@ -1,7 +1,5 @@
 # Library function names
 
-English | [日本語](LIBRARY_SIGNATURES.ja.md)
-
 When a binary with unnamed functions is opened, velk matches them against embedded
 instruction signatures of common libraries. A unique, confirmed match names the function in
 the function list and printed C; symbol names stay in place.

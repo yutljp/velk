@@ -707,7 +707,8 @@ fn virtual_calls_match_in_cli_javascript_and_mcp() {
         let text = response["result"]["content"][0]["text"].as_str().unwrap();
         assert_eq!(serde_json::from_str::<Value>(text).unwrap(), value);
     }
-    for document in ["docs/CPP_CLASSES.md", "docs/CPP_CLASSES.ja.md"] {
+    {
+        let document = "docs/CPP_CLASSES.md";
         let text = std::fs::read_to_string(common::root().join(document)).unwrap();
         let command = text
             .lines()
