@@ -19,8 +19,9 @@
 //! from what it reads: given the same inputs on both sides it changes the
 //! same registers and memory the same way. A call reads what the IR says it
 //! does: its expressions, the registers its convention reads unnamed, those
-//! its declaration names, and memory; the stack pointer only when its
-//! declaration names it. A register the callee changes that one of the
+//! its declaration names, and memory; the stack pointer when its declaration
+//! names it, when its arguments are not known, or when its declaration
+//! passes something through memory, as the stack carries those. A register the callee changes that one of the
 //! call's outputs takes changes only in that output's destination: the
 //! register keeps its value, as `statement_writes` has the passes read it.
 //!

@@ -287,10 +287,19 @@ impl Reads {
                 }
                 reads.of(value, frame, at);
             }
+            // A callee also reads the registers its convention or its
+            // declaration names besides the arguments, and a declared one
+            // passing something through memory reads the stack.
             Stmt::Call { through, args, .. } => {
                 for expr in through.iter().chain(args.iter().flatten()) {
                     reads.of(expr, frame, at);
                 }
+                reads.other |= stmt.has_deferred_call_memory()
+                    || stmt
+                        .unnamed_call_reads()
+                        .into_iter()
+                        .chain(stmt.declared_call_reads().iter().copied())
+                        .any(|register| frame.holds(register, at));
             }
             other => {
                 for expr in other.operands() {

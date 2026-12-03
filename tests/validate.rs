@@ -223,6 +223,8 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         let mut local = std::time::Duration::ZERO;
         let mut wanted = BTreeSet::new();
         let mut fingerprints = BTreeMap::new();
+        // Whether each query answered so far was proved, for its repeats.
+        let mut answered: BTreeMap<validate::Digest, bool> = BTreeMap::new();
         let mut statement_checks = |recorded: validate::Recorded| {
             for (key, count) in recorded.skipped {
                 *skipped.entry(key).or_default() += count;
@@ -274,12 +276,25 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             );
             local += started.elapsed();
             for (obligation, answer) in recorded.obligations.iter().zip(&answers) {
-                let site = sites.entry(obligation.site).or_default();
-                if *answer == Answer::Proved {
+                answered.insert(obligation.key, *answer == Answer::Proved);
+            }
+            let checks = recorded
+                .obligations
+                .iter()
+                .map(|obligation| (obligation.site, obligation.application, obligation.key))
+                .chain(
+                    recorded
+                        .repeats
+                        .iter()
+                        .map(|repeat| (repeat.site, repeat.application, repeat.key)),
+                );
+            for (site, application, key) in checks {
+                let site = sites.entry(site).or_default();
+                if answered.get(&key) == Some(&true) {
                     site.statements += 1;
                 } else {
                     site.deferred += 1;
-                    wanted.insert(obligation.application);
+                    wanted.insert(application);
                 }
             }
         };

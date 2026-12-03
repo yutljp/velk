@@ -22,7 +22,8 @@ static ENABLED: AtomicBool = AtomicBool::new(false);
 static STATE: Mutex<State> = Mutex::new(State {
     tag: String::new(),
     obligations: Vec::new(),
-    seen: Vec::new(),
+    seen: BTreeSet::new(),
+    repeats: Vec::new(),
     skipped: BTreeMap::new(),
     unchanged: 0,
     applied: 0,
@@ -34,8 +35,9 @@ static STATE: Mutex<State> = Mutex::new(State {
 struct State {
     tag: String,
     obligations: Vec<Obligation>,
-    /// Hashes of the queries recorded since the last [`take`], sorted.
-    seen: Vec<u64>,
+    /// Digests of the queries recorded since the last [`take`].
+    seen: BTreeSet<Digest>,
+    repeats: Vec<Repeat>,
     skipped: BTreeMap<(&'static str, String), usize>,
     unchanged: usize,
     /// Pass applications since the last [`begin`] or [`revisit`].
@@ -68,6 +70,20 @@ pub struct Obligation {
     pub symbols: Vec<String>,
     /// The pass application that made the rewrite, as [`revisit`] takes it.
     pub application: usize,
+    /// The query's digest, which its repeats carry.
+    pub key: Digest,
+}
+
+/// The SHA-256 digest of a query.
+pub type Digest = [u8; 32];
+
+/// A rewritten statement whose query is one recorded before since the last
+/// [`take`]: its application is proved or deferred as that query is.
+#[derive(Debug, Clone)]
+pub struct Repeat {
+    pub site: &'static str,
+    pub application: usize,
+    pub key: Digest,
 }
 
 /// What was recorded since the last [`take`].
@@ -77,7 +93,7 @@ pub struct Recorded {
     /// Rewrites that could not be checked, by site and reason.
     pub skipped: BTreeMap<(&'static str, String), usize>,
     /// Changed statements whose query repeated an earlier one.
-    pub repeated: usize,
+    pub repeats: Vec<Repeat>,
     /// Statements a pass visited without changing them.
     pub unchanged: usize,
     /// Applications with a rewrite the statement checks could not take.
@@ -85,8 +101,6 @@ pub struct Recorded {
     /// A hash of each changing application's function before and after.
     pub fingerprints: BTreeMap<usize, u64>,
 }
-
-static REPEATED: AtomicUsize = AtomicUsize::new(0);
 
 /// Starts recording, naming what is decompiled next in each obligation.
 ///
@@ -172,7 +186,7 @@ pub fn collect() -> Recorded {
     Recorded {
         obligations: std::mem::take(&mut state.obligations),
         skipped: std::mem::take(&mut state.skipped),
-        repeated: REPEATED.swap(0, Ordering::SeqCst),
+        repeats: std::mem::take(&mut state.repeats),
         unchanged: std::mem::take(&mut state.unchanged),
         unchecked: std::mem::take(&mut state.unchecked),
         fingerprints: std::mem::take(&mut state.fingerprints),
@@ -394,6 +408,19 @@ fn applied(
     }
     if before.iter().any(|block| !kept.contains(&block.start)) {
         skip(site, "a block was removed".to_owned());
+    }
+    // A block without a branch at its end falls into the next one, so the
+    // order of the blocks is part of what the function does.
+    let order = |blocks: &[velk_ir::ir::Block], other: &BTreeSet<u64>| -> Vec<u64> {
+        blocks
+            .iter()
+            .map(|block| block.start)
+            .filter(|start| other.contains(start))
+            .collect()
+    };
+    let starts: BTreeSet<u64> = originals.keys().copied().collect();
+    if order(&before, &kept) != order(&ir.blocks, &starts) {
+        skip(site, "blocks were reordered".to_owned());
     }
 }
 
@@ -934,27 +961,29 @@ impl Block {
         }
         let mismatch = format!("(and {} (or {}))", self.defined, differences.join(" "));
         let (query, symbols) = self.query(&mismatch);
-        let mut hasher = std::hash::DefaultHasher::new();
-        query.hash(&mut hasher);
-        let hash = hasher.finish();
+        let key: Digest = {
+            use sha2::Digest as _;
+            sha2::Sha256::digest(query.as_bytes()).into()
+        };
         let mut state = STATE.lock().expect("validation state");
-        match state.seen.binary_search(&hash) {
-            Ok(_) => {
-                REPEATED.fetch_add(1, Ordering::Relaxed);
-            }
-            Err(position) => {
-                state.seen.insert(position, hash);
-                let tag = state.tag.clone();
-                state.obligations.push(Obligation {
-                    site,
-                    tag,
-                    before: before_text,
-                    after: after_text,
-                    query,
-                    symbols,
-                    application,
-                });
-            }
+        if state.seen.insert(key) {
+            let tag = state.tag.clone();
+            state.obligations.push(Obligation {
+                site,
+                tag,
+                before: before_text,
+                after: after_text,
+                query,
+                symbols,
+                application,
+                key,
+            });
+        } else {
+            state.repeats.push(Repeat {
+                site,
+                application,
+                key,
+            });
         }
     }
 
@@ -1303,5 +1332,52 @@ mod tests {
             &branch(Cond::Lt, r(0), r(1)),
             &branch(Cond::Cc, r(0), r(1))
         )));
+    }
+
+    #[test]
+    fn a_repeated_query_keeps_its_application() {
+        let _serial = SERIAL.lock().expect("serial validation tests");
+        begin("test");
+        let (before, after) = (
+            assign(1, 64, Expr::reg(0, 64)),
+            assign(1, 64, Expr::reg(2, 64)),
+        );
+        Block::after(&[]).rewrite("test", 1, &before, &after);
+        Block::after(&[]).rewrite("test", 2, &before, &after);
+        let recorded = take();
+        assert_eq!(recorded.obligations.len(), 1);
+        let [repeat] = &recorded.repeats[..] else {
+            panic!("{:?}", recorded.repeats);
+        };
+        assert_eq!(repeat.application, 2);
+        assert_eq!(repeat.key, recorded.obligations[0].key);
+    }
+
+    #[test]
+    fn reordered_blocks_go_to_the_whole_check() {
+        let _serial = SERIAL.lock().expect("serial validation tests");
+        let block = |start| velk_ir::ir::Block {
+            start,
+            stmts: vec![assign(0, 64, Expr::Const(start))],
+        };
+        let before = vec![block(0x10), block(0x20), block(0x30)];
+        let mut ir = FunctionIr::single_block(velk_base::target::Isa::X86_64, Vec::new());
+        ir.blocks = vec![block(0x10), block(0x30), block(0x20)];
+        begin("test");
+        applied(
+            "test",
+            before,
+            &ir,
+            &velk_analysis::passes::Callees::default(),
+        );
+        let recorded = take();
+        assert!(
+            recorded
+                .skipped
+                .contains_key(&("test", "blocks were reordered".to_owned())),
+            "{:?}",
+            recorded.skipped
+        );
+        assert!(recorded.unchecked.contains(&1));
     }
 }

@@ -44,14 +44,24 @@ fn store(addr: Expr, value: Expr) -> Stmt {
 }
 
 fn call() -> Stmt {
+    call_of(Convention::SysV, Some(Vec::new()), None)
+}
+
+/// A call to 0x2000 of `convention` with `args`, declared when `abi` is
+/// given.
+fn call_of(
+    convention: Convention,
+    args: Option<Vec<Expr>>,
+    abi: Option<std::sync::Arc<velk_types::types::calls::CallAbi>>,
+) -> Stmt {
     Stmt::Call {
         kind: velk_types::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
-        convention: Convention::SysV,
-        args: Some(Vec::new()),
+        convention,
+        args,
         floats_named: false,
-        abi: None,
+        abi,
         outputs: Vec::new(),
         clobbers: None,
         via: None,
@@ -2381,4 +2391,127 @@ fn the_moves_of_the_stack_pointer_may_go_with_the_saves_they_made_room_for() {
         *args = None;
     }
     assert!(matches!(checked(vec![unknown]), Verdict::Unchecked(_)));
+}
+
+/// A call of the `AArch64` procedure call standard, declared when `abi` is
+/// given, that changes no register: the tests' stack pointer is x4 here.
+fn aapcs_call(abi: Option<std::sync::Arc<velk_types::types::calls::CallAbi>>) -> Stmt {
+    let mut call = call_of(Convention::Aapcs64, Some(Vec::new()), abi);
+    if let Stmt::Call { clobbers, .. } = &mut call {
+        *clobbers = Some(Default::default());
+    }
+    call
+}
+
+/// A declared call reading `dependencies`, passing something through
+/// memory when `deferred_memory` is set.
+fn declared(
+    dependencies: Vec<u16>,
+    deferred_memory: bool,
+) -> std::sync::Arc<velk_types::types::calls::CallAbi> {
+    use std::sync::Arc;
+    use velk_types::types::calls::{CallAbi, CallDeclaration, CallFallback};
+    use velk_types::types::{AbiIssue, CType, DeclaredSignature};
+    Arc::new(CallAbi {
+        kind: velk_types::types::CallKind::Invoke,
+        declaration: Arc::new(CallDeclaration {
+            signature: DeclaredSignature {
+                params: Vec::new(),
+                ret: CType::Void,
+                variadic: false,
+                abi: Err(AbiIssue::UnknownLayout),
+            },
+            sources: Vec::new(),
+        }),
+        target: 0x2000,
+        convention: Convention::Aapcs64,
+        arguments: Vec::new(),
+        hidden_result: None,
+        dependencies,
+        deferred_memory,
+        fallback: CallFallback::Named {
+            count: 0,
+            floats_named: true,
+        },
+    })
+}
+
+#[test]
+fn a_frame_store_a_callee_may_reach_stays() {
+    let unchecked = |before: Vec<Stmt>, after: Vec<Stmt>| match removal(before, after) {
+        Verdict::Unchecked(reason) => reason,
+        other => panic!("{other:?}"),
+    };
+    let reached = "a store was removed from a frame whose address is used as a value";
+    // A declared callee that passes something through memory.
+    let deferred = aapcs_call(Some(declared(Vec::new(), true)));
+    assert_eq!(
+        unchecked(
+            vec![store(plus(4, 8), r(1)), deferred.clone()],
+            vec![deferred]
+        ),
+        reached
+    );
+    // The frame's address in x8, which the callee reads unnamed.
+    assert_eq!(
+        unchecked(
+            vec![
+                assign(8, plus(4, 8)),
+                store(plus(4, 8), r(1)),
+                aapcs_call(None)
+            ],
+            vec![assign(8, plus(4, 8)), aapcs_call(None)]
+        ),
+        reached
+    );
+}
+
+#[test]
+fn a_callee_of_unknown_arguments_reads_the_stack_pointer() {
+    let unknown = call_of(Convention::SysV, None, None);
+    let down = |k| raw_bin(BinOp::Sub, r(4), Expr::Const(k));
+    // The stores reach the same bytes, but the callee finds its stack
+    // arguments eight bytes apart.
+    let before = vec![block(
+        0x1000,
+        vec![
+            assign(4, down(8)),
+            store(r(4), r(1)),
+            unknown.clone(),
+            assign(4, plus(4, 8)),
+            ret(r(0)),
+        ],
+    )];
+    let after = vec![block(
+        0x1000,
+        vec![store(down(8), r(1)), unknown, ret(r(0))],
+    )];
+    let application = Application {
+        stack_entries: (4, Default::default()),
+        ..application(before, after)
+    };
+    assert!(
+        matches!(
+            check(&application, 50_000_000, 1_000_000_000),
+            Verdict::NotProved { .. }
+        ),
+        "the stack pointer at the call differs"
+    );
+}
+
+#[test]
+fn a_callee_passing_memory_keeps_no_frame_bytes() {
+    // The callee may write its stack arguments' slots, so the slot at the
+    // stack pointer may hold another value after the call.
+    let deferred = aapcs_call(Some(declared(Vec::new(), true)));
+    let before = in_frame(vec![
+        store(plus(4, 0), r(1)),
+        deferred.clone(),
+        assign(0, frame_load(0)),
+    ]);
+    let after = in_frame(vec![store(plus(4, 0), r(1)), deferred, assign(0, r(1))]);
+    assert!(matches!(
+        check(&framed(before, after), 50_000_000, 1_000_000_000),
+        Verdict::NotProved { .. }
+    ));
 }

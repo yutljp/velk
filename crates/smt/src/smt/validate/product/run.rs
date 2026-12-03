@@ -478,6 +478,14 @@ pub(super) fn run(
                     new_stmt.unnamed_call_reads().into_iter().collect();
                 new_read.extend(new_stmt.declared_call_reads());
                 read.extend(new_read);
+                // A callee of unknown arguments, or a declared one passing
+                // something through memory, finds what the stack carries
+                // from the stack pointer.
+                if [old_stmt, new_stmt].iter().any(|stmt| {
+                    matches!(stmt, Stmt::Call { args: None, .. }) || stmt.has_deferred_call_memory()
+                }) {
+                    read.insert(application.stack_entries.0);
+                }
                 // A callee whose summary takes no result address does not
                 // read the register that would carry one.
                 if let Stmt::Call {
@@ -564,6 +572,9 @@ pub(super) fn run(
                 // The stack pointer, how far below where it was on entry
                 // each side has it, and how far past that the frame is kept.
                 let owned = match (application.private_frame, old_stmt) {
+                    // A declared callee that passes something through
+                    // memory may reach past its arguments' slots.
+                    _ if old_stmt.has_deferred_call_memory() => None,
                     // A callee of the AArch64 procedure call standard whose
                     // arguments are unknown writes only the stack arguments,
                     // which its caller places in its own frame: nothing at
