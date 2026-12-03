@@ -29,9 +29,10 @@
 
 mod common;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use velk::service::OpenOptions;
 use velk::service::{Binary, CacheLocation};
@@ -95,13 +96,17 @@ fn saved_at(directory: &std::path::Path, tag: &str, index: usize) -> std::path::
 }
 
 /// Answers kept from earlier runs, by the digest of what was checked, in a
-/// directory named by everything else the answer depends on: the source of
-/// the checks, the solver and the work allowed. A run of anything else
-/// starts empty and removes what other runs kept.
+/// file named by everything else an answer depends on: the source of the
+/// checks, the solver and the work allowed. A run of anything else starts
+/// empty and removes what other runs kept.
 struct Kept {
-    directory: std::path::PathBuf,
+    file: Mutex<std::fs::File>,
+    /// Whether each statement's query was proved.
+    statements: Mutex<HashMap<String, bool>>,
+    /// Each application's verdict, as [`Kept::keep_application`] writes it.
+    applications: Mutex<HashMap<String, serde_json::Value>>,
     /// Answers reused in this run: statements, then applications.
-    reused: [std::sync::atomic::AtomicUsize; 2],
+    reused: [AtomicUsize; 2],
 }
 
 impl Kept {
@@ -122,54 +127,79 @@ impl Kept {
             )
             .as_bytes(),
         );
-        let root = common::root().join("target/validate-kept");
-        let name = hex(&context.finalize().into());
-        if let Ok(entries) = std::fs::read_dir(&root) {
-            for entry in entries.flatten() {
-                if entry.file_name() != name.as_str() {
-                    let _ = std::fs::remove_dir_all(entry.path());
-                }
+        let directory = common::root().join("target/validate-kept");
+        let name = format!("{}.jsonl", hex(&context.finalize().into()));
+        std::fs::create_dir_all(&directory).expect("create target/validate-kept");
+        for entry in std::fs::read_dir(&directory)
+            .expect("list target/validate-kept")
+            .flatten()
+        {
+            if entry.file_name() != name.as_str() {
+                let _ = std::fs::remove_file(entry.path());
             }
         }
-        let directory = root.join(name);
-        for kind in ["statement", "application"] {
-            std::fs::create_dir_all(directory.join(kind)).expect("create the kept answers");
+        let path = directory.join(name);
+        let mut statements = HashMap::new();
+        let mut applications = HashMap::new();
+        // A line a run cut short does not parse and is passed over.
+        for line in std::fs::read_to_string(&path).unwrap_or_default().lines() {
+            let Ok(mut kept) = serde_json::from_str::<serde_json::Value>(line) else {
+                continue;
+            };
+            if let Some(key) = kept["statement"].as_str() {
+                statements.insert(key.to_owned(), kept["proved"] == true);
+            } else if let Some(key) = kept["application"].take().as_str() {
+                applications.insert(key.to_owned(), kept);
+            }
         }
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
+            .expect("open the kept answers");
         Self {
-            directory,
+            file: Mutex::new(file),
+            statements: Mutex::new(statements),
+            applications: Mutex::new(applications),
             reused: Default::default(),
         }
     }
 
-    fn path(&self, kind: &str, key: &validate::Digest) -> std::path::PathBuf {
-        self.directory.join(kind).join(hex(key))
-    }
-
-    fn get(&self, kind: &str, key: &validate::Digest) -> Option<String> {
-        std::fs::read_to_string(self.path(kind, key)).ok()
-    }
-
-    /// Writes whole or not at all, for runs at once and runs cut short.
-    fn put(&self, kind: &str, key: &validate::Digest, text: &str) {
-        let path = self.path(kind, key);
-        let partial = path.with_extension(format!("{}", std::process::id()));
-        std::fs::write(&partial, text).expect("keep an answer");
-        std::fs::rename(&partial, &path).expect("keep an answer");
+    fn append(&self, kept: &serde_json::Value) {
+        let mut file = self.file.lock().expect("kept answers");
+        std::io::Write::write_all(&mut *file, format!("{kept}\n").as_bytes())
+            .expect("keep an answer");
     }
 
     /// Whether a statement's query was proved, when a run answered it.
     fn statement(&self, key: &validate::Digest) -> Option<bool> {
-        let proved = self.get("statement", key).map(|text| text == "proved")?;
-        self.reused[0].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let proved = *self
+            .statements
+            .lock()
+            .expect("kept answers")
+            .get(&hex(key))?;
+        self.reused[0].fetch_add(1, Ordering::Relaxed);
         Some(proved)
+    }
+
+    fn keep_statement(&self, key: &validate::Digest, proved: bool) {
+        self.statements
+            .lock()
+            .expect("kept answers")
+            .insert(hex(key), proved);
+        self.append(&serde_json::json!({ "statement": hex(key), "proved": proved }));
     }
 
     /// An application's verdict, when a run proved it or ran out of time on
     /// it with no more time than `seconds` allows; any other verdict is
     /// found again, for what it reports.
     fn application(&self, key: &validate::Digest, seconds: Option<u64>) -> Option<Verdict> {
-        let text = self.get("application", key)?;
-        let kept: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let kept = self
+            .applications
+            .lock()
+            .expect("kept answers")
+            .get(&hex(key))?
+            .clone();
         let verdict = match kept["verdict"].as_str()? {
             "proved" => Verdict::Proved,
             "undecided" => {
@@ -184,7 +214,7 @@ impl Kept {
             }
             _ => return None,
         };
-        self.reused[1].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        self.reused[1].fetch_add(1, Ordering::Relaxed);
         Some(verdict)
     }
 
@@ -199,7 +229,13 @@ impl Kept {
             }),
             _ => return,
         };
-        self.put("application", key, &kept.to_string());
+        let mut line = kept.clone();
+        line["application"] = hex(key).into();
+        self.append(&line);
+        self.applications
+            .lock()
+            .expect("kept answers")
+            .insert(hex(key), kept);
     }
 }
 
@@ -421,11 +457,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             for (obligation, answer) in fresh.iter().zip(&answers) {
                 let proved = *answer == Answer::Proved;
                 answered.insert(obligation.key, proved);
-                kept.put(
-                    "statement",
-                    &obligation.key,
-                    if proved { "proved" } else { "not proved" },
-                );
+                kept.keep_statement(&obligation.key, proved);
             }
             let checks = recorded
                 .obligations
@@ -549,8 +581,8 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         "validation over {} fixtures, reusing {} statement answers and {} application \
          verdicts kept from earlier runs:",
         fixtures.len(),
-        kept.reused[0].load(std::sync::atomic::Ordering::Relaxed),
-        kept.reused[1].load(std::sync::atomic::Ordering::Relaxed)
+        kept.reused[0].load(Ordering::Relaxed),
+        kept.reused[1].load(Ordering::Relaxed)
     );
     for (site, tally) in &sites {
         eprintln!(
