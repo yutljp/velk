@@ -3,9 +3,10 @@
 //!
 //! Each run starts both sides in one state the function's start allows and
 //! runs them block by block, as the product does, with what the solver may
-//! choose fixed to particular values: a call leaves the same values on both
-//! sides, the 32-bit ones a narrow result needs, and the original side's
-//! memory as it was before the call, which keeps every byte a call keeps;
+//! choose fixed to particular values: a call or a machine statement leaves
+//! the same values on both sides, the 32-bit ones a narrow result needs,
+//! and the original side's memory as it was before it, which keeps every
+//! byte one keeps;
 //! an operation without a model is a function of its arguments; an
 //! undefined value of the original is any value. Every state a run enters a
 //! block in is then one the solver's model reaches, so an equation false
@@ -18,9 +19,13 @@
 //! A run ends at a return, and stops where the model leaves a choice this
 //! does not make: a division by zero, a floating-point result the processor
 //! running velk would choose, a statement other than an assignment, store,
-//! call or branch. A rewritten side with undefined values of its own, or
-//! with calls that change or set other registers than the original's, is
-//! not run: the product takes those from the original.
+//! call, machine statement or branch. A rewritten side with undefined
+//! values of its own, or with calls or machine statements that change or
+//! set other registers than the original's, is not run: the product takes
+//! those from the original.
+//!
+//! The runs start from values of four kinds, as registers and memory hold
+//! any value or small ones, so that both ways of a bounds check are taken.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
@@ -31,7 +36,7 @@ use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::modeled;
 
 /// How many runs start from different states.
-const RUNS: u64 = 8;
+const RUNS: u64 = 16;
 /// How many statements both sides run at most in one run.
 const STEPS: usize = 40_000;
 
@@ -54,8 +59,15 @@ fn runnable(application: &Application) -> bool {
         block
             .stmts
             .iter()
-            .filter(|stmt| matches!(stmt, Stmt::Call { .. }))
-            .map(|stmt| (stmt.call_clobbers(), stmt.call_outputs().to_vec()))
+            .filter_map(|stmt| match stmt {
+                Stmt::Call { .. } => Some((
+                    stmt.call_clobbers(),
+                    stmt.call_outputs().to_vec(),
+                    Vec::new(),
+                )),
+                Stmt::Machine { outputs, .. } => Some((Vec::new(), Vec::new(), outputs.clone())),
+                _ => None,
+            })
             .collect()
     };
     application.before.len() == application.after.len()
@@ -102,6 +114,8 @@ fn chosen(parts: &[u64]) -> u64 {
 /// What one side holds.
 #[derive(Clone)]
 struct State {
+    /// The run, whose two lowest bits say whether registers and memory hold
+    /// small values where nothing was written.
     seed: u64,
     registers: BTreeMap<u16, u64>,
     /// The bytes written; any other holds what `chosen` gives its address.
@@ -110,20 +124,28 @@ struct State {
 
 impl State {
     fn register(&self, index: u16) -> u64 {
-        self.registers
-            .get(&index)
-            .copied()
-            .unwrap_or_else(|| chosen(&[self.seed, 1, u64::from(index)]))
+        self.registers.get(&index).copied().unwrap_or_else(|| {
+            let value = chosen(&[self.seed, 1, u64::from(index)]);
+            if self.seed & 1 == 1 {
+                value % 64
+            } else {
+                value
+            }
+        })
     }
 
     fn load(&self, address: u64, width: u8) -> u64 {
         (0..u64::from(width)).fold(0, |value, byte| {
             let at = address.wrapping_add(byte);
-            let held = self
-                .memory
-                .get(&at)
-                .copied()
-                .unwrap_or_else(|| chosen(&[self.seed, 2, at]) as u8);
+            let held = self.memory.get(&at).copied().unwrap_or_else(|| {
+                let value = chosen(&[self.seed, 2, at]) as u8;
+                // A small value in each aligned eight bytes.
+                match (self.seed & 2 == 2, at % 8) {
+                    (false, _) => value,
+                    (true, 0) => value % 64,
+                    (true, _) => 0,
+                }
+            });
             value | (u64::from(held) << (8 * byte))
         })
     }
@@ -368,14 +390,15 @@ fn run(
                 for (dest, value) in outputs {
                     set(state, dest, value);
                 }
-                match &mut calls {
-                    Calls::Record(memories) => memories.push(state.memory.clone()),
-                    Calls::Find(memories) => {
-                        state
-                            .memory
-                            .clone_from(memories.get(usize::try_from(made).ok()?)?);
-                    }
+                leave(state, &mut calls, made)?;
+                made += 1;
+            }
+            Stmt::Machine { outputs, .. } => {
+                for (number, output) in outputs.iter().enumerate() {
+                    let parts = [key[0], key[1], key[2], 6, made, number as u64];
+                    set(state, *output, chosen(&parts));
                 }
+                leave(state, &mut calls, made)?;
                 made += 1;
             }
             Stmt::Brif {
@@ -413,6 +436,20 @@ fn run(
         }
     }
     Some(None)
+}
+
+/// The memory the `made`-th call or machine statement leaves: the
+/// original side's as it was, which the rewritten side then finds.
+fn leave(state: &mut State, calls: &mut Calls, made: u64) -> Option<()> {
+    match calls {
+        Calls::Record(memories) => memories.push(state.memory.clone()),
+        Calls::Find(memories) => {
+            state
+                .memory
+                .clone_from(memories.get(usize::try_from(made).ok()?)?);
+        }
+    }
+    Some(())
 }
 
 /// Writes `value` to `dest`, which an assignment of any width writes whole.
