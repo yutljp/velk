@@ -36,7 +36,7 @@ const f = velk.open("app").getFunction("mba_add");
 ```
 
 The fixture source is `tests/cases/mba/expressions.c`.
-`sh tests/scripts/make_mba_fixtures.sh` builds x86-64 and AArch64 objects with Clang
+`sh tests/scripts/make_mba_fixtures.sh` builds x86-64 and AArch64 objects
 at `-O0` and `-O2`. `cargo test --release --test mba -- --test-threads 3`
 compiles printed C at both optimization levels and compares it with native source
 and independent unsigned formulas, including boundary inputs. The same test checks

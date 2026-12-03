@@ -2,8 +2,8 @@
 
 The Windows header library keeps supported function pointer fields, including their
 parameter types, return types, and calling conventions. This includes vtables for
-`IUnknown`, `IDispatch`, `IStream`, and other interfaces declared by the included
-mingw-w64 headers. Field offsets and widths are specific to x86-32 or x86-64.
+`IUnknown`, `IDispatch`, `IStream`, and other interfaces declared by the bundled
+Windows headers. Field offsets and widths are specific to x86-32 or x86-64.
 Unsupported fields remain padding, including callbacks whose alignment cannot be
 represented by a naturally aligned structure.
 

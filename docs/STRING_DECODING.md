@@ -1,13 +1,12 @@
 # Automatic string recovery
 
-String recovery runs loaded instructions through the IR interpreter. It observes
-calls with buffer pointers and a known following integer byte length, and inline buffer
-writes before a call that uses the buffer. Decoder names do not select candidates.
-The result is a comment containing the text and the machine instruction address.
-When several calls have the same target, a unique named buffer can identify the
-call. Otherwise comments follow the function, because the rendered IR no longer
-keeps the instruction address of each call.
-Comments do not replace instructions, calls or data.
+String recovery runs loaded instructions through the IR interpreter. It observes calls that
+receive a buffer pointer followed by a known integer byte length, and inline buffer writes
+before a call that uses the buffer; decoder names play no part. Each result becomes a comment
+with the text and the machine instruction address. When several calls have the same target, a
+unique named buffer can identify the call; otherwise the comments follow the function, because
+the printed code does not keep each call's instruction address. Comments do not replace
+instructions, calls or data.
 
 ```sh
 velk --strings app.elf --contains sample
@@ -16,22 +15,19 @@ velk --strings app.elf --no-string-decoding
 velk -D app.elf case_xor --no-string-decoding
 ```
 
-The strings result keeps file-backed literals in `strings`. `decodedStrings`
-contains recovered text, `addr` (output buffer), `function` (containing function),
-`site` (decoder call or subsequent buffer use), `decoder`, `decoderName`, `stack`
-`key` (the constant argument immediately after a known length, when present),
-and `encoding`. `decodedConfigurations` contains decoded JSON or delimited
-key/value buffers with at least two string or integer fields when a tokenize,
-integer-conversion or formatted-scan function also receives a pointer into the buffer.
-Each result lists the observed function name in `evidence`, along with the same decoder and call-site
-provenance. JSON object paths are flattened with dots;
-arrays use indexed paths. Stack and heap addresses refer to the emulator, not a
-runtime process. `--contains` filters each result by its decoded text.
-`decodedStrings` also lists parsing functions that received pointers into the
-buffer in its `evidence` field.
+The strings result keeps file-backed literals in `strings`. `decodedStrings` contains the
+recovered `text`, `addr` (output buffer), `function` (containing function), `site` (decoder call
+or later buffer use), `decoder`, `decoderName`, `stack`, `key` (the constant argument right
+after a known length, when present), `encoding`, and `evidence` (parsing functions that received
+pointers into the buffer). Stack and heap addresses refer to the emulator, not a running
+process. `--contains` filters results by their decoded text.
 
-The shared `velk::string_decoding::configurations` function extracts these fields
-from recovered strings for other analyses, including indicator extraction.
+`decodedConfigurations` contains decoded JSON or delimited key/value buffers with at least two
+string or integer fields, when a tokenizing, integer-conversion or formatted-scan function also
+receives a pointer into the buffer. Each has the same provenance fields, the consuming functions
+in `evidence`, and `fields`; JSON object paths are flattened with dots, and arrays use indexed
+paths. `velk::string_decoding::configurations` extracts these fields for other analyses,
+including [indicator extraction](IOCS.md).
 
 ```js
 const b = velk.open("app.elf");
@@ -48,45 +44,36 @@ const b = velk.open("app.elf");
 b.getFunction("case_xor").decompile({decodeStrings: false});
 ```
 
-MCP clients use these same JavaScript operations through `velk_run_script`.
-`velk_read_api` describes their fields and options.
+MCP clients use these JavaScript operations through `velk_run_script`, and `velk_read_api`
+describes their fields and options.
 
 ## Acceptance and bounds
 
-Registers and uninitialized stack or heap bytes are unknown during recovery.
-Loaded data starts from its file image, including zero-filled sections. Execution
-before a function's entry, including writes by earlier invocations, is not
-reconstructed. Unknown
-control flow or input, unsupported instructions, traps, unhandled calls and limits
-stop execution. A decoder result requires normal return and writes confined to its
-argument buffers, local stack and by-value stack arguments. Return destinations
-must be known and unchanged. A completed decoder call can be recorded even
-if later instructions in its caller stop. Inline results are observed before the
-buffer is passed to a subsequent call; that call is not skipped or guessed.
+During recovery, registers and uninitialized stack or heap bytes are unknown, and loaded data
+starts from its file image. Execution before a function's entry is not reconstructed. Unknown
+control flow or input, unsupported instructions, traps, unhandled calls and limits stop
+execution. A decoder result requires a normal return, writes confined to its argument buffers,
+local stack and stack arguments, and known, unchanged return destinations. A completed decoder
+call is recorded even if later instructions in its caller stop. Inline results are observed
+before the buffer is passed to the next call, which is neither skipped nor guessed.
 
-Text must have a known terminator, at least four characters and valid UTF-8 or
-little-endian UTF-16, without control characters except tab and line breaks.
-An unchanged known zero byte (or zero UTF-16 unit) immediately after the byte
-count can terminate the result. Writes beyond the recovered terminator within
-an output buffer cause that result to be rejected.
-Recovery requires transformed bytes. Literal bytes individually assembled on the
-stack additionally qualify at recognized C string uses (`puts`, `strlen`,
-`strcmp`, `strncmp`, `strcpy`). Ordinary byte copies do not qualify.
+Text must have a known terminator, at least four characters and valid UTF-8 or little-endian
+UTF-16, without control characters other than tab and line breaks. An unchanged zero byte (or
+zero UTF-16 unit) right after the byte count can terminate the result. Writes past the
+terminator within the output buffer reject the result. The bytes must have been transformed;
+literal bytes assembled one by one on the stack also qualify when passed to `puts`, `strlen`,
+`strcmp`, `strncmp` or `strcpy`, but plain byte copies do not.
 
-Each function has a 200000-statement budget.
-Recovery tracks at most 64 KiB of written bytes, 200000 byte-write events, 4096 bytes
-per output buffer and 64 results per function. A whole-binary strings scan examines
-every function. Interpreter code-size and call-depth
-limits also apply. The caller's deadline is checked at execution and lifting
-boundaries. Results are cached per function.
-Budgets can cause misses. Go calling conventions, unknown lengths, unterminated
-buffers and strings shorter than four characters are left unchanged.
+Each function has a budget of 200000 statements, 64 KiB of written bytes, 200000 byte writes,
+4096 bytes per output buffer and 64 results; the interpreter's code-size and call-depth limits
+also apply, and the caller's deadline is checked. Results are cached per function. Budgets can
+cause misses. Go calling conventions, unknown lengths, unterminated buffers and strings shorter
+than four characters are left unchanged.
 
 ## Reproducible examples
 
 `sh tests/scripts/make_string_decoding_fixtures.sh` builds the example functions in
-`target/string-decoding-fixtures/`. Substitute
-`target/string-decoding-fixtures/x86_64.O0.elf` for `app.elf` above.
-`cargo test --release --test string_decoding -- --test-threads 3 --nocapture`
-compares recovered text with source and native execution, reports found/wrong/missed
-counts per style and architecture, and runs the shell and JavaScript examples.
+`target/string-decoding-fixtures/`. Substitute `target/string-decoding-fixtures/x86_64.O0.elf`
+for `app.elf` above. `cargo test --release --test string_decoding -- --test-threads 3 --nocapture`
+compares recovered text with the source and native execution, reports found, wrong and missed
+counts per style and architecture, and runs the examples on this page.
