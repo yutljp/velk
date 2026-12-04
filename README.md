@@ -6,6 +6,10 @@
 
 Turn machine code back into C that compiles.
 
+[![CI](https://github.com/yutljp/vlk/actions/workflows/ci.yml/badge.svg)](https://github.com/yutljp/vlk/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/vlk.svg)](https://crates.io/crates/vlk)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 </div>
 
 vlk is a decompiler: it reads executables and object files and prints C that computes the same
