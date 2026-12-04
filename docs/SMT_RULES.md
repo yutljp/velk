@@ -206,7 +206,9 @@ a time, the application is checked as a whole:
 - When the equations do not prove an application, it goes to Z3's Horn engine, which may find any
   invariant, including ranges, or report a path from the function's start on which an obligation
   fails. The engine runs in its own process, limited to 120 seconds and 2 GB; when it stops, the
-  verdict of the equations stands.
+  verdict of the equations stands. An application whose frame stays private is checked first
+  with callees that may write any memory and then, unless that proves it, with the frame's bytes
+  kept across calls; only the second check asks the Horn engine, as it assumes more.
 - An undefined value, such as a register a call leaves without a value, may be any value, chosen
   independently at each place. When both sides assign one alike at the same place, it has the same
   value on both sides. Where the rewritten side has an undefined value in place of an expression

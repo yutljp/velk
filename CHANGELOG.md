@@ -14,6 +14,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the rest of a group of invariant candidates again as soon as a model drops some of them. On the
   same sample, the check proved 91, 79 of the 80 proved before among them, and took 36% less time
   on those 80 than before either change.
+- The whole-function check asks the Horn engine only with a private frame's bytes kept across
+  calls, where it has that model too, and no longer first without them. On 113 rewrites of an
+  AArch64 test program, it proved 97 instead of 92, all 92 among them, in 17% less time on those.
 
 ### Fixed
 

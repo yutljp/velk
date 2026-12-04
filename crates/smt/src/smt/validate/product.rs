@@ -410,15 +410,18 @@ fn check_with(
     }
     // A callee that may write any memory makes queries the solver decides
     // quickly; keeping a private frame's bytes across calls is for an
-    // application that model refutes, the refutation saying nothing while
-    // the frame's bytes are kept out.
+    // application that model does not prove, a refutation saying nothing
+    // while the frame's bytes are kept out. The Horn clauses are left to
+    // the model that keeps them: it assumes more, so what they prove of the
+    // other they prove of it too, and they take long.
+    let framed = application.private_frame.is_some();
     let coarse = Application {
         private_frame: None,
         ..application.clone()
     };
-    let verdict = check_model(&coarse, solver, rlimit, bounded_rlimit);
-    if application.private_frame.is_some() && matches!(verdict, Verdict::NotProved { .. }) {
-        return check_model(application, solver, rlimit, bounded_rlimit);
+    let verdict = check_model(&coarse, solver, rlimit, bounded_rlimit, !framed);
+    if framed && matches!(verdict, Verdict::NotProved { .. } | Verdict::Unknown { .. }) {
+        return check_model(application, solver, rlimit, bounded_rlimit, true);
     }
     verdict
 }
@@ -428,6 +431,7 @@ fn check_model(
     solver: &mut Solver,
     rlimit: u64,
     bounded_rlimit: u64,
+    clauses: bool,
 ) -> Verdict {
     if application.landing_pads {
         return Verdict::Unchecked("exceptions unwind into the function");
@@ -483,7 +487,7 @@ fn check_model(
         return Verdict::Proved;
     };
     // Equations cut short by the deadline leave no blocks for the clauses.
-    if solver.expired() {
+    if !clauses || solver.expired() {
         return failed;
     }
     let horned = solver.horn(
