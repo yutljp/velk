@@ -180,6 +180,24 @@ impl Solver {
         if let Some(reply) = self.replies.get(&key) {
             return reply.clone();
         }
+        // Floating point the solvers reason about slowly; with its
+        // computations abstracted, a proof stands, and a model drops
+        // invariant candidates.
+        if strategy == Strategy::WordLevel
+            && let Some(abstracted) = super::floats::abstracted(query)
+        {
+            let started = Instant::now();
+            let reply = self.answer(&abstracted, rlimit, strategy, names);
+            self.satisfied = None;
+            self.stats.queries[0] += 1;
+            self.stats.seconds[0] += started.elapsed().as_secs_f64();
+            if matches!(reply, Reply::Unsat)
+                || (!names.is_empty() && matches!(reply, Reply::Sat(_)))
+            {
+                self.replies.insert(key, reply.clone());
+                return reply;
+            }
+        }
         if strategy == Strategy::WordLevel
             && let Some(reply) = self.second(query, rlimit, names)
         {

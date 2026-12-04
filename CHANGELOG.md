@@ -17,6 +17,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The whole-function check asks the Horn engine only with a private frame's bytes kept across
   calls, where it has that model too, and no longer first without them. On 113 rewrites of an
   AArch64 test program, it proved 97 instead of 92, all 92 among them, in 17% less time on those.
+- The whole-function check first asks a query with floating-point computations as one with each
+  computation an unknown function of its bit-vector operands. On the same 113 rewrites, it proved
+  104 instead of 97, all 97 among them, in 30% less time in all.
 
 ### Fixed
 

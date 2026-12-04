@@ -199,6 +199,11 @@ a time, the application is checked as a whole:
   have, becomes an unspecified function of the float there, so that only Bitwuzla's proofs of such
   a query are taken. After eight undecided replies in a row, Bitwuzla is not asked again about
   that application. Without Bitwuzla, the check uses Z3 alone.
+- A query with floating-point computations is first asked with each computation that yields a
+  bit-vector or a truth value made an unknown function of the bit-vectors it reads, the same
+  function for the same form. A proof of that query is one of the query itself, and the solvers
+  find it without reasoning about floating point, which takes them long. Its models only drop
+  invariant candidates.
 - A query that word-level reasoning leaves undecided is asked again over integers, where linear
   operations keep their exact meaning modulo the width and other operations become unknown
   functions. This decides, for example, quotients recovered from a multiplication by a reciprocal

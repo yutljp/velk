@@ -81,6 +81,7 @@
 mod bitwuzla;
 mod candidates;
 mod dead_stores;
+mod floats;
 mod horn;
 mod poison;
 mod run;

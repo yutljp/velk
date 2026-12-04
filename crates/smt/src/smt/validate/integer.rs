@@ -13,12 +13,12 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum Sexp {
+pub(super) enum Sexp {
     Atom(String),
     List(Vec<Sexp>),
 }
 
-fn parse(text: &str) -> Option<Vec<Sexp>> {
+pub(super) fn parse(text: &str) -> Option<Vec<Sexp>> {
     let mut stack: Vec<Vec<Sexp>> = vec![Vec::new()];
     let mut chars = text.char_indices().peekable();
     while let Some((start, c)) = chars.next() {
@@ -864,7 +864,7 @@ pub(super) fn translate(query: &str) -> Option<String> {
     Some(translated)
 }
 
-fn print(sexp: &Sexp) -> String {
+pub(super) fn print(sexp: &Sexp) -> String {
     match sexp {
         Sexp::Atom(atom) => atom.clone(),
         Sexp::List(items) => format!(

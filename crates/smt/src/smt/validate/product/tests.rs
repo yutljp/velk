@@ -2748,3 +2748,70 @@ fn bitwuzla_replies_are_taken_only_where_sound() {
         Some(Reply::Unsat)
     ));
 }
+
+#[test]
+fn float_computations_are_abstracted_alike() {
+    use super::floats::abstracted;
+    let declared = "(set-option :produce-models true)\n\
+                    (declare-const a1 (_ BitVec 64))\n(declare-const b1 (_ BitVec 64))\n\
+                    (declare-const h (_ BitVec 64))\n";
+    let product = |x: &str| {
+        format!(
+            "(fp.to_ieee_bv (fp.mul RNE ((_ to_fp 11 53) ((_ extract 63 0) {x})) \
+             ((_ to_fp 11 53) h)))"
+        )
+    };
+    let integer = |x: &str| {
+        format!(
+            "(let ((operand0 {})) (ite (fp.isNaN ((_ to_fp 11 53) operand0)) (_ bv0 64) \
+             ((_ fp.to_sbv 64) RTZ (fp.roundToIntegral RTZ ((_ to_fp 11 53) operand0)))))",
+            product(x)
+        )
+    };
+    // The same computation of equal values is equal, without floating point.
+    let alike = format!(
+        "{declared}(define-fun d0 () Bool (= b1 a1))\n\
+         (define-fun d1 () Bool (= {} {}))\n(assert (and d0 (not d1)))\n",
+        integer("b1"),
+        integer("a1")
+    );
+    let text = abstracted(&alike).expect("an abstraction");
+    assert!(!text.contains("fp."), "{text}");
+    assert!(text.starts_with("(set-option :produce-models true)\n(declare-fun vlk.float0"));
+    let mut solver = Solver::start().expect("z3");
+    assert!(matches!(
+        solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+    // What only floating point makes true is not proved: no value is less
+    // than itself.
+    let less = format!("{declared}(assert (fp.lt ((_ to_fp 11 53) a1) ((_ to_fp 11 53) a1)))\n");
+    assert!(matches!(
+        solver.answer(&less, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+    let text = abstracted(&less).expect("an abstraction");
+    assert!(matches!(
+        solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Sat(_)
+    ));
+    // A model of the abstraction drops candidates; for an obligation, whose
+    // model would be a counterexample, the query itself is asked.
+    assert!(matches!(
+        solver.values(&less, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+    let named = format!(
+        "{declared}(define-fun d0 () Bool (fp.lt ((_ to_fp 11 53) a1) ((_ to_fp 11 53) a1)))\n\
+         (assert d0)\n"
+    );
+    assert!(matches!(
+        solver.values(&named, 5_000_000, Strategy::WordLevel, &["d0"]),
+        Reply::Sat(values) if values == [true]
+    ));
+    // A query without floating point has nothing to abstract.
+    assert_eq!(
+        abstracted("(declare-const a0 (_ BitVec 64))\n(assert true)\n"),
+        None
+    );
+}
