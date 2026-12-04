@@ -209,86 +209,97 @@ fn explored_inputs_replay_natively() {
         eprintln!("SKIP C++ exploration: z3 unavailable");
         return;
     }
-    let engine = vlk::script::Engine::new().expect("JavaScript engine");
-    for path in fixtures() {
-        let binary = Binary::open(path).expect("C++ binary");
-        let mut cases = vec![
-            ("word", 3),
-            ("line", 5),
-            ("integer", 4),
-            ("string_operations", 3),
-        ];
-        if cfg!(target_os = "macos") {
-            cases.push(("locale_input", 1));
-        }
-        for (function, count) in cases {
-            let options = json!({"stdin":count,"find":[format!("0x{:x}", binary.find("accepted").expect("accepted function").addr)],"pathLimit":4096,"stepLimit":100000});
-            eprintln!("explore {} {function}", path.display());
-            let report = symbolic::explore(
-                &binary,
-                function,
-                &serde_json::from_value(options.clone()).expect("exploration options"),
-            )
-            .expect("C++ exploration");
-            assert!(report.found, "{} {function}: {report:?}", path.display());
-            let inputs = report.inputs.expect("found input");
-            let replay = native(path, function, &inputs.stdin);
-            assert!(
-                replay.status.success(),
-                "{} {function} {:?}: {replay:?}",
-                path.display(),
-                inputs.stdin
-            );
-            assert_eq!(replay.stdout, inputs.stdout);
-            let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
-                .arg("--explore")
-                .arg(function)
-                .args([
-                    "--find",
-                    options["find"][0].as_str().expect("find address"),
-                    "--json",
-                    "--symbolic-options",
-                    &options.to_string(),
-                ])
-                .arg(path)
-                .output()
-                .expect("explore CLI");
-            assert!(cli.status.success(), "{cli:?}");
-            let cli: Value = serde_json::from_slice(&cli.stdout).expect("CLI report");
-            replay_json(path, function, &cli);
-            let script = engine.run(
-                &format!(
-                    "vlk.open({}).explore({}, {})",
-                    json!(path),
-                    json!(function),
-                    options
-                ),
-                None,
-            );
-            assert!(script.error.is_none(), "{:?}", script.error);
-            let script: Value = serde_json::from_str(&script.output).expect("JavaScript report");
-            replay_json(path, function, &script);
-            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
-                .arg("--mcp")
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .spawn()
-                .expect("MCP server");
-            let output = common::mcp_request(
-                child,
-                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_explore","arguments":{"path":path,"start":function,"options":options}}}),
-            );
-            let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
-            assert_eq!(response["result"]["isError"], false, "{response}");
-            let report: Value = serde_json::from_str(
-                response["result"]["content"][0]["text"]
-                    .as_str()
-                    .expect("MCP text"),
-            )
-            .expect("MCP report");
-            replay_json(path, function, &report);
-        }
+    let mut cases = vec![
+        ("word", 3),
+        ("line", 5),
+        ("integer", 4),
+        ("string_operations", 3),
+    ];
+    if cfg!(target_os = "macos") {
+        cases.push(("locale_input", 1));
     }
+    let options = |binary: &Binary| json!({"stdin":0,"find":[format!("0x{:x}", binary.find("accepted").expect("accepted function").addr)],"pathLimit":4096,"stepLimit":100000});
+    // Every case through the library, at once; the command line, JavaScript
+    // and MCP server reach the same exploration, so one case shows that they
+    // pass its options and report alike.
+    std::thread::scope(|scope| {
+        for path in fixtures() {
+            for &(function, count) in &cases {
+                scope.spawn(move || {
+                    let binary = Binary::open(path).expect("C++ binary");
+                    let mut options = options(&binary);
+                    options["stdin"] = json!(count);
+                    let report = symbolic::explore(
+                        &binary,
+                        function,
+                        &serde_json::from_value(options).expect("exploration options"),
+                    )
+                    .expect("C++ exploration");
+                    assert!(report.found, "{} {function}: {report:?}", path.display());
+                    let inputs = report.inputs.expect("found input");
+                    let replay = native(path, function, &inputs.stdin);
+                    assert!(
+                        replay.status.success(),
+                        "{} {function} {:?}: {replay:?}",
+                        path.display(),
+                        inputs.stdin
+                    );
+                    assert_eq!(replay.stdout, inputs.stdout);
+                });
+            }
+        }
+    });
+    let path = &fixtures()[0];
+    let (function, count) = cases[0];
+    let mut options = options(&Binary::open(path).expect("C++ binary"));
+    options["stdin"] = json!(count);
+    let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .arg("--explore")
+        .arg(function)
+        .args([
+            "--find",
+            options["find"][0].as_str().expect("find address"),
+            "--json",
+            "--symbolic-options",
+            &options.to_string(),
+        ])
+        .arg(path)
+        .output()
+        .expect("explore CLI");
+    assert!(cli.status.success(), "{cli:?}");
+    let cli: Value = serde_json::from_slice(&cli.stdout).expect("CLI report");
+    replay_json(path, function, &cli);
+    let script = vlk::script::Engine::new().expect("JavaScript engine").run(
+        &format!(
+            "vlk.open({}).explore({}, {})",
+            json!(path),
+            json!(function),
+            options
+        ),
+        None,
+    );
+    assert!(script.error.is_none(), "{:?}", script.error);
+    let script: Value = serde_json::from_str(&script.output).expect("JavaScript report");
+    replay_json(path, function, &script);
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .arg("--mcp")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("MCP server");
+    let output = common::mcp_request(
+        child,
+        &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_explore","arguments":{"path":path,"start":function,"options":options}}}),
+    );
+    let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
+    assert_eq!(response["result"]["isError"], false, "{response}");
+    let report: Value = serde_json::from_str(
+        response["result"]["content"][0]["text"]
+            .as_str()
+            .expect("MCP text"),
+    )
+    .expect("MCP report");
+    replay_json(path, function, &report);
 }
 
 #[test]

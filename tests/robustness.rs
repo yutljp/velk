@@ -31,20 +31,32 @@ fn damaged_fixtures_never_panic() {
         .into_iter()
         .filter(|fixture| !fixture.starts_with("metrics"))
         .collect();
-    common::in_parallel(&fixtures, |fixture| {
+    // Each damaged copy is its own piece of work, so that the copies of a
+    // large fixture do not run one after another.
+    let copies: Vec<_> = common::in_parallel(&fixtures, |fixture| {
         let bytes = std::fs::read(common::fixtures_dir().join(fixture)).expect("reading a fixture");
         let name = fixture.to_string_lossy().replace('/', "_");
-        for (index, variant) in damaged(&bytes).into_iter().enumerate() {
-            let path = scratch.join(format!("{name}.{index}"));
-            std::fs::write(&path, &variant).expect("writing a damaged copy");
-            let Ok(mut binary) = Binary::open(&path) else {
-                continue;
-            };
-            let addrs: Vec<u64> = binary.image().functions.keys().copied().take(200).collect();
-            for addr in addrs {
-                let _ = binary.decompile(addr, None, None);
-                let _ = binary.card(addr, 240, None, None);
-            }
+        damaged(&bytes)
+            .into_iter()
+            .enumerate()
+            .map(|(index, variant)| {
+                let path = scratch.join(format!("{name}.{index}"));
+                std::fs::write(&path, &variant).expect("writing a damaged copy");
+                path
+            })
+            .collect::<Vec<_>>()
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    common::in_parallel(&copies, |path| {
+        let Ok(mut binary) = Binary::open(path) else {
+            return;
+        };
+        let addrs: Vec<u64> = binary.image().functions.keys().copied().take(200).collect();
+        for addr in addrs {
+            let _ = binary.decompile(addr, None, None);
+            let _ = binary.card(addr, 240, None, None);
         }
     });
 }
