@@ -1,0 +1,22 @@
+name: Bug report
+description: Wrong output, a crash or a hang
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: Description
+      description: What happened, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      description: The command and the input file, or how to build it.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Environment
+      description: Output of `vlk --version` and your OS.
+    validations:
+      required: true
