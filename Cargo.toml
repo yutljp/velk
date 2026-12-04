@@ -51,7 +51,7 @@ description = "A decompiler that turns machine code back into C that compiles"
 readme = "README.md"
 keywords = ["decompiler", "reverse-engineering", "disassembler", "binary-analysis"]
 categories = ["command-line-utilities", "development-tools"]
-include = ["/src", "/build.rs", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+include = ["/src", "/build.rs", "/README.md", "/LICENSE"]
 
 [features]
 timing = ["vlk-base/timing"]

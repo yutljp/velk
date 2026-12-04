@@ -147,7 +147,6 @@ Development
 - [Architecture](docs/ARCHITECTURE.md)
 - [Testing](docs/TESTING.md)
 - [SMT checks](docs/SMT_RULES.md)
-- [Changelog](CHANGELOG.md)
 
 ## License
 
