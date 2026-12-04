@@ -1819,6 +1819,50 @@ fn a_difference_after_an_assignment_suggests_an_equation_over_the_entry_values()
 }
 
 #[test]
+fn a_candidate_a_guessed_model_dropped_is_kept_when_checked_again() {
+    if !crate::smt::z3_available("product validation") {
+        return;
+    }
+    // A loop multiplies by a register set before it; the rewrite multiplies
+    // by the constant. Abstracted, the two products are unrelated, and a
+    // model of that drops the equation the proof needs.
+    let blocks = |factor: Expr| {
+        vec![
+            block(0, vec![assign(10, Expr::Const(0x19_660d))]),
+            block(
+                1,
+                vec![
+                    assign(
+                        0,
+                        raw_bin(
+                            BinOp::Add,
+                            raw_bin(BinOp::Mul, r(0), factor),
+                            Expr::Const(0x3c6e_f35f),
+                        ),
+                    ),
+                    Stmt::Brif {
+                        at: None,
+                        cond: Cond::Ne,
+                        lhs: r(0),
+                        rhs: Expr::Const(0),
+                        target: 1,
+                    },
+                ],
+            ),
+            block(2, vec![ret(r(0))]),
+        ]
+    };
+    assert!(matches!(
+        verdict(blocks(r(10)), blocks(Expr::Const(0x19_660d))),
+        Verdict::Proved
+    ));
+    assert!(not_proved(&verdict(
+        blocks(r(10)),
+        blocks(Expr::Const(0x19_660e))
+    )));
+}
+
+#[test]
 fn a_register_replaced_by_a_constant_suggests_that_it_holds_the_constant() {
     // A loop multiplies by a register set before it; the rewrite puts the
     // constant in its place and drops a mask the product then needs not.
@@ -2795,8 +2839,8 @@ fn slow_computations_are_abstracted_alike() {
         solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
         Reply::Sat(_)
     ));
-    // A model of the abstraction drops candidates; for an obligation, whose
-    // model would be a counterexample, the query itself is asked.
+    // A model of the abstraction is taken only when its constants satisfy
+    // the query itself, so it drops no candidate the query keeps.
     assert!(matches!(
         solver.values(&less, 5_000_000, Strategy::WordLevel, &[]),
         Reply::Unsat
@@ -2805,8 +2849,27 @@ fn slow_computations_are_abstracted_alike() {
         "{declared}(define-fun d0 () Bool (fp.lt ((_ to_fp 11 53) a1) ((_ to_fp 11 53) a1)))\n\
          (assert d0)\n"
     );
+    // Not before it is set to: until then the abstraction's values guess.
     assert!(matches!(
         solver.values(&named, 5_000_000, Strategy::WordLevel, &["d0"]),
+        Reply::Sat(values) if values == [true]
+    ));
+    assert!(solver.guessed);
+    solver.exact = true;
+    assert!(matches!(
+        solver.values(&named, 5_000_000, Strategy::WordLevel, &["d0"]),
+        Reply::Unsat
+    ));
+    let commuted = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                    (define-fun d0 () Bool (= (bvmul a0 b0) (bvmul b0 a0)))\n(assert (not d0))\n";
+    assert!(matches!(
+        solver.values(commuted, 5_000_000, Strategy::WordLevel, &["d0"]),
+        Reply::Unsat
+    ));
+    let doubled = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                   (define-fun d0 () Bool (= (bvmul a0 b0) #x0000000000000006))\n(assert d0)\n";
+    assert!(matches!(
+        solver.values(doubled, 5_000_000, Strategy::WordLevel, &["d0"]),
         Reply::Sat(values) if values == [true]
     ));
     // So are products of two variables and division by one, but not a

@@ -409,6 +409,22 @@ fn check_with(
         Some(Err(reason)) => return Verdict::Unchecked(reason),
         None => {}
     }
+    let verdict = check_models(application, solver, rlimit, bounded_rlimit);
+    // Candidates dropped by a model of an abstracted query that is not one
+    // of the query may have been needed.
+    if matches!(verdict, Verdict::NotProved { .. }) && solver.guessed && !solver.expired() {
+        solver.exact = true;
+        return check_models(application, solver, rlimit, bounded_rlimit);
+    }
+    verdict
+}
+
+fn check_models(
+    application: &Application,
+    solver: &mut Solver,
+    rlimit: u64,
+    bounded_rlimit: u64,
+) -> Verdict {
     // A callee that may write any memory makes queries the solver decides
     // quickly; keeping a private frame's bytes across calls is for an
     // application that model does not prove, a refutation saying nothing

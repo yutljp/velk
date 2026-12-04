@@ -19,8 +19,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   AArch64 test program, it proved 97 instead of 92, all 92 among them, in 17% less time on those.
 - The whole-function check first asks a query with floating-point computations, products of two
   variables or division by a variable as one with each such computation an unknown function of its
-  bit-vector operands. On the same 113 rewrites, it proved 104 instead of 97, all 97 among them, in
-  41% less time in all.
+  bit-vector operands. A model of that query whose values do not satisfy the query itself only
+  guesses which invariant candidates to drop, and a check that guessed is made again without
+  guesses before it reports a counterexample. On 113 rewrites of an AArch64 test program it proves
+  99 where the check without products and divisions abstracted proves 94, in 16% less time.
 
 ### Fixed
 

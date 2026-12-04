@@ -48,6 +48,14 @@ pub(crate) struct Solver {
     /// function's queries are of a kind it is slow on, and it is asked no
     /// more.
     misses: usize,
+    /// Whether a model of an abstracted query is taken only when it is one
+    /// of the query itself.
+    pub(super) exact: bool,
+    /// Whether a model of an abstracted query that is not one of the query
+    /// dropped invariant candidates.
+    pub(super) guessed: bool,
+    /// The values guessed so, by the key of their query.
+    guesses: HashMap<(Digest, Strategy, u64), Reply>,
 }
 
 const MISSES: usize = 8;
@@ -116,6 +124,9 @@ impl Solver {
             sampler: None,
             bitwuzla: Second::Unstarted,
             misses: 0,
+            exact: false,
+            guessed: false,
+            guesses: HashMap::new(),
         })
     }
 
@@ -132,6 +143,9 @@ impl Solver {
             self.stats = std::mem::take(&mut old.stats);
             self.replies = std::mem::take(&mut old.replies);
             self.horns = std::mem::take(&mut old.horns);
+            self.exact = old.exact;
+            self.guessed = old.guessed;
+            self.guesses = std::mem::take(&mut old.guesses);
         }
         lines
     }
@@ -180,20 +194,46 @@ impl Solver {
         if let Some(reply) = self.replies.get(&key) {
             return reply.clone();
         }
+        if !self.exact
+            && let Some(reply) = self.guesses.get(&key)
+        {
+            return reply.clone();
+        }
         // With the computations the solvers reason about slowly abstracted,
-        // a proof stands, and a model drops invariant candidates.
+        // a proof stands. A model of the abstraction need not be one of the
+        // query: its constants are given to the query, which then takes
+        // little reasoning, and drop invariant candidates when they satisfy
+        // it. When they do not, the abstraction's values still drop them,
+        // but not after [`Solver::exact`] is set; a check that fails after
+        // such a guess is made again with it set.
         if strategy == Strategy::WordLevel
             && let Some(abstracted) = super::abstraction::abstracted(query)
         {
             let started = Instant::now();
-            let reply = self.answer(&abstracted, rlimit, strategy, names);
+            let reply = match self.answer(&abstracted, rlimit, strategy, names) {
+                Reply::Unsat => Some((Reply::Unsat, true)),
+                Reply::Sat(guess) if !names.is_empty() => {
+                    match self
+                        .pinned(query)
+                        .map(|pinned| self.answer(&pinned, rlimit, strategy, names))
+                    {
+                        Some(reply @ Reply::Sat(_)) => Some((reply, true)),
+                        _ if self.exact => None,
+                        _ => Some((Reply::Sat(guess), false)),
+                    }
+                }
+                _ => None,
+            };
             self.satisfied = None;
             self.stats.queries[0] += 1;
             self.stats.seconds[0] += started.elapsed().as_secs_f64();
-            if matches!(reply, Reply::Unsat)
-                || (!names.is_empty() && matches!(reply, Reply::Sat(_)))
-            {
-                self.replies.insert(key, reply.clone());
+            if let Some((reply, kept)) = reply {
+                if kept {
+                    self.replies.insert(key, reply.clone());
+                } else {
+                    self.guessed = true;
+                    self.guesses.insert(key, reply.clone());
+                }
                 return reply;
             }
         }
@@ -217,6 +257,37 @@ impl Solver {
         }
         self.replies.insert(key, reply.clone());
         reply
+    }
+
+    /// `query` with each bit-vector constant it declares set to its value in
+    /// the model z3 just found, or none when z3 gives no values.
+    fn pinned(&mut self, query: &str) -> Option<String> {
+        let constants: Vec<&str> = query
+            .lines()
+            .filter_map(|line| {
+                let rest = line.strip_prefix("(declare-const ")?;
+                let (name, sort) = rest.split_once(' ')?;
+                sort.starts_with("(_ BitVec").then_some(name)
+            })
+            .collect();
+        if constants.is_empty() {
+            return None;
+        }
+        let text = self
+            .reply(&format!("(get-value ({}))", constants.join(" ")))
+            .ok()?;
+        let values: Vec<&str> = text
+            .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
+            .filter(|token| token.starts_with('#'))
+            .collect();
+        if values.len() != constants.len() {
+            return None;
+        }
+        let mut pinned = query.to_owned();
+        for (constant, value) in constants.iter().zip(values) {
+            pinned.push_str(&format!("(assert (= {constant} {value}))\n"));
+        }
+        Some(pinned)
     }
 
     /// Whether the Horn clauses `text` are satisfiable. Clauses solved

@@ -203,7 +203,10 @@ a time, the application is checked as a whole:
   an unknown function of the bit-vectors it reads, the same function for the same form: floating-
   point arithmetic that yields a bit-vector or a truth value, products of two values that are not
   constants, and division by one. A proof of that query is one of the query itself. Its models only
-  drop invariant candidates.
+  drop invariant candidates: a model whose constant values satisfy the query itself drops them as
+  any model does. One that does not is a guess, which may drop a candidate the proof needs; when a
+  check that guessed ends unproved, it is made again taking no guesses, and only that check can
+  report a counterexample.
 - A query that word-level reasoning leaves undecided is asked again over integers, where linear
   operations keep their exact meaning modulo the width and other operations become unknown
   functions. This decides, for example, quotients recovered from a multiplication by a reciprocal
