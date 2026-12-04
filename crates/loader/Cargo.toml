@@ -24,18 +24,20 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 sha2 = "0.11.1"
 yaxpeax-arch = "0.3"
-yaxpeax-arm = "0.5.0"
 vlk-arch = { version = "0.3.0", path = "../arch" }
 vlk-base = { version = "0.3.0", path = "../base" }
-vlk-ir = { version = "0.3.0", path = "../ir" }
 vlk-types = { version = "0.3.0", path = "../types" }
 
 [dev-dependencies]
+vlk-ir = { path = "../ir" }
 vlk-analysis = { path = "../analysis" }
 vlk-program = { path = "../program" }
 vlk-render = { path = "../render" }
 vlk-smt = { path = "../smt" }
 vlk = { path = "../.." }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1.0.7", features = ["fs"] }
 
 [lints]
 workspace = true

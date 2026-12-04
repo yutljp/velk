@@ -100,9 +100,6 @@ sha2 = "0.11.1"
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }
 syn = { version = "3.0.9", features = ["full", "visit"] }
 
-[target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1.0.7", features = ["fs"] }
-
 [lints.clippy]
 question_mark = "allow"
 expect_used = "allow"

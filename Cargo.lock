@@ -741,7 +741,6 @@ dependencies = [
  "rquickjs",
  "rustc-demangle",
  "rustc-hash",
- "rustix",
  "serde",
  "serde_json",
  "sha2",
@@ -851,6 +850,7 @@ dependencies = [
  "memmap2",
  "object",
  "rustc-demangle",
+ "rustix",
  "serde",
  "serde_json",
  "sha2",
@@ -864,7 +864,6 @@ dependencies = [
  "vlk-smt",
  "vlk-types",
  "yaxpeax-arch",
- "yaxpeax-arm",
 ]
 
 [[package]]
