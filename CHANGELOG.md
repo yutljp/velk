@@ -20,8 +20,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The pass validation treated a division by zero as undefined on every architecture, so on AArch64,
   ARM, RISC-V and MIPS it said nothing of what a function does after one. It now gives such a
   division the value the architecture computes, or any value on MIPS.
-- The pass validation checks big-endian MIPS functions, which it skipped before: both sides load
-  and store values with their bytes reversed in its little-endian memory.
+- The pass validation checks big-endian MIPS functions, which it skipped before.
 
 ## [0.3.0] - 2026-12-04
 

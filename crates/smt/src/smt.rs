@@ -339,17 +339,21 @@ pub fn value(expr: &Expr, registers: &BTreeMap<u16, String>) -> Value {
 }
 
 pub fn memory_value(expr: &Expr, registers: &BTreeMap<u16, String>, memory: &str) -> Value {
-    memory_value_resolved(expr, registers, memory, &[])
+    memory_value_resolved(expr, registers, memory, false, &[])
 }
 
 pub fn resolved_value(expr: &Expr, operands: &[(&Expr, &str)]) -> Value {
-    memory_value_resolved(expr, &BTreeMap::new(), "memory", operands)
+    memory_value_resolved(expr, &BTreeMap::new(), "memory", false, operands)
 }
 
+/// The value of `expr`, with memory holding the most significant byte of
+/// a value first when `big_endian`, and `resolved` giving the terms of the
+/// operands it lists.
 pub(crate) fn memory_value_resolved(
     expr: &Expr,
     registers: &BTreeMap<u16, String>,
     memory: &str,
+    big_endian: bool,
     resolved: &[(&Expr, &str)],
 ) -> Value {
     for (operand, term) in resolved {
@@ -375,16 +379,17 @@ pub(crate) fn memory_value_resolved(
             width,
             signed: is_signed,
         } => {
-            let addr = memory_value_resolved(addr, registers, memory, resolved);
+            let addr = memory_value_resolved(addr, registers, memory, big_endian, resolved);
             defined.push(addr.defined);
             let mut loaded = constant(0);
             for byte in 0..*width {
                 let address = binary("bvadd", &addr.term, &constant(u64::from(byte)));
                 let byte_value = format!("((_ zero_extend 56) (select {memory} {address}))");
+                let place = if big_endian { *width - 1 - byte } else { byte };
                 loaded = binary(
                     "bvor",
                     &loaded,
-                    &binary("bvshl", &byte_value, &constant(u64::from(byte) * 8)),
+                    &binary("bvshl", &byte_value, &constant(u64::from(place) * 8)),
                 );
             }
             if *is_signed {
@@ -397,13 +402,13 @@ pub(crate) fn memory_value_resolved(
             value: inner,
             width,
         } => {
-            let inner = memory_value_resolved(inner, registers, memory, resolved);
+            let inner = memory_value_resolved(inner, registers, memory, big_endian, resolved);
             defined.push(inner.defined);
             signed(&inner.term, u32::from(*width) * 8)
         }
         Expr::Bin { op, lhs, rhs } => {
-            let a = memory_value_resolved(lhs, registers, memory, resolved);
-            let b = memory_value_resolved(rhs, registers, memory, resolved);
+            let a = memory_value_resolved(lhs, registers, memory, big_endian, resolved);
+            let b = memory_value_resolved(rhs, registers, memory, big_endian, resolved);
             defined.extend([a.defined, b.defined]);
             let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             let (a, b) = (a.term, b.term);
@@ -468,16 +473,16 @@ pub(crate) fn memory_value_resolved(
             then,
             els,
         } => {
-            let a = memory_value_resolved(lhs, registers, memory, resolved);
-            let b = memory_value_resolved(rhs, registers, memory, resolved);
+            let a = memory_value_resolved(lhs, registers, memory, big_endian, resolved);
+            let b = memory_value_resolved(rhs, registers, memory, big_endian, resolved);
             let test = condition(
                 *cond,
                 &a.term,
                 &b.term,
                 vlk_ir::ir::semantics::operand_width(lhs, rhs),
             );
-            let then = memory_value_resolved(then, registers, memory, resolved);
-            let els = memory_value_resolved(els, registers, memory, resolved);
+            let then = memory_value_resolved(then, registers, memory, big_endian, resolved);
+            let els = memory_value_resolved(els, registers, memory, big_endian, resolved);
             defined.extend([
                 a.defined,
                 b.defined,
@@ -488,7 +493,7 @@ pub(crate) fn memory_value_resolved(
         Expr::Apply { op, args } => {
             let args: Vec<Value> = args
                 .iter()
-                .map(|arg| memory_value_resolved(arg, registers, memory, resolved))
+                .map(|arg| memory_value_resolved(arg, registers, memory, big_endian, resolved))
                 .collect();
             defined.extend(args.iter().map(|arg| arg.defined.clone()));
             applied(*op, &args)

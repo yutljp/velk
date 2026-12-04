@@ -211,6 +211,8 @@ pub struct Application {
     pub landing_pads: bool,
     /// The stack pointer, on an architecture with 32-bit addresses.
     pub narrow_stack: Option<u16>,
+    /// Whether memory holds the most significant byte of a value first.
+    pub big_endian: bool,
     /// The stack pointer, and how far each side's is from its value on
     /// entry when each block starts, original side first; empty for a side
     /// whose stack pointer moves other than by constants.
@@ -270,6 +272,7 @@ impl Application {
             after,
             landing_pads,
             narrow_stack,
+            big_endian,
             stack_entries,
             private_frame,
             frames,
@@ -289,6 +292,7 @@ impl Application {
             hashing,
             "site {site:?}\nbefore {before:?}\nafter {after:?}\n\
              landing_pads {landing_pads:?}\nnarrow_stack {narrow_stack:?}\n\
+             big_endian {big_endian:?}\n\
              stack_entries {stack_entries:?}\nprivate_frame {private_frame:?}\n\
              frames {frames:?}\nconvention {convention:?}\n\
              entry_alignment {entry_alignment:?}\nreturned {returned:?}\n\

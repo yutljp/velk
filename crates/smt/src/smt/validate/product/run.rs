@@ -99,8 +99,8 @@ pub(super) fn start(application: &Application, candidates: &[Candidate]) -> (Scr
     script.declare("m", MEMORY);
     let unshared = Rc::new(BTreeSet::new());
     let facts = Rc::new(Facts::default());
-    let mut before = Side::new("r", &unshared, "m", &facts);
-    let mut after = Side::new("r", &unshared, "m", &facts);
+    let mut before = Side::new("r", &unshared, "m", application.big_endian, &facts);
+    let mut after = Side::new("r", &unshared, "m", application.big_endian, &facts);
     // A narrow register enters zero-extended, and a parameter in two
     // registers as the two joined.
     let mut entered = BTreeSet::new();
@@ -225,8 +225,8 @@ pub(super) fn run(
         script.declare(&format!("a{register}"), BITS);
     }
     let facts = Rc::new(Facts::default());
-    let mut before = Side::new("b", shared, "m", &facts);
-    let mut after = Side::new("a", shared, "m", &facts);
+    let mut before = Side::new("b", shared, "m", application.big_endian, &facts);
+    let mut after = Side::new("a", shared, "m", application.big_endian, &facts);
     let assumed = {
         let (mut before, mut after) = (before.clone(), after.clone());
         candidates

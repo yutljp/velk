@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
-use crate::smt::{Value, constant, low, memory_value, memory_value_resolved};
+use crate::smt::{Value, constant, low, memory_value_resolved};
 use vlk_ir::ir::{Expr, RegRef};
 
 /// One side's symbolic state within a block.
@@ -18,6 +18,8 @@ pub(super) struct Side {
     pub(super) shared: Rc<BTreeSet<u16>>,
     pub(super) registers: BTreeMap<u16, String>,
     pub(super) memory: String,
+    /// Whether memory holds the most significant byte of a value first.
+    pub(super) big_endian: bool,
     /// The definedness of everything this side computed so far.
     pub(super) defined: String,
     /// What both sides know of the one memory they share.
@@ -62,6 +64,7 @@ impl Side {
         entry: &'static str,
         shared: &Rc<BTreeSet<u16>>,
         memory: &str,
+        big_endian: bool,
         facts: &Rc<Facts>,
     ) -> Self {
         Self {
@@ -69,6 +72,7 @@ impl Side {
             shared: Rc::clone(shared),
             registers: BTreeMap::new(),
             memory: memory.to_owned(),
+            big_endian,
             defined: "true".to_owned(),
             facts: Rc::clone(facts),
         }
@@ -99,7 +103,9 @@ impl Side {
                 continue;
             }
             let base = vlk_ir::ir::memory::split_offset(addr).0;
-            let address = memory_value(addr, &self.registers, &self.memory).term;
+            let address =
+                memory_value_resolved(addr, &self.registers, &self.memory, self.big_endian, &[])
+                    .term;
             let mut facts = Vec::new();
             for byte in 0..u64::from(width) {
                 let at = format!("(bvadd {address} {})", constant(byte));
@@ -150,7 +156,7 @@ impl Side {
             self.term(script, index);
         }
         self.layer_facts(script, expr);
-        memory_value(expr, &self.registers, &self.memory)
+        memory_value_resolved(expr, &self.registers, &self.memory, self.big_endian, &[])
     }
 
     pub(super) fn assume(&mut self, script: &mut Script, defined: &str) {
@@ -216,8 +222,13 @@ impl Side {
                             .iter()
                             .map(|(node, term)| (*node, term.as_str()))
                             .collect();
-                        let arg =
-                            memory_value_resolved(arg, &self.registers, &self.memory, &resolved);
+                        let arg = memory_value_resolved(
+                            arg,
+                            &self.registers,
+                            &self.memory,
+                            self.big_endian,
+                            &resolved,
+                        );
                         defined.push(arg.defined);
                         arg.term
                     })
@@ -230,7 +241,13 @@ impl Side {
             .iter()
             .map(|(node, term)| (*node, term.as_str()))
             .collect();
-        let value = memory_value_resolved(expr, &self.registers, &self.memory, &resolved);
+        let value = memory_value_resolved(
+            expr,
+            &self.registers,
+            &self.memory,
+            self.big_endian,
+            &resolved,
+        );
         defined.push(value.defined);
         Value {
             term: value.term,
@@ -244,9 +261,14 @@ impl Side {
         let mut memory = self.memory.clone();
         for byte in 0..width {
             let first = u32::from(byte) * 8;
+            let place = if self.big_endian {
+                width - 1 - byte
+            } else {
+                byte
+            };
             memory = format!(
                 "(store {memory} (bvadd {address} {}) ((_ extract {} {first}) {stored}))",
-                constant(u64::from(byte)),
+                constant(u64::from(place)),
                 first + 7,
             );
         }

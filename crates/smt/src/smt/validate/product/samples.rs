@@ -120,6 +120,8 @@ struct State {
     registers: BTreeMap<u16, u64>,
     /// The bytes written; any other holds what `chosen` gives its address.
     memory: HashMap<u64, u8>,
+    /// Whether memory holds the most significant byte of a value first.
+    big_endian: bool,
 }
 
 impl State {
@@ -146,14 +148,25 @@ impl State {
                     (true, _) => 0,
                 }
             });
-            value | (u64::from(held) << (8 * byte))
+            value | (u64::from(held) << (8 * self.place(byte, width)))
         })
     }
 
     fn store(&mut self, address: u64, value: u64, width: u8) {
         for byte in 0..u64::from(width) {
+            let place = self.place(byte, width);
             self.memory
-                .insert(address.wrapping_add(byte), (value >> (8 * byte)) as u8);
+                .insert(address.wrapping_add(byte), (value >> (8 * place)) as u8);
+        }
+    }
+
+    /// Which byte of a value of `width` bytes the one `byte` past its
+    /// address holds, the least significant being 0.
+    fn place(&self, byte: u64, width: u8) -> u64 {
+        if self.big_endian {
+            u64::from(width) - 1 - byte
+        } else {
+            byte
         }
     }
 
@@ -290,6 +303,7 @@ fn starting(application: &Application, seed: u64) -> Option<State> {
         seed,
         registers: BTreeMap::new(),
         memory: HashMap::new(),
+        big_endian: application.big_endian,
     };
     for &register in &application.narrow_registers {
         let value = state.register(register) & 0xffff_ffff;

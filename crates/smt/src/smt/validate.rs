@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 mod integer;
 pub mod product;
 
-use super::{Value, condition, constant, low, memory_value};
+use super::{Value, condition, constant, low};
 use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, LaneOp, Operation, Stmt};
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
@@ -239,23 +239,14 @@ fn applied(
         return;
     }
     // The checks see what the architecture does where the IR leaves it
-    // open, and memory with its least significant byte first.
+    // open.
     let checked;
-    let (before, ir) = if changed && (ir.big_endian || !divisions_fault(ir.isa)) {
-        let (Some(old), Some(new)) = (as_checked(before, ir), as_checked(ir.blocks.clone(), ir))
-        else {
-            STATE.lock().expect("validation state").applied += 1;
-            skip(
-                site,
-                "memory holds the most significant byte of a wide value first".to_owned(),
-            );
-            return;
-        };
+    let (before, ir) = if changed && !divisions_fault(ir.isa) {
         checked = FunctionIr {
-            blocks: new,
+            blocks: zero_divisors(ir.blocks.clone(), ir.isa),
             ..ir.clone()
         };
-        (old, &checked)
+        (zero_divisors(before, ir.isa), &checked)
     } else {
         (before, ir)
     };
@@ -342,6 +333,7 @@ fn applied(
                 after: ir.blocks.clone(),
                 landing_pads: !ir.landing_pads.is_empty(),
                 narrow_stack: (vlk_arch::arch::pointer_bytes(ir.isa) == 4).then_some(sp),
+                big_endian: ir.big_endian,
                 stack_entries: (sp, stack_entries),
                 private_frame,
                 frames,
@@ -420,7 +412,7 @@ fn applied(
             }
             continue;
         }
-        let mut state = Block::new();
+        let mut state = Block::new(ir.big_endian);
         for (old, new) in original.stmts.iter().zip(&block.stmts) {
             state.rewrite(site, application, old, new);
             state.advance(new);
@@ -442,98 +434,6 @@ fn applied(
     if order(&before, &kept) != order(&ir.blocks, &starts) {
         skip(site, "blocks were reordered".to_owned());
     }
-}
-
-/// `blocks` of `ir` as the checks take them: with the value a zero divisor
-/// gives where the architecture gives one, and, when memory holds the most
-/// significant byte first, with the bytes of each value loaded and stored
-/// reversed, so that memory holding the least significant byte first means
-/// the same. None for an access too wide to reverse.
-fn as_checked(blocks: Vec<vlk_ir::ir::Block>, ir: &FunctionIr) -> Option<Vec<vlk_ir::ir::Block>> {
-    let mut blocks = if divisions_fault(ir.isa) {
-        blocks
-    } else {
-        zero_divisors(blocks, ir.isa)
-    };
-    if ir.big_endian {
-        for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
-            for expr in expressions_mut(stmt) {
-                reverse_loads(expr)?;
-            }
-            if let Stmt::Store { value, width, .. } = stmt {
-                *value = reversed(std::mem::replace(value, Expr::Const(0)), *width, true)?;
-            }
-        }
-    }
-    Some(blocks)
-}
-
-/// `expr` with the bytes of each value it loads reversed.
-fn reverse_loads(expr: &mut Expr) -> Option<()> {
-    let Expr::Load {
-        addr,
-        width,
-        signed,
-    } = expr
-    else {
-        for child in vlk_ir::ir::visit::children_mut(expr) {
-            reverse_loads(child)?;
-        }
-        return Some(());
-    };
-    reverse_loads(addr)?;
-    let (width, signed) = (*width, *signed);
-    let loaded = Expr::Load {
-        addr: addr.clone(),
-        width,
-        signed: false,
-    };
-    let value = reversed(loaded, width, false)?;
-    *expr = if signed {
-        Expr::SignExtend {
-            value: Box::new(value),
-            width,
-        }
-    } else {
-        value
-    };
-    Some(())
-}
-
-/// The low `width` bytes of `value` in the other order; none for a width
-/// over eight bytes. Unless `wide`, `value` has no bits above them, and the
-/// result is as wide as `value` to the IR, its top byte taken unmasked.
-fn reversed(value: Expr, width: u8, wide: bool) -> Option<Expr> {
-    if width == 0 || width > 8 {
-        return None;
-    }
-    let bin = |op, lhs, rhs| Expr::Bin {
-        op,
-        lhs: Box::new(lhs),
-        rhs: Box::new(rhs),
-    };
-    let byte = |index: u8| {
-        let shifted = if index == 0 {
-            value.clone()
-        } else {
-            bin(BinOp::Shr, value.clone(), Expr::Const(u64::from(index) * 8))
-        };
-        if index + 1 == width && !wide {
-            shifted
-        } else {
-            bin(BinOp::And, shifted, Expr::Const(0xff))
-        }
-    };
-    let mut result = byte(width - 1);
-    for index in (0..width - 1).rev() {
-        let moved = bin(
-            BinOp::Shl,
-            byte(index),
-            Expr::Const(u64::from(width - 1 - index) * 8),
-        );
-        result = bin(BinOp::Or, result, moved);
-    }
-    Some(result)
 }
 
 /// Whether `isa` faults on a zero divisor, as the IR's division has it.
@@ -921,6 +821,8 @@ pub(crate) struct Block {
     /// After a call, the prefix of the fresh symbols registers read as.
     clobbered: Option<String>,
     memory: String,
+    /// Whether memory holds the most significant byte of a value first.
+    big_endian: bool,
     /// The definedness of every statement so far.
     defined: String,
     /// Why the state no longer describes the block, once it does not.
@@ -928,7 +830,7 @@ pub(crate) struct Block {
 }
 
 impl Block {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new(big_endian: bool) -> Self {
         let mut script = Script::default();
         script.declare("memory", MEMORY);
         Self {
@@ -936,6 +838,7 @@ impl Block {
             registers: BTreeMap::new(),
             clobbered: None,
             memory: "memory".to_owned(),
+            big_endian,
             defined: "true".to_owned(),
             lost: None,
         }
@@ -945,7 +848,7 @@ impl Block {
     /// of order.
     #[cfg(test)]
     pub(crate) fn after(prefix: &[Stmt]) -> Self {
-        let mut block = Self::new();
+        let mut block = Self::new(false);
         for stmt in prefix {
             block.advance(stmt);
         }
@@ -980,7 +883,7 @@ impl Block {
 
     fn read(&mut self, expr: &Expr) -> Value {
         self.prepare(expr);
-        memory_value(expr, &self.registers, &self.memory)
+        super::memory_value_resolved(expr, &self.registers, &self.memory, self.big_endian, &[])
     }
 
     fn assume_defined(&mut self, defined: &str) {
@@ -1023,9 +926,14 @@ impl Block {
                 let mut memory = self.memory.clone();
                 for byte in 0..*width {
                     let first = u32::from(byte) * 8;
+                    let place = if self.big_endian {
+                        *width - 1 - byte
+                    } else {
+                        byte
+                    };
                     memory = format!(
                         "(store {memory} (bvadd {address} {}) ((_ extract {} {first}) {stored}))",
-                        constant(u64::from(byte)),
+                        constant(u64::from(place)),
                         first + 7,
                     );
                 }
@@ -1412,12 +1320,13 @@ mod tests {
         big_endian: bool,
         sides: [Vec<Stmt>; 2],
     ) -> product::Verdict {
-        let ir = FunctionIr {
-            big_endian,
-            ..FunctionIr::single_block(isa, Vec::new())
-        };
         let [before, after] = sides.map(|stmts| {
-            as_checked(vec![vlk_ir::ir::Block { start: 0, stmts }], &ir).expect("narrow accesses")
+            let blocks = vec![vlk_ir::ir::Block { start: 0, stmts }];
+            if divisions_fault(isa) {
+                blocks
+            } else {
+                zero_divisors(blocks, isa)
+            }
         });
         product::check(
             &product::Application {
@@ -1428,6 +1337,7 @@ mod tests {
                 after,
                 landing_pads: false,
                 narrow_stack: None,
+                big_endian,
                 stack_entries: Default::default(),
                 private_frame: None,
                 frames: None,
@@ -1535,10 +1445,6 @@ mod tests {
             halfword(false, 24),
             product::Verdict::NotProved { .. }
         ));
-        // The reversed value is as wide to the IR as the load it replaces.
-        let mut loaded = load(0, 4, false);
-        reverse_loads(&mut loaded).expect("a narrow load");
-        assert_eq!(vlk_ir::ir::semantics::width(&loaded), 32);
     }
 
     #[test]
