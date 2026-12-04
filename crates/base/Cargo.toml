@@ -10,7 +10,7 @@ description = "Addresses, targets, errors and other shared basics of the vlk dec
 timing = []
 
 [dependencies]
-object = { version = "0.40.0", features = ["all"] }
+object = { version = "0.41.0", features = ["all"] }
 rayon = "1.12.0"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }

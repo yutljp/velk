@@ -9,7 +9,7 @@ description = "Library function signatures of the vlk decompiler"
 [dependencies]
 flate2 = "1.1.10"
 iced-x86 = "1.21.0"
-object = { version = "0.40.0", features = ["all"] }
+object = { version = "0.41.0", features = ["all"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 yaxpeax-arch = "0.3"

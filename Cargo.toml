@@ -73,7 +73,7 @@ vlk-sigs = { version = "0.3.0", path = "crates/sigs" }
 vlk-smt = { version = "0.3.0", path = "crates/smt" }
 vlk-types = { version = "0.3.0", path = "crates/types" }
 clap = { version = "4.6.7", features = ["derive"] }
-cpp_demangle = "0.5.1"
+cpp_demangle = "0.6.0"
 flate2 = "1.1.10"
 gimli = { version = "0.34.0", features = ["read"] }
 iced-x86 = "1.21.0"
@@ -81,9 +81,9 @@ libc = "0.2"
 lzma-rs = "0.3.0"
 memchr = "2.8.3"
 memmap2 = "0.9.8"
-object = { version = "0.40.0", features = ["all"] }
+object = { version = "0.41.0", features = ["all"] }
 rayon = "1.12.0"
-rquickjs = "0.14.0"
+rquickjs = "0.15.0"
 rustc-demangle = "0.1.28"
 rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }

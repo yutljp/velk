@@ -8,7 +8,7 @@ description = "C rendering of the vlk decompiler"
 
 [dependencies]
 memchr = "2.8.3"
-object = { version = "0.40.0", features = ["all"] }
+object = { version = "0.41.0", features = ["all"] }
 rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
 vlk-analysis = { version = "0.3.0", path = "../analysis" }

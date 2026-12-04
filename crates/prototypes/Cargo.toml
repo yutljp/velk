@@ -7,7 +7,7 @@ repository.workspace = true
 description = "Library and system call prototypes of the vlk decompiler"
 
 [dependencies]
-object = { version = "0.40.0", features = ["all"] }
+object = { version = "0.41.0", features = ["all"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 vlk-arch = { version = "0.3.0", path = "../arch" }
