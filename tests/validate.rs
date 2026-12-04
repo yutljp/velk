@@ -117,9 +117,16 @@ impl Kept {
             .output()
             .expect("z3 runs")
             .stdout;
+        // Bitwuzla is asked first when it is installed.
+        let second = std::process::Command::new("bitwuzla")
+            .arg("--version")
+            .output()
+            .map(|output| output.stdout)
+            .unwrap_or_default();
         let mut context = sha2::Sha256::new();
         context.update(validate::SOURCE.as_bytes());
         context.update(&solver);
+        context.update(&second);
         context.update(
             format!(
                 "{RLIMIT} {BOUNDED_RLIMIT} {:?}",

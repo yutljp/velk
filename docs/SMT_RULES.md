@@ -133,7 +133,8 @@ remains.
 
 To cover the rewrites that actually occur, [tests/validate.rs](../tests/validate.rs) checks every
 rewrite the passes make while decompiling each test binary, inside the function where it occurs.
-It needs Z3 and the `validate` feature:
+It needs Z3 and the `validate` feature. When the Bitwuzla SMT solver is on `PATH` as well, it is
+asked first, as described under [Checks by area](#checks-by-area):
 
 ```sh
 cargo test --release --features validate --test validate -- --nocapture
@@ -151,7 +152,7 @@ control it:
 
 Answers are kept in `target/validate-kept/` and reused by later runs, so after a change to the
 passes a run repeats only the checks whose queries changed. They are filed under a digest of the
-checker's and the IR's source, the Z3 version and the solver limits, and a change to any of these
+checker's and the IR's source, the Z3 and Bitwuzla versions and the solver limits, and a change to any of these
 discards them. A proved application is reused; an undecided one only when the run allows no more
 time than the one that left it undecided; an application not proved is always checked again.
 
@@ -184,8 +185,16 @@ a time, the application is checked as a whole:
   that branches place on compared registers. On an edge with many candidates, a few states of
   the edge's premises are found first, with the first side's inputs guessed, and the candidates
   false in them are dropped. The rest are tested together and then in halves, and those not
-  proved are dropped. The inference first runs with a tenth of the solver limits,
-  and only an application left unproved is checked again with the full limits.
+  proved are dropped; when a model drops some of a group, the rest of the group is tested again at
+  once. The inference first runs with a tenth of the solver limits, and only an application left
+  unproved is checked again with the full limits.
+- When Bitwuzla is installed, each word-level query goes to it first, with half a second at the
+  first limits and five seconds at the full ones. Its proofs are taken, and so are its models
+  during the inference, where they only drop candidates. A model for an obligation is left to Z3,
+  which then gives the counterexample. Z3's bit pattern of a float, which Bitwuzla does not
+  have, becomes an unspecified function of the float there, so that only Bitwuzla's proofs of such
+  a query are taken. After eight undecided replies in a row, Bitwuzla is not asked again about
+  that application. Without Bitwuzla, the check uses Z3 alone.
 - A query that word-level reasoning leaves undecided is asked again over integers, where linear
   operations keep their exact meaning modulo the width and other operations become unknown
   functions. This decides, for example, quotients recovered from a multiplication by a reciprocal

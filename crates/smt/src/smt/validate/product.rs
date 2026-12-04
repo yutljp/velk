@@ -77,6 +77,7 @@
 //! function's entry alignment says, which its convention gives, or the
 //! kernel for an executable's entry point.
 
+mod bitwuzla;
 mod candidates;
 mod dead_stores;
 mod horn;
@@ -752,7 +753,7 @@ impl Product {
                 }
                 // Candidates the solver leaves undecided together are asked
                 // about in halves, so only those undecided alone are dropped.
-                let whole = invariants[target].len();
+                let mut whole = invariants[target].len();
                 let mut groups: Vec<BTreeSet<usize>> = vec![invariants[target].clone()];
                 while let Some(group) = groups.pop() {
                     if group.is_empty() {
@@ -781,12 +782,25 @@ impl Product {
                     match ask(solver, &query, &names, all, group.len() > 1) {
                         Reply::Unsat => {}
                         Reply::Sat(values) => {
-                            for (candidate, value) in group.iter().zip(values) {
-                                if !value {
-                                    invariants[target].remove(candidate);
-                                }
-                            }
+                            let rest: BTreeSet<usize> = group
+                                .iter()
+                                .zip(values)
+                                .filter_map(|(&candidate, value)| value.then_some(candidate))
+                                .collect();
+                            invariants[target].retain(|candidate| {
+                                !group.contains(candidate) || rest.contains(candidate)
+                            });
                             weakened = true;
+                            // The rest are asked about again on this edge
+                            // rather than after a pass over every other edge:
+                            // a model that breaks a few candidates at a time
+                            // takes as many passes otherwise.
+                            if rest.len() < group.len() {
+                                if group.len() == whole {
+                                    whole = rest.len();
+                                }
+                                groups.push(rest);
+                            }
                         }
                         Reply::Unknown(_) if group.len() > 1 => {
                             let mut first = group;

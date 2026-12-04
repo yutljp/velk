@@ -10,6 +10,10 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The whole-function check drops most failing invariant candidates using states found with guessed
   inputs, before asking the solver about the candidates together. On a sample of 113 rewrites of one
   test program, the check proved 84 instead of 80, and took 15% less time on the 80 proved before.
+- The whole-function check asks the Bitwuzla SMT solver first when it is installed, and asks about
+  the rest of a group of invariant candidates again as soon as a model drops some of them. On the
+  same sample, the check proved 91, 79 of the 80 proved before among them, and took 36% less time
+  on those 80 than before either change.
 
 ## [0.3.0] - 2026-12-04
 

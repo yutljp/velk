@@ -5,6 +5,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::time::Instant;
 
+use super::bitwuzla::{self, Bitwuzla};
 use super::horn::{HORN_SECONDS, solve_horn};
 use crate::smt::validate::Strategy;
 
@@ -40,6 +41,21 @@ pub(crate) struct Solver {
     /// that option through a reset, and the tactics that reduce bit-vector
     /// sizes refuse to run with it.
     sampler: Option<Box<Solver>>,
+    /// Bitwuzla, started on the first query it is asked; `Missing` when it
+    /// is not installed.
+    bitwuzla: Second,
+    /// Bitwuzla's undecided replies in a row: past `MISSES`, the
+    /// function's queries are of a kind it is slow on, and it is asked no
+    /// more.
+    misses: usize,
+}
+
+const MISSES: usize = 8;
+
+enum Second {
+    Unstarted,
+    Running(Bitwuzla),
+    Missing,
 }
 
 /// Where checking an application spent its solver work.
@@ -50,10 +66,11 @@ pub struct Stats {
     /// Passes of the invariant inference over every edge.
     pub rounds: usize,
     /// Queries, undecided answers and seconds, by strategy: word-level,
-    /// bounded, Horn, integer.
-    pub queries: [usize; 4],
-    pub undecided: [usize; 4],
-    pub seconds: [f64; 4],
+    /// bounded, Horn, integer, and Bitwuzla's answers before word-level
+    /// ones, undecided when not taken.
+    pub queries: [usize; 5],
+    pub undecided: [usize; 5],
+    pub seconds: [f64; 5],
 }
 
 impl Solver {
@@ -97,6 +114,8 @@ impl Solver {
             deadline,
             megabytes,
             sampler: None,
+            bitwuzla: Second::Unstarted,
+            misses: 0,
         })
     }
 
@@ -160,6 +179,12 @@ impl Solver {
         let key = (digest(query, &names.join(" ")), strategy, rlimit);
         if let Some(reply) = self.replies.get(&key) {
             return reply.clone();
+        }
+        if strategy == Strategy::WordLevel
+            && let Some(reply) = self.second(query, rlimit, names)
+        {
+            self.replies.insert(key, reply.clone());
+            return reply;
         }
         let started = Instant::now();
         let reply = self.answer(query, rlimit, strategy, names);
@@ -260,6 +285,57 @@ impl Solver {
                 Reply::Unknown(format!("{answer} {reason}"))
             }
         }
+    }
+
+    /// Bitwuzla's reply to `query`, when it is installed and its reply is
+    /// one to take: a proof, or values that drop invariant candidates. A
+    /// model for an obligation is left to z3, which then holds it for the
+    /// counterexample, and so is a model of a widened query, which need
+    /// not be one of the query.
+    pub(super) fn second(&mut self, query: &str, rlimit: u64, names: &[&str]) -> Option<Reply> {
+        if self.expired() || self.misses >= MISSES || matches!(self.bitwuzla, Second::Missing) {
+            return None;
+        }
+        let (text, widened) = bitwuzla::translate(query)?;
+        if matches!(self.bitwuzla, Second::Unstarted) {
+            self.bitwuzla = match Bitwuzla::start(self.megabytes) {
+                Some(process) => Second::Running(process),
+                None => Second::Missing,
+            };
+        }
+        let Second::Running(process) = &mut self.bitwuzla else {
+            return None;
+        };
+        // About as long as z3 takes for the same limit on these queries.
+        let mut milliseconds = (rlimit / 10_000).max(100);
+        if let Some(deadline) = self.deadline {
+            let left = deadline
+                .saturating_duration_since(Instant::now())
+                .as_millis();
+            milliseconds = milliseconds.min(u64::try_from(left).unwrap_or(u64::MAX).max(1));
+        }
+        let started = Instant::now();
+        let reply = process.values(&text, milliseconds, names);
+        self.stats.queries[4] += 1;
+        self.stats.seconds[4] += started.elapsed().as_secs_f64();
+        self.misses = match &reply {
+            Some(Reply::Unknown(_)) => self.misses + 1,
+            _ => 0,
+        };
+        let taken = match reply {
+            // A process that stopped on an error starts again on the next query.
+            None => {
+                self.bitwuzla = Second::Unstarted;
+                None
+            }
+            Some(Reply::Unsat) => Some(Reply::Unsat),
+            Some(Reply::Sat(values)) if !names.is_empty() && !widened => Some(Reply::Sat(values)),
+            Some(_) => None,
+        };
+        if taken.is_none() {
+            self.stats.undecided[4] += 1;
+        }
+        taken
     }
 
     /// The values of the Booleans `names` in a model of `query`, found with
@@ -427,7 +503,7 @@ impl Drop for Solver {
 }
 
 /// The Booleans in a reply to `get-value`, in order.
-fn booleans(text: &str) -> Vec<bool> {
+pub(super) fn booleans(text: &str) -> Vec<bool> {
     text.split(|c: char| c.is_whitespace() || c == '(' || c == ')')
         .filter_map(|token| match token {
             "true" => Some(true),

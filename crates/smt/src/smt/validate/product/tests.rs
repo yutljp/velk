@@ -2658,3 +2658,87 @@ fn samples_are_models_of_the_query() {
         Reply::Sat(values) if values == [true]
     ));
 }
+
+#[test]
+fn queries_translate_for_bitwuzla() {
+    use super::bitwuzla::translate;
+    let (text, widened) = translate(
+        "(set-option :produce-models true)\n(declare-const a0 (_ BitVec 64))\n\
+         (assert (and (= a0 (fp.to_ieee_bv ((_ to_fp 11 53) a0)))))\n",
+    )
+    .expect("a form");
+    assert!(widened);
+    assert!(text.starts_with("(declare-fun vlk.ieee64 ((_ FloatingPoint 11 53)) (_ BitVec 64))\n"));
+    assert!(text.contains("(and true (= a0 (vlk.ieee64 ((_ to_fp 11 53) a0))))"));
+    assert!(!text.contains("produce-models"));
+    let (text, widened) = translate(
+        "(declare-const a0 (_ BitVec 32))\n\
+         (assert (= a0 (fp.to_ieee_bv (fp.neg ((_ to_fp 8 24) a0)))))\n",
+    )
+    .expect("a form");
+    assert!(widened && text.contains("(vlk.ieee32 (fp.neg ((_ to_fp 8 24) a0)))"));
+    assert_eq!(
+        translate("(declare-const a0 (_ BitVec 8))\n(assert (bvult a0 (_ bv2 8)))\n"),
+        Some((
+            "(declare-const a0 (_ BitVec 8))\n(assert (bvult a0 (_ bv2 8)))\n".to_owned(),
+            false
+        ))
+    );
+    assert_eq!(translate("(assert (= (bv2nat a0) 3))\n"), None);
+}
+
+#[test]
+fn bitwuzla_replies_are_taken_only_where_sound() {
+    let mut solver = Solver::start().expect("z3");
+    if super::bitwuzla::Bitwuzla::start(None).is_none() {
+        eprintln!("bitwuzla is not installed; its replies are not checked");
+        return;
+    }
+    let declared = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                    (define-fun d0 () Bool (= b0 a0))\n\
+                    (define-fun d1 () Bool (bvult a0 (_ bv2 64)))\n";
+    // Values that drop candidates, and a proof.
+    let query = format!("{declared}(assert (and d0 (= a0 (_ bv7 64))))\n");
+    assert!(matches!(
+        solver.second(&query, 5_000_000, &["d0", "d1"]),
+        Some(Reply::Sat(values)) if values == [true, false]
+    ));
+    let query = format!("{declared}(assert (and d0 (not (= (bvsub b0 a0) (_ bv0 64)))))\n");
+    assert!(matches!(
+        solver.second(&query, 5_000_000, &[]),
+        Some(Reply::Unsat)
+    ));
+    // A model for an obligation is left to z3.
+    let query = format!("{declared}(assert d1)\n");
+    assert!(solver.second(&query, 5_000_000, &[]).is_none());
+    // So is a model of a widened query; a proof of one holds.
+    let float = "(declare-const a0 (_ BitVec 64))\n\
+                 (define-fun d0 () Bool (= a0 (fp.to_ieee_bv ((_ to_fp 11 53) a0))))\n";
+    assert!(
+        solver
+            .second(&format!("{float}(assert (not d0))\n"), 5_000_000, &["d0"])
+            .is_none()
+    );
+    assert!(matches!(
+        solver.second(
+            &format!("{float}(assert (and d0 (not d0)))\n"),
+            5_000_000,
+            &["d0"]
+        ),
+        Some(Reply::Unsat)
+    ));
+    // A query Bitwuzla rejects stops it; the next query starts it again.
+    assert!(
+        solver
+            .second("(assert (= undeclared true))\n", 5_000_000, &[])
+            .is_none()
+    );
+    assert!(matches!(
+        solver.second(
+            &format!("{declared}(assert (and d1 (not d1)))\n"),
+            5_000_000,
+            &[]
+        ),
+        Some(Reply::Unsat)
+    ));
+}
