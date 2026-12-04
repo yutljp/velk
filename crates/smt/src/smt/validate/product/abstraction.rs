@@ -1,10 +1,11 @@
-//! A query with each floating-point computation that yields a bit-vector
-//! or a truth value made an unknown function of the bit-vectors it reads.
-//! Two computations of one form over the same values are still equal, so
-//! a rewrite that keeps them alike is proved without the solver reasoning
-//! about floating point, which it does slowly: a proof of the abstracted
-//! query is one of the query. Its models are any functions, so they serve
-//! only to drop invariant candidates.
+//! A query with each computation the solvers reason about slowly made an
+//! unknown function of the bit-vectors it reads: floating-point arithmetic
+//! that yields a bit-vector or a truth value, products of two values that
+//! are not constants, and division by one. Two computations of one form
+//! over the same values are still equal, so a rewrite that keeps them alike
+//! is proved without the solver reasoning about them: a proof of the
+//! abstracted query is one of the query. Its models are any functions, so
+//! they serve only to drop invariant candidates.
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -46,10 +47,13 @@ struct Abstraction {
     order: Vec<(String, Vec<u32>, Sort)>,
 }
 
-/// `query` with its floating-point computations abstracted, or none when it
-/// has none or a form the abstraction does not know.
+/// `query` with its slow computations abstracted, or none when it has none
+/// or a form the abstraction does not know.
 pub(super) fn abstracted(query: &str) -> Option<String> {
-    if !query.contains("(fp.") {
+    if !["(fp.", "(bvmul", "div ", "rem ", "(bvsmod"]
+        .iter()
+        .any(|operation| query.contains(operation))
+    {
         return None;
     }
     let commands = parse(query)?;
@@ -86,6 +90,9 @@ pub(super) fn abstracted(query: &str) -> Option<String> {
             }
             _ => return None,
         }
+    }
+    if abstraction.order.is_empty() {
+        return None;
     }
     let mut text = options.join("\n");
     for (name, widths, result) in &abstraction.order {
@@ -157,8 +164,33 @@ fn index(term: &Sexp, at: usize) -> Option<u32> {
 }
 
 fn crossing(term: &Sexp) -> bool {
-    operator(term)
-        .is_some_and(|name| CROSSING.contains(&name) || matches!(name, "fp.to_sbv" | "fp.to_ubv"))
+    nonlinear(term)
+        || operator(term).is_some_and(|name| {
+            CROSSING.contains(&name) || matches!(name, "fp.to_sbv" | "fp.to_ubv")
+        })
+}
+
+/// Whether `term` multiplies two values that are not constants, or divides
+/// by one.
+fn nonlinear(term: &Sexp) -> bool {
+    let Sexp::List(items) = term else {
+        return false;
+    };
+    let constant = |item: &Sexp| match item {
+        Sexp::Atom(atom) => atom.starts_with('#'),
+        Sexp::List(parts) => matches!(
+            parts.as_slice(),
+            [Sexp::Atom(underscore), Sexp::Atom(value), _]
+                if underscore == "_" && value.starts_with("bv")
+        ),
+    };
+    match operator(term) {
+        Some("bvmul") => items[1..].iter().filter(|item| !constant(item)).count() > 1,
+        Some("bvudiv" | "bvsdiv" | "bvurem" | "bvsrem" | "bvsmod") => {
+            items.get(2).is_some_and(|divisor| !constant(divisor))
+        }
+        _ => false,
+    }
 }
 
 /// Whether `term` is a floating-point value.
@@ -274,7 +306,7 @@ impl Abstraction {
         }
     }
 
-    /// `term` with its floating-point computations abstracted.
+    /// `term` with its slow computations abstracted.
     fn term(&mut self, term: &Sexp) -> Option<Sexp> {
         let Sexp::List(items) = term else {
             return Some(term.clone());
@@ -294,7 +326,7 @@ impl Abstraction {
             let name = if let Some((name, _)) = self.functions.get(&key) {
                 name.clone()
             } else {
-                let name = format!("vlk.float{}", self.order.len());
+                let name = format!("vlk.opaque{}", self.order.len());
                 self.functions.insert(key, (name.clone(), result));
                 self.order.push((name.clone(), widths, result));
                 name
@@ -350,7 +382,8 @@ impl Abstraction {
         let Sexp::List(items) = term else {
             return Some(term.clone());
         };
-        let converts = matches!(operator(term), Some("to_fp" | "to_fp_unsigned"));
+        let converts =
+            nonlinear(term) || matches!(operator(term), Some("to_fp" | "to_fp_unsigned"));
         let mut form = vec![items[0].clone()];
         for item in &items[1..] {
             let kept = match item {

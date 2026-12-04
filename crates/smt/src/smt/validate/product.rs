@@ -78,10 +78,10 @@
 //! function's entry alignment says, which its convention gives, or the
 //! kernel for an executable's entry point.
 
+mod abstraction;
 mod bitwuzla;
 mod candidates;
 mod dead_stores;
-mod floats;
 mod horn;
 mod poison;
 mod run;

@@ -180,11 +180,10 @@ impl Solver {
         if let Some(reply) = self.replies.get(&key) {
             return reply.clone();
         }
-        // Floating point the solvers reason about slowly; with its
-        // computations abstracted, a proof stands, and a model drops
-        // invariant candidates.
+        // With the computations the solvers reason about slowly abstracted,
+        // a proof stands, and a model drops invariant candidates.
         if strategy == Strategy::WordLevel
-            && let Some(abstracted) = super::floats::abstracted(query)
+            && let Some(abstracted) = super::abstraction::abstracted(query)
         {
             let started = Instant::now();
             let reply = self.answer(&abstracted, rlimit, strategy, names);

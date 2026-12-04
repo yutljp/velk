@@ -2750,8 +2750,8 @@ fn bitwuzla_replies_are_taken_only_where_sound() {
 }
 
 #[test]
-fn float_computations_are_abstracted_alike() {
-    use super::floats::abstracted;
+fn slow_computations_are_abstracted_alike() {
+    use super::abstraction::abstracted;
     let declared = "(set-option :produce-models true)\n\
                     (declare-const a1 (_ BitVec 64))\n(declare-const b1 (_ BitVec 64))\n\
                     (declare-const h (_ BitVec 64))\n";
@@ -2777,7 +2777,7 @@ fn float_computations_are_abstracted_alike() {
     );
     let text = abstracted(&alike).expect("an abstraction");
     assert!(!text.contains("fp."), "{text}");
-    assert!(text.starts_with("(set-option :produce-models true)\n(declare-fun vlk.float0"));
+    assert!(text.starts_with("(set-option :produce-models true)\n(declare-fun vlk.opaque0"));
     let mut solver = Solver::start().expect("z3");
     assert!(matches!(
         solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
@@ -2809,7 +2809,35 @@ fn float_computations_are_abstracted_alike() {
         solver.values(&named, 5_000_000, Strategy::WordLevel, &["d0"]),
         Reply::Sat(values) if values == [true]
     ));
-    // A query without floating point has nothing to abstract.
+    // So are products of two variables and division by one, but not a
+    // product with a constant.
+    let products = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                    (declare-const c0 (_ BitVec 64))\n\
+                    (assert (and (= a0 b0) (not (= (bvmul a0 (bvsdiv c0 a0)) \
+                    (bvmul b0 (bvsdiv c0 b0))))))\n";
+    let text = abstracted(products).expect("an abstraction");
+    assert!(
+        !text.contains("bvmul") && !text.contains("bvsdiv"),
+        "{text}"
+    );
+    assert!(matches!(
+        solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Unsat
+    ));
+    let commuted = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                    (assert (not (= (bvmul a0 b0) (bvmul b0 a0))))\n";
+    let text = abstracted(commuted).expect("an abstraction");
+    assert!(matches!(
+        solver.answer(&text, 5_000_000, Strategy::WordLevel, &[]),
+        Reply::Sat(_)
+    ));
+    assert_eq!(
+        abstracted(
+            "(declare-const a0 (_ BitVec 64))\n(assert (= (bvmul a0 #x0000000000000003) a0))\n"
+        ),
+        None
+    );
+    // A query without such computations has nothing to abstract.
     assert_eq!(
         abstracted("(declare-const a0 (_ BitVec 64))\n(assert true)\n"),
         None
