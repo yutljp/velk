@@ -2,15 +2,15 @@
 0x21017c 28 tail_one symtab,dwarf,unwind
 0x210198 8 tail_two symtab,dwarf,unwind
 0x2101a0 24 tail_three symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 int tail_one(int);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21017c tail_one
 -- decompile
-/* velk pseudo-C: tail_one @ 0x21017c */
+/* vlk pseudo-C: tail_one @ 0x21017c */
 int tail_one(int x) {
     return (uint32_t)x * 3 + 1;
 }
@@ -27,7 +27,7 @@ fn tail_one @ 0x21017c (size 28)
 
 == 0x210198 tail_two
 -- decompile
-/* velk pseudo-C: tail_two @ 0x210198 */
+/* vlk pseudo-C: tail_two @ 0x210198 */
 int tail_two(int x) {
     return tail_one((uint32_t)x + 2);
 }
@@ -45,7 +45,7 @@ fn tail_two @ 0x210198 (size 8)
 
 == 0x2101a0 tail_three
 -- decompile
-/* velk pseudo-C: tail_three @ 0x2101a0 */
+/* vlk pseudo-C: tail_three @ 0x2101a0 */
 int tail_three(int x) {
     return (uint32_t)x - 7;
 }

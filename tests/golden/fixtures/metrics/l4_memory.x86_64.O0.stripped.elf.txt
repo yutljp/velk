@@ -3,18 +3,18 @@
 0x201240 73 - unwind,prologue
 0x201290 21 - unwind,prologue
 0x2012b0 16 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
 
 extern uint32_t g_2022c8; /* address: 0x2022c8 */
 extern uint64_t g_2022c0; /* address: 0x2022c0 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201210 -
 -- decompile
-/* velk pseudo-C: sub_201210 @ 0x201210 */
+/* vlk pseudo-C: sub_201210 @ 0x201210 */
 int32_t sub_201210(struct S1 *a0, struct S1 *a1) {
     return a0->f_0 * a1->f_0 + a0->f_4 * a1->f_4;
 }
@@ -31,7 +31,7 @@ fn <unnamed> @ 0x201210 (size 44)
 
 == 0x201240 -
 -- decompile
-/* velk pseudo-C: sub_201240 @ 0x201240 */
+/* vlk pseudo-C: sub_201240 @ 0x201240 */
 int32_t sub_201240(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-18] */
     int32_t i; /* [sp-1c] */
@@ -66,7 +66,7 @@ fn <unnamed> @ 0x201240 (size 73)
 
 == 0x201290 -
 -- decompile
-/* velk pseudo-C: sub_201290 @ 0x201290 */
+/* vlk pseudo-C: sub_201290 @ 0x201290 */
 /* ref: 0x2022c8 .bss */
 int32_t sub_201290(void) {
     int32_t v1 = g_2022c8 + 1;
@@ -88,18 +88,18 @@ fn <unnamed> @ 0x201290 (size 21)
 
 == 0x2012b0 -
 -- decompile
-/* velk pseudo-C: sub_2012b0 @ 0x2012b0 */
-/* ref: 0x2022c0 -> 0x200158 "velk ladder" */
+/* vlk pseudo-C: sub_2012b0 @ 0x2012b0 */
+/* ref: 0x2022c0 -> 0x200158 "test ladder" */
 int32_t sub_2012b0(void) {
     return *(int8_t *)(g_2022c0);
 }
 -- signature
 int32_t ()
 -- references
-0x2022c0 -> 0x200158 "velk ladder"
+0x2022c0 -> 0x200158 "test ladder"
 -- ir
 fn <unnamed> @ 0x2012b0 (size 16)
   blk0 @ 0x2012b0:
     ret (sext8(load8(load64(#0x2022c0))) & #0xffffffff)
 -- card
-{"addr":"0x2012b0","approxTokens":132,"blocks":1,"hardReasons":[],"name":null,"nameHints":["velk_ladder"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x2012b0","approxTokens":132,"blocks":1,"hardReasons":[],"name":null,"nameHints":["test_ladder"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"strings":["test ladder"],"unsupported":0}

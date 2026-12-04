@@ -3,7 +3,7 @@
 use std::process::Command;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
+use vlk::service::Binary;
 
 use super::matrix::{self, ARCHITECTURES, HEAP, Interfaces};
 use crate::common;
@@ -92,7 +92,7 @@ fn extend_add_printed_c_compiles_and_matches_integer_reference() {
         }
         let source = format!(
             "{}\nint main(void) {{\n{checks}return 0;\n}}\n",
-            velk::render::combine(&printed)
+            vlk::render::combine(&printed)
         );
         let source_path = matrix::fixtures().join(format!("{mode}.printed.c"));
         let executable = matrix::fixtures().join(format!("{mode}.printed"));
@@ -154,7 +154,7 @@ fn assert_error(report: &Value, text: &str, address: u64) {
     assert_eq!(report["reason"], "error", "{report}");
     let message = report["error"].as_str().expect("error diagnostic");
     assert!(message.contains(text), "{message}");
-    assert!(message.contains(&velk::addr::format(address)), "{message}");
+    assert!(message.contains(&vlk::addr::format(address)), "{message}");
     assert!(message.contains("instruction 0x"), "{message}");
 }
 
@@ -455,7 +455,7 @@ fn hooks_match_libc_and_check_mapped_boundaries() {
                 report["error"]
                     .as_str()
                     .expect("overlap error")
-                    .contains(&velk::addr::format(HEAP))
+                    .contains(&vlk::addr::format(HEAP))
             );
             eprintln!(
                 "hooks {architecture} {optimization}: libc results, buffer bytes, mapping errors and heap limits agree across interfaces"
@@ -580,7 +580,7 @@ fn execution_limits_and_permissions_agree_across_interfaces() {
                     0x1234_5000,
                 ),
                 (
-                    velk::addr::format(writable_address),
+                    vlk::addr::format(writable_address),
                     json!({}),
                     "non-executable",
                     writable_address,
@@ -663,7 +663,7 @@ fn published_emulation_examples_execute() {
         let mut count = 0;
         for line in text
             .lines()
-            .filter(|line| line.starts_with("velk --emulate app.elf "))
+            .filter(|line| line.starts_with("vlk --emulate app.elf "))
         {
             let (command, tail) = line
                 .split_once("--emulation-options '")
@@ -716,7 +716,7 @@ fn published_emulation_examples_execute() {
                 .next()
                 .expect("JavaScript fence");
             let script = script.replace("\"app.elf\"", &json!(path).to_string());
-            let engine = velk::script::Engine::new().expect("JavaScript engine");
+            let engine = vlk::script::Engine::new().expect("JavaScript engine");
             let output = engine.run(&script, None);
             assert!(output.error.is_none(), "{document}: {:?}", output.error);
             assert_eq!(output.output, "hello");

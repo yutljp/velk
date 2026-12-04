@@ -1,12 +1,12 @@
 # frame_bounds_x64.o: elf x86_64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x0 100 frame_bounds symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 frame_bounds
 -- decompile
-/* velk pseudo-C: frame_bounds @ 0x0 */
+/* vlk pseudo-C: frame_bounds @ 0x0 */
 int64_t frame_bounds(uint64_t a0) {
     _Alignas(16) uint8_t local_0[0x208]; /* [sp-208] */
 

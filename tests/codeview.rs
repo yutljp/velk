@@ -1,7 +1,7 @@
 mod common;
 
 use std::process::Command;
-use velk::service::Binary;
+use vlk::service::Binary;
 
 #[test]
 fn printed_codeview_names_and_types_compile_and_compute_source_results() {
@@ -104,7 +104,7 @@ fn printed_codeview_names_and_types_compile_and_compute_source_results() {
                     "l4_memory",
                     "banner_first",
                     "banner_first(",
-                    "if (banner_first() != 'v') return 16;",
+                    "if (banner_first() != 't') return 16;",
                 ),
             ] {
                 let fixture =
@@ -152,7 +152,7 @@ fn printed_codeview_names_and_types_compile_and_compute_source_results() {
                 let exe = file.with_extension("out");
                 let globals = match name {
                     "bump" => "uint32_t g_counter = 41;\n",
-                    "banner_first" => "uint64_t banner = (uintptr_t)\"velk ladder\";\n",
+                    "banner_first" => "uint64_t banner = (uintptr_t)\"test ladder\";\n",
                     _ => "",
                 };
                 std::fs::write(&file, format!("#include <stdint.h>\n#include <stdbool.h>\n#include <string.h>\n{globals}{code}\nint main(void){{ {driver} return 0; }}\n")).expect("printed source");

@@ -10,19 +10,19 @@
 0x210400 40 sum9 symtab,dwarf,unwind
 0x210428 64 call_sum9 symtab,dwarf,unwind
 0x210468 188 sum_varargs symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdint.h>
 
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint64_t g_200190; /* address: 0x200190 */
 extern uint64_t g_200198; /* address: 0x200198 */
 extern uint64_t table[]; /* address: 0x220528 */
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -35,8 +35,8 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_mul_lanes32
-#define VELK_mul_lanes32
+#ifndef VLK_mul_lanes32
+#define VLK_mul_lanes32
 static inline uint64_t mul_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -54,11 +54,11 @@ int is_odd(int);
 int square(int);
 int twice(int);
 long sum9(long, long, long, long, long, long, long, long, long);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2102c4 twice
 -- decompile
-/* velk pseudo-C: twice @ 0x2102c4 */
+/* vlk pseudo-C: twice @ 0x2102c4 */
 int twice(int x) {
     return (uint64_t)x << 1;
 }
@@ -75,7 +75,7 @@ fn twice @ 0x2102c4 (size 8)
 
 == 0x2102cc square
 -- decompile
-/* velk pseudo-C: square @ 0x2102cc */
+/* vlk pseudo-C: square @ 0x2102cc */
 int square(int x) {
     return (uint32_t)x * x;
 }
@@ -92,7 +92,7 @@ fn square @ 0x2102cc (size 8)
 
 == 0x2102d4 pick_op
 -- decompile
-/* velk pseudo-C: pick_op @ 0x2102d4 */
+/* vlk pseudo-C: pick_op @ 0x2102d4 */
 void *pick_op(int which) {
     return (void *)(which == 0 ? twice : square);
 }
@@ -109,7 +109,7 @@ fn pick_op @ 0x2102d4 (size 28)
 
 == 0x2102f0 apply_table
 -- decompile
-/* velk pseudo-C: apply_table @ 0x2102f0 */
+/* vlk pseudo-C: apply_table @ 0x2102f0 */
 /* ref: 0x220528 .data.rel.ro */
 int apply_table(unsigned int index, int x) {
     int64_t v3 = table[index % 3];
@@ -130,7 +130,7 @@ fn apply_table @ 0x2102f0 (size 44)
 
 == 0x21031c apply_pointer
 -- decompile
-/* velk pseudo-C: apply_pointer @ 0x21031c */
+/* vlk pseudo-C: apply_pointer @ 0x21031c */
 int apply_pointer(void *f, int x) {
     return ((uint32_t)(((uint64_t (*)())f)(x & 0xffffffff))) + 1;
 }
@@ -148,7 +148,7 @@ fn apply_pointer @ 0x21031c (size 32)
 
 == 0x21033c factorial
 -- decompile
-/* velk pseudo-C: factorial @ 0x21033c */
+/* vlk pseudo-C: factorial @ 0x21033c */
 /* ref: 0x200190 .rodata */
 /* ref: 0x200198 .rodata */
 int factorial(int n) {
@@ -157,15 +157,15 @@ int factorial(int n) {
 
     if (n >= 2) {
         if ((uint32_t)n >= 9) {
-            struct velk_vector vector = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
             uint32_t v5 = (uint32_t)n - 1;
             uint32_t v6 = v5 & 0xfffffff8;
-            struct velk_vector vector_2 = { .low.u64 = add_lanes32((int64_t)((uint64_t)(n & 0xffffffff) * 0x100000001), g_200190), .high.u64 = add_lanes32((int64_t)((uint64_t)(n & 0xffffffff) * 0x100000001), g_200198) };
-            struct velk_vector vector_3 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
+            struct vlk_vector vector_2 = { .low.u64 = add_lanes32((int64_t)((uint64_t)(n & 0xffffffff) * 0x100000001), g_200190), .high.u64 = add_lanes32((int64_t)((uint64_t)(n & 0xffffffff) * 0x100000001), g_200198) };
+            struct vlk_vector vector_3 = { .low.u64 = 0x100000001, .high.u64 = 0x100000001 };
             v1 = n - v6;
             uint32_t v11 = v6;
             do {
-                struct velk_vector vector_4 = { .low.u64 = add_lanes32(vector_2.low.u64, 0xfffffffcfffffffc), .high.u64 = add_lanes32(vector_2.high.u64, 0xfffffffcfffffffc) };
+                struct vlk_vector vector_4 = { .low.u64 = add_lanes32(vector_2.low.u64, 0xfffffffcfffffffc), .high.u64 = add_lanes32(vector_2.high.u64, 0xfffffffcfffffffc) };
                 vector_3.low.u64 = mul_lanes32(vector_2.low.u64, vector_3.low.u64);
                 vector_3.high.u64 = mul_lanes32(vector_2.high.u64, vector_3.high.u64);
                 v11 -= 8;
@@ -247,7 +247,7 @@ fn factorial @ 0x21033c (size 160)
 
 == 0x2103dc is_odd
 -- decompile
-/* velk pseudo-C: is_odd @ 0x2103dc */
+/* vlk pseudo-C: is_odd @ 0x2103dc */
 int is_odd(int n) {
     if (n == 0) {
         return 0;
@@ -272,7 +272,7 @@ fn is_odd @ 0x2103dc (size 16)
 
 == 0x2103ec is_even
 -- decompile
-/* velk pseudo-C: is_even @ 0x2103ec */
+/* vlk pseudo-C: is_even @ 0x2103ec */
 int is_even(int n) {
     if (n == 0) {
         return 1;
@@ -297,7 +297,7 @@ fn is_even @ 0x2103ec (size 20)
 
 == 0x210400 sum9
 -- decompile
-/* velk pseudo-C: sum9 @ 0x210400 */
+/* vlk pseudo-C: sum9 @ 0x210400 */
 long sum9(long a, long b, long c, long d, long e, long f, long g, long h, long i) {
     return (int64_t)((uint64_t)b + a + (int64_t)((uint64_t)c + d) + (int64_t)((uint64_t)e + f + g)) + (h + i);
 }
@@ -314,7 +314,7 @@ fn sum9 @ 0x210400 (size 40)
 
 == 0x210428 call_sum9
 -- decompile
-/* velk pseudo-C: call_sum9 @ 0x210428 */
+/* vlk pseudo-C: call_sum9 @ 0x210428 */
 long call_sum9(long x) {
     return sum9(x, 1, 2, 3, 4, 5, 6, 7, 8);
 }
@@ -332,7 +332,7 @@ fn call_sum9 @ 0x210428 (size 64)
 
 == 0x210468 sum_varargs
 -- decompile
-/* velk pseudo-C: sum_varargs @ 0x210468 */
+/* vlk pseudo-C: sum_varargs @ 0x210468 */
 int sum_varargs(int count, ...) {
     va_list varargs;
     va_start(varargs, count);

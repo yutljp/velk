@@ -3,16 +3,16 @@
 0x2101f0 140 - unwind,prologue
 0x21027c 20 - unwind,prologue
 0x210290 16 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint32_t g_2202a8; /* address: 0x2202a8 */
 extern uint64_t g_2202a0; /* address: 0x2202a0 */
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -25,8 +25,8 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_mul_lanes32
-#define VELK_mul_lanes32
+#ifndef VLK_mul_lanes32
+#define VLK_mul_lanes32
 static inline uint64_t mul_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -39,8 +39,8 @@ static inline uint64_t mul_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_sum_lanes32
-#define VELK_sum_lanes32
+#ifndef VLK_sum_lanes32
+#define VLK_sum_lanes32
 static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -49,11 +49,11 @@ static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2101d4 -
 -- decompile
-/* velk pseudo-C: sub_2101d4 @ 0x2101d4 */
+/* vlk pseudo-C: sub_2101d4 @ 0x2101d4 */
 uint32_t sub_2101d4(uint32_t *a0, uint32_t *a1) {
     uint64_t v1 = mul_lanes32(*(uint64_t *)(a1), *(uint64_t *)(a0));
     return add_lanes32((v1 >> 32) * 0x100000001, v1);
@@ -72,7 +72,7 @@ fn <unnamed> @ 0x2101d4 (size 28)
 
 == 0x2101f0 -
 -- decompile
-/* velk pseudo-C: sub_2101f0 @ 0x2101f0 */
+/* vlk pseudo-C: sub_2101f0 @ 0x2101f0 */
 int32_t sub_2101f0(uint32_t *a0, int32_t a1) {
     uint64_t v2;
     int32_t v3;
@@ -89,8 +89,8 @@ int32_t sub_2101f0(uint32_t *a0, int32_t a1) {
         v2 = (uint32_t)a1 & 0x7ffffff8;
         uint64_t v9 = v2;
         do {
-            struct velk_vector vector = { .low.u64 = v8[-2], .high.u64 = v8[-1] };
-            struct velk_vector vector_2 = { .low.u64 = *v8, .high.u64 = v8[1] };
+            struct vlk_vector vector = { .low.u64 = v8[-2], .high.u64 = v8[-1] };
+            struct vlk_vector vector_2 = { .low.u64 = *v8, .high.u64 = v8[1] };
             v9 -= 8;
             v8 += 0x4;
             v4 = add_lanes32(vector.low.u64, v4);
@@ -172,7 +172,7 @@ fn <unnamed> @ 0x2101f0 (size 140)
 
 == 0x21027c -
 -- decompile
-/* velk pseudo-C: sub_21027c @ 0x21027c */
+/* vlk pseudo-C: sub_21027c @ 0x21027c */
 /* ref: 0x2202a8 .bss */
 int64_t sub_21027c(int64_t a0) {
     g_2202a8 += 1;
@@ -192,18 +192,18 @@ fn <unnamed> @ 0x21027c (size 20)
 
 == 0x210290 -
 -- decompile
-/* velk pseudo-C: sub_210290 @ 0x210290 */
-/* ref: 0x2202a0 -> 0x200158 "velk ladder" */
+/* vlk pseudo-C: sub_210290 @ 0x210290 */
+/* ref: 0x2202a0 -> 0x200158 "test ladder" */
 int32_t sub_210290(void) {
     return *(uint8_t *)(g_2202a0);
 }
 -- signature
 int32_t ()
 -- references
-0x2202a0 -> 0x200158 "velk ladder"
+0x2202a0 -> 0x200158 "test ladder"
 -- ir
 fn <unnamed> @ 0x210290 (size 16)
   blk0 @ 0x210290:
     ret (load8(load64(#0x2202a0)) & #0xffffffff)
 -- card
-{"addr":"0x210290","approxTokens":120,"blocks":1,"hardReasons":[],"name":null,"nameHints":["velk_ladder"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x210290","approxTokens":120,"blocks":1,"hardReasons":[],"name":null,"nameHints":["test_ladder"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"strings":["test ladder"],"unsupported":0}

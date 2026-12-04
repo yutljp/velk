@@ -1,14 +1,14 @@
 # switch_jumptable_x64.o: elf x86_64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x0 527 d7 symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g; /* address: 0x238 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 d7
 -- decompile
-/* velk pseudo-C: d7 @ 0x0 */
+/* vlk pseudo-C: d7 @ 0x0 */
 int32_t d7(int32_t a0) {
     int32_t v2;
 

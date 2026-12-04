@@ -48,9 +48,9 @@ def seed():
         "mcp_request": [
             b'{"id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}',
             b'{"id":1,"method":"tools/list"}',
-            b'{"id":1,"method":"tools/call","params":{"name":"velk_read_api","arguments":{"topic":"binary"}}}',
-            b'{"id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":"","timeout_ms":1,"max_output_chars":256}}}',
-            b'{"id":1,"method":"tools/call","params":{"name":"velk_classes","arguments":{}}}',
+            b'{"id":1,"method":"tools/call","params":{"name":"vlk_read_api","arguments":{"topic":"binary"}}}',
+            b'{"id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":"","timeout_ms":1,"max_output_chars":256}}}',
+            b'{"id":1,"method":"tools/call","params":{"name":"vlk_classes","arguments":{}}}',
         ],
     }
     for target, values in requests.items():

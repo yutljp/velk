@@ -1,5 +1,5 @@
 use super::{Image, NameSource, upsert};
-use velk_base::target::Format;
+use vlk_base::target::Format;
 
 fn word(image: &Image, address: u64, offset: u64, width: u64) -> Option<u64> {
     let Some(address) = address.checked_add(offset) else {
@@ -148,7 +148,7 @@ pub fn read(image: &mut Image) {
     if image.format != Format::MachO
         || !matches!(
             image.isa,
-            velk_base::target::Isa::AArch64 | velk_base::target::Isa::X86_64
+            vlk_base::target::Isa::AArch64 | vlk_base::target::Isa::X86_64
         )
         || image.byte_order() != Some(object::Endianness::Little)
     {
@@ -217,7 +217,7 @@ mod tests {
     use super::*;
 
     fn image() -> Image {
-        let mut image = Image::from_code(velk_base::target::Isa::AArch64, 0x2000, vec![0; 1024]);
+        let mut image = Image::from_code(vlk_base::target::Isa::AArch64, 0x2000, vec![0; 1024]);
         image.sections[0].size = 16;
         image.sections.push(super::super::Section {
             name: "__objc_methname".into(),

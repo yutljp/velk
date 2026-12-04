@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn main_parameters_use_standard_types_and_preserve_byte_addresses() {
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let registers = convention.arguments();
         let load = |address, width| Expr::Load {
             addr: Box::new(address),
@@ -51,7 +51,7 @@ fn main_parameters_use_standard_types_and_preserve_byte_addresses() {
         );
         ir.isa = isa;
         ir.convention = convention;
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(
             code.contains("int main(int argc, char **argv, char **envp)"),
             "{code}"
@@ -85,7 +85,7 @@ fn main_with_only_argc_adds_argv_and_no_inputs_use_void() {
                 at: None,
             }],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         let signature = if count == 0 {
             "int main(void)"
         } else {

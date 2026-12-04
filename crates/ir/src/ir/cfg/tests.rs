@@ -1,7 +1,7 @@
 use super::{block_successors_with_exceptions, successors};
 use crate::ir::{Block, Expr, FunctionIr, Stmt};
-use velk_base::target::Isa;
-use velk_types::types::Convention;
+use vlk_base::target::Isa;
+use vlk_types::types::Convention;
 
 #[test]
 fn cyclic_edges_match_start_map_dispatch() {
@@ -203,7 +203,7 @@ fn normal_edge_order_and_unknown_branch_policies() {
 
 fn call() -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,

@@ -15,7 +15,7 @@ pub(super) fn simd(operand: Operand) -> Option<(u16, u16)> {
         a64::SIMDSizeCode::D => 64,
         a64::SIMDSizeCode::Q => 128,
     };
-    Some((velk_arch::arch::aarch64::V0 + 2 * number, bits))
+    Some((vlk_arch::arch::aarch64::V0 + 2 * number, bits))
 }
 
 /// A lane of a vector register: its slot, the bit it starts at there, and
@@ -32,7 +32,7 @@ pub(super) fn lane(operand: Operand) -> Option<(u16, u64, u64)> {
         a64::SIMDSizeCode::Q => return None,
     };
     let start = u64::from(index) * bits;
-    let slot = velk_arch::arch::aarch64::V0 + 2 * number + (start / 64) as u16;
+    let slot = vlk_arch::arch::aarch64::V0 + 2 * number + (start / 64) as u16;
     Some((slot, start % 64, bits))
 }
 
@@ -63,7 +63,7 @@ pub(super) fn vector(operand: Operand) -> Option<(u16, bool, u8)> {
         a64::SIMDSizeCode::Q => return None,
     };
     Some((
-        velk_arch::arch::aarch64::V0 + 2 * number,
+        vlk_arch::arch::aarch64::V0 + 2 * number,
         size == a64::SIMDSizeCode::Q,
         bits,
     ))
@@ -147,7 +147,7 @@ pub(super) fn source_halves(operand: Operand) -> Option<(Expr, Expr)> {
             };
             let bit_offset = u64::from(lane) * bits;
             let half = Expr::reg(
-                velk_arch::arch::aarch64::V0 + 2 * number + (bit_offset / 64) as u16,
+                vlk_arch::arch::aarch64::V0 + 2 * number + (bit_offset / 64) as u16,
                 64,
             );
             let within = bit_offset % 64;

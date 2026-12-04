@@ -9,8 +9,8 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-use velk_base::addr::Word;
-use velk_base::error::{Error, Result};
+use vlk_base::addr::Word;
+use vlk_base::error::{Error, Result};
 
 /// Bytes or a little-endian integer to place in mapped memory before execution.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -135,7 +135,7 @@ pub struct Options {
     /// Base of thread-local memory: 8 KiB for Windows x86, otherwise 4 KiB.
     pub tls_base: Option<Word>,
     /// Fixed Unix time in seconds for `time()`; default zero.
-    pub time: Option<velk_base::addr::Word>,
+    pub time: Option<vlk_base::addr::Word>,
     /// Stack guard, truncated to pointer width; default 0x6a09e667bb67ae00.
     pub canary: Option<Word>,
     /// Stdin bytes consumed in order by input hooks; absent means EOF.
@@ -349,9 +349,9 @@ pub fn invalid(message: impl Into<String>) -> Error {
 
 /// What execution needs of an opened program.
 pub trait Executable {
-    fn program(&self) -> &velk_program::program::Program;
+    fn program(&self) -> &vlk_program::program::Program;
 
-    fn image(&self) -> &velk_loader::loader::Image {
+    fn image(&self) -> &vlk_loader::loader::Image {
         &self.program().image
     }
 
@@ -365,22 +365,22 @@ pub trait Executable {
     /// What matching every function against the library signatures found.
     fn symbolic_identifications(
         &self,
-    ) -> Result<&BTreeMap<u64, velk_loader::loader::library::Evidence>>;
+    ) -> Result<&BTreeMap<u64, vlk_loader::loader::library::Evidence>>;
 }
 
 /// A loaded file whose addresses are given as numbers.
 #[cfg(test)]
 pub(crate) struct Loaded {
-    program: velk_program::program::Program,
-    identifications: BTreeMap<u64, velk_loader::loader::library::Evidence>,
+    program: vlk_program::program::Program,
+    identifications: BTreeMap<u64, vlk_loader::loader::library::Evidence>,
 }
 
 #[cfg(test)]
 impl Loaded {
     pub(crate) fn open(path: &std::path::Path) -> Self {
         Self {
-            program: velk_program::program::Program::new(
-                velk_analysis::lift::load(path).expect("fixture"),
+            program: vlk_program::program::Program::new(
+                vlk_analysis::lift::load(path).expect("fixture"),
             ),
             identifications: BTreeMap::new(),
         }
@@ -389,7 +389,7 @@ impl Loaded {
 
 #[cfg(test)]
 impl Executable for Loaded {
-    fn program(&self) -> &velk_program::program::Program {
+    fn program(&self) -> &vlk_program::program::Program {
         &self.program
     }
 
@@ -398,12 +398,12 @@ impl Executable for Loaded {
     }
 
     fn find_address(&self, name: &str) -> Result<u64> {
-        velk_base::addr::parse(name).ok_or_else(|| Error::BadAddress(name.to_owned()))
+        vlk_base::addr::parse(name).ok_or_else(|| Error::BadAddress(name.to_owned()))
     }
 
     fn symbolic_identifications(
         &self,
-    ) -> Result<&BTreeMap<u64, velk_loader::loader::library::Evidence>> {
+    ) -> Result<&BTreeMap<u64, vlk_loader::loader::library::Evidence>> {
         Ok(&self.identifications)
     }
 }
@@ -416,7 +416,7 @@ pub fn run(
     options: &Options,
     deadline: Option<Instant>,
 ) -> Result<Report> {
-    let address = match velk_base::addr::parse(start) {
+    let address = match vlk_base::addr::parse(start) {
         Some(address) => address,
         None => match binary.function_address(start) {
             Ok(address) => address,

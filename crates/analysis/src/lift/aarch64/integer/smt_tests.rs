@@ -1,12 +1,12 @@
 use super::*;
-use velk_smt::smt::{self, Proofs};
+use vlk_smt::smt::{self, Proofs};
 
 #[test]
 fn unsigned_full_width_extension_retains_high_bits() {
     let actual = extend_shift(a64::ShiftStyle::UXTX, 0, Expr::Const(1 << 32), SizeCode::X)
         .expect("valid extension");
     assert_eq!(
-        velk_ir::ir::semantics::evaluate(&actual, &|_| None),
+        vlk_ir::ir::semantics::evaluate(&actual, &|_| None),
         Some(1 << 32)
     );
 }

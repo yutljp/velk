@@ -1,6 +1,6 @@
 use super::body::indent;
 use super::{Ctx, Node, render_expr, render_stmt};
-use velk_ir::ir::{BinOp, Cond, Expr, RegRef, Stmt};
+use vlk_ir::ir::{BinOp, Cond, Expr, RegRef, Stmt};
 
 #[cfg(test)]
 mod tests;
@@ -134,8 +134,8 @@ pub(super) fn render(
         }
         _ if pointers.len() == 1 => {
             let mut reads = std::collections::HashSet::new();
-            velk_ir::ir::visit::collect_reads(value, &mut reads);
-            if velk_ir::ir::visit::reads_memory(value)
+            vlk_ir::ir::visit::collect_reads(value, &mut reads);
+            if vlk_ir::ir::visit::reads_memory(value)
                 || reads.contains(&count.index)
                 || pointers.iter().any(|p| reads.contains(&p.index))
             {
@@ -195,14 +195,14 @@ fn fill_byte(value: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<String> {
 /// leaves advanced and counted down.
 struct Replacement<'a> {
     init: &'a Stmt,
-    count: velk_ir::ir::RegRef,
+    count: vlk_ir::ir::RegRef,
     /// The number of elements, when the loop starts from a constant.
     constant_count: Option<u64>,
     bytes: Expr,
     call: String,
     /// Whether the call copies memory rather than fills it.
     copies: bool,
-    pointers: Vec<velk_ir::ir::RegRef>,
+    pointers: Vec<vlk_ir::ir::RegRef>,
     at: Option<u64>,
 }
 

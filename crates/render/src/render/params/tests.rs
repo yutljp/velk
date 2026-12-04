@@ -1,8 +1,8 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::RegRef;
-use velk_types::types::{CType, Convention, Param, StackParam};
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::RegRef;
+use vlk_types::types::{CType, Convention, Param, StackParam};
 
 const OLD: u64 = 0x0706_0504_0302_0100;
 const NEW: u64 = 0x96a5_3cc3_f00f_5a69;
@@ -10,7 +10,7 @@ const OTHER: u64 = 0xfedc_ba98_7654_3210;
 
 #[test]
 fn caller_frame_parameter_spills_preserve_memory() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     if !Proofs::available() {
         return;
@@ -61,14 +61,14 @@ fn parameter_result_bindings_stay_when_a_successor_reads_them() {
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::GoAmd64,
             args: Some(Vec::new()),
             floats_named: false,
             abi: None,
-            outputs: vec![velk_ir::ir::CallOutput {
+            outputs: vec![vlk_ir::ir::CallOutput {
                 register: 3,
                 dest: RegRef {
                     index: 3,
@@ -85,7 +85,7 @@ fn parameter_result_bindings_stay_when_a_successor_reads_them() {
         name: "input".into(),
         ty: CType::U64,
     });
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 1,
         stmts: vec![Stmt::Ret {
             value: Expr::reg(3, 64),

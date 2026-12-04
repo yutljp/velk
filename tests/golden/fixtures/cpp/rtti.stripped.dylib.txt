@@ -50,7 +50,7 @@
 0xb10 12 imported_value(int) plt
 0xb1c 12 ___cxa_begin_catch plt
 0xb28 12 ___cxa_end_catch plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint32_t f_8; uint8_t gap_0xc[0x4]; uint64_t f_10; };
@@ -84,18 +84,18 @@ uint64_t sub_7d8();
 uint64_t sub_808();
 uint64_t sub_84c();
 uint64_t sub_884();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-uint64_t velk_exception_selector(void);
-uint64_t velk_exception_value(void);
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+uint64_t vlk_exception_selector(void);
+uint64_t vlk_exception_value(void);
 void (_Unwind_Resume)(void *);
 void (__cxa_end_catch)(void);
 void *(__cxa_begin_catch)(void *);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x6a0 -
 -- decompile
 /* C++ object initialization or destruction: Root vtable at 0x4010. */
-/* velk pseudo-C: sub_6a0 @ 0x6a0 */
+/* vlk pseudo-C: sub_6a0 @ 0x6a0 */
 struct S1 *sub_6a0(struct S1 *a0, int32_t a1) {
     a0->f_0 = (uintptr_t)(&Root_vtable_0);
     a0->f_8 = a1;
@@ -116,7 +116,7 @@ fn <unnamed> @ 0x6a0 (size 20)
 
 == 0x6b4 -
 -- decompile
-/* velk pseudo-C: sub_6b4 @ 0x6b4 */
+/* vlk pseudo-C: sub_6b4 @ 0x6b4 */
 int32_t sub_6b4(int64_t a0, int64_t a1) {
     sub_6a0(a0, a1);
     return a0;
@@ -135,7 +135,7 @@ fn <unnamed> @ 0x6b4 (size 4)
 
 == 0x6b8 -
 -- decompile
-/* velk pseudo-C: sub_6b8 @ 0x6b8 */
+/* vlk pseudo-C: sub_6b8 @ 0x6b8 */
 int32_t sub_6b8(uint32_t *a0) {
     return a0[2];
 }
@@ -152,7 +152,7 @@ fn <unnamed> @ 0x6b8 (size 8)
 
 == 0x6c0 -
 -- decompile
-/* velk pseudo-C: sub_6c0 @ 0x6c0 */
+/* vlk pseudo-C: sub_6c0 @ 0x6c0 */
 int64_t sub_6c0(int64_t a0) {
     return a0;
 }
@@ -169,7 +169,7 @@ fn <unnamed> @ 0x6c0 (size 4)
 
 == 0x6c4 -
 -- decompile
-/* velk pseudo-C: sub_6c4 @ 0x6c4 */
+/* vlk pseudo-C: sub_6c4 @ 0x6c4 */
 int64_t sub_6c4(int64_t a0) {
     return a0;
 }
@@ -186,7 +186,7 @@ fn <unnamed> @ 0x6c4 (size 4)
 
 == 0x6c8 -
 -- decompile
-/* velk pseudo-C: sub_6c8 @ 0x6c8 */
+/* vlk pseudo-C: sub_6c8 @ 0x6c8 */
 int32_t sub_6c8(int64_t a0) {
     operator_delete_6d0(a0);
     return a0;
@@ -205,7 +205,7 @@ fn <unnamed> @ 0x6c8 (size 8)
 
 == 0x6d0 operator delete(void*, unsigned long)
 -- decompile
-/* velk pseudo-C: operator delete(void*, unsigned long) @ 0x6d0 */
+/* vlk pseudo-C: operator delete(void*, unsigned long) @ 0x6d0 */
 int64_t operator_delete_6d0(int64_t a0) {
     return a0;
 }
@@ -223,7 +223,7 @@ fn operator delete(void*, unsigned long) @ 0x6d0 (size 4)
 == 0x6d4 -
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x4038. */
-/* velk pseudo-C: sub_6d4 @ 0x6d4 */
+/* vlk pseudo-C: sub_6d4 @ 0x6d4 */
 void sub_6d4(struct S2 *a0, int64_t a1) {
     sub_6a0(a0, a1);
     a0->f_0 = (uintptr_t)(&Single_vtable_0);
@@ -243,7 +243,7 @@ fn <unnamed> @ 0x6d4 (size 32)
 
 == 0x6f4 -
 -- decompile
-/* velk pseudo-C: sub_6f4 @ 0x6f4 */
+/* vlk pseudo-C: sub_6f4 @ 0x6f4 */
 void sub_6f4(int64_t a0, int64_t a1) {
     sub_6d4(a0, a1);
 }
@@ -261,7 +261,7 @@ fn <unnamed> @ 0x6f4 (size 4)
 
 == 0x6f8 -
 -- decompile
-/* velk pseudo-C: sub_6f8 @ 0x6f8 */
+/* vlk pseudo-C: sub_6f8 @ 0x6f8 */
 int32_t sub_6f8(uint32_t *a0) {
     return a0[2] + 1;
 }
@@ -279,7 +279,7 @@ fn <unnamed> @ 0x6f8 (size 12)
 == 0x704 -
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x4038. */
-/* velk pseudo-C: sub_704 @ 0x704 */
+/* vlk pseudo-C: sub_704 @ 0x704 */
 uint64_t *sub_704(uint64_t *a0) {
     *a0 = (uintptr_t)(&Single_vtable_0);
     g_8028 += 1;
@@ -300,7 +300,7 @@ fn <unnamed> @ 0x704 (size 32)
 
 == 0x724 -
 -- decompile
-/* velk pseudo-C: sub_724 @ 0x724 */
+/* vlk pseudo-C: sub_724 @ 0x724 */
 int32_t sub_724(int64_t a0) {
     sub_704(a0);
     return a0;
@@ -319,7 +319,7 @@ fn <unnamed> @ 0x724 (size 4)
 
 == 0x728 -
 -- decompile
-/* velk pseudo-C: sub_728 @ 0x728 */
+/* vlk pseudo-C: sub_728 @ 0x728 */
 int32_t sub_728(int64_t a0) {
     sub_724(a0);
     operator_delete_6d0(a0);
@@ -340,7 +340,7 @@ fn <unnamed> @ 0x728 (size 24)
 
 == 0x740 -
 -- decompile
-/* velk pseudo-C: sub_740 @ 0x740 */
+/* vlk pseudo-C: sub_740 @ 0x740 */
 int32_t sub_740(void) {
     return 7;
 }
@@ -357,7 +357,7 @@ fn <unnamed> @ 0x740 (size 8)
 
 == 0x748 -
 -- decompile
-/* velk pseudo-C: sub_748 @ 0x748 */
+/* vlk pseudo-C: sub_748 @ 0x748 */
 int64_t sub_748(int64_t a0) {
     return a0;
 }
@@ -374,7 +374,7 @@ fn <unnamed> @ 0x748 (size 4)
 
 == 0x74c -
 -- decompile
-/* velk pseudo-C: sub_74c @ 0x74c */
+/* vlk pseudo-C: sub_74c @ 0x74c */
 int64_t sub_74c(int64_t a0) {
     return a0;
 }
@@ -391,7 +391,7 @@ fn <unnamed> @ 0x74c (size 4)
 
 == 0x750 -
 -- decompile
-/* velk pseudo-C: sub_750 @ 0x750 */
+/* vlk pseudo-C: sub_750 @ 0x750 */
 int32_t sub_750(int64_t a0) {
     operator_delete_6d0(a0);
     return a0;
@@ -412,7 +412,7 @@ fn <unnamed> @ 0x750 (size 8)
 -- decompile
 /* C++ object initialization or destruction: Multiple vtable at 0x4060. */
 /* C++ object initialization or destruction: Multiple vtable at 0x4090. */
-/* velk pseudo-C: sub_758 @ 0x758 */
+/* vlk pseudo-C: sub_758 @ 0x758 */
 struct S1 *sub_758(struct S1 *a0, int64_t a1) {
     sub_6a0(a0, a1);
     sub_798((uint8_t *)a0 + 0x10);
@@ -439,7 +439,7 @@ fn <unnamed> @ 0x758 (size 64)
 == 0x798 -
 -- decompile
 /* C++ object initialization or destruction: Other vtable at 0x4168. */
-/* velk pseudo-C: sub_798 @ 0x798 */
+/* vlk pseudo-C: sub_798 @ 0x798 */
 void sub_798(uint64_t *a0) {
     *a0 = (uintptr_t)(&Other_vtable_0);
 }
@@ -457,7 +457,7 @@ fn <unnamed> @ 0x798 (size 16)
 
 == 0x7a8 -
 -- decompile
-/* velk pseudo-C: sub_7a8 @ 0x7a8 */
+/* vlk pseudo-C: sub_7a8 @ 0x7a8 */
 void sub_7a8(int64_t a0, int64_t a1) {
     sub_758(a0, a1);
 }
@@ -475,7 +475,7 @@ fn <unnamed> @ 0x7a8 (size 4)
 
 == 0x7ac -
 -- decompile
-/* velk pseudo-C: sub_7ac @ 0x7ac */
+/* vlk pseudo-C: sub_7ac @ 0x7ac */
 int32_t sub_7ac(uint32_t *a0) {
     return a0[2] + 2;
 }
@@ -492,7 +492,7 @@ fn <unnamed> @ 0x7ac (size 12)
 
 == 0x7b8 -
 -- decompile
-/* velk pseudo-C: sub_7b8 @ 0x7b8 */
+/* vlk pseudo-C: sub_7b8 @ 0x7b8 */
 int32_t sub_7b8(uint32_t *a0) {
     return a0[2] + 3;
 }
@@ -509,7 +509,7 @@ fn <unnamed> @ 0x7b8 (size 12)
 
 == 0x7c4 -
 -- decompile
-/* velk pseudo-C: sub_7c4 @ 0x7c4 */
+/* vlk pseudo-C: sub_7c4 @ 0x7c4 */
 int32_t sub_7c4(uint64_t a0) {
     return sub_7b8(a0 - 16);
 }
@@ -527,7 +527,7 @@ fn <unnamed> @ 0x7c4 (size 8)
 
 == 0x7cc -
 -- decompile
-/* velk pseudo-C: sub_7cc @ 0x7cc */
+/* vlk pseudo-C: sub_7cc @ 0x7cc */
 int64_t sub_7cc(int64_t a0) {
     return a0;
 }
@@ -544,7 +544,7 @@ fn <unnamed> @ 0x7cc (size 4)
 
 == 0x7d0 -
 -- decompile
-/* velk pseudo-C: sub_7d0 @ 0x7d0 */
+/* vlk pseudo-C: sub_7d0 @ 0x7d0 */
 int64_t sub_7d0(int64_t a0) {
     return a0;
 }
@@ -561,7 +561,7 @@ fn <unnamed> @ 0x7d0 (size 4)
 
 == 0x7d4 -
 -- decompile
-/* velk pseudo-C: sub_7d4 @ 0x7d4 */
+/* vlk pseudo-C: sub_7d4 @ 0x7d4 */
 int64_t sub_7d4(int64_t a0) {
     return a0;
 }
@@ -578,7 +578,7 @@ fn <unnamed> @ 0x7d4 (size 4)
 
 == 0x7d8 -
 -- decompile
-/* velk pseudo-C: sub_7d8 @ 0x7d8 */
+/* vlk pseudo-C: sub_7d8 @ 0x7d8 */
 int32_t sub_7d8(int64_t a0) {
     operator_delete_6d0(a0);
     return a0;
@@ -597,7 +597,7 @@ fn <unnamed> @ 0x7d8 (size 8)
 
 == 0x7e0 -
 -- decompile
-/* velk pseudo-C: sub_7e0 @ 0x7e0 */
+/* vlk pseudo-C: sub_7e0 @ 0x7e0 */
 int32_t sub_7e0(uint64_t a0) {
     int64_t v1 = a0 - 16;
     sub_7d8(v1);
@@ -618,7 +618,7 @@ fn <unnamed> @ 0x7e0 (size 8)
 
 == 0x7e8 -
 -- decompile
-/* velk pseudo-C: sub_7e8 @ 0x7e8 */
+/* vlk pseudo-C: sub_7e8 @ 0x7e8 */
 uint64_t *sub_7e8(uint64_t *a0, struct S3 *a1) {
     uint64_t *v1 = a1->f_0;
     *a0 = (uintptr_t)v1;
@@ -645,7 +645,7 @@ fn <unnamed> @ 0x7e8 (size 32)
 -- decompile
 /* C++ object initialization or destruction: Virtual vtable at 0x40c0. */
 /* C++ object initialization or destruction: Virtual vtable at 0x40f8. */
-/* velk pseudo-C: sub_808 @ 0x808 */
+/* vlk pseudo-C: sub_808 @ 0x808 */
 struct S4 *sub_808(struct S4 *a0, int64_t a1) {
     sub_6a0((uint8_t *)a0 + 0x10, a1);
     a0->f_0 = (uintptr_t)(&Virtual_vtable_0);
@@ -671,7 +671,7 @@ fn <unnamed> @ 0x808 (size 68)
 
 == 0x84c -
 -- decompile
-/* velk pseudo-C: sub_84c @ 0x84c */
+/* vlk pseudo-C: sub_84c @ 0x84c */
 int32_t sub_84c(uint64_t *a0) {
     return *(uint32_t *)(a0 + 0x1) + *(uint32_t *)((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18) + 0x8);
 }
@@ -688,7 +688,7 @@ fn <unnamed> @ 0x84c (size 28)
 
 == 0x868 -
 -- decompile
-/* velk pseudo-C: sub_868 @ 0x868 */
+/* vlk pseudo-C: sub_868 @ 0x868 */
 int32_t sub_868(uint64_t *a0) {
     return sub_84c((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18));
 }
@@ -706,7 +706,7 @@ fn <unnamed> @ 0x868 (size 16)
 
 == 0x878 -
 -- decompile
-/* velk pseudo-C: sub_878 @ 0x878 */
+/* vlk pseudo-C: sub_878 @ 0x878 */
 int64_t sub_878(int64_t a0) {
     return a0;
 }
@@ -723,7 +723,7 @@ fn <unnamed> @ 0x878 (size 4)
 
 == 0x87c -
 -- decompile
-/* velk pseudo-C: sub_87c @ 0x87c */
+/* vlk pseudo-C: sub_87c @ 0x87c */
 int64_t sub_87c(int64_t a0) {
     return a0;
 }
@@ -740,7 +740,7 @@ fn <unnamed> @ 0x87c (size 4)
 
 == 0x880 -
 -- decompile
-/* velk pseudo-C: sub_880 @ 0x880 */
+/* vlk pseudo-C: sub_880 @ 0x880 */
 int64_t sub_880(int64_t a0) {
     return a0;
 }
@@ -757,7 +757,7 @@ fn <unnamed> @ 0x880 (size 4)
 
 == 0x884 -
 -- decompile
-/* velk pseudo-C: sub_884 @ 0x884 */
+/* vlk pseudo-C: sub_884 @ 0x884 */
 int32_t sub_884(int64_t a0) {
     operator_delete_6d0(a0);
     return a0;
@@ -776,7 +776,7 @@ fn <unnamed> @ 0x884 (size 8)
 
 == 0x88c -
 -- decompile
-/* velk pseudo-C: sub_88c @ 0x88c */
+/* vlk pseudo-C: sub_88c @ 0x88c */
 int32_t sub_88c(uint64_t *a0) {
     int64_t v2 = (uintptr_t)((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x20));
     sub_884(v2);
@@ -797,7 +797,7 @@ fn <unnamed> @ 0x88c (size 16)
 
 == 0x89c _dispatch
 -- decompile
-/* velk pseudo-C: _dispatch @ 0x89c */
+/* vlk pseudo-C: _dispatch @ 0x89c */
 int32_t dispatch(uint64_t *a0) {
     uint64_t v1;
 
@@ -819,7 +819,7 @@ fn _dispatch @ 0x89c (size 12)
 
 == 0x8a8 _dispatch_multiple
 -- decompile
-/* velk pseudo-C: _dispatch_multiple @ 0x8a8 */
+/* vlk pseudo-C: _dispatch_multiple @ 0x8a8 */
 struct Multiple_vtable { uint64_t slots[3]; uint64_t (*method_3)(); };
 struct Root_base { unsigned char bytes[8]; };
 struct Other_base { unsigned char bytes[8]; };
@@ -842,9 +842,9 @@ fn _dispatch_multiple @ 0x8a8 (size 12)
 
 == 0x8b4 _single
 -- decompile
-/* velk pseudo-C: _single @ 0x8b4 */
+/* vlk pseudo-C: _single @ 0x8b4 */
 int64_t single(int64_t a0) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     _Alignas(16) uint8_t local_0[0x10]; /* [sp-30] */
 
     sub_6f4(local_0, a0);
@@ -854,7 +854,7 @@ int64_t single(int64_t a0) {
 /* landing pad: an exception thrown by a call at 0x8d0-0x8d8 arrives here */
 L_8f8:
     sub_724(sp);
-    _Unwind_Resume((void *)velk_exception_value());
+    _Unwind_Resume((void *)vlk_exception_value());
 }
 -- signature
 int64_t (int64_t a0)
@@ -877,7 +877,7 @@ fn _single @ 0x8b4 (size 88)
 
 == 0x90c _multiple
 -- decompile
-/* velk pseudo-C: _multiple @ 0x90c */
+/* vlk pseudo-C: _multiple @ 0x90c */
 int32_t multiple(int64_t a0) {
     _Alignas(16) uint8_t local_0[0x18]; /* [sp-38] */
 
@@ -901,7 +901,7 @@ fn _multiple @ 0x90c (size 68)
 
 == 0x950 _virtual_base
 -- decompile
-/* velk pseudo-C: _virtual_base @ 0x950 */
+/* vlk pseudo-C: _virtual_base @ 0x950 */
 int32_t virtual_base(int64_t a0) {
     _Alignas(16) uint8_t local_0[0x20]; /* [sp-40] */
 
@@ -926,9 +926,9 @@ fn _virtual_base @ 0x950 (size 64)
 /* try { protected code [0x99c, 0x9a0) }
    catch (Error) { handler L_9ac; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: _catch_one @ 0x990 */
+/* vlk pseudo-C: _catch_one @ 0x990 */
 int32_t catch_one(void) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v6;
     uint64_t v7;
     uint64_t v8;
@@ -945,7 +945,7 @@ L_9a0:
     return v1;
 /* landing pad: an exception thrown by a call at 0x99c-0x9a0 arrives here */
 L_9ac:;
-    uint32_t *v2 = __cxa_begin_catch((void *)velk_exception_value());
+    uint32_t *v2 = __cxa_begin_catch((void *)vlk_exception_value());
     int32_t v4 = *v2;
     __cxa_end_catch();
     return v4;
@@ -980,9 +980,9 @@ fn _catch_one @ 0x990 (size 48)
    catch (int) { handler L_9dc; }
    catch (...) { handler L_9dc; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: _catch_many @ 0x9c0 */
+/* vlk pseudo-C: _catch_many @ 0x9c0 */
 int32_t catch_many(void) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v9;
     uint64_t v10;
     uint64_t v11;
@@ -1001,7 +1001,7 @@ L_9d0:
     return (uintptr_t)v1;
 /* landing pad: an exception thrown by a call at 0x9cc-0x9d0 arrives here */
 L_9dc:;
-    int32_t v2 = velk_exception_selector();
+    int32_t v2 = vlk_exception_selector();
     if (v2 != 3) {
         v3 = __cxa_begin_catch(v1);
         if (v2 != 2) {
@@ -1065,9 +1065,9 @@ fn _catch_many @ 0x9c0 (size 96)
    catch (Error) { handler L_a64; }
    cleanup { handler L_a64; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: _catch_nested @ 0xa20 */
+/* vlk pseudo-C: _catch_nested @ 0xa20 */
 int64_t catch_nested(void) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v6;
     uint64_t v7;
     uint64_t v8;
@@ -1084,8 +1084,8 @@ L_a30:
     return (uintptr_t)v1;
 /* landing pad: an exception thrown by a call at 0xa2c-0xa30 arrives here */
 L_a3c:;
-    int32_t v2 = velk_exception_selector();
-    void *v10 = (void *)velk_exception_value();
+    int32_t v2 = vlk_exception_selector();
+    void *v10 = (void *)vlk_exception_value();
     if (v2 == 2) {
         uint32_t *v4 = __cxa_begin_catch(v10);
         int64_t v11 = imported_value(*v4);
@@ -1093,8 +1093,8 @@ L_a3c:;
         return v11;
     /* landing pad: an exception thrown by a call at 0xa58-0xa5c arrives here */
     L_a64:
-        v2 = velk_exception_selector();
-        v10 = (void *)velk_exception_value();
+        v2 = vlk_exception_selector();
+        v10 = (void *)vlk_exception_value();
         __cxa_end_catch();
     }
 L_a70:
@@ -1155,9 +1155,9 @@ fn _catch_nested @ 0xa20 (size 120)
 /* try { protected code [0xabc, 0xac0) }
    catch (...) { handler L_ae0; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: _catch_cleanup @ 0xa98 */
+/* vlk pseudo-C: _catch_cleanup @ 0xa98 */
 int32_t catch_cleanup(int64_t a0) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v2;
     uint64_t v3;
     uint64_t v4;
@@ -1180,7 +1180,7 @@ L_acc:
 /* landing pad: an exception thrown by a call at 0xabc-0xac0 arrives here */
 L_ae0:
     sub_724(sp);
-    __cxa_begin_catch((void *)velk_exception_value());
+    __cxa_begin_catch((void *)vlk_exception_value());
     __cxa_end_catch();
     return -2;
 }
@@ -1215,7 +1215,7 @@ fn _catch_cleanup @ 0xa98 (size 104)
 
 == 0xb00 operator delete(void*)
 -- decompile
-/* velk pseudo-C: operator delete(void*) @ 0xb00 */
+/* vlk pseudo-C: operator delete(void*) @ 0xb00 */
 int64_t operator_delete_b00(int64_t a0) {
     return a0;
 }

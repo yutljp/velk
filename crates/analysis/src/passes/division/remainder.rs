@@ -2,10 +2,10 @@ use crate::passes::division::dividend_parameter;
 use crate::passes::division::remainder;
 use crate::passes::division::strip_and_mask;
 use crate::passes::division::unwrap_leaf;
-use velk_ir::ir::visit::assignment;
-use velk_ir::ir::visit::assignment_at;
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, Stmt};
+use vlk_ir::ir::visit::assignment;
+use vlk_ir::ir::visit::assignment_at;
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, Stmt};
 
 /// True when every read of `reg` from `from` on is part of a remainder tail
 /// (masks, then one `x - q * d`), which the rewrite collapses into `%`.
@@ -36,19 +36,19 @@ fn tail_shape(stmt: &Stmt) -> Option<bool> {
     };
     match strip_and_mask(value) {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Sub,
             rhs,
             ..
         } => match strip_and_mask(rhs) {
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Mul,
+                op: vlk_ir::ir::BinOp::Mul,
                 ..
             } => Some(true),
             _ => None,
         },
         // `q & mask` and `(t + (t >> k)) & mask` are the chain's own tail.
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             ..
         } => Some(false),
         _ => None,
@@ -90,7 +90,7 @@ pub(crate) fn remainder_scan(
         match value {
             // A zero-extension mask acts as a copy.
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 rhs,
             } => {
@@ -123,7 +123,7 @@ pub(crate) fn remainder_scan(
             }
             Expr::Bin { op, lhs, rhs } => match (op, lhs.as_ref(), rhs.as_ref()) {
                 // x86-64 one-operand `mul` also writes the low half; unused.
-                (velk_ir::ir::BinOp::Mul, Expr::Reg { index, .. }, Expr::Const(_))
+                (vlk_ir::ir::BinOp::Mul, Expr::Reg { index, .. }, Expr::Const(_))
                     if !half_seen && !aliases.contains(index) =>
                 {
                     half_seen = true;
@@ -133,7 +133,7 @@ pub(crate) fn remainder_scan(
                 // `q >> (width - 1)` is the sign flag and makes the chain
                 // signed; any other amount is the quotient shift.
                 (
-                    velk_ir::ir::BinOp::Shr | velk_ir::ir::BinOp::Sar,
+                    vlk_ir::ir::BinOp::Shr | vlk_ir::ir::BinOp::Sar,
                     Expr::Reg { index, .. },
                     Expr::Const(k),
                 ) if aliases.contains(index) || dividend_reg == Some(*index) || !half_seen => {
@@ -152,7 +152,7 @@ pub(crate) fn remainder_scan(
                 }
                 // Either the sign correction `hi + sign` or a multiply-back
                 // step (`q + (q << k)`, `q + q * c`, `q + q`).
-                (velk_ir::ir::BinOp::Add, lhs, rhs) => {
+                (vlk_ir::ir::BinOp::Add, lhs, rhs) => {
                     let lhs = strip_and_mask(lhs);
                     let rhs = strip_and_mask(rhs);
                     let mut alias_ok = |expr: &Expr| -> bool {
@@ -209,7 +209,7 @@ pub(crate) fn remainder_scan(
                     consumed.push(position);
                     continue;
                 }
-                (velk_ir::ir::BinOp::Mul, Expr::Reg { index, .. }, Expr::Const(d)) => {
+                (vlk_ir::ir::BinOp::Mul, Expr::Reg { index, .. }, Expr::Const(d)) => {
                     // A standalone `q * d` read by the closing subtract.
                     if !aliases.contains(index) {
                         return None;
@@ -225,12 +225,12 @@ pub(crate) fn remainder_scan(
                 }
                 // The closing subtract reads the multiplied-back quotient,
                 // either a chain register or `msub`'s `q * d`.
-                (velk_ir::ir::BinOp::Sub, _lhs, rhs) => {
+                (vlk_ir::ir::BinOp::Sub, _lhs, rhs) => {
                     let rhs = strip_and_mask(rhs);
                     let product_register = match rhs {
                         Expr::Reg { .. } => unwrap_leaf(rhs),
                         Expr::Bin {
-                            op: velk_ir::ir::BinOp::Mul,
+                            op: vlk_ir::ir::BinOp::Mul,
                             lhs,
                             ..
                         } => unwrap_leaf(strip_and_mask(lhs)),
@@ -260,7 +260,7 @@ fn is_shift_of(index: &u16, aliases: &[u16], statements: &[Stmt]) -> bool {
             Some((
                 dest,
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::Shl,
+                    op: vlk_ir::ir::BinOp::Shl,
                     ..
                 },
             )) => dest.index == *index,
@@ -271,7 +271,7 @@ fn is_shift_of(index: &u16, aliases: &[u16], statements: &[Stmt]) -> bool {
 /// The register of `reg * const`.
 fn multiply_constant_register(expr: &Expr) -> Option<u16> {
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Mul,
+        op: vlk_ir::ir::BinOp::Mul,
         lhs,
         rhs,
     } = expr
@@ -288,7 +288,7 @@ fn multiply_constant_register(expr: &Expr) -> Option<u16> {
 /// flags be detected.
 fn shift_leaf(expr: &Expr) -> Option<(u16, u64)> {
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Shl | velk_ir::ir::BinOp::Shr | velk_ir::ir::BinOp::Sar,
+        op: vlk_ir::ir::BinOp::Shl | vlk_ir::ir::BinOp::Shr | vlk_ir::ir::BinOp::Sar,
         lhs,
         rhs,
     } = expr
@@ -307,7 +307,7 @@ fn multiplier_step(lhs: &Expr, rhs: &Expr, aliases: &[u16]) -> Option<u64> {
     let operand_factor = |expr: &Expr| -> Option<(u16, u64)> {
         match strip_and_mask(expr) {
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Shl,
+                op: vlk_ir::ir::BinOp::Shl,
                 lhs: base,
                 rhs,
             } => {
@@ -323,7 +323,7 @@ fn multiplier_step(lhs: &Expr, rhs: &Expr, aliases: &[u16]) -> Option<u64> {
                 1u64.checked_shl(bits).map(|factor| (leaf, factor))
             }
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Mul,
+                op: vlk_ir::ir::BinOp::Mul,
                 lhs: base,
                 rhs,
             } => {
@@ -370,19 +370,19 @@ pub(crate) fn apply_remainder_follows(
         .iter()
         .filter_map(|(position, expr)| match expr {
             Expr::Bin {
-                op: velk_ir::ir::BinOp::DivU,
+                op: vlk_ir::ir::BinOp::DivU,
                 lhs,
                 rhs,
             }
             | Expr::Bin {
-                op: velk_ir::ir::BinOp::DivS,
+                op: vlk_ir::ir::BinOp::DivS,
                 lhs,
                 rhs,
             } => {
                 let unsigned = matches!(
                     expr,
                     Expr::Bin {
-                        op: velk_ir::ir::BinOp::DivU,
+                        op: vlk_ir::ir::BinOp::DivU,
                         ..
                     }
                 );
@@ -508,7 +508,7 @@ fn direct_msub_follow(
     };
     let sub_value = strip_and_mask(sub_value);
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Sub,
+        op: vlk_ir::ir::BinOp::Sub,
         rhs,
         ..
     } = sub_value
@@ -517,7 +517,7 @@ fn direct_msub_follow(
     };
     let rhs = strip_and_mask(rhs);
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Mul,
+        op: vlk_ir::ir::BinOp::Mul,
         lhs,
         rhs: rhs2,
     } = rhs
@@ -572,7 +572,7 @@ fn single_mult_follow(
     let step_value = strip_and_mask(step_value);
     let (lhs, rhs) = match step_value {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => (lhs.as_ref(), rhs.as_ref()),
@@ -581,7 +581,7 @@ fn single_mult_follow(
     let (plain, shifted) = if matches!(
         rhs,
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Shl,
+            op: vlk_ir::ir::BinOp::Shl,
             ..
         }
     ) {
@@ -589,7 +589,7 @@ fn single_mult_follow(
     } else if matches!(
         lhs,
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Shl,
+            op: vlk_ir::ir::BinOp::Shl,
             ..
         }
     ) {
@@ -598,7 +598,7 @@ fn single_mult_follow(
         return None;
     };
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Shl,
+        op: vlk_ir::ir::BinOp::Shl,
         lhs: shift_base,
         rhs: shift_amount,
     } = shifted
@@ -635,7 +635,7 @@ fn single_mult_follow(
     };
     let sub_value = strip_and_mask(sub_value);
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Sub,
+        op: vlk_ir::ir::BinOp::Sub,
         rhs: sub_rhs,
         ..
     } = sub_value
@@ -658,7 +658,7 @@ pub(crate) fn remainder_leaf(stmt: &Stmt) -> Expr {
         Some((_, value)) => {
             let value = strip_and_mask(value);
             if let Expr::Bin {
-                op: velk_ir::ir::BinOp::Sub,
+                op: vlk_ir::ir::BinOp::Sub,
                 lhs,
                 ..
             } = value

@@ -4,7 +4,7 @@ use crate::loader::Image;
 use iced_x86::{
     Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess, Register,
 };
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 pub(super) fn frame(
     image: &Image,

@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
 use crate::lift::lift;
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::{Block, FunctionIr, Stmt};
-use velk_loader::loader::{Function, Image};
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::{Block, FunctionIr, Stmt};
+use vlk_loader::loader::{Function, Image};
 
 /// The code, holding the functions at the given starts and sizes.
 fn image(isa: Isa, code: Vec<u8>, functions: &[(u64, u64)]) -> Image {
@@ -26,7 +26,7 @@ fn image(isa: Isa, code: Vec<u8>, functions: &[(u64, u64)]) -> Image {
     image
 }
 
-fn lifted(program: &velk_program::program::Program) -> Vec<Block> {
+fn lifted(program: &vlk_program::program::Program) -> Vec<Block> {
     let size = program.image.functions[&0].size.expect("sized");
     lift(program, 0, size, &HashSet::new()).expect("lifts")
 }
@@ -72,7 +72,7 @@ fn returning_seven(mut code: Vec<u8>) -> Vec<u8> {
 #[test]
 fn a_jump_to_a_function_with_the_stack_as_on_entry_is_a_tail_call() {
     // jmp 0x10
-    let program = velk_program::program::Program::new(image(
+    let program = vlk_program::program::Program::new(image(
         Isa::X86_64,
         returning_seven(vec![0xeb, 0x0e]),
         &[(0, 2), (0x10, 6)],
@@ -88,7 +88,7 @@ fn a_jump_after_the_frame_pointer_restores_the_stack_is_a_tail_call() {
     let code = vec![
         0x55, 0x48, 0x89, 0xe5, 0x48, 0x83, 0xec, 0x10, 0x48, 0x89, 0xec, 0x5d, 0xeb, 0x02,
     ];
-    let program = velk_program::program::Program::new(image(
+    let program = vlk_program::program::Program::new(image(
         Isa::X86_64,
         returning_seven(code),
         &[(0, 14), (0x10, 6)],
@@ -103,7 +103,7 @@ fn a_jump_to_a_function_with_a_value_still_pushed_continues_in_it() {
     code.resize(0x10, 0xcc);
     code.extend([0x5b, 0xb8, 7, 0, 0, 0, 0xc3]);
     let program =
-        velk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 3), (0x10, 7)]));
+        vlk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 3), (0x10, 7)]));
     let blocks = lifted(&program);
     assert_eq!(calls(&blocks), []);
     assert_eq!(returns(Isa::X86_64, blocks, &[]), 7);
@@ -117,7 +117,7 @@ fn a_conditional_branch_with_a_value_still_pushed_continues_in_its_target() {
     code.resize(0x10, 0xcc);
     code.extend([0x5b, 0xb8, 7, 0, 0, 0, 0xc3]);
     let program =
-        velk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 9), (0x10, 7)]));
+        vlk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 9), (0x10, 7)]));
     let blocks = lifted(&program);
     assert_eq!(calls(&blocks), []);
     assert_eq!(returns(Isa::X86_64, blocks.clone(), &[(7, 1)]), 7);
@@ -131,7 +131,7 @@ fn a_jump_into_another_function_s_body_continues_there() {
     code.resize(0x10, 0xcc);
     code.extend([0x31, 0xc0, 0xb8, 7, 0, 0, 0, 0xc3]);
     let program =
-        velk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 2), (0x10, 8)]));
+        vlk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 2), (0x10, 8)]));
     let blocks = lifted(&program);
     assert_eq!(calls(&blocks), []);
     assert_eq!(returns(Isa::X86_64, blocks, &[]), 7);
@@ -143,7 +143,7 @@ fn a_branch_to_padding_goes_on_to_the_code_after_it() {
     let code = vec![
         0x85, 0xff, 0x75, 0x03, 0xeb, 0x00, 0x90, 0xb8, 2, 0, 0, 0, 0xc3,
     ];
-    let program = velk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 13)]));
+    let program = vlk_program::program::Program::new(image(Isa::X86_64, code, &[(0, 13)]));
     let blocks = lifted(&program);
     assert_eq!(calls(&blocks), []);
     assert_eq!(returns(Isa::X86_64, blocks, &[(7, 0)]), 2);
@@ -168,13 +168,13 @@ fn an_aarch64_branch_is_a_tail_call_only_once_the_frame_is_gone() {
         0xd65f_03c0,
     ]);
     let framed_image =
-        velk_program::program::Program::new(image(Isa::AArch64, framed, &[(0, 8), (0x10, 12)]));
+        vlk_program::program::Program::new(image(Isa::AArch64, framed, &[(0, 8), (0x10, 12)]));
     let blocks = lifted(&framed_image);
     assert_eq!(calls(&blocks), []);
     assert_eq!(returns(Isa::AArch64, blocks, &[]), 7);
     // b 0x10; 0x10: mov w0, #7; ret
     let bare = words(&[0x1400_0004, NOP, NOP, NOP, 0x5280_00e0, 0xd65f_03c0]);
     let bare_image =
-        velk_program::program::Program::new(image(Isa::AArch64, bare, &[(0, 4), (0x10, 8)]));
+        vlk_program::program::Program::new(image(Isa::AArch64, bare, &[(0, 4), (0x10, 8)]));
     assert_eq!(calls(&lifted(&bare_image)), [Some(0x10)]);
 }

@@ -2,9 +2,9 @@ use crate::passes::division::chain_dividend_domain;
 use crate::passes::division::dividend_parameter;
 use crate::passes::division::strip_and_mask;
 use crate::passes::division::unwrap_leaf;
-use velk_ir::ir::visit::assignment;
-use velk_ir::ir::visit::assignment_at;
-use velk_ir::ir::{Expr, Stmt};
+use vlk_ir::ir::visit::assignment;
+use vlk_ir::ir::visit::assignment_at;
+use vlk_ir::ir::{Expr, Stmt};
 
 /// Signed `x % 2^k` emitted as `neg t, x` / `and m, x, mask` /
 /// `and t, t, mask` / `csneg r, m, t, mi`. The select's condition tests the
@@ -29,13 +29,13 @@ pub(crate) fn conditional_negation_chain(
     };
     // The condition tests the sign of the dividend's negation (`negs`),
     // as `0 - x < 0` or as the flags of comparing 0 with `x`.
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let (negative, negation) = match (cond, cmp_lhs.as_ref(), cmp_rhs.as_ref()) {
         (Cond::Mi | Cond::Pl, Expr::Const(0), dividend) => (*cond == Cond::Mi, dividend),
         (
             Cond::Lt | Cond::Ge,
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Sub,
+                op: vlk_ir::ir::BinOp::Sub,
                 lhs,
                 rhs,
             },
@@ -54,7 +54,7 @@ pub(crate) fn conditional_negation_chain(
     let negated_leaf = |expr: &Expr| -> Option<u16> {
         match expr {
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Sub,
+                op: vlk_ir::ir::BinOp::Sub,
                 lhs,
                 rhs,
             } if matches!(lhs.as_ref(), Expr::Const(0)) => unwrap_leaf(strip_and_mask(rhs)),
@@ -88,7 +88,7 @@ pub(crate) fn conditional_negation_chain(
         };
         let value = strip_and_mask(value);
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } = value
@@ -127,7 +127,7 @@ pub(crate) fn conditional_negation_chain(
         }
         match strip_and_mask(value) {
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Sub,
+                op: vlk_ir::ir::BinOp::Sub,
                 lhs,
                 rhs,
             } if matches!(lhs.as_ref(), Expr::Const(0)) => {
@@ -181,7 +181,7 @@ pub(crate) fn signed_select_mod_chain(
         };
         let sub_value = strip_and_mask(sub_value);
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Sub,
             lhs,
             rhs,
         } = sub_value
@@ -202,7 +202,7 @@ pub(crate) fn signed_select_mod_chain(
             continue;
         };
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs: masked,
             rhs: mask,
         } = strip_and_mask(and_value)
@@ -241,13 +241,13 @@ pub(crate) fn signed_select_mod_chain(
         else {
             continue;
         };
-        if !matches!(cond, velk_ir::ir::Cond::Ge | velk_ir::ir::Cond::Lt)
+        if !matches!(cond, vlk_ir::ir::Cond::Ge | vlk_ir::ir::Cond::Lt)
             || !matches!(zero.as_ref(), Expr::Const(0))
         {
             continue;
         }
         let (plain, adjusted) = match cond {
-            velk_ir::ir::Cond::Ge => (then, els),
+            vlk_ir::ir::Cond::Ge => (then, els),
             _ => (els, then),
         };
         let leaf = strip_and_mask(plain).clone();
@@ -262,7 +262,7 @@ pub(crate) fn signed_select_mod_chain(
             continue;
         };
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs: arm,
             rhs: delta,
         } = adjusted
@@ -315,7 +315,7 @@ pub(crate) fn signed_select_chain(
         let sar_width = sar_dest.width;
         let value = strip_and_mask(value);
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::Sar,
+            op: vlk_ir::ir::BinOp::Sar,
             lhs,
             rhs,
         } = value
@@ -349,13 +349,13 @@ pub(crate) fn signed_select_chain(
         else {
             continue;
         };
-        if !matches!(cond, velk_ir::ir::Cond::Ge | velk_ir::ir::Cond::Lt)
+        if !matches!(cond, vlk_ir::ir::Cond::Ge | vlk_ir::ir::Cond::Lt)
             || !matches!(rhs.as_ref(), Expr::Const(0))
         {
             continue;
         }
         let (plain, adjusted) = match cond {
-            velk_ir::ir::Cond::Ge => (then, els),
+            vlk_ir::ir::Cond::Ge => (then, els),
             _ => (els, then),
         };
         let leaf = strip_and_mask(plain);
@@ -365,7 +365,7 @@ pub(crate) fn signed_select_chain(
         };
         let (add_index, delta) = match adjusted {
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Add,
+                op: vlk_ir::ir::BinOp::Add,
                 lhs: arm,
                 rhs,
             } => {

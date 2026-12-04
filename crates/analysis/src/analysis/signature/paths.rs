@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
-use velk_ir::ir::{Block, Expr, Stmt};
+use vlk_ir::ir::{Block, Expr, Stmt};
 
 type Writes = Vec<Vec<Option<HashSet<u16>>>>;
 type Entries = BTreeMap<Vec<(u16, u64)>, HashSet<u16>>;
@@ -58,13 +58,13 @@ pub(super) fn definite_writes(
             }
             let assigned = match stmt {
                 Stmt::Assign { dest, value, .. } => {
-                    velk_ir::ir::semantics::evaluate(value, &|register| {
+                    vlk_ir::ir::semantics::evaluate(value, &|register| {
                         constants.get(&register).copied()
                     })
                     .map(|value| {
                         (
                             dest.index,
-                            value & velk_ir::ir::semantics::mask(u32::from(dest.width)),
+                            value & vlk_ir::ir::semantics::mask(u32::from(dest.width)),
                         )
                     })
                 }
@@ -79,16 +79,16 @@ pub(super) fn definite_writes(
             }
             if let Stmt::Brif { cond, lhs, rhs, .. } = stmt {
                 let value = |expr| {
-                    velk_ir::ir::semantics::evaluate(expr, &|register| {
+                    vlk_ir::ir::semantics::evaluate(expr, &|register| {
                         constants.get(&register).copied()
                     })
                 };
                 if let (Some(a), Some(b)) = (value(lhs), value(rhs)) {
-                    branch = Some(velk_ir::ir::semantics::holds(
+                    branch = Some(vlk_ir::ir::semantics::holds(
                         *cond,
                         a,
                         b,
-                        velk_ir::ir::semantics::operand_width(lhs, rhs),
+                        vlk_ir::ir::semantics::operand_width(lhs, rhs),
                     ));
                 }
             }
@@ -98,7 +98,7 @@ pub(super) fn definite_writes(
             .filter(|(register, _)| guards.contains(register))
             .collect();
         key.sort_unstable();
-        let mut successors = velk_ir::ir::cfg::block_successors(blocks, index);
+        let mut successors = vlk_ir::ir::cfg::block_successors(blocks, index);
         if let Some(Stmt::Brif { target, .. }) = blocks[index].stmts.last()
             && let Some(taken) = branch
         {

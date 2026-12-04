@@ -17,7 +17,7 @@
 0x210544 20 c14 symtab,dwarf,unwind
 0x210558 24 c15 symtab,dwarf,unwind
 0x210570 120 sparse symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_sink; /* address: 0x2205e8 */
@@ -38,11 +38,11 @@ void c6();
 void c7();
 void c8();
 void c9();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210334 dense
 -- decompile
-/* velk pseudo-C: dense @ 0x210334 */
+/* vlk pseudo-C: dense @ 0x210334 */
 /* ref: 0x200158 .rodata */
 /* ref: 0x2205e8 .bss */
 int dense(int x) {
@@ -179,7 +179,7 @@ fn dense @ 0x210334 (size 228)
 
 == 0x210418 c0
 -- decompile
-/* velk pseudo-C: c0 @ 0x210418 */
+/* vlk pseudo-C: c0 @ 0x210418 */
 /* ref: 0x2205e8 .bss */
 void c0(void) {
     g_sink += 11;
@@ -198,7 +198,7 @@ fn c0 @ 0x210418 (size 20)
 
 == 0x21042c c1
 -- decompile
-/* velk pseudo-C: c1 @ 0x21042c */
+/* vlk pseudo-C: c1 @ 0x21042c */
 /* ref: 0x2205e8 .bss */
 void c1(void) {
     g_sink ^= 18;
@@ -217,7 +217,7 @@ fn c1 @ 0x21042c (size 24)
 
 == 0x210444 c2
 -- decompile
-/* velk pseudo-C: c2 @ 0x210444 */
+/* vlk pseudo-C: c2 @ 0x210444 */
 /* ref: 0x2205e8 .bss */
 void c2(void) {
     g_sink -= 25;
@@ -236,7 +236,7 @@ fn c2 @ 0x210444 (size 20)
 
 == 0x210458 c3
 -- decompile
-/* velk pseudo-C: c3 @ 0x210458 */
+/* vlk pseudo-C: c3 @ 0x210458 */
 /* ref: 0x2205e8 .bss */
 void c3(void) {
     g_sink |= 32;
@@ -255,7 +255,7 @@ fn c3 @ 0x210458 (size 20)
 
 == 0x21046c c4
 -- decompile
-/* velk pseudo-C: c4 @ 0x21046c */
+/* vlk pseudo-C: c4 @ 0x21046c */
 /* ref: 0x2205e8 .bss */
 void c4(void) {
     g_sink += 39;
@@ -274,7 +274,7 @@ fn c4 @ 0x21046c (size 20)
 
 == 0x210480 c5
 -- decompile
-/* velk pseudo-C: c5 @ 0x210480 */
+/* vlk pseudo-C: c5 @ 0x210480 */
 /* ref: 0x2205e8 .bss */
 void c5(void) {
     g_sink ^= 46;
@@ -293,7 +293,7 @@ fn c5 @ 0x210480 (size 24)
 
 == 0x210498 c6
 -- decompile
-/* velk pseudo-C: c6 @ 0x210498 */
+/* vlk pseudo-C: c6 @ 0x210498 */
 /* ref: 0x2205e8 .bss */
 void c6(void) {
     g_sink -= 53;
@@ -312,7 +312,7 @@ fn c6 @ 0x210498 (size 20)
 
 == 0x2104ac c7
 -- decompile
-/* velk pseudo-C: c7 @ 0x2104ac */
+/* vlk pseudo-C: c7 @ 0x2104ac */
 /* ref: 0x2205e8 .bss */
 void c7(void) {
     g_sink |= 60;
@@ -331,7 +331,7 @@ fn c7 @ 0x2104ac (size 20)
 
 == 0x2104c0 c8
 -- decompile
-/* velk pseudo-C: c8 @ 0x2104c0 */
+/* vlk pseudo-C: c8 @ 0x2104c0 */
 /* ref: 0x2205e8 .bss */
 void c8(void) {
     g_sink += 67;
@@ -350,7 +350,7 @@ fn c8 @ 0x2104c0 (size 20)
 
 == 0x2104d4 c9
 -- decompile
-/* velk pseudo-C: c9 @ 0x2104d4 */
+/* vlk pseudo-C: c9 @ 0x2104d4 */
 /* ref: 0x2205e8 .bss */
 void c9(void) {
     g_sink ^= 74;
@@ -369,7 +369,7 @@ fn c9 @ 0x2104d4 (size 24)
 
 == 0x2104ec c10
 -- decompile
-/* velk pseudo-C: c10 @ 0x2104ec */
+/* vlk pseudo-C: c10 @ 0x2104ec */
 /* ref: 0x2205e8 .bss */
 void c10(void) {
     g_sink -= 81;
@@ -388,7 +388,7 @@ fn c10 @ 0x2104ec (size 20)
 
 == 0x210500 c11
 -- decompile
-/* velk pseudo-C: c11 @ 0x210500 */
+/* vlk pseudo-C: c11 @ 0x210500 */
 /* ref: 0x2205e8 .bss */
 void c11(void) {
     g_sink |= 88;
@@ -407,7 +407,7 @@ fn c11 @ 0x210500 (size 24)
 
 == 0x210518 c12
 -- decompile
-/* velk pseudo-C: c12 @ 0x210518 */
+/* vlk pseudo-C: c12 @ 0x210518 */
 /* ref: 0x2205e8 .bss */
 void c12(void) {
     g_sink += 95;
@@ -426,7 +426,7 @@ fn c12 @ 0x210518 (size 20)
 
 == 0x21052c c13
 -- decompile
-/* velk pseudo-C: c13 @ 0x21052c */
+/* vlk pseudo-C: c13 @ 0x21052c */
 /* ref: 0x2205e8 .bss */
 void c13(void) {
     g_sink ^= 102;
@@ -445,7 +445,7 @@ fn c13 @ 0x21052c (size 24)
 
 == 0x210544 c14
 -- decompile
-/* velk pseudo-C: c14 @ 0x210544 */
+/* vlk pseudo-C: c14 @ 0x210544 */
 /* ref: 0x2205e8 .bss */
 void c14(void) {
     g_sink -= 109;
@@ -464,7 +464,7 @@ fn c14 @ 0x210544 (size 20)
 
 == 0x210558 c15
 -- decompile
-/* velk pseudo-C: c15 @ 0x210558 */
+/* vlk pseudo-C: c15 @ 0x210558 */
 /* ref: 0x2205e8 .bss */
 void c15(void) {
     g_sink |= 116;
@@ -483,7 +483,7 @@ fn c15 @ 0x210558 (size 24)
 
 == 0x210570 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x210570 */
+/* vlk pseudo-C: sparse @ 0x210570 */
 int sparse(int x) {
     if ((uint32_t)x - 1 == 0) {
         return 100;

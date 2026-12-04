@@ -4,7 +4,7 @@
 //! the inputs the semantics test uses; its results are compared with the
 //! interpreter's. Results are kept in tests/golden/recompile.txt: a new
 //! mismatch or compile failure fails, and an improvement is blessed with
-//! `VELK_BLESS=1 cargo test --release --test recompile`.
+//! `VLK_BLESS=1 cargo test --release --test recompile`.
 //!
 //! A second pass takes the functions that also read and write memory but
 //! call nothing. Their pointer arguments point into a region at a fixed
@@ -17,7 +17,7 @@
 //! Compiler and driver results for batches of at most 32 functions are cached
 //! under target/recompile-cache; IR expectations share the cache. Comparisons are recomputed.
 //! Batches run in parallel, with results collected in fixture and batch order.
-//! Set `VELK_RECOMPILE_NO_CACHE=1` to compile and run every batch again.
+//! Set `VLK_RECOMPILE_NO_CACHE=1` to compile and run every batch again.
 
 #[path = "recompile/arm64_results.rs"]
 mod arm64_results;
@@ -147,14 +147,14 @@ use std::process::{Command, Stdio};
 
 use serde::{Deserialize, Serialize};
 
-use velk::eval::trials;
-use velk::eval::{self, Outcome};
-use velk::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, Stmt};
-use velk::loader::Image;
-use velk::render::{SegmentBase, SegmentBaseRead};
-use velk::service::Binary;
-use velk::target::Isa;
-use velk::types::{
+use vlk::eval::trials;
+use vlk::eval::{self, Outcome};
+use vlk::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, Stmt};
+use vlk::loader::Image;
+use vlk::render::{SegmentBase, SegmentBaseRead};
+use vlk::service::Binary;
+use vlk::target::Isa;
+use vlk::types::{
     AbiLocation, AbiPiece, AbiProfile, Access, CType, Convention, DeclaredSignature, Definition,
     Member, Param, Passing, Precision, RegisterClass, SignatureAbi, ValueAbi,
 };
@@ -164,7 +164,7 @@ thread_local! {
 }
 
 fn compiler() -> PathBuf {
-    std::env::var_os("VELK_TEST_CC")
+    std::env::var_os("VLK_TEST_CC")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("clang"))
 }
@@ -181,7 +181,7 @@ const REGION_SIZE: u64 = 0x1_0000;
 const FRAME_BASE: u64 = 0x3100_0000_0000;
 
 fn region_start(isa: Isa) -> u64 {
-    if velk::arch::pointer_bytes(isa) == 4 {
+    if vlk::arch::pointer_bytes(isa) == 4 {
         0x3000_0000
     } else {
         REGION
@@ -189,7 +189,7 @@ fn region_start(isa: Isa) -> u64 {
 }
 
 fn frame_base(isa: Isa) -> u64 {
-    if velk::arch::pointer_bytes(isa) == 4 {
+    if vlk::arch::pointer_bytes(isa) == 4 {
         0x3100_0000
     } else {
         FRAME_BASE
@@ -239,9 +239,9 @@ typedef intptr_t isize;
 /// 64 bits; `r` calls the function and prints its result, a trap, another
 /// signal, or a timeout.
 const DRIVER: &str = r#"
-static sigjmp_buf velk_jump;
-static void velk_signal(int sig) { siglongjmp(velk_jump, sig); }
-static void velk_timer(long usec) {
+static sigjmp_buf vlk_jump;
+static void vlk_signal(int sig) { siglongjmp(vlk_jump, sig); }
+static void vlk_timer(long usec) {
     struct itimerval timer = {{0, 0}, {0, usec}};
     setitimer(ITIMER_REAL, &timer, 0);
 }
@@ -249,7 +249,7 @@ int main(void) {
     int signals[] = {SIGILL, SIGTRAP, SIGFPE, SIGSEGV, SIGBUS, SIGALRM};
     for (unsigned i = 0; i < sizeof signals / sizeof *signals; i++) {
         struct sigaction action = {0};
-        action.sa_handler = velk_signal;
+        action.sa_handler = vlk_signal;
         sigaction(signals[i], &action, 0);
     }
     char mode;
@@ -260,21 +260,21 @@ int main(void) {
             scanf("%" SCNx64, &a[i]);
         }
         if (mode == 'c') {
-            velk_canonical(k, a, c);
+            vlk_canonical(k, a, c);
             for (int i = 0; i < n; i++) {
                 printf("%s%" PRIx64, i ? " " : "", c[i]);
             }
             printf("\n");
             continue;
         }
-        int sig = sigsetjmp(velk_jump, 1);
+        int sig = sigsetjmp(vlk_jump, 1);
         if (sig == 0) {
-            velk_timer(200000);
-            uint64_t r = velk_call(k, a);
-            velk_timer(0);
+            vlk_timer(200000);
+            uint64_t r = vlk_call(k, a);
+            vlk_timer(0);
             printf("v %" PRIx64 "\n", r);
         } else {
-            velk_timer(0);
+            vlk_timer(0);
             if (sig == SIGILL || sig == SIGTRAP) {
                 printf("trap\n");
             } else if (sig == SIGALRM) {
@@ -297,53 +297,53 @@ int main(void) {
 const MEMORY_DRIVER: &str = r#"
 #include <sys/mman.h>
 #include <unistd.h>
-static sigjmp_buf velk_jump;
-static uint64_t velk_seed;
-static volatile int velk_unreachable;
-static uintptr_t velk_pages[4096];
-static int velk_page_count;
-static long velk_page_size;
-static uint64_t velk_hash(uint64_t seed, uint64_t key) {
+static sigjmp_buf vlk_jump;
+static uint64_t vlk_seed;
+static volatile int vlk_unreachable;
+static uintptr_t vlk_pages[4096];
+static int vlk_page_count;
+static long vlk_page_size;
+static uint64_t vlk_hash(uint64_t seed, uint64_t key) {
     uint64_t value = seed ^ (key * 0x9e3779b97f4a7c15ULL);
     value = (value ^ (value >> 30)) * 0xbf58476d1ce4e5b9ULL;
     value = (value ^ (value >> 27)) * 0x94d049bb133111ebULL;
     return value ^ (value >> 31);
 }
-static void velk_fill(uintptr_t start, uint64_t size) {
+static void vlk_fill(uintptr_t start, uint64_t size) {
     for (uint64_t i = 0; i < size; i++) {
-        ((volatile uint8_t *)start)[i] = (uint8_t)velk_hash(velk_seed, start + i);
+        ((volatile uint8_t *)start)[i] = (uint8_t)vlk_hash(vlk_seed, start + i);
     }
 }
-static void velk_signal(int sig) { siglongjmp(velk_jump, sig); }
-static void velk_fault(int sig, siginfo_t *info, void *context) {
+static void vlk_signal(int sig) { siglongjmp(vlk_jump, sig); }
+static void vlk_fault(int sig, siginfo_t *info, void *context) {
     (void)context;
     // Page allocation and initialization are harness work, not execution.
     struct itimerval stopped = {0}, remaining;
     setitimer(ITIMER_VIRTUAL, &stopped, &remaining);
-    uintptr_t page = (uintptr_t)info->si_addr & ~(uintptr_t)(velk_page_size - 1);
-    if (velk_page_count < 4096 && page >= 0x100000) {
-        void *mapped = mmap((void *)page, velk_page_size, PROT_READ | PROT_WRITE,
+    uintptr_t page = (uintptr_t)info->si_addr & ~(uintptr_t)(vlk_page_size - 1);
+    if (vlk_page_count < 4096 && page >= 0x100000) {
+        void *mapped = mmap((void *)page, vlk_page_size, PROT_READ | PROT_WRITE,
                             MAP_PRIVATE | MAP_ANON, -1, 0);
         if (mapped == (void *)page) {
-            velk_pages[velk_page_count++] = page;
-            velk_fill(page, velk_page_size);
-            velk_fixture_overlay(page, velk_page_size);
+            vlk_pages[vlk_page_count++] = page;
+            vlk_fill(page, vlk_page_size);
+            vlk_fixture_overlay(page, vlk_page_size);
             setitimer(ITIMER_VIRTUAL, &remaining, 0);
             return;
         }
         if (mapped != MAP_FAILED) {
-            munmap(mapped, velk_page_size);
+            munmap(mapped, vlk_page_size);
         }
     }
-    velk_unreachable = 1;
-    siglongjmp(velk_jump, sig);
+    vlk_unreachable = 1;
+    siglongjmp(vlk_jump, sig);
 }
-static void velk_timer(long usec) {
+static void vlk_timer(long usec) {
     struct itimerval timer = {{0, 0}, {0, usec}};
     setitimer(ITIMER_VIRTUAL, &timer, 0);
 }
 int main(void) {
-    velk_page_size = getpagesize();
+    vlk_page_size = getpagesize();
     void *region = mmap((void *)REGION_START, REGION_BYTES, PROT_READ | PROT_WRITE,
                         MAP_PRIVATE | MAP_ANON, -1, 0);
     if (region != (void *)REGION_START) {
@@ -352,13 +352,13 @@ int main(void) {
     int signals[] = {SIGILL, SIGTRAP, SIGFPE, SIGVTALRM};
     for (unsigned i = 0; i < sizeof signals / sizeof *signals; i++) {
         struct sigaction action = {0};
-        action.sa_handler = velk_signal;
+        action.sa_handler = vlk_signal;
         sigaction(signals[i], &action, 0);
     }
     int faults[] = {SIGSEGV, SIGBUS};
     for (unsigned i = 0; i < sizeof faults / sizeof *faults; i++) {
         struct sigaction action = {0};
-        action.sa_sigaction = velk_fault;
+        action.sa_sigaction = vlk_fault;
         action.sa_flags = SA_SIGINFO | SA_NODEFER;
         sigaddset(&action.sa_mask, SIGVTALRM);
         sigaction(faults[i], &action, 0);
@@ -368,38 +368,38 @@ int main(void) {
     while (scanf(" %c %d %d", &mode, &k, &n) == 3) {
         uint64_t a[16] = {0}, c[16] = {0};
         if (mode == 'r') {
-            scanf("%" SCNx64, &velk_seed);
+            scanf("%" SCNx64, &vlk_seed);
         }
         for (int i = 0; i < n && i < 16; i++) {
             scanf("%" SCNx64, &a[i]);
         }
         if (mode == 'c') {
-            velk_canonical(k, a, c);
+            vlk_canonical(k, a, c);
             for (int i = 0; i < n; i++) {
                 printf("%s%" PRIx64, i ? " " : "", c[i]);
             }
             printf("\n");
             continue;
         }
-        while (velk_page_count > 0) {
-            munmap((void *)velk_pages[--velk_page_count], velk_page_size);
+        while (vlk_page_count > 0) {
+            munmap((void *)vlk_pages[--vlk_page_count], vlk_page_size);
         }
-        velk_fill(REGION_START, REGION_BYTES);
-        velk_unreachable = 0;
-        int sig = sigsetjmp(velk_jump, 1);
+        vlk_fill(REGION_START, REGION_BYTES);
+        vlk_unreachable = 0;
+        int sig = sigsetjmp(vlk_jump, 1);
         if (sig == 0) {
-            velk_prepare(k, velk_seed);
-            velk_timer(200000);
-            uint64_t r = velk_call(k, a);
-            velk_timer(0);
+            vlk_prepare(k, vlk_seed);
+            vlk_timer(200000);
+            uint64_t r = vlk_call(k, a);
+            vlk_timer(0);
             uint64_t sum = 0xcbf29ce484222325ULL;
             for (uint64_t i = 0; i < REGION_BYTES; i++) {
                 sum = (sum ^ ((volatile uint8_t *)REGION_START)[i]) * 0x100000001b3ULL;
             }
             printf("v %" PRIx64 " %" PRIx64 "\n", r, sum);
         } else {
-            velk_timer(0);
-            if (velk_unreachable) {
+            vlk_timer(0);
+            if (vlk_unreachable) {
                 printf("unreachable\n");
             } else if (sig == SIGILL || sig == SIGTRAP) {
                 printf("trap\n");
@@ -686,7 +686,7 @@ fn printed_global_views_preserve_addresses_and_memory() {
             CType::U64,
         ),
     ]);
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(address, "counter".to_owned())].into(),
         ..Default::default()
     };
@@ -699,7 +699,7 @@ fn printed_global_views_preserve_addresses_and_memory() {
                 label: name,
                 segment_bases: Vec::new(),
                 states: Vec::new(),
-                code: velk::render::render(&ir, &[], &symbols, &[(REGION, REGION_SIZE)]),
+                code: vlk::render::render(&ir, &[], &symbols, &[(REGION, REGION_SIZE)]),
                 params: ir.params.iter().map(|param| param.ty.to_string()).collect(),
                 inputs: (0..trials::TRIALS)
                     .map(|trial| ir.params.iter().map(|_| trial).collect())
@@ -956,7 +956,7 @@ fn printed_members_preserve_declared_types_and_access_widths() {
                     ],
                 },
             ];
-            let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             let named_return = match name.as_str() {
                 "unsigned_from_signed" | "signed_from_signed" => Some("->signed_value"),
                 "signed_from_unsigned" => Some("->unsigned_value"),
@@ -1286,7 +1286,7 @@ fn printed_shifts_preserve_counts_widths_and_updates() {
                 },
             ],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[(base, 0x1_0001_0000)]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[(base, 0x1_0001_0000)]);
         updates.push(Candidate {
             marshalling: None,
             label: name.to_owned(),
@@ -1515,7 +1515,7 @@ fn printed_segment_bases_preserve_controlled_state() {
         "segment_nested",
         "segment_narrow_base",
         "segment_parameter_collision",
-        "velk_x86_fs_base",
+        "vlk_x86_fs_base",
         "segment_reserved_names",
     ]
     .into_iter()
@@ -1609,16 +1609,15 @@ fn printed_segment_bases_preserve_controlled_state() {
             .collect();
         let mut candidate = printed_candidate(ir, inputs);
         if case == 11 {
-            let symbols = velk::render::Symbols {
+            let symbols = vlk::render::Symbols {
                 functions: [
-                    (0x1110, "velk_x86_fs_base".to_owned()),
-                    (0x1120, "velk_x86_gs_base".to_owned()),
+                    (0x1110, "vlk_x86_fs_base".to_owned()),
+                    (0x1120, "vlk_x86_gs_base".to_owned()),
                 ]
                 .into(),
                 ..Default::default()
             };
-            let rendered =
-                velk::render::render_with_dependencies(&candidate.ir, &[], &symbols, &[]);
+            let rendered = vlk::render::render_with_dependencies(&candidate.ir, &[], &symbols, &[]);
             candidate.code = rendered.code;
             candidate.segment_bases = rendered.segment_bases;
         }
@@ -1642,7 +1641,7 @@ fn printed_segment_bases_preserve_controlled_state() {
         if case == 11 {
             assert_eq!(candidate.segment_bases.len(), 1);
             assert_eq!(candidate.segment_bases[0].segment, SegmentBase::Gs);
-            assert_ne!(candidate.segment_bases[0].provider, "velk_x86_gs_base");
+            assert_ne!(candidate.segment_bases[0].provider, "vlk_x86_gs_base");
         }
         candidates.push(candidate);
     }
@@ -1939,7 +1938,7 @@ fn generic_comparisons_keep_declared_objects_on_the_focused_path() {
         let mut unsupported = ir.clone();
         let signature = unsupported.declared_signature.as_mut().unwrap();
         signature.params[0].1 = ty.clone();
-        signature.abi = Err(velk::types::AbiIssue::UnsupportedType);
+        signature.abi = Err(vlk::types::AbiIssue::UnsupportedType);
         for mode in [Mode::Registers, Mode::Memory] {
             assert_eq!(
                 qualifies(&unsupported, true, mode),
@@ -1958,7 +1957,7 @@ fn generic_comparisons_keep_declared_objects_on_the_focused_path() {
     let mut scalar = ir;
     let signature = scalar.declared_signature.as_mut().unwrap();
     signature.params[0].1 = CType::U64;
-    signature.abi = Err(velk::types::AbiIssue::UnsupportedType);
+    signature.abi = Err(vlk::types::AbiIssue::UnsupportedType);
     assert_eq!(qualifies(&scalar, true, Mode::Registers), Ok(()));
 
     let pointer = CType::pointer_to(CType::U64);
@@ -1987,7 +1986,7 @@ fn generic_comparisons_keep_declared_objects_on_the_focused_path() {
         params: vec![("output".into(), pointer)],
         ret: CType::Void,
         variadic: false,
-        abi: Err(velk::types::AbiIssue::UnsupportedType),
+        abi: Err(vlk::types::AbiIssue::UnsupportedType),
     });
     assert_eq!(qualifies(&memory, true, Mode::Memory), Ok(()));
     assert_eq!(
@@ -2026,7 +2025,7 @@ fn aggregate_object_view_rejects_observed_non_object_bits() {
         observed.insert(value);
     }
     assert_eq!(observed.len(), 3);
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     let signature = code
         .lines()
         .find(|line| line.starts_with("uint64_t aggregate_bytes_4_scalar("))
@@ -2077,15 +2076,15 @@ fn printed_aggregate_capture_tracks_narrow_register_writes() {
         ir.name = Some(format!("aggregate_narrow_write_{written:x}"));
         ir.blocks[0].stmts = vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
-                    index: velk::ir::VARIABLE_BASE,
+                dest: vlk::ir::RegRef {
+                    index: vlk::ir::VARIABLE_BASE,
                     width: 64,
                 },
                 value: Expr::reg(7, 64),
                 at: None,
             },
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: 7,
                     width: 32,
                 },
@@ -2095,7 +2094,7 @@ fn printed_aggregate_capture_tracks_narrow_register_writes() {
             Stmt::Ret {
                 value: Expr::bin(
                     BinOp::Xor,
-                    Expr::reg(velk::ir::VARIABLE_BASE, 64),
+                    Expr::reg(vlk::ir::VARIABLE_BASE, 64),
                     Expr::reg(7, 64),
                 ),
                 at: None,
@@ -2111,15 +2110,15 @@ fn printed_aggregate_capture_tracks_narrow_register_writes() {
     let written = 0xfedc_ba98_8123_4567;
     ir.blocks[0].stmts = vec![
         Stmt::Assign {
-            dest: velk::ir::RegRef {
-                index: velk::ir::VARIABLE_BASE,
+            dest: vlk::ir::RegRef {
+                index: vlk::ir::VARIABLE_BASE,
                 width: 64,
             },
             value: Expr::reg(7, 32),
             at: None,
         },
         Stmt::Assign {
-            dest: velk::ir::RegRef {
+            dest: vlk::ir::RegRef {
                 index: 7,
                 width: 64,
             },
@@ -2129,7 +2128,7 @@ fn printed_aggregate_capture_tracks_narrow_register_writes() {
         Stmt::Ret {
             value: Expr::bin(
                 BinOp::Xor,
-                Expr::reg(velk::ir::VARIABLE_BASE, 64),
+                Expr::reg(vlk::ir::VARIABLE_BASE, 64),
                 Expr::reg(7, 64),
             ),
             at: None,
@@ -2321,7 +2320,7 @@ fn scalar_stack_ir(name: &str, count: usize, stmts: Vec<Stmt>) -> FunctionIr {
         stmts,
     );
     ir.stack_params = (0..count)
-        .map(|slot| velk::types::StackParam {
+        .map(|slot| vlk::types::StackParam {
             offset: (slot as i64 + 1) * 8,
             size: 8,
             name: format!("stack{slot}"),
@@ -2379,10 +2378,10 @@ fn assert_scalar_stack_render_control(ir: &FunctionIr) {
             .chain(&abi.result)
             .all(|value| !value.aggregate)
     );
-    let actual = velk::render::render_with_dependencies(ir, &[], &Default::default(), &[]);
+    let actual = vlk::render::render_with_dependencies(ir, &[], &Default::default(), &[]);
     let mut physical = ir.clone();
     physical.declared_signature = None;
-    let expected = velk::render::render_with_dependencies(&physical, &[], &Default::default(), &[]);
+    let expected = vlk::render::render_with_dependencies(&physical, &[], &Default::default(), &[]);
     assert_eq!(actual, expected);
 }
 
@@ -2682,7 +2681,7 @@ fn printed_aggregate_parameter_names_preserve_execution() {
             "typedef" => {
                 ir.blocks[0].stmts = vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: 7,
                             width: 32,
                         },
@@ -2918,7 +2917,7 @@ fn printed_aggregate_struct_fixtures_match_independent_oracles() {
                         upper.push(0);
                     }
                     if optimization == "O0" {
-                        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                         for field in ["a.x", "a.y", "b.x", "b.y", "result.x", "result.y"] {
                             assert!(code.contains(field), "{isa}: {code}");
                         }
@@ -2927,11 +2926,11 @@ fn printed_aggregate_struct_fixtures_match_independent_oracles() {
                         assert!(!code.contains("(uint32_t)"), "{code}");
                         assert!(!code.contains("local_"), "{code}");
                     }
-                    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                     assert!(!code.contains("__builtin_memcpy"), "{code}");
                 }
                 if name == "big_sum" {
-                    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                     for field in ["value.a", "value.b", "value.c", "value.d"] {
                         assert!(code.contains(field), "{isa}: {code}");
                     }
@@ -3053,14 +3052,14 @@ fn sysv_unresolved_alignment_uses_whole_function_fallback() {
             .expect("the source signature");
         assert_eq!(
             signature.abi,
-            Err(velk::types::AbiIssue::UnknownLayout),
+            Err(vlk::types::AbiIssue::UnknownLayout),
             "{isa} {optimization} {name}"
         );
-        let actual = velk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
+        let actual = vlk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
         let mut physical = ir;
         physical.declared_signature = None;
         let expected =
-            velk::render::render_with_dependencies(&physical, &[], &Default::default(), &[]);
+            vlk::render::render_with_dependencies(&physical, &[], &Default::default(), &[]);
         assert_eq!(actual, expected, "{isa} {optimization} {name}");
         checked += 1;
     }
@@ -3940,7 +3939,7 @@ fn printed_debug_structure_arrays_preserve_indices_and_widths() {
             }
             _ => {}
         }
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         if !(2..14).contains(&case) {
             assert!(code.contains("struct item {"), "{code}");
         }
@@ -4106,7 +4105,7 @@ fn synthetic_ir(name: &str, params: Vec<Param>, ret_type: CType, stmts: Vec<Stmt
 }
 
 fn printed_candidate(ir: FunctionIr, inputs: Vec<Vec<u64>>) -> Candidate {
-    let rendered = velk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
+    let rendered = vlk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
     let states = if rendered.segment_bases.is_empty() {
         Vec::new()
     } else {
@@ -4138,7 +4137,7 @@ fn printed_signed_remainder_skips_an_unresolved_select_arm() {
 
 fn check_signed_select_search(remainder: bool) {
     let assign = |index, value| Stmt::Assign {
-        dest: velk::ir::RegRef { index, width: 64 },
+        dest: vlk::ir::RegRef { index, width: 64 },
         value,
         at: None,
     };
@@ -4223,8 +4222,8 @@ fn check_signed_select_search(remainder: bool) {
             stmts,
         );
         let mut ir = original.clone();
-        velk::passes::division::recover_divisions(&mut ir);
-        velk::passes::dce::dce(&mut ir);
+        vlk::passes::division::recover_divisions(&mut ir);
+        vlk::passes::dce::dce(&mut ir);
         let values = [
             i64::MIN,
             i64::MIN + 7,
@@ -4256,12 +4255,12 @@ fn check_signed_select_search(remainder: bool) {
 
 #[test]
 fn printed_void_calls_keep_existing_values_in_both_output_paths() {
-    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-    use velk::types::Registers;
+    use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use vlk::types::Registers;
 
     let mut text = String::from(HEADER);
     text.push_str("static unsigned void_calls;\nstatic void void_callee(void) { ++void_calls; }\n");
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "void_callee".to_owned())].into(),
         function_returns: [(0x1000, CType::Void)].into(),
         ..Default::default()
@@ -4278,7 +4277,7 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -4310,7 +4309,7 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
                 },
             ],
         );
-        let printed = velk::render::render(&ir, &[], &symbols, &[]);
+        let printed = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(!printed.contains("also returned by the call"), "{printed}");
         assert_eq!(printed.contains("call_values"), dest == 2, "{printed}");
         text.push_str(&printed);
@@ -4330,8 +4329,8 @@ fn printed_void_calls_keep_existing_values_in_both_output_paths() {
 
 #[test]
 fn printed_call_outputs_preserve_dependencies_and_run_once() {
-    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-    use velk::types::Registers;
+    use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use vlk::types::Registers;
 
     let (first, second) = (VARIABLE_BASE, VARIABLE_BASE + 1);
     let output = |register, index, width| CallOutput {
@@ -4349,7 +4348,7 @@ static uint64_t output_callee(uint64_t value) {
 }
 "#,
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "output_callee".to_owned())].into(),
         function_returns: [(0x1000, CType::U64)].into(),
         ..Default::default()
@@ -4426,7 +4425,7 @@ static uint64_t output_callee(uint64_t value) {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -4452,9 +4451,9 @@ static uint64_t output_callee(uint64_t value) {
                 },
             ],
         );
-        let printed = velk::render::render(&ir, &[], &symbols, &[]);
+        let printed = vlk::render::render(&ir, &[], &symbols, &[]);
         assert_eq!(!printed.contains("call_values"), direct, "{printed}");
-        let body = velk::render::Prelude::default().extract(&printed);
+        let body = vlk::render::Prelude::default().extract(&printed);
         assert_eq!(body.matches("output_callee(").count(), 1, "{printed}");
         if direct {
             assert!(printed.contains("v1 = output_callee(left);"), "{printed}");
@@ -4511,15 +4510,15 @@ int main(void) {
 
 #[test]
 fn printed_calls_share_snapshots_across_control_flow_and_recursion() {
-    use velk::ir::{CallOutput, RegRef};
-    use velk::types::Registers;
+    use vlk::ir::{CallOutput, RegRef};
+    use vlk::types::Registers;
 
     let output = |register, index, width| CallOutput {
         register,
         dest: RegRef { index, width },
     };
     let call = |target, wide| Stmt::Call {
-        kind: velk::types::CallKind::Invoke,
+        kind: vlk::types::CallKind::Invoke,
         target: Some(target),
         through: None,
         convention: Convention::SysV,
@@ -4575,7 +4574,7 @@ fn printed_calls_share_snapshots_across_control_flow_and_recursion() {
                 },
             ]);
         } else if name == "loops" {
-            let counter = velk::ir::VARIABLE_BASE;
+            let counter = vlk::ir::VARIABLE_BASE;
             ir.blocks[0].stmts = vec![
                 call(0x1000, false),
                 Stmt::Assign {
@@ -4629,12 +4628,12 @@ fn printed_calls_share_snapshots_across_control_flow_and_recursion() {
                 });
             }
         }
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, "helper".to_owned())].into(),
             function_returns: [(0x1000, CType::U64)].into(),
             ..Default::default()
         };
-        let printed = velk::render::render(&ir, &[], &symbols, &[]);
+        let printed = vlk::render::render(&ir, &[], &symbols, &[]);
         assert_eq!(
             printed.matches("uint64_t call_values[").count(),
             1,
@@ -4706,7 +4705,7 @@ fn printed_address_literals_preserve_all_bits() {
                 at: None,
             }],
         );
-        let printed = velk::render::render(&ir, &[], &Default::default(), &[(address, 1)]);
+        let printed = vlk::render::render(&ir, &[], &Default::default(), &[(address, 1)]);
         let declaration = printed
             .lines()
             .find(|line| line.starts_with("extern "))
@@ -4762,8 +4761,8 @@ fn printed_address_literals_preserve_all_bits() {
 
 #[test]
 fn printed_call_address_conversions_preserve_types_and_widths() {
-    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-    use velk::types::Registers;
+    use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use vlk::types::Registers;
 
     let dest = VARIABLE_BASE;
     let pointer = CType::pointer_to(CType::U64);
@@ -4778,7 +4777,7 @@ static uint32_t address_unsigned(uint64_t value) { ++address_calls; return (uint
 static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t)value; }
 "#,
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [
             (0x1000, "address_integer".to_owned()),
             (0x2000, "address_pointer".to_owned()),
@@ -4840,7 +4839,7 @@ static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t
                 });
             }
             let mut stmts = vec![Stmt::Call {
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(target),
                 through: None,
                 convention: Convention::SysV,
@@ -4887,7 +4886,7 @@ static int32_t address_signed(uint64_t value) { ++address_calls; return (int32_t
                 stmts,
             );
             ir.value_types.insert(dest, stored.clone());
-            let printed = velk::render::render(&ir, &[], &symbols, &[]);
+            let printed = vlk::render::render(&ir, &[], &symbols, &[]);
             assert!(!printed.contains("uintptr_t"), "{printed}");
             assert_eq!(
                 printed.contains("call_values"),
@@ -4974,7 +4973,7 @@ static __attribute__((noinline)) uint64_t width_callee(uint64_t value) {
 }
 "#,
     );
-    let mut symbols = velk::render::Symbols::default();
+    let mut symbols = vlk::render::Symbols::default();
     symbols.functions.insert(0x1000, "width_callee".to_owned());
     symbols.function_returns.insert(0x1000, CType::U64);
     for (name, ty) in [
@@ -4991,7 +4990,7 @@ static __attribute__((noinline)) uint64_t width_callee(uint64_t value) {
             CType::U64,
             vec![
                 Stmt::Call {
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -5002,27 +5001,27 @@ static __attribute__((noinline)) uint64_t width_callee(uint64_t value) {
                     )]),
                     floats_named: true,
                     abi: None,
-                    outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                    outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                     clobbers: None,
                     via: None,
                     at: None,
                 },
                 Stmt::Assign {
-                    dest: velk::ir::RegRef {
-                        index: velk::ir::VARIABLE_BASE,
+                    dest: vlk::ir::RegRef {
+                        index: vlk::ir::VARIABLE_BASE,
                         width: 64,
                     },
                     value: Expr::reg(0, 64),
                     at: None,
                 },
                 Stmt::Ret {
-                    value: Expr::reg(velk::ir::VARIABLE_BASE, 64),
+                    value: Expr::reg(vlk::ir::VARIABLE_BASE, 64),
                     at: None,
                 },
             ],
         );
-        velk::ssa::take_results_directly(&mut ir);
-        text.push_str(&velk::render::render(&ir, &[], &symbols, &[]));
+        vlk::ssa::take_results_directly(&mut ir);
+        text.push_str(&vlk::render::render(&ir, &[], &symbols, &[]));
     }
     text.push_str(
         r#"
@@ -5098,7 +5097,7 @@ int main(void) {
 
 #[test]
 fn single_use_structure_addresses_preserve_printed_memory_reads() {
-    let variable = velk::ir::VARIABLE_BASE;
+    let variable = vlk::ir::VARIABLE_BASE;
     let address = Expr::bin(
         BinOp::Add,
         Expr::reg(7, 64),
@@ -5125,7 +5124,7 @@ fn single_use_structure_addresses_preserve_printed_memory_reads() {
             signed: false,
         };
         let mut stmts = vec![Stmt::Assign {
-            dest: velk::ir::RegRef {
+            dest: vlk::ir::RegRef {
                 index: variable,
                 width: 64,
             },
@@ -5134,7 +5133,7 @@ fn single_use_structure_addresses_preserve_printed_memory_reads() {
         }];
         if case == 4 {
             stmts.push(Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: 6,
                     width: 64,
                 },
@@ -5167,7 +5166,7 @@ fn single_use_structure_addresses_preserve_printed_memory_reads() {
             CType::U64,
             stmts,
         );
-        ir.structures.push(velk::types::Structure {
+        ir.structures.push(vlk::types::Structure {
             name: "record".into(),
             fields: vec![(0, CType::U64), (8, CType::U64), (16, CType::U64)],
             size: Some(24),
@@ -5201,9 +5200,9 @@ fn single_use_structure_addresses_preserve_printed_memory_reads() {
             ]);
         }
         let original = ir.clone();
-        velk::passes::read_once::fold_values_read_once(&mut ir);
+        vlk::passes::read_once::fold_values_read_once(&mut ir);
         let render = |ir: &FunctionIr| {
-            velk::render::render_with_dependencies(ir, &[], &Default::default(), &[]).code
+            vlk::render::render_with_dependencies(ir, &[], &Default::default(), &[]).code
         };
         let code = render(&ir);
         if case == 0 {
@@ -5347,7 +5346,7 @@ fn compare(mode: Mode, golden: &str) {
     if let Some(difference) = common::check_expected(&path, &actual) {
         panic!(
             "the recompiled pseudo-C behaves differently from before; fix a new \
-             difference, or bless an improvement with VELK_BLESS=1:\n{difference}"
+             difference, or bless an improvement with VLK_BLESS=1:\n{difference}"
         );
     }
 }
@@ -5510,13 +5509,13 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
             if matches!(stmt, Stmt::Ret { .. }) && ir.ret_type == CType::Void {
                 return false;
             }
-            velk::ir::visit::statement_reads(stmt)
+            vlk::ir::visit::statement_reads(stmt)
                 .into_iter()
                 .any(|index| {
-                    index < velk::ir::TEMP_BASE
-                        && index != velk::arch::stack_pointer(ir.isa)
+                    index < vlk::ir::TEMP_BASE
+                        && index != vlk::arch::stack_pointer(ir.isa)
                         && !ir.params.iter().any(|param| param.index == index)
-                        && machine_register(&velk::ir::reg_name(ir.isa, index, 64))
+                        && machine_register(&vlk::ir::reg_name(ir.isa, index, 64))
                 })
         }) {
             *excluded
@@ -5573,7 +5572,7 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
             label: format!(
                 "{} {} {}",
                 fixture.display(),
-                velk::addr::format(function.addr),
+                vlk::addr::format(function.addr),
                 function.name.as_deref().unwrap_or("-")
             ),
             params,
@@ -5639,9 +5638,9 @@ fn prepare(fixture: &Path, mode: Mode) -> Fixture {
 /// Whether the function's code calls another function, which analysis
 /// keeps as a call: a quick test that spares analyzing most runtime code.
 /// Go's call to grow the stack is not counted, as analysis drops it.
-fn calls(program: &velk::program::Program, function: &velk::loader::Function) -> bool {
-    let size = function.size.unwrap_or(velk::analysis::UNKNOWN_SIZE);
-    let Ok(blocks) = velk::lift::lift(program, function.addr, size, &Default::default()) else {
+fn calls(program: &vlk::program::Program, function: &vlk::loader::Function) -> bool {
+    let size = function.size.unwrap_or(vlk::analysis::UNKNOWN_SIZE);
+    let Ok(blocks) = vlk::lift::lift(program, function.addr, size, &Default::default()) else {
         return false;
     };
     blocks
@@ -5664,7 +5663,7 @@ fn calls(program: &velk::program::Program, function: &velk::loader::Function) ->
 /// results.
 fn returns_several(code: &str) -> bool {
     code.lines()
-        .any(|line| line.starts_with("struct velk_results") && line.ends_with(") {"))
+        .any(|line| line.starts_with("struct vlk_results") && line.ends_with(") {"))
 }
 
 /// How many values the structure the function `code` defines returns
@@ -5672,7 +5671,7 @@ fn returns_several(code: &str) -> bool {
 fn returned_members(code: &str) -> usize {
     code.lines()
         .filter(|line| line.ends_with(") {"))
-        .find_map(|line| line.strip_prefix("struct velk_results"))
+        .find_map(|line| line.strip_prefix("struct vlk_results"))
         .and_then(|rest| rest.split(' ').next())
         .and_then(|count| count.parse().ok())
         .unwrap_or(0)
@@ -5726,18 +5725,18 @@ fn qualifies(ir: &FunctionIr, no_references: bool, mode: Mode) -> Result<(), &'s
             // writes, so the printed code cannot keep one there.
             Stmt::Store {
                 value, width: 4, ..
-            } if velk::arch::pointer_bytes(ir.isa) == 4 && frame_address(ir, value) => {
+            } if vlk::arch::pointer_bytes(ir.isa) == 4 && frame_address(ir, value) => {
                 return Err("keeps the address of a local in memory");
             }
             Stmt::Store { .. } => {}
             Stmt::Call { .. } => return Err("calls"),
             Stmt::BrIndirect { .. } => return Err("jumps indirectly"),
             Stmt::Machine {
-                instruction: velk::ir::MachineInstruction::Atomic { .. },
+                instruction: vlk::ir::MachineInstruction::Atomic { .. },
                 ..
             } if !memory => return Err("accesses memory"),
             Stmt::Machine {
-                instruction: velk::ir::MachineInstruction::Atomic { .. },
+                instruction: vlk::ir::MachineInstruction::Atomic { .. },
                 ..
             } => {}
             Stmt::Machine { .. } => return Err("requires an external machine-state source"),
@@ -5790,7 +5789,7 @@ fn touches_memory(stmt: &Stmt) -> bool {
         || matches!(
             stmt,
             Stmt::Machine {
-                instruction: velk::ir::MachineInstruction::Atomic { .. },
+                instruction: vlk::ir::MachineInstruction::Atomic { .. },
                 ..
             }
         )
@@ -5941,10 +5940,10 @@ fn check_fixture(
 
 /// Whether a value is the stack pointer with a constant added.
 fn frame_address(ir: &FunctionIr, value: &Expr) -> bool {
-    let sp = velk::arch::stack_pointer(ir.isa);
+    let sp = vlk::arch::stack_pointer(ir.isa);
     match value {
         Expr::Bin {
-            op: velk::ir::BinOp::Add,
+            op: vlk::ir::BinOp::Add,
             lhs,
             rhs,
         } => {
@@ -5967,7 +5966,7 @@ fn check_batch(
     if cfg!(target_os = "macos")
         && candidates
             .first()
-            .is_some_and(|candidate| velk::arch::pointer_bytes(candidate.ir.isa) == 4)
+            .is_some_and(|candidate| vlk::arch::pointer_bytes(candidate.ir.isa) == 4)
     {
         arguments.extend(["-arch", "x86_64", "-Wl,-pagezero_size,0x1000"]);
     }
@@ -6201,7 +6200,7 @@ fn project_result(
     let mut used: std::collections::HashSet<u16> =
         ir.params.iter().map(|param| param.index).collect();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        used.extend(velk::ir::visit::statement_reads(stmt));
+        used.extend(vlk::ir::visit::statement_reads(stmt));
         used.extend(stmt.call_clobbers());
         match stmt {
             Stmt::Assign { dest, .. } => {
@@ -6247,7 +6246,7 @@ fn project_result(
             // Keep every operand evaluation, including faults in another piece.
             for (index, value) in values.into_iter().enumerate() {
                 statements.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: temporaries[index],
                         width: 64,
                     },
@@ -6351,7 +6350,7 @@ fn aggregate_candidates(
             }));
         }
     }
-    let rendered = velk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
+    let rendered = vlk::render::render_with_dependencies(&ir, &[], &Default::default(), &[]);
     assert!(rendered.segment_bases.is_empty());
     let count = match direct {
         Some(pieces) => pieces.len(),
@@ -6666,7 +6665,7 @@ fn interpret(
                 Vec::new(),
             )
         };
-    if velk::arch::pointer_bytes(candidate.ir.isa) == 4 {
+    if vlk::arch::pointer_bytes(candidate.ir.isa) == 4 {
         for (address, _) in &mut aggregate_memory {
             *address = address
                 .wrapping_sub(eval::STACK_TOP)
@@ -6720,7 +6719,7 @@ fn interpret(
         || candidate.code.contains("/* target entry stack pointer */")
         || candidate.code.contains("/* entry stack offset: ")
     {
-        let sp = velk::arch::stack_pointer(candidate.ir.isa);
+        let sp = vlk::arch::stack_pointer(candidate.ir.isa);
         if candidate.marshalling.is_some()
             || candidate
                 .ir
@@ -6735,7 +6734,7 @@ fn interpret(
         let mut ir = candidate.ir.clone();
         for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             for value in stmt.operands_mut() {
-                *value = velk::ir::visit::substitute_values(
+                *value = vlk::ir::visit::substitute_values(
                     value.clone(),
                     &[(sp, Expr::Const(frame_base(candidate.ir.isa)))],
                 );
@@ -7070,7 +7069,7 @@ fn bound_candidate(
             SegmentBase::Fs => "fs",
             SegmentBase::Gs => "gs",
         };
-        let name = fresh_name(reserved, &format!("velk_segment_{index}_{kind}"));
+        let name = fresh_name(reserved, &format!("vlk_segment_{index}_{kind}"));
         code = replace_c_identifier(&code, &dependency.provider, &name);
         providers.push((name, dependency.segment));
     }
@@ -7121,16 +7120,16 @@ fn segment_support(
     providers: &[(String, SegmentBase)],
     reserved: &mut BTreeSet<String>,
 ) -> (String, String, String) {
-    let prepare = fresh_name(reserved, "velk_prepare");
-    let overlay = fresh_name(reserved, "velk_fixture_overlay");
-    let active = fresh_name(reserved, "velk_active_candidate");
+    let prepare = fresh_name(reserved, "vlk_prepare");
+    let overlay = fresh_name(reserved, "vlk_fixture_overlay");
+    let active = fresh_name(reserved, "vlk_active_candidate");
     let values = [
-        fresh_name(reserved, "velk_fs_value"),
-        fresh_name(reserved, "velk_gs_value"),
+        fresh_name(reserved, "vlk_fs_value"),
+        fresh_name(reserved, "vlk_gs_value"),
     ];
     let valid = [
-        fresh_name(reserved, "velk_fs_valid"),
-        fresh_name(reserved, "velk_gs_valid"),
+        fresh_name(reserved, "vlk_fs_valid"),
+        fresh_name(reserved, "vlk_gs_valid"),
     ];
     let mut text = format!(
         "static uint64_t {}, {};\nstatic bool {}, {};\nstatic volatile sig_atomic_t {active} = -1;\n",
@@ -7206,7 +7205,7 @@ fn aggregate_call(text: &mut String, candidate: &Candidate, index: usize, call: 
     for (position, ((_, ty), value)) in call.signature.params.iter().zip(&abi.arguments).enumerate()
     {
         let ty = scoped_type(&ty.to_string(), &candidate.code, index);
-        let local = format!("velk_arg{position}");
+        let local = format!("vlk_arg{position}");
         writeln!(text, "        {ty} {local};").expect("formatting into a String cannot fail");
         writeln!(
             text,
@@ -7228,13 +7227,13 @@ fn aggregate_call(text: &mut String, candidate: &Candidate, index: usize, call: 
     let ty = scoped_type(&call.signature.ret.to_string(), &candidate.code, index);
     writeln!(
         text,
-        "        {ty} velk_result = velk_f{index}({});",
+        "        {ty} vlk_result = vlk_f{index}({});",
         arguments.join(", ")
     )
     .expect("formatting into a String cannot fail");
     writeln!(
         text,
-        "        _Static_assert(sizeof(velk_result) == {}, \"result size\");",
+        "        _Static_assert(sizeof(vlk_result) == {}, \"result size\");",
         result.size
     )
     .expect("formatting into a String cannot fail");
@@ -7244,12 +7243,11 @@ fn aggregate_call(text: &mut String, candidate: &Candidate, index: usize, call: 
         result.alignment
     )
     .expect("formatting into a String cannot fail");
-    writeln!(text, "        uint64_t velk_word = 0;")
-        .expect("formatting into a String cannot fail");
-    writeln!(text, "        for (unsigned byte = 0; byte < {}; byte++) velk_word |= (uint64_t)((const unsigned char *)&velk_result)[{} + byte] << (8 * byte);", call.result.bytes, call.result.offset).expect("formatting into a String cannot fail");
+    writeln!(text, "        uint64_t vlk_word = 0;").expect("formatting into a String cannot fail");
+    writeln!(text, "        for (unsigned byte = 0; byte < {}; byte++) vlk_word |= (uint64_t)((const unsigned char *)&vlk_result)[{} + byte] << (8 * byte);", call.result.bytes, call.result.offset).expect("formatting into a String cannot fail");
     writeln!(
         text,
-        "        return velk_word & 0x{:x}ULL;\n    }}",
+        "        return vlk_word & 0x{:x}ULL;\n    }}",
         call.result.mask
     )
     .expect("formatting into a String cannot fail");
@@ -7345,7 +7343,7 @@ fn program(
         .filter(|word| !word.is_empty())
         .map(str::to_owned)
         .collect();
-    reserved.extend((0..candidates.len()).map(|index| format!("velk_f{index}")));
+    reserved.extend((0..candidates.len()).map(|index| format!("vlk_f{index}")));
     let mut providers = Vec::new();
     let mut line = text.lines().count() + 1;
     for &index in alive {
@@ -7371,7 +7369,7 @@ fn program(
         };
         writeln!(text, "{} {{{body}}}", declaration.signature).expect("writing to a String");
     }
-    text.push_str("static uint64_t velk_call(int k, const uint64_t *a) {\n    switch (k) {\n");
+    text.push_str("static uint64_t vlk_call(int k, const uint64_t *a) {\n    switch (k) {\n");
     for &index in alive {
         let candidate = candidates[index];
         if let Some(call) = &candidate.marshalling {
@@ -7391,7 +7389,7 @@ fn program(
                 Mode::Memory => format!("({ty})a[{position}]"),
             })
             .collect();
-        let call = format!("velk_f{index}({})", arguments.join(", "));
+        let call = format!("vlk_f{index}({})", arguments.join(", "));
         if candidate.void {
             writeln!(text, "    case {index}: {call}; return 0;")
         } else if returns_several(&candidate.code) {
@@ -7409,7 +7407,7 @@ fn program(
     }
     text.push_str("    }\n    return 0;\n}\n");
     text.push_str(
-        "static void velk_canonical(int k, const uint64_t *a, uint64_t *c) {\n    switch (k) {\n",
+        "static void vlk_canonical(int k, const uint64_t *a, uint64_t *c) {\n    switch (k) {\n",
     );
     for &index in alive {
         write!(text, "    case {index}:").expect("writing to a String");
@@ -7438,12 +7436,12 @@ fn program(
         text.push_str(
             &MEMORY_DRIVER
                 .replace(
-                    "velk_prepare(k, velk_seed)",
-                    &format!("{prepare}(k, velk_seed)"),
+                    "vlk_prepare(k, vlk_seed)",
+                    &format!("{prepare}(k, vlk_seed)"),
                 )
                 .replace(
-                    "velk_fixture_overlay(page, velk_page_size)",
-                    &format!("{overlay}(page, velk_page_size)"),
+                    "vlk_fixture_overlay(page, vlk_page_size)",
+                    &format!("{overlay}(page, vlk_page_size)"),
                 ),
         );
     } else {
@@ -7486,7 +7484,7 @@ fn function_address_declarations(code: &str) -> Vec<FunctionAddressDeclaration<'
         .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
         .map(str::to_owned)
         .collect();
-    let marker = format!(" {} ", fresh_name(&mut reserved, "velk_function_address"));
+    let marker = format!(" {} ", fresh_name(&mut reserved, "vlk_function_address"));
     let mut declarations = Vec::new();
     for line in code.lines() {
         if line.starts_with(char::is_whitespace) {
@@ -7601,7 +7599,7 @@ fn renamed(code: &str, index: usize) -> String {
                 .rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
                 .map_or(0, |at| at + 1);
             out.push_str(&line[..start]);
-            write!(out, "velk_f{index}").expect("writing to a String");
+            write!(out, "vlk_f{index}").expect("writing to a String");
             out.push_str(&line[open..]);
             done = true;
         } else {
@@ -8015,11 +8013,11 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
         });
         let wrapper = scratch.join("half-wrapper.o");
         std::fs::write(&wrapper, object.write().expect("a tiny ELF object")).unwrap();
-        let program = velk::program::Program::new(
-            velk::lift::load(&wrapper).expect("the original wrapper object"),
+        let program = vlk::program::Program::new(
+            vlk::lift::load(&wrapper).expect("the original wrapper object"),
         );
         assert_eq!(program.image.isa, Isa::AArch64);
-        assert_eq!(program.image.format, velk::target::Format::Elf);
+        assert_eq!(program.image.format, vlk::target::Format::Elf);
         let function = program
             .image
             .functions
@@ -8036,11 +8034,11 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
         ir.convention = Convention::Aapcs64;
         ir.addr = function.addr;
         ir.size = size;
-        ir.blocks = velk::lift::lift(&program, function.addr, size, &Default::default())
+        ir.blocks = vlk::lift::lift(&program, function.addr, size, &Default::default())
             .expect("original wrapper lift");
         for optimized in [false, true] {
             if optimized {
-                velk::passes::optimize(&mut ir, false);
+                vlk::passes::optimize(&mut ir, false);
             }
             assert!(
                 !ir.blocks
@@ -8078,7 +8076,7 @@ fn printed_scalar_half_immediate_wrappers_preserve_raw_patterns() {
             );
             let suffix = if optimized { "optimized" } else { "raw" };
             ir.name = Some(format!("half_{suffix}_{immediate}"));
-            source.push_str(&velk::render::render(&ir, &[], &Default::default(), &[]));
+            source.push_str(&vlk::render::render(&ir, &[], &Default::default(), &[]));
             source.push('\n');
         }
         if native {
@@ -8151,11 +8149,11 @@ fn printed_physical_vector_slots_preserve_integer_bits_and_float_views() {
     let mut candidates = Vec::new();
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk::arch::aarch64::V0,
-            _ => velk::arch::x86::XMM0,
+            Isa::AArch64 => vlk::arch::aarch64::V0,
+            _ => vlk::arch::x86::XMM0,
         };
         let set = |index, width, value| Stmt::Assign {
-            dest: velk::ir::RegRef { index, width },
+            dest: vlk::ir::RegRef { index, width },
             value,
             at: None,
         };
@@ -8239,14 +8237,14 @@ fn printed_physical_vector_slots_preserve_integer_bits_and_float_views() {
                 set(low, 64, Expr::Const(0x3fc0_0000)),
                 set(low + 2, 64, Expr::Const(0x4010_0000)),
                 set(
-                    velk::ir::VARIABLE_BASE,
+                    vlk::ir::VARIABLE_BASE,
                     64,
                     Expr::Apply {
                         op: Operation::FloatAdd(Precision::Single),
                         args: vec![Expr::reg(low, 64), Expr::reg(low + 2, 64)],
                     },
                 ),
-                set(low + 4, 64, Expr::reg(velk::ir::VARIABLE_BASE, 64)),
+                set(low + 4, 64, Expr::reg(vlk::ir::VARIABLE_BASE, 64)),
                 Stmt::Ret {
                     value: Expr::reg(low + 4, 64),
                     at: None,
@@ -8263,7 +8261,7 @@ fn printed_physical_vector_slots_preserve_integer_bits_and_float_views() {
                     low + 2,
                     64,
                     Expr::Apply {
-                        op: Operation::Lanes(velk::ir::LaneOp::Add, 64),
+                        op: Operation::Lanes(vlk::ir::LaneOp::Add, 64),
                         args: vec![Expr::reg(low, 64), Expr::Const(2)],
                     },
                 ),
@@ -8319,8 +8317,8 @@ fn printed_typed_float_parameters_interoperate_with_raw_vector_storage() {
     let mut body = String::from("int main(void) {\n");
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk::arch::aarch64::V0,
-            _ => velk::arch::x86::XMM0,
+            Isa::AArch64 => vlk::arch::aarch64::V0,
+            _ => vlk::arch::x86::XMM0,
         };
         for (precision, first, second, expected, ty, literal) in [
             (
@@ -8351,7 +8349,7 @@ fn printed_typed_float_parameters_interoperate_with_raw_vector_storage() {
                 CType::U64,
                 vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: low + 2,
                             width: 64,
                         },
@@ -8359,7 +8357,7 @@ fn printed_typed_float_parameters_interoperate_with_raw_vector_storage() {
                         at: None,
                     },
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: low + 4,
                             width: 64,
                         },
@@ -8401,7 +8399,7 @@ fn printed_typed_float_parameters_interoperate_with_raw_vector_storage() {
                 },
                 "{name}"
             );
-            source.push_str(&velk::render::render(&ir, &[], &Default::default(), &[]));
+            source.push_str(&vlk::render::render(&ir, &[], &Default::default(), &[]));
             writeln!(
                 body,
                 "if ({name}({literal}) != UINT64_C({expected})) return 1;"
@@ -8434,8 +8432,8 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
     let mut cases = 0;
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk::arch::aarch64::V0,
-            _ => velk::arch::x86::XMM0,
+            Isa::AArch64 => vlk::arch::aarch64::V0,
+            _ => vlk::arch::x86::XMM0,
         };
         for (case, width, copied, expected) in [
             ("full", 64, false, 0x1234_5678_3fc0_0000),
@@ -8446,7 +8444,7 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
         ] {
             let name = format!("entry_{isa:?}_{case}");
             let mut stmts = vec![Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: low + 2,
                     width: 64,
                 },
@@ -8455,21 +8453,21 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
             }];
             let returned = if copied {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
-                        index: velk::ir::VARIABLE_BASE,
+                    dest: vlk::ir::RegRef {
+                        index: vlk::ir::VARIABLE_BASE,
                         width: 64,
                     },
                     value: Expr::reg(low, 64),
                     at: None,
                 });
-                velk::ir::VARIABLE_BASE
+                vlk::ir::VARIABLE_BASE
             } else {
                 low
             };
             if case == "read_then_overwritten" {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
-                        index: velk::ir::VARIABLE_BASE,
+                    dest: vlk::ir::RegRef {
+                        index: vlk::ir::VARIABLE_BASE,
                         width: 64,
                     },
                     value: Expr::reg(low, 32),
@@ -8478,7 +8476,7 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
             }
             if matches!(case, "overwritten" | "read_then_overwritten") {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: low,
                         width: 64,
                     },
@@ -8490,7 +8488,7 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
                 Expr::bin(
                     BinOp::Xor,
                     Expr::reg(low, 64),
-                    Expr::reg(velk::ir::VARIABLE_BASE, 32),
+                    Expr::reg(vlk::ir::VARIABLE_BASE, 32),
                 )
             } else {
                 Expr::reg(returned, width)
@@ -8532,7 +8530,7 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
                 },
                 "{name}"
             );
-            let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             let physical = width == 64 && !matches!(case, "overwritten" | "read_then_overwritten");
             let (ty, argument) = if physical {
                 ("uint64_t", "raw_input()")
@@ -8555,7 +8553,7 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
             CType::U64,
             vec![
                 Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: low,
                         width: 64,
                     },
@@ -8592,9 +8590,9 @@ fn printed_vector_entry_bits_and_numeric_patterns_do_not_acquire_new_meanings() 
                 memory: BTreeMap::new()
             }
         );
-        let mut symbols = velk::render::Symbols::default();
+        let mut symbols = vlk::render::Symbols::default();
         symbols.functions.insert(0x1000, "raw_symbol".to_owned());
-        source.push_str(&velk::render::render(&ir, &[], &symbols, &[]));
+        source.push_str(&vlk::render::render(&ir, &[], &symbols, &[]));
         writeln!(body, "if ({name}() != UINT64_C(0x1000)) return 1;").unwrap();
         cases += 1;
     }
@@ -8623,8 +8621,8 @@ fn printed_floating_returns_read_the_mutable_raw_vector_slot() {
     let mut body = String::from("int main(void) {\n");
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk::arch::aarch64::V0,
-            _ => velk::arch::x86::XMM0,
+            Isa::AArch64 => vlk::arch::aarch64::V0,
+            _ => vlk::arch::x86::XMM0,
         };
         for (width, bits, ty, input, expected, storage) in [
             (32, 0x4070_0000, "float", "1.5f", 0x4070_0000, "uint32_t"),
@@ -8648,7 +8646,7 @@ fn printed_floating_returns_read_the_mutable_raw_vector_slot() {
                 CType::Named(ty.to_owned()),
                 vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: low,
                             width: 64,
                         },
@@ -8686,7 +8684,7 @@ fn printed_floating_returns_read_the_mutable_raw_vector_slot() {
                 },
                 "{name}"
             );
-            let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             assert!(code.contains(&format!("{name}({ty} input)")), "{code}");
             source.push_str(&code);
             writeln!(body, "{{ {ty} result = {name}({input}); {storage} bits; memcpy(&bits, &result, sizeof(bits)); if (bits != UINT64_C({expected})) return 1; }}").unwrap();
@@ -8714,8 +8712,8 @@ fn printed_nested_physical_floating_operations_preserve_grouping() {
     let mut checked = 0;
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk::arch::aarch64::V0,
-            _ => velk::arch::x86::XMM0,
+            Isa::AArch64 => vlk::arch::aarch64::V0,
+            _ => vlk::arch::x86::XMM0,
         };
         for precision in [Precision::Single, Precision::Double] {
             let ty = if precision == Precision::Single {
@@ -8874,7 +8872,7 @@ fn printed_nested_physical_floating_operations_preserve_grouping() {
                     },
                     "{name}"
                 );
-                let text = velk::render::render(&ir, &[], &Default::default(), &[]);
+                let text = vlk::render::render(&ir, &[], &Default::default(), &[]);
                 assert!(
                     text.contains(&format!("{name}({ty} a, {ty} b, {ty} t)")),
                     "{text}"
@@ -8919,8 +8917,8 @@ fn check_printed_unary_floating_negation(constants: bool) {
     let mut checked = 0;
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk::arch::aarch64::V0,
-            _ => velk::arch::x86::XMM0,
+            Isa::AArch64 => vlk::arch::aarch64::V0,
+            _ => vlk::arch::x86::XMM0,
         };
         for precision in [Precision::Single, Precision::Double] {
             let (ty, storage, positive, negative, sign) = match precision {
@@ -9046,7 +9044,7 @@ fn check_printed_unary_floating_negation(constants: bool) {
                     },
                     "{name}",
                 );
-                let text = velk::render::render(&ir, &[], &Default::default(), &[]);
+                let text = vlk::render::render(&ir, &[], &Default::default(), &[]);
                 assert!(text.contains(&format!("{name}({ty} input)")), "{text}");
                 source.push_str(&text);
                 writeln!(body, "{{ {storage} raw = UINT64_C({input}); {ty} input; memcpy(&input, &raw, sizeof(input)); {ty} result = {name}(input); {storage} bits; memcpy(&bits, &result, sizeof(bits)); if (bits != UINT64_C({expected})) {{ fprintf(stderr, \"{name}: %\" PRIu64 \"\\n\", (uint64_t)bits); return 1; }} }}").expect("formatting into a String cannot fail");
@@ -9101,9 +9099,9 @@ fn printed_readonly_floating_views_preserve_raw_reads_and_overwrites() {
     let mut checked = 0;
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = if isa == Isa::AArch64 {
-            velk::arch::aarch64::V0
+            vlk::arch::aarch64::V0
         } else {
-            velk::arch::x86::XMM0
+            vlk::arch::x86::XMM0
         };
         for (precision, first, second, written, sum, mixed, overwritten, ty, storage, a, b) in [
             (
@@ -9148,15 +9146,15 @@ fn printed_readonly_floating_views_preserve_raw_reads_and_overwrites() {
                     "mixed_raw" => Expr::bin(BinOp::Xor, sum, Expr::reg(low, precision.bits())),
                     "overwritten" => {
                         stmts.push(Stmt::Assign {
-                            dest: velk::ir::RegRef {
-                                index: velk::ir::VARIABLE_BASE,
+                            dest: vlk::ir::RegRef {
+                                index: vlk::ir::VARIABLE_BASE,
                                 width: 64,
                             },
                             value: sum,
                             at: None,
                         });
                         stmts.push(Stmt::Assign {
-                            dest: velk::ir::RegRef {
+                            dest: vlk::ir::RegRef {
                                 index: low,
                                 width: 64,
                             },
@@ -9165,7 +9163,7 @@ fn printed_readonly_floating_views_preserve_raw_reads_and_overwrites() {
                         });
                         Expr::apply(
                             Operation::FloatAdd(precision),
-                            vec![Expr::reg(low, 64), Expr::reg(velk::ir::VARIABLE_BASE, 64)],
+                            vec![Expr::reg(low, 64), Expr::reg(vlk::ir::VARIABLE_BASE, 64)],
                         )
                     }
                     _ => sum,
@@ -9215,7 +9213,7 @@ fn printed_readonly_floating_views_preserve_raw_reads_and_overwrites() {
                     },
                     "{name}"
                 );
-                let text = velk::render::render(&ir, &[], &Default::default(), &[]);
+                let text = vlk::render::render(&ir, &[], &Default::default(), &[]);
                 if case != "readonly" {
                     let slot = if case == "overwritten" { "v2" } else { "v1" };
                     assert!(text.contains(&format!("uint64_t {slot} =")), "{text}");
@@ -9276,7 +9274,7 @@ fn printed_readonly_floating_views_preserve_raw_reads_and_overwrites() {
             },
             "{name}"
         );
-        let text = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let text = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(!text.contains("return a +"), "{text}");
         source.push_str(&text);
         writeln!(body, "{{ float result = {name}(hetero_input()); uint32_t bits; memcpy(&bits, &result, sizeof(bits)); if (bits != UINT64_C(0x40600000)) return 1; }}").unwrap();
@@ -9308,9 +9306,9 @@ fn printed_readonly_floating_views_keep_narrow_same_precision_reads_raw() {
     let mut checked = 0;
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = if isa == Isa::AArch64 {
-            velk::arch::aarch64::V0
+            vlk::arch::aarch64::V0
         } else {
-            velk::arch::x86::XMM0
+            vlk::arch::x86::XMM0
         };
         for (width, initial, expected, ty, storage, argument) in [
             (16, 0x3fc0_0000, 0, "float", "uint32_t", "1.5f"),
@@ -9363,7 +9361,7 @@ fn printed_readonly_floating_views_keep_narrow_same_precision_reads_raw() {
                 },
                 "{name}"
             );
-            let text = velk::render::render(&ir, &[], &Default::default(), &[]);
+            let text = vlk::render::render(&ir, &[], &Default::default(), &[]);
             assert!(text.contains(&format!("{name}({ty} a)")), "{text}");
             let slot = "v1";
             assert!(text.contains(&format!("uint64_t {slot} =")), "{text}");
@@ -9565,7 +9563,7 @@ fn aggregate_field_projection_rejects_unverified_objects() {
             }
             _ => unreachable!(),
         }
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(!code.contains("uint32_t a_x = a.x;"), "case {case}: {code}");
     }
 }
@@ -9589,7 +9587,7 @@ fn aggregate_field_names_preserve_c_type_names() {
         .unwrap();
     definition.fields[0] = "t".into();
     definition.members[0] = definition.members[0].replace(" x;", " t;");
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("uint32_t uint64_t_2 = uint64.t;"), "{code}");
     let (inputs, upper) = aggregate_inputs(&[8, 8], 12);
     let candidates = aggregate_candidates(ir, inputs, upper);
@@ -9634,7 +9632,7 @@ fn printed_point_fields_match_original_machine_code() {
                 .collect::<Vec<_>>()
                 .join(",");
             let mut source = String::from("#include <stdint.h>\n#include <stdbool.h>\n");
-            source.push_str(&velk::render::render(&ir, &[], &Default::default(), &[]));
+            source.push_str(&vlk::render::render(&ir, &[], &Default::default(), &[]));
             writeln!(
                 source,
                 "extern struct point original_point(struct point, struct point);"

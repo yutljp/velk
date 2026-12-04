@@ -1,13 +1,13 @@
 use super::simplify;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
 
 #[test]
 fn result_groups_keep_every_value_when_their_children_fold() {
-    use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+    use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
     for last in [2, 3] {
         let mut ir = FunctionIr::single_block(
-            velk_base::target::Isa::X86_64,
+            vlk_base::target::Isa::X86_64,
             vec![Stmt::Ret {
                 value: Expr::apply(
                     Operation::Results,
@@ -39,7 +39,7 @@ fn result_groups_keep_every_value_when_their_children_fold() {
 #[test]
 fn stores_discard_preserved_register_bits_outside_the_access() {
     for width in [1, 2, 4, 8] {
-        let low = velk_ir::ir::semantics::mask(u32::from(width) * 8);
+        let low = vlk_ir::ir::semantics::mask(u32::from(width) * 8);
         for overlap in [false, true] {
             for reversed in [false, true] {
                 let preserved = Expr::bin(
@@ -78,7 +78,7 @@ fn stores_discard_preserved_register_bits_outside_the_access() {
                     panic!("the store remains");
                 };
                 let mut reads = std::collections::HashSet::new();
-                velk_ir::ir::visit::collect_reads(value, &mut reads);
+                vlk_ir::ir::visit::collect_reads(value, &mut reads);
                 assert_eq!(
                     reads.contains(&3),
                     overlap,
@@ -86,9 +86,9 @@ fn stores_discard_preserved_register_bits_outside_the_access() {
                     simplified.render()
                 );
                 for seed in 0..16 {
-                    let setup = velk_eval::eval::Setup {
+                    let setup = vlk_eval::eval::Setup {
                         seed,
-                        convention: velk_eval::eval::Convention {
+                        convention: vlk_eval::eval::Convention {
                             arguments: &[],
                             clobbered: &[],
                         },
@@ -97,8 +97,8 @@ fn stores_discard_preserved_register_bits_outside_the_access() {
                         step_limit: 16,
                     };
                     assert_eq!(
-                        velk_eval::eval::run(&original, &setup),
-                        velk_eval::eval::run(&simplified, &setup),
+                        vlk_eval::eval::run(&original, &setup),
+                        vlk_eval::eval::run(&simplified, &setup),
                         "{width} {overlap} {reversed} {seed}"
                     );
                 }
@@ -180,7 +180,7 @@ fn a_mask_drops_the_bits_a_partial_write_kept() {
         panic!("the return stays");
     };
     let mut reads = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(simplified, &mut reads);
+    vlk_ir::ir::visit::collect_reads(simplified, &mut reads);
     assert!(!reads.contains(&1), "{}", ir.render());
 }
 

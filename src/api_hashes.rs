@@ -29,7 +29,7 @@ pub struct ApiHash {
     /// Function returning the address used by the indirect call.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub resolver: u64,
-    /// Function evaluated for each name, or the resolver when velk emulates the lookup.
+    /// Function evaluated for each name, or the resolver when vlk emulates the lookup.
     #[serde(serialize_with = "crate::addr::serialize")]
     pub routine: u64,
     /// Compared constant, in hexadecimal.

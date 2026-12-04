@@ -44,7 +44,7 @@ def compress_fixture(path):
 
 def build_signatures(path, stem, accepted=None):
     destination = OUT / (stem + '.json')
-    run_logged_command([ROOT / 'target/release/velk', '--build-signatures', path, '--output', destination], ROOT, OUT / 'signatures.log')
+    run_logged_command([ROOT / 'target/release/vlk', '--build-signatures', path, '--output', destination], ROOT, OUT / 'signatures.log')
     database = json.loads(destination.read_text())
     for entry in database['entries']:
         entry['set'] = stem
@@ -173,7 +173,7 @@ def build_rust(arch, level):
          '-C', 'relocation-model=static', '-C', 'force-unwind-tables=yes', '-C', 'link-arg=-Wl,--build-id=none',
          '-o', executable], ROOT, OUT / 'rust.log')
     names = {name for name in text_symbols(executable) if name.startswith(('_R', '_ZN'))}
-    listing = json.loads(command_output([ROOT / 'target/release/velk', '-f', executable, '--json', '--no-default-signatures', '--limit', '100000']))
+    listing = json.loads(command_output([ROOT / 'target/release/vlk', '-f', executable, '--json', '--no-default-signatures', '--limit', '100000']))
     rust_addresses = set()
     for line in command_output(['nm', '-n', '--defined-only', executable]).splitlines():
         fields = line.split()

@@ -2,15 +2,15 @@
 0x201180 14 - unwind,prologue
 0x201190 8 - unwind,prologue
 0x2011a0 12 - unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_201180();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201180 -
 -- decompile
-/* velk pseudo-C: sub_201180 @ 0x201180 */
+/* vlk pseudo-C: sub_201180 @ 0x201180 */
 int32_t sub_201180(uint32_t a0) {
     return a0 * 3 + 1;
 }
@@ -27,7 +27,7 @@ fn <unnamed> @ 0x201180 (size 14)
 
 == 0x201190 -
 -- decompile
-/* velk pseudo-C: sub_201190 @ 0x201190 */
+/* vlk pseudo-C: sub_201190 @ 0x201190 */
 int32_t sub_201190(uint32_t a0) {
     return sub_201180(a0 + 2);
 }
@@ -45,7 +45,7 @@ fn <unnamed> @ 0x201190 (size 8)
 
 == 0x2011a0 -
 -- decompile
-/* velk pseudo-C: sub_2011a0 @ 0x2011a0 */
+/* vlk pseudo-C: sub_2011a0 @ 0x2011a0 */
 int32_t sub_2011a0(uint32_t a0) {
     return a0 - 7;
 }

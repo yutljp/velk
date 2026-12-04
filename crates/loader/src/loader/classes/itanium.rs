@@ -8,7 +8,7 @@ use super::{Base, Class, Vtable};
 use crate::loader::Image;
 
 pub(crate) fn type_name(image: &Image, address: u64) -> Option<String> {
-    let width = u64::from(velk_arch::arch::pointer_bytes(image.isa));
+    let width = u64::from(vlk_arch::arch::pointer_bytes(image.isa));
     let Some(at) = address.checked_add(width) else {
         return None;
     };
@@ -30,7 +30,7 @@ pub(crate) fn type_name(image: &Image, address: u64) -> Option<String> {
 }
 
 pub fn read(image: &Image) -> Vec<Class> {
-    let width = u64::from(velk_arch::arch::pointer_bytes(image.isa));
+    let width = u64::from(vlk_arch::arch::pointer_bytes(image.isa));
     let mut classes = descriptors(image, width);
     attach_vtables(image, width, &mut classes);
     resolve_virtual_bases(image, width, &mut classes);

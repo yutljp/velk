@@ -14,7 +14,7 @@
 0x1280 16 - prologue
 0x1290 240 - unwind
 0x1380 13 - prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -37,14 +37,14 @@ int32_t sub_11d0();
 int32_t sub_1200();
 uint64_t __gmon_start__();
 uint64_t sub_1290();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
 void (__cxa_finalize)(void *);
 void (__stack_chk_fail)(void);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1000 -
 -- decompile
-/* velk pseudo-C: sub_1000 @ 0x1000 */
+/* vlk pseudo-C: sub_1000 @ 0x1000 */
 int64_t sub_1000(void) {
     int64_t v1 = __gmon_start___3fe8;
     if (v1 == 0) {
@@ -154,7 +154,7 @@ fn __fprintf_chk @ 0x10d0 (size 16)
 
 == 0x1120 main
 -- decompile
-/* velk pseudo-C: main @ 0x1120 */
+/* vlk pseudo-C: main @ 0x1120 */
 int main(int argc, char **argv) {
     _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t f_10; int64_t f_18; int64_t f_20; int64_t f_28; uint8_t gap_30[0x18]; } local_0; /* [sp-48] */
 
@@ -192,9 +192,9 @@ fn main @ 0x1120 (size 124)
 
 == 0x11a0 -
 -- decompile
-/* velk pseudo-C: sub_11a0 @ 0x11a0 */
+/* vlk pseudo-C: sub_11a0 @ 0x11a0 */
 int32_t sub_11a0(int64_t a0, int64_t a1, void (*a2)(void)) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v1;
     int64_t local_0; /* [sp-8] */
     int64_t *local_1; /* [sp-10] */
@@ -221,7 +221,7 @@ fn <unnamed> @ 0x11a0 (size 38)
 
 == 0x11d0 -
 -- decompile
-/* velk pseudo-C: sub_11d0 @ 0x11d0 */
+/* vlk pseudo-C: sub_11d0 @ 0x11d0 */
 int32_t sub_11d0(void) {
     return 16400;
 }
@@ -240,7 +240,7 @@ fn <unnamed> @ 0x11d0 (size 48)
 
 == 0x1200 -
 -- decompile
-/* velk pseudo-C: sub_1200 @ 0x1200 */
+/* vlk pseudo-C: sub_1200 @ 0x1200 */
 int32_t sub_1200(void) {
     return 0;
 }
@@ -259,7 +259,7 @@ fn <unnamed> @ 0x1200 (size 64)
 
 == 0x1240 -
 -- decompile
-/* velk pseudo-C: sub_1240 @ 0x1240 */
+/* vlk pseudo-C: sub_1240 @ 0x1240 */
 void sub_1240(void) {
     if (g_4028 != 0) {
         return;
@@ -293,7 +293,7 @@ fn <unnamed> @ 0x1240 (size 64)
 
 == 0x1280 -
 -- decompile
-/* velk pseudo-C: sub_1280 @ 0x1280 */
+/* vlk pseudo-C: sub_1280 @ 0x1280 */
 int32_t sub_1280(void) {
     return sub_1200();
 }
@@ -311,7 +311,7 @@ fn <unnamed> @ 0x1280 (size 16)
 
 == 0x1290 -
 -- decompile
-/* velk pseudo-C: sub_1290 @ 0x1290 */
+/* vlk pseudo-C: sub_1290 @ 0x1290 */
 /* ref: 0x2004 "missing key %d among %d" */
 /* ref: 0x201c "  %s=%d\n" */
 int32_t sub_1290(struct S1 *a0, int a1, int a2) {
@@ -401,7 +401,7 @@ fn <unnamed> @ 0x1290 (size 240)
 
 == 0x1380 -
 -- decompile
-/* velk pseudo-C: sub_1380 @ 0x1380 */
+/* vlk pseudo-C: sub_1380 @ 0x1380 */
 void sub_1380(void) {
 }
 -- signature

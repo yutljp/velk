@@ -1,14 +1,14 @@
 # mips32/switch_jumptable.O2.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20170 728 d7 symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g; /* address: 0x30470 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20170 d7
 -- decompile
-/* velk pseudo-C: d7 @ 0x20170 */
+/* vlk pseudo-C: d7 @ 0x20170 */
 /* ref: 0x10148 .rodata */
 /* ref: 0x30470 .bss */
 int d7(int x) {

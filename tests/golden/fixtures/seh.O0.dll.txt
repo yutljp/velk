@@ -9,18 +9,18 @@
 0x180001190 33 seh_nested__finally_0 unwind
 0x1800011c0 30 - unwind
 0x1800011e0 6 __C_specific_handler plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t choose_filter();
 uint64_t imported_value();
 uint64_t sub_180001100();
 uint64_t sub_1800011c0();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 choose_filter
 -- decompile
-/* velk pseudo-C: choose_filter @ 0x180001000 */
+/* vlk pseudo-C: choose_filter @ 0x180001000 */
 int32_t choose_filter(int32_t a0) {
     return a0 & 0x1;
 }
@@ -40,7 +40,7 @@ fn choose_filter @ 0x180001000 (size 14)
 /* Windows x64 exception handler: __C_specific_handler at 0x1800011e0, data at 0x180002154. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* __try [0x180001020, 0x18000102a): __except (filter at 0x180001060); handler block at 0x18000102f. */
-/* velk pseudo-C: seh_except @ 0x180001010 */
+/* vlk pseudo-C: seh_except @ 0x180001010 */
 /* ref: 0x1800020f0 .rdata */
 int32_t seh_except(int32_t a0) {
     uint64_t v1;
@@ -84,7 +84,7 @@ fn seh_except @ 0x180001010 (size 68)
 
 == 0x180001060 seh_except__except_filter_0
 -- decompile
-/* velk pseudo-C: seh_except__except_filter_0 @ 0x180001060 */
+/* vlk pseudo-C: seh_except__except_filter_0 @ 0x180001060 */
 int32_t seh_except__except_filter_0(uint64_t *a0, uint32_t *a1) {
     int32_t v1 = *a0;
     return choose_filter(a1[14]);
@@ -107,7 +107,7 @@ fn seh_except__except_filter_0 @ 0x180001060 (size 50)
 /* Windows x64 exception handler: __C_specific_handler at 0x1800011e0, data at 0x180002180. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* __try [0x1800010b6, 0x1800010c0): __finally (termination handler at 0x1800010e0). */
-/* velk pseudo-C: seh_finally @ 0x1800010a0 */
+/* vlk pseudo-C: seh_finally @ 0x1800010a0 */
 /* ref: 0x1800020f0 .rdata */
 int32_t seh_finally(int32_t a0) {
     uint32_t local_0; /* [sp-c] */
@@ -143,7 +143,7 @@ fn seh_finally @ 0x1800010a0 (size 64)
 
 == 0x1800010e0 seh_finally__finally_0
 -- decompile
-/* velk pseudo-C: seh_finally__finally_0 @ 0x1800010e0 */
+/* vlk pseudo-C: seh_finally__finally_0 @ 0x1800010e0 */
 int32_t seh_finally__finally_0(int64_t a0, uint64_t a1) {
     return sub_180001100(a0 & 0xffffffffffffff00 | 0x1, a1 + 48);
 }
@@ -161,7 +161,7 @@ fn seh_finally__finally_0 @ 0x1800010e0 (size 31)
 
 == 0x180001100 -
 -- decompile
-/* velk pseudo-C: sub_180001100 @ 0x180001100 */
+/* vlk pseudo-C: sub_180001100 @ 0x180001100 */
 int32_t sub_180001100(int32_t a0, uint32_t *a1) {
     int32_t v1 = a1[-2] + 3;
     a1[-2] = v1;
@@ -187,7 +187,7 @@ fn <unnamed> @ 0x180001100 (size 33)
 /* __try [0x180001140, 0x18000114a): __finally (termination handler at 0x180001190). */
 /* __try [0x180001140, 0x18000114a): __except (1); handler block at 0x180001171. */
 /* __try [0x180001167, 0x18000116d): __except (1); handler block at 0x180001171. */
-/* velk pseudo-C: seh_nested @ 0x180001130 */
+/* vlk pseudo-C: seh_nested @ 0x180001130 */
 /* ref: 0x1800020f0 .rdata */
 int32_t seh_nested(int32_t a0) {
     uint64_t v1;
@@ -241,7 +241,7 @@ fn seh_nested @ 0x180001130 (size 94)
 
 == 0x180001190 seh_nested__finally_0
 -- decompile
-/* velk pseudo-C: seh_nested__finally_0 @ 0x180001190 */
+/* vlk pseudo-C: seh_nested__finally_0 @ 0x180001190 */
 int64_t seh_nested__finally_0(int64_t a0, uint64_t a1) {
     return sub_1800011c0(a0 & 0xffffffffffffff00 | 0x1, a1 + 64);
 }
@@ -261,7 +261,7 @@ fn seh_nested__finally_0 @ 0x180001190 (size 33)
 
 == 0x1800011c0 -
 -- decompile
-/* velk pseudo-C: sub_1800011c0 @ 0x1800011c0 */
+/* vlk pseudo-C: sub_1800011c0 @ 0x1800011c0 */
 /* ref: 0x1800020f0 .rdata */
 int32_t sub_1800011c0(int32_t a0, int64_t a1) {
     return imported_value(9);

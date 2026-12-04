@@ -13,5 +13,5 @@ int array_sum(const int *a, int n) {
 int g_counter;
 void bump(void) { g_counter++; }
 
-const char *banner = "velk ladder";
+const char *banner = "test ladder";
 int banner_first(void) { return banner[0]; }

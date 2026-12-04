@@ -60,7 +60,7 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
     for group in vector_groups {
         if input.mentions.contains(&group.name) {
             indent(1, &mut out);
-            out.push_str(&format!("struct velk_vector {};\n", group.name));
+            out.push_str(&format!("struct vlk_vector {};\n", group.name));
         }
     }
     declare_locals(input, &mut out);
@@ -79,7 +79,7 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
         .chain(vector_groups.iter().map(|group| {
             (
                 group.name.clone(),
-                format!("struct velk_vector {}", group.name),
+                format!("struct vlk_vector {}", group.name),
             )
         }))
         .collect();
@@ -93,13 +93,13 @@ pub(super) fn emit(input: Input<'_>) -> Declarations {
 /// starts from and the base of each address it reads or writes.
 fn address_registers(ir: &FunctionIr, ctx: &Ctx<'_>) -> std::collections::HashSet<u16> {
     let mut addresses = std::collections::HashSet::new();
-    if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
+    if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
         addresses.extend(ctx.frame_origins.keys().copied());
-        fn base(expr: &velk_ir::ir::Expr) -> Option<u16> {
+        fn base(expr: &vlk_ir::ir::Expr) -> Option<u16> {
             match expr {
-                velk_ir::ir::Expr::Reg { index, .. } => Some(*index),
-                velk_ir::ir::Expr::Bin {
-                    op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::Sub | velk_ir::ir::BinOp::And,
+                vlk_ir::ir::Expr::Reg { index, .. } => Some(*index),
+                vlk_ir::ir::Expr::Bin {
+                    op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub | vlk_ir::ir::BinOp::And,
                     lhs,
                     ..
                 } => base(lhs),
@@ -107,15 +107,15 @@ fn address_registers(ir: &FunctionIr, ctx: &Ctx<'_>) -> std::collections::HashSe
             }
         }
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            if let velk_ir::ir::Stmt::Store { addr, .. } = stmt {
+            if let vlk_ir::ir::Stmt::Store { addr, .. } = stmt {
                 addresses.extend(base(addr));
             }
             let mut pending = stmt.operands();
             while let Some(expr) = pending.pop() {
-                if let velk_ir::ir::Expr::Load { addr, .. } = expr {
+                if let vlk_ir::ir::Expr::Load { addr, .. } = expr {
                     addresses.extend(base(addr));
                 }
-                pending.extend(velk_ir::ir::visit::children(expr));
+                pending.extend(vlk_ir::ir::visit::children(expr));
             }
         }
     }
@@ -281,7 +281,7 @@ fn declare_variables(input: Input<'_>, out: &mut String) {
         }
         let name = ctx.register(*index, 64);
         // What a landing pad receives is no variable of the function.
-        if matches!(*index, velk_ir::ir::EXCEPTION | velk_ir::ir::SELECTOR)
+        if matches!(*index, vlk_ir::ir::EXCEPTION | vlk_ir::ir::SELECTOR)
             || !mentions.contains(&name)
         {
             continue;

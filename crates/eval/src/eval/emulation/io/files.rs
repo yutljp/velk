@@ -2,7 +2,7 @@
 
 use super::{Arguments, Operation, error};
 use crate::eval::emulation::{HEAP_SIZE, Runner, Stop};
-use velk_types::types::{CallKind, Convention};
+use vlk_types::types::{CallKind, Convention};
 
 impl Runner<'_> {
     fn descriptor_hook(
@@ -31,7 +31,7 @@ impl Runner<'_> {
                 Ok(flags) => flags as u32,
                 Err(stop) => return Some(Err(stop)),
             };
-            if self.program.image.format != velk_base::target::Format::Elf
+            if self.program.image.format != vlk_base::target::Format::Elf
                 || !crate::eval::stdio::read_only_open_flags(self.program.image.isa, flags)
             {
                 return Some(Err(error(format!(
@@ -103,7 +103,7 @@ impl Runner<'_> {
         let Some(stream_index) = crate::eval::stdio::stream_index(operation) else {
             return Ok(None);
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let mut args = Arguments::new(convention, kind);
         let mut values = Vec::new();
         for _ in 0..=stream_index {

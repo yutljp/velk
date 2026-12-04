@@ -4,17 +4,17 @@
 0x201d0 76 address_store symtab,dwarf
 0x2021c 152 address_branch symtab,dwarf
 0x202b4 84 address_call symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t address_effect_value; /* address: 0x30320 */
 
 uint64_t address_effect();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 address_effect
 -- decompile
-/* velk pseudo-C: address_effect @ 0x20150 */
+/* vlk pseudo-C: address_effect @ 0x20150 */
 /* ref: 0x30320 .bss */
 uint32_t address_effect(uint32_t value) {
     address_effect_value = value;
@@ -35,7 +35,7 @@ fn address_effect @ 0x20150 (size 72)
 
 == 0x20198 address_add
 -- decompile
-/* velk pseudo-C: address_add @ 0x20198 */
+/* vlk pseudo-C: address_add @ 0x20198 */
 unsigned int address_add(unsigned int value) {
     return value + 7;
 }
@@ -52,7 +52,7 @@ fn address_add @ 0x20198 (size 56)
 
 == 0x201d0 address_store
 -- decompile
-/* velk pseudo-C: address_store @ 0x201d0 */
+/* vlk pseudo-C: address_store @ 0x201d0 */
 unsigned int address_store(unsigned int *pointer, unsigned int value) {
     uint32_t local_0; /* [sp-c] */
 
@@ -75,7 +75,7 @@ fn address_store @ 0x201d0 (size 76)
 
 == 0x2021c address_branch
 -- decompile
-/* velk pseudo-C: address_branch @ 0x2021c */
+/* vlk pseudo-C: address_branch @ 0x2021c */
 unsigned int address_branch(unsigned int *pointer, unsigned int value) {
     uint32_t local_0; /* [sp-c] */
 
@@ -111,7 +111,7 @@ fn address_branch @ 0x2021c (size 152)
 
 == 0x202b4 address_call
 -- decompile
-/* velk pseudo-C: address_call @ 0x202b4 */
+/* vlk pseudo-C: address_call @ 0x202b4 */
 unsigned int address_call(unsigned int value) {
     address_effect(value);
     return value + 7;

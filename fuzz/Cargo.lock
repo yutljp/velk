@@ -768,7 +768,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
-name = "velk"
+name = "vlk"
 version = "0.2.1"
 dependencies = [
  "clap",
@@ -790,24 +790,24 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror",
- "velk-analysis",
- "velk-arch",
- "velk-base",
- "velk-eval",
- "velk-ir",
- "velk-loader",
- "velk-program",
- "velk-prototypes",
- "velk-render",
- "velk-sigs",
- "velk-smt",
- "velk-types",
+ "vlk-analysis",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-eval",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-program",
+ "vlk-prototypes",
+ "vlk-render",
+ "vlk-sigs",
+ "vlk-smt",
+ "vlk-types",
  "yaxpeax-arch",
  "yaxpeax-arm",
 ]
 
 [[package]]
-name = "velk-analysis"
+name = "vlk-analysis"
 version = "0.2.1"
 dependencies = [
  "gimli",
@@ -816,26 +816,26 @@ dependencies = [
  "rayon",
  "rustc-hash",
  "serde",
- "velk-arch",
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-program",
- "velk-prototypes",
- "velk-types",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-program",
+ "vlk-prototypes",
+ "vlk-types",
  "yaxpeax-arch",
  "yaxpeax-arm",
 ]
 
 [[package]]
-name = "velk-arch"
+name = "vlk-arch"
 version = "0.2.1"
 dependencies = [
- "velk-base",
+ "vlk-base",
 ]
 
 [[package]]
-name = "velk-base"
+name = "vlk-base"
 version = "0.2.1"
 dependencies = [
  "object",
@@ -846,7 +846,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "velk-eval"
+name = "vlk-eval"
 version = "0.2.1"
 dependencies = [
  "iced-x86",
@@ -854,38 +854,38 @@ dependencies = [
  "object",
  "serde",
  "serde_json",
- "velk-analysis",
- "velk-arch",
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-program",
- "velk-prototypes",
- "velk-smt",
- "velk-types",
+ "vlk-analysis",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-program",
+ "vlk-prototypes",
+ "vlk-smt",
+ "vlk-types",
 ]
 
 [[package]]
-name = "velk-fuzz"
+name = "vlk-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
  "serde_json",
- "velk",
+ "vlk",
 ]
 
 [[package]]
-name = "velk-ir"
+name = "vlk-ir"
 version = "0.2.1"
 dependencies = [
  "rustc-hash",
- "velk-arch",
- "velk-base",
- "velk-types",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-types",
 ]
 
 [[package]]
-name = "velk-loader"
+name = "vlk-loader"
 version = "0.2.1"
 dependencies = [
  "clap",
@@ -901,59 +901,59 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
- "velk-arch",
- "velk-base",
- "velk-ir",
- "velk-types",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-types",
  "yaxpeax-arch",
  "yaxpeax-arm",
 ]
 
 [[package]]
-name = "velk-program"
+name = "vlk-program"
 version = "0.2.1"
 dependencies = [
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-types",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-types",
 ]
 
 [[package]]
-name = "velk-prototypes"
+name = "vlk-prototypes"
 version = "0.2.1"
 dependencies = [
  "object",
  "serde",
  "serde_json",
- "velk-arch",
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-program",
- "velk-types",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-program",
+ "vlk-types",
 ]
 
 [[package]]
-name = "velk-render"
+name = "vlk-render"
 version = "0.2.1"
 dependencies = [
  "memchr",
  "object",
  "rustc-hash",
  "serde",
- "velk-analysis",
- "velk-arch",
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-program",
- "velk-prototypes",
- "velk-types",
+ "vlk-analysis",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-program",
+ "vlk-prototypes",
+ "vlk-types",
 ]
 
 [[package]]
-name = "velk-sigs"
+name = "vlk-sigs"
 version = "0.2.1"
 dependencies = [
  "flate2",
@@ -961,38 +961,38 @@ dependencies = [
  "object",
  "serde",
  "serde_json",
- "velk-analysis",
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-program",
- "velk-smt",
+ "vlk-analysis",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-program",
+ "vlk-smt",
  "yaxpeax-arch",
  "yaxpeax-arm",
 ]
 
 [[package]]
-name = "velk-smt"
+name = "vlk-smt"
 version = "0.2.1"
 dependencies = [
  "serde_json",
  "sha2",
- "velk-analysis",
- "velk-arch",
- "velk-base",
- "velk-ir",
- "velk-loader",
- "velk-render",
- "velk-types",
+ "vlk-analysis",
+ "vlk-arch",
+ "vlk-base",
+ "vlk-ir",
+ "vlk-loader",
+ "vlk-render",
+ "vlk-types",
 ]
 
 [[package]]
-name = "velk-types"
+name = "vlk-types"
 version = "0.2.1"
 dependencies = [
  "rustc-hash",
  "serde",
- "velk-base",
+ "vlk-base",
 ]
 
 [[package]]

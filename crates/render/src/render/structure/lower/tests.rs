@@ -5,17 +5,17 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 
-use velk::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VALUE_BASE, VARIABLE_BASE};
-use velk::service::Binary;
+use vlk::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VALUE_BASE, VARIABLE_BASE};
+use vlk::service::Binary;
 
 #[test]
 fn instruction_origins_do_not_change_exception_site_matching() {
     let call = Stmt::Call {
         at: Some(0x10),
-        kind: velk::types::CallKind::Invoke,
+        kind: vlk::types::CallKind::Invoke,
         target: Some(0x30),
         through: None,
-        convention: velk::types::Convention::SysV,
+        convention: vlk::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
@@ -47,7 +47,7 @@ fn coalesced_copy_is_removed_from_the_rendered_statements() {
         at: None,
     };
     let ir = FunctionIr::single_block(
-        velk::target::Isa::X86_64,
+        vlk::target::Isa::X86_64,
         vec![
             assign(source, Expr::Const(19)),
             assign(copy, Expr::reg(source, 64)),
@@ -67,7 +67,7 @@ fn coalesced_copy_is_removed_from_the_rendered_statements() {
     let lowered = super::split_variables(&ir, &mut nodes);
 
     for stmt in lowered.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk::ir::visit::statement_registers(stmt);
         assert!(
             ![copy, copy_next, copy_last]
                 .iter()
@@ -78,7 +78,7 @@ fn coalesced_copy_is_removed_from_the_rendered_statements() {
         let crate::render::structure::Node::Stmt(stmt) = node else {
             continue;
         };
-        let (writes, reads) = velk::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk::ir::visit::statement_registers(stmt);
         assert!(
             ![copy, copy_next, copy_last]
                 .iter()
@@ -109,13 +109,13 @@ struct Webs {
 }
 
 fn webs(ir: &FunctionIr) -> Webs {
-    let printed_types = velk_analysis::analysis::variables::types(ir);
-    let ssa = velk::ssa::build(ir).expect("fixture fits SSA value indices");
+    let printed_types = vlk_analysis::analysis::variables::types(ir);
+    let ssa = vlk::ssa::build(ir).expect("fixture fits SSA value indices");
     let mut parent: Vec<usize> = (0..ssa.origin.len()).collect();
     let mut needed = HashSet::new();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         for operand in stmt.operands() {
-            velk::ir::visit::collect_reads(operand, &mut needed);
+            vlk::ir::visit::collect_reads(operand, &mut needed);
         }
     }
     for reads in ssa.implicit_reads.values() {
@@ -148,7 +148,7 @@ fn webs(ir: &FunctionIr) -> Webs {
         if let Stmt::Assign { dest, .. } = stmt {
             let mut reads = HashSet::new();
             for operand in stmt.operands() {
-                velk::ir::visit::collect_reads(operand, &mut reads);
+                vlk::ir::visit::collect_reads(operand, &mut reads);
             }
             reads_by_definition.insert(dest.index, reads.into_iter().collect::<Vec<_>>());
         }
@@ -181,7 +181,7 @@ fn webs(ir: &FunctionIr) -> Webs {
             value: Expr::Bin { .. },
             ..
         } = stmt
-            && dest.width >= velk_arch::arch::pointer_bytes(ir.isa) * 8
+            && dest.width >= vlk_arch::arch::pointer_bytes(ir.isa) * 8
         {
             let origin = ssa.register_of(dest.index);
             if origin < VARIABLE_BASE
@@ -192,7 +192,7 @@ fn webs(ir: &FunctionIr) -> Webs {
             {
                 for operand in stmt.operands() {
                     let mut reads = HashSet::new();
-                    velk::ir::visit::collect_reads(operand, &mut reads);
+                    vlk::ir::visit::collect_reads(operand, &mut reads);
                     for value in reads {
                         if ssa.register_of(value) == origin {
                             join(&mut parent, dest.index, value);
@@ -206,8 +206,8 @@ fn webs(ir: &FunctionIr) -> Webs {
             value: Expr::Reg { index, width },
             ..
         } = stmt
-            && *width >= velk_arch::arch::pointer_bytes(ir.isa) * 8
-            && dest.width >= velk_arch::arch::pointer_bytes(ir.isa) * 8
+            && *width >= vlk_arch::arch::pointer_bytes(ir.isa) * 8
+            && dest.width >= vlk_arch::arch::pointer_bytes(ir.isa) * 8
         {
             join(&mut parent, dest.index, *index);
         }
@@ -215,19 +215,19 @@ fn webs(ir: &FunctionIr) -> Webs {
             dest,
             value:
                 Expr::Bin {
-                    op: velk::ir::BinOp::And | velk::ir::BinOp::Or | velk::ir::BinOp::Xor,
+                    op: vlk::ir::BinOp::And | vlk::ir::BinOp::Or | vlk::ir::BinOp::Xor,
                     ..
                 },
             ..
         } = stmt
-            && dest.width >= velk_arch::arch::pointer_bytes(ir.isa) * 8
+            && dest.width >= vlk_arch::arch::pointer_bytes(ir.isa) * 8
         {
             let origin = ssa.register_of(dest.index);
             if origin < VARIABLE_BASE
                 || ir
                     .value_types
                     .get(&origin)
-                    .is_some_and(velk::types::CType::is_pointer)
+                    .is_some_and(vlk::types::CType::is_pointer)
                 || ir.pointer_values.contains(&origin)
                 || ir
                     .structures
@@ -238,7 +238,7 @@ fn webs(ir: &FunctionIr) -> Webs {
             }
             for operand in stmt.operands() {
                 let mut reads = HashSet::new();
-                velk::ir::visit::collect_reads(operand, &mut reads);
+                vlk::ir::visit::collect_reads(operand, &mut reads);
                 for value in reads {
                     if ssa.register_of(value) == origin {
                         join(&mut parent, dest.index, value);
@@ -250,13 +250,13 @@ fn webs(ir: &FunctionIr) -> Webs {
             dest,
             value:
                 Expr::Bin {
-                    op: velk::ir::BinOp::Add | velk::ir::BinOp::Sub,
+                    op: vlk::ir::BinOp::Add | vlk::ir::BinOp::Sub,
                     lhs,
                     rhs,
                 },
             ..
         } = stmt
-            && dest.width >= velk_arch::arch::pointer_bytes(ir.isa) * 8
+            && dest.width >= vlk_arch::arch::pointer_bytes(ir.isa) * 8
             && let (
                 Expr::Reg {
                     index,
@@ -269,7 +269,7 @@ fn webs(ir: &FunctionIr) -> Webs {
             if ssa.register_of(*index) == origin
                 && (printed_types
                     .get(&origin)
-                    .is_some_and(velk::types::CType::is_pointer)
+                    .is_some_and(vlk::types::CType::is_pointer)
                     || ir
                         .params
                         .iter()
@@ -282,12 +282,12 @@ fn webs(ir: &FunctionIr) -> Webs {
     let mut definitions: BTreeMap<u16, BTreeSet<usize>> = BTreeMap::new();
     for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
         let mut stmt = stmt.clone();
-        for dest in velk::ir::visit::statement_destinations_mut(&mut stmt) {
+        for dest in vlk::ir::visit::statement_destinations_mut(&mut stmt) {
             let origin = ssa.register_of(dest.index);
             let local = origin >= VARIABLE_BASE
-                || (velk::arch::machine_registers().contains(&origin)
-                    && origin != velk::arch::stack_pointer(ir.isa)
-                    && origin != velk::arch::frame_pointer(ir.isa));
+                || (vlk::arch::machine_registers().contains(&origin)
+                    && origin != vlk::arch::stack_pointer(ir.isa)
+                    && origin != vlk::arch::frame_pointer(ir.isa));
             if local && needed.contains(&dest.index) {
                 definitions
                     .entry(origin)
@@ -402,11 +402,11 @@ fn fixture_variables_keep_unrelated_webs_separate() {
                     "{} {:#x} {}: {roots} webs",
                     fixture.display(),
                     function.addr,
-                    velk::ir::reg_name(analysis.ir.isa, variable, 64)
+                    vlk::ir::reg_name(analysis.ir.isa, variable, 64)
                 )
                 .unwrap();
                 for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-                    if velk::ir::visit::statement_registers(stmt)
+                    if vlk::ir::visit::statement_registers(stmt)
                         .0
                         .contains(&variable)
                     {
@@ -474,20 +474,20 @@ fn fixture_variables_keep_unrelated_webs_separate() {
 fn a_formal_register_does_not_hide_storage_reuse() {
     let mut binary = Binary::open(&common::fixtures_dir().join("alt.o")).unwrap();
     let mut ir = binary.analysis(0, None).unwrap().ir.clone();
-    ir.params = vec![velk::types::Param {
+    ir.params = vec![vlk::types::Param {
         index: 6,
         name: "input".into(),
-        ty: velk::types::CType::U64,
+        ty: vlk::types::CType::U64,
     }];
     let assign = |value| Stmt::Assign {
-        dest: velk::ir::RegRef {
+        dest: vlk::ir::RegRef {
             index: 6,
             width: 64,
         },
         value: Expr::Const(value),
         at: None,
     };
-    ir.blocks = vec![velk::ir::Block {
+    ir.blocks = vec![vlk::ir::Block {
         start: 0,
         stmts: vec![
             assign(7),
@@ -512,7 +512,7 @@ fn a_formal_register_does_not_hide_storage_reuse() {
 
 #[test]
 fn distinguishes_storage_reuse_from_phi_and_loop_values() {
-    use velk::ir::{BinOp, Block, Cond, RegRef};
+    use vlk::ir::{BinOp, Block, Cond, RegRef};
 
     let variable = VARIABLE_BASE;
     let assign = |value| Stmt::Assign {
@@ -636,8 +636,8 @@ fn distinguishes_storage_reuse_from_phi_and_loop_values() {
 
 #[test]
 fn implicit_call_operands_keep_their_register_binding() {
-    use velk::ir::RegRef;
-    use velk::types::{CallKind, Convention};
+    use vlk::ir::RegRef;
+    use vlk::types::{CallKind, Convention};
 
     let mut binary = Binary::open(&common::fixtures_dir().join("alt.o")).unwrap();
     let mut ir = binary.analysis(0, None).unwrap().ir.clone();
@@ -658,7 +658,7 @@ fn implicit_call_operands_keep_their_register_binding() {
         floats_named: false,
         abi: None,
         clobbers: None,
-        outputs: velk::ir::fallback_call_outputs(Convention::Aapcs64, None),
+        outputs: vlk::ir::fallback_call_outputs(Convention::Aapcs64, None),
         via: None,
         at: None,
     };

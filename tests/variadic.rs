@@ -2,7 +2,7 @@ mod common;
 
 use std::fs;
 use std::process::Command;
-use velk::service::Binary;
+use vlk::service::Binary;
 
 const SOURCE: &str = r#"
 int sum(int count, ...) {
@@ -68,7 +68,7 @@ fn integer_lists_recompile(directory: &str, targets: &[(&str, &str, &str)]) {
         assert!(code.contains("va_start("), "{name}: {code}");
         assert!(code.contains("va_arg("), "{name}: {code}");
         assert!(code.contains("va_end("), "{name}: {code}");
-        assert!(!code.contains("velk_entry_stack_pointer"), "{name}: {code}");
+        assert!(!code.contains("vlk_entry_stack_pointer"), "{name}: {code}");
         let driver = format!(
             r#"
 #include <stdint.h>
@@ -138,16 +138,16 @@ fn metrics_lists_use_stdarg() {
 
 #[test]
 fn uncertain_integer_layouts_keep_the_original_accesses() {
-    use velk::ir::{BinOp, Expr, Stmt};
-    use velk::target::Format;
+    use vlk::ir::{BinOp, Expr, Stmt};
+    use vlk::target::Format;
     let mut binary =
         Binary::open(&common::fixtures_dir().join("metrics/calls.x86_64.O0.debug.elf")).unwrap();
     let address = binary.find("sum_varargs").unwrap().addr;
     let original = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.program());
+    let symbols = vlk::render::callee_names(binary.program());
     for mutation in 0..9 {
         let mut ir = original.clone();
-        let mut symbols = velk::render::Symbols {
+        let mut symbols = vlk::render::Symbols {
             target_format: symbols.target_format,
             ..Default::default()
         };
@@ -251,11 +251,11 @@ fn uncertain_integer_layouts_keep_the_original_accesses() {
                 *value = Expr::reg(u16::MAX, 64);
             }
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(!code.contains("va_arg("), "mutation {mutation}: {code}");
         assert!(!code.contains("va_start("), "mutation {mutation}: {code}");
         assert!(
-            code.contains("velk_entry_stack_pointer"),
+            code.contains("vlk_entry_stack_pointer"),
             "mutation {mutation}: {code}"
         );
     }
@@ -366,7 +366,7 @@ int skipped(int count, int unused, ...) {
     let mut binary = Binary::open(&object).unwrap();
     let address = binary.find("_skipped").unwrap().addr;
     let ir = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.program());
+    let symbols = vlk::render::callee_names(binary.program());
     assert_eq!(symbols.variadic_functions.get(&address), Some(&2));
     assert_eq!(ir.params.len(), 1);
     let code = binary.decompile(address, None, None).unwrap();
@@ -544,13 +544,13 @@ int main(void) {{
 
 #[test]
 fn optimized_integer_loops_require_exact_offset_and_stack_updates() {
-    use velk::ir::{Cond, Expr, Stmt};
+    use vlk::ir::{Cond, Expr, Stmt};
     let mut binary =
         Binary::open(&common::fixtures_dir().join("metrics/calls.aarch64.O2.debug.elf")).unwrap();
     let address = binary.find("sum_varargs").unwrap().addr;
     let original = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.program());
-    assert!(velk::render::render(&original, &[], &symbols, &[]).contains("va_arg("));
+    let symbols = vlk::render::callee_names(binary.program());
+    assert!(vlk::render::render(&original, &[], &symbols, &[]).contains("va_arg("));
     for mutation in 0..9 {
         let mut ir = original.clone();
         let exit_target = ir.blocks[9].start;
@@ -628,11 +628,11 @@ fn optimized_integer_loops_require_exact_offset_and_stack_updates() {
                 };
             }
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(!code.contains("va_arg("), "mutation {mutation}: {code}");
         assert!(!code.contains("va_start("), "mutation {mutation}: {code}");
         assert!(
-            code.contains("velk_entry_stack_pointer"),
+            code.contains("vlk_entry_stack_pointer"),
             "mutation {mutation}: {code}"
         );
     }

@@ -2,16 +2,16 @@ use object::{Object as _, ObjectSection as _};
 
 use super::*;
 
-fn fixture(name: &str) -> velk_loader::loader::Image {
+fn fixture(name: &str) -> vlk_loader::loader::Image {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures")
         .join(name);
-    velk_analysis::lift::load(&path).expect("a PE fixture")
+    vlk_analysis::lift::load(&path).expect("a PE fixture")
 }
 
 fn change(address: u64, bytes: &[u8]) -> crate::emulation::MemoryChange {
     crate::emulation::MemoryChange {
-        address: velk_base::addr::format(address),
+        address: vlk_base::addr::format(address),
         bytes: bytes.to_vec(),
         hex: String::new(),
     }
@@ -96,7 +96,7 @@ fn data_after_the_last_section_is_kept() {
     std::fs::create_dir_all(&directory).expect("a directory for the input");
     let path = directory.join("pe64-with-trailing-data.exe");
     std::fs::write(&path, &bytes).expect("writing the input");
-    let image = velk_analysis::lift::load(&path).expect("the input");
+    let image = vlk_analysis::lift::load(&path).expect("the input");
     let rebuilt = rebuild(
         image.input(),
         &[],
@@ -169,9 +169,9 @@ fn resolved_addresses_become_an_import_table() {
         assert!(table.address() > base + slots, "{name}");
         // The loader of this crate names the slots as well.
         let directory =
-            std::env::temp_dir().join(format!("velk-pe-rebuild-{}-{name}", std::process::id()));
+            std::env::temp_dir().join(format!("vlk-pe-rebuild-{}-{name}", std::process::id()));
         std::fs::write(&directory, &rebuilt).expect("writing the rebuilt image");
-        let reloaded = velk_analysis::lift::load(&directory);
+        let reloaded = vlk_analysis::lift::load(&directory);
         std::fs::remove_file(&directory).expect("removing the rebuilt image");
         let reloaded = reloaded.expect("loading the rebuilt image");
         assert_eq!(

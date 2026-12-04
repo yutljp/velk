@@ -2,9 +2,9 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_program::program::Program;
-use velk_prototypes::prototypes;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_program::program::Program;
+use vlk_prototypes::prototypes;
 
 use super::analyze;
 
@@ -14,9 +14,9 @@ use super::analyze;
 /// its prototype gives it.
 pub(super) fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
     let image = &program.image;
-    use velk_ir::ir::{BinOp, Expr};
-    use velk_types::types::CType;
-    if ir.ret_type == CType::Void || velk_ir::ir::cfg::own_return(&ir.blocks).is_some() {
+    use vlk_ir::ir::{BinOp, Expr};
+    use vlk_types::types::CType;
+    if ir.ret_type == CType::Void || vlk_ir::ir::cfg::own_return(&ir.blocks).is_some() {
         return;
     }
     let mut width = None;
@@ -92,7 +92,7 @@ pub(super) fn apply_call_return(ir: &mut FunctionIr, program: &Program) {
 /// What the function at `addr` returns, as its own analysis decides: an
 /// integer, or nothing; `None` for anything else, or for a function already
 /// being analysed further up, as mutual tail calls are.
-pub(super) fn returned_type(program: &Program, addr: u64) -> Option<velk_types::types::CType> {
+pub(super) fn returned_type(program: &Program, addr: u64) -> Option<vlk_types::types::CType> {
     let image = &program.image;
     thread_local! {
         static UNDER_WAY: std::cell::RefCell<HashSet<u64>> = Default::default();
@@ -116,10 +116,10 @@ pub(super) fn returned_type(program: &Program, addr: u64) -> Option<velk_types::
     let analysis = analyze(program, function, None);
     UNDER_WAY.with(|under_way| under_way.borrow_mut().remove(&addr));
     let returned = match analysis.map(|analysis| analysis.ir.ret_type) {
-        Ok(velk_types::types::CType::Int { bytes, .. }) => {
-            Some(velk_types::types::CType::int(bytes, false))
+        Ok(vlk_types::types::CType::Int { bytes, .. }) => {
+            Some(vlk_types::types::CType::int(bytes, false))
         }
-        Ok(velk_types::types::CType::Void) => Some(velk_types::types::CType::Void),
+        Ok(vlk_types::types::CType::Void) => Some(vlk_types::types::CType::Void),
         _ => None,
     };
     // An answer made while a function under way was left out holds only

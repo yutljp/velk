@@ -255,7 +255,7 @@ pub(super) fn region_field(
         .iter()
         .map(|(slot, width)| (slot.saturating_sub(outer), *width))
         .collect();
-    let Some(cell) = velk_types::types::unions::cell(&relative) else {
+    let Some(cell) = vlk_types::types::unions::cell(&relative) else {
         let Ok(span) = u8::try_from(stop - start) else {
             return None;
         };
@@ -282,7 +282,7 @@ pub(super) fn region_field(
             let indexed = group
                 .iter()
                 .any(|(other, size)| size == width && *other != start);
-            let name = velk_types::types::unions::member(
+            let name = vlk_types::types::unions::member(
                 *width,
                 signed,
                 slot - start,

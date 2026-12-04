@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # A cache left beside a fixture by one run would decide what the next prints.
-export VELK_CACHE="${VELK_CACHE:-off}"
+export VLK_CACHE="${VLK_CACHE:-off}"
 FIX=tests/fixtures
 mkdir -p tests/out
 SIGS=tests/out/sigs.json
@@ -14,7 +14,7 @@ ok()   { echo "ok: $*"; }
 command -v cargo >/dev/null 2>&1 || fail "cargo not found"
 # A binary given in BIN is checked as built; otherwise the debug build is.
 if [ -z "${BIN:-}" ]; then
-  BIN=${CARGO_TARGET_DIR:-target}/debug/velk
+  BIN=${CARGO_TARGET_DIR:-target}/debug/vlk
   cargo build --quiet
 fi
 [ -x "$BIN" ] || fail "binary not built"
@@ -41,8 +41,8 @@ for operation in xrefs callers callees summary; do
 done
 navigation=$("$BIN" --path "$FIX/tail_calls.o" tail_two tail_one --depth 1)
 echo "$navigation" | grep '"path"' >/dev/null || fail "call path"
-navigation=$("$BIN" --strings "$FIX/arm64_linked.elf" --contains velk-aarch64-string)
-echo "$navigation" | grep 'velk-aarch64-string' >/dev/null || fail "string navigation"
+navigation=$("$BIN" --strings "$FIX/arm64_linked.elf" --contains test-aarch64-string)
+echo "$navigation" | grep 'test-aarch64-string' >/dev/null || fail "string navigation"
 navigation=$("$BIN" --constants "$FIX/tail_calls.o" 0x1)
 echo "$navigation" | grep '"instruction"' >/dev/null || fail "constant navigation"
 ok "navigation flags"
@@ -594,10 +594,10 @@ ok "while structuring"
 
 # 9) data (string) reference recovery
 msg=$("$BIN" --decompile $FIX/pe64.exe msg_first 2>/dev/null)
-echo "$msg" | grep 'velk-ref-string'       >/dev/null || fail "string reference"
+echo "$msg" | grep 'test-ref-string'       >/dev/null || fail "string reference"
 msg_card=$("$BIN" --card $FIX/pe64.exe msg_first 2>/dev/null)
-echo "$msg_card" | grep 'velk-ref-string'  >/dev/null || fail "card string reference"
-echo "$msg_card" | grep 'velk_ref_string'   >/dev/null || fail "card name hint"
+echo "$msg_card" | grep 'test-ref-string'  >/dev/null || fail "card string reference"
+echo "$msg_card" | grep 'test_ref_string'   >/dev/null || fail "card name hint"
 ok "string references"
 
 # A format's arguments past the registers are read from the stack
@@ -617,7 +617,7 @@ ok "struct access recovery"
 
 # 11) AArch64 linked ELF: adrp/add and string references
 linked=$("$BIN" --decompile $FIX/arm64_linked.elf pick 2>/dev/null)
-echo "$linked" | grep 'velk-aarch64-string' >/dev/null || fail "adrp string reference"
+echo "$linked" | grep 'test-aarch64-string' >/dev/null || fail "adrp string reference"
 ok "adrp / string reference"
 
 # 12) applying a signature database (--signatures)
@@ -632,7 +632,7 @@ ok "signature application"
 pair_c=$("$BIN" --decompile $FIX/arm64.o pair_sum 2>/dev/null)
 echo "$pair_c" | grep -E 'struct [A-Za-z_][A-Za-z_0-9]* \*a0'  >/dev/null || fail "typed pointer parameter"
 script=$(mktemp)
-printf '%s\n' "const f = velk.open('$FIX/arm64.o').getFunction('pair_sum');" \
+printf '%s\n' "const f = vlk.open('$FIX/arm64.o').getFunction('pair_sum');" \
   'console.log(f.shapeHash().length, f.signature().params.length);' > "$script"
 api=$("$BIN" --run "$script" 2>/dev/null)
 rm -f "$script"
@@ -704,7 +704,7 @@ ok "Mach-O objects"
 # 18b) landing pads from the exception tables
 pad=$($BIN --decompile tests/fixtures/rust_probe_stripped 0x4d240)
 echo "$pad" | grep 'landing pad: an exception thrown by a call at 0x4d24a-0x4d250' >/dev/null || fail "landing pad note"
-echo "$pad" | grep -F '_Unwind_Resume((void *)velk_exception_value());' >/dev/null || fail "landing pad exception"
+echo "$pad" | grep -F '_Unwind_Resume((void *)vlk_exception_value());' >/dev/null || fail "landing pad exception"
 ok "landing pads"
 
 # 18c) indirect calls whose callee read-only tables fix
@@ -718,24 +718,24 @@ ok "indirect calls"
 mcp_out=$(printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-  "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"velk_run_script\",\"arguments\":{\"code\":\"velk.open('$FIX/arm64.o').getFunction('sum3').decompile()\"}}}" \
-  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"velk_read_api","arguments":{"topic":"func"}}}' \
-  '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":"while (true) {}","timeout_ms":200}}}' \
+  "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"vlk_run_script\",\"arguments\":{\"code\":\"vlk.open('$FIX/arm64.o').getFunction('sum3').decompile()\"}}}" \
+  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"vlk_read_api","arguments":{"topic":"func"}}}' \
+  '{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":"while (true) {}","timeout_ms":200}}}' \
   | "$BIN" --mcp 2>/dev/null)
 echo "$mcp_out" | grep '"tools"'           >/dev/null || fail "mcp tools/list"
-echo "$mcp_out" | grep '"velk_run_script"' >/dev/null || fail "mcp tool entry"
+echo "$mcp_out" | grep '"vlk_run_script"' >/dev/null || fail "mcp tool entry"
 echo "$mcp_out" | grep 'int32_t sum3'     >/dev/null || fail "mcp script call"
 echo "$mcp_out" | grep 'interface Func'    >/dev/null || fail "mcp api docs"
 echo "$mcp_out" | grep 'timed out'         >/dev/null || fail "mcp script timeout"
 ok "mcp server"
 
 # 20) performance regression (a few iterations, limits only)
-# Timings under emulation are meaningless, so the canonical run sets VELK_BENCH=0.
-if [ "${VELK_BENCH:-1}" = 1 ]; then
+# Timings under emulation are meaningless, so the canonical run sets VLK_BENCH=0.
+if [ "${VLK_BENCH:-1}" = 1 ]; then
   ITER=10 ./tests/scripts/bench.sh >/dev/null 2>&1 || fail "performance bench"
   ok "performance bench"
 else
-  echo "skip: performance bench (VELK_BENCH=0)" >&2
+  echo "skip: performance bench (VLK_BENCH=0)" >&2
 fi
 
 echo "smoke: all checks passed"

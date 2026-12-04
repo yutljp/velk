@@ -1,7 +1,7 @@
 //! UCRT integer formatting and scanning through its exported stdio entry points.
 
-use velk_base::target::Isa;
-use velk_types::types::{CallKind, Convention};
+use vlk_base::target::Isa;
+use vlk_types::types::{CallKind, Convention};
 
 use super::{Arguments, Runner, Stop, address, error};
 
@@ -99,7 +99,7 @@ impl Runner<'_> {
 mod tests {
     #[test]
     fn ucrt_termination_bounds_smt() {
-        use velk_smt::smt::{self, Proofs};
+        use vlk_smt::smt::{self, Proofs};
 
         if !Proofs::available() {
             return;

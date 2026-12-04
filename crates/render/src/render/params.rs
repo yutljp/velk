@@ -6,9 +6,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_analysis::passes::copies::left_by_call;
-use velk_arch::arch::stack_pointer;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_analysis::passes::copies::left_by_call;
+use vlk_arch::arch::stack_pointer;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 pub(super) fn standard_main(ir: &mut FunctionIr, symbols: &super::Symbols) {
     let name = symbols
@@ -37,7 +37,7 @@ pub(super) fn standard_main(ir: &mut FunctionIr, symbols: &super::Symbols) {
         .max()
         .unwrap_or(0);
     let count = register_count.max(stack_count);
-    let max_count = if symbols.target_format == Some(velk_base::target::Format::MachO) {
+    let max_count = if symbols.target_format == Some(vlk_base::target::Format::MachO) {
         4
     } else {
         3
@@ -52,10 +52,10 @@ pub(super) fn standard_main(ir: &mut FunctionIr, symbols: &super::Symbols) {
         .take(count)
     {
         let ty = if position == 0 {
-            velk_types::types::CType::Named("int".into())
+            vlk_types::types::CType::Named("int".into())
         } else {
-            velk_types::types::CType::pointer_to(velk_types::types::CType::pointer_to(
-                velk_types::types::CType::Named("char".into()),
+            vlk_types::types::CType::pointer_to(vlk_types::types::CType::pointer_to(
+                vlk_types::types::CType::Named("char".into()),
             ))
         };
         if let Some(param) = ir
@@ -70,18 +70,18 @@ pub(super) fn standard_main(ir: &mut FunctionIr, symbols: &super::Symbols) {
                 param.name = name.into();
                 param.ty = ty;
             } else {
-                ir.params.push(velk_types::types::Param {
+                ir.params.push(vlk_types::types::Param {
                     index: *index,
                     name: name.into(),
                     ty,
                 });
             }
         } else if let Some(base) = ir.convention.stack_arguments() {
-            let size = u64::from(velk_arch::arch::pointer_bytes(ir.isa));
+            let size = u64::from(vlk_arch::arch::pointer_bytes(ir.isa));
             let offset = base.saturating_add(
                 (position.saturating_sub(arguments.len()) as i64).saturating_mul(size as i64),
             );
-            ir.stack_params.push(velk_types::types::StackParam {
+            ir.stack_params.push(vlk_types::types::StackParam {
                 offset,
                 size,
                 name: name.into(),
@@ -93,7 +93,7 @@ pub(super) fn standard_main(ir: &mut FunctionIr, symbols: &super::Symbols) {
     ir.params
         .sort_by_key(|param| arguments.iter().position(|index| *index == param.index));
     ir.stack_params.sort_by_key(|param| param.position);
-    ir.ret_type = velk_types::types::CType::Named("int".into());
+    ir.ret_type = vlk_types::types::CType::Named("int".into());
     ir.declared_signature = None;
     ir.variadic = false;
 }
@@ -113,14 +113,14 @@ fn drop_unused_parameter_outputs(ir: &mut FunctionIr) {
         .filter(|param| param.ty.is_pointer() || param.ty.integer().is_some())
         .map(|param| param.index)
         .collect();
-    if !ir.landing_pads.is_empty() || ir.blocks.iter().any(velk_ir::ir::cfg::opaque) {
+    if !ir.landing_pads.is_empty() || ir.blocks.iter().any(vlk_ir::ir::cfg::opaque) {
         return;
     }
-    let live_in = velk_ir::ir::cfg::live_in(ir);
-    let exits = velk_ir::ir::cfg::live_outs(ir, &live_in);
+    let live_in = vlk_ir::ir::cfg::live_in(ir);
+    let exits = vlk_ir::ir::cfg::live_outs(ir, &live_in);
     for (block, mut live) in ir.blocks.iter_mut().zip(exits) {
         for stmt in block.stmts.iter_mut().rev() {
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
             // An unused result in an argument register does not overwrite the
             // C parameter. Keep declared result bindings unchanged.
             if let Stmt::Call {
@@ -151,7 +151,7 @@ enum IntegerTypes {
 /// Try copies with a different integer sign; the renderer checks conversion costs.
 pub(super) fn integer_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     if ir.params.iter().any(|param| {
-        matches!(&param.ty, velk_types::types::CType::Named(name)
+        matches!(&param.ty, vlk_types::types::CType::Named(name)
             if name.split_whitespace().any(|word| word == "volatile"))
     }) {
         return None;
@@ -184,7 +184,7 @@ pub(super) fn integer_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
 /// Reuse an integer parameter after its only read initializes a mutable copy.
 pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     if !ir.landing_pads.is_empty()
-        || ir.blocks.iter().any(velk_ir::ir::cfg::opaque)
+        || ir.blocks.iter().any(vlk_ir::ir::cfg::opaque)
         || ir
             .blocks
             .iter()
@@ -196,10 +196,10 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     let Some(entry) = ir.blocks.first() else {
         return None;
     };
-    if (0..ir.blocks.len()).any(|block| velk_ir::ir::cfg::successors(ir, block).contains(&0)) {
+    if (0..ir.blocks.len()).any(|block| vlk_ir::ir::cfg::successors(ir, block).contains(&0)) {
         return None;
     }
-    let types = velk_analysis::analysis::variables::types(ir);
+    let types = vlk_analysis::analysis::variables::types(ir);
     for (position, stmt) in entry.stmts.iter().enumerate() {
         let Stmt::Assign {
             dest,
@@ -227,9 +227,9 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
                 .and_then(|ty| ty.integer())
                 .map(|(bits, _)| bits)
                 != Some(bits)
-            || matches!(types.get(&dest.index), Some(velk_types::types::CType::Named(name))
+            || matches!(types.get(&dest.index), Some(vlk_types::types::CType::Named(name))
                 if name.split_whitespace().any(|word| word == "volatile"))
-            || matches!(&param.ty, velk_types::types::CType::Named(name)
+            || matches!(&param.ty, vlk_types::types::CType::Named(name)
                 if name.split_whitespace().any(|word| matches!(word, "volatile" | "bool" | "_Bool")))
         {
             continue;
@@ -241,7 +241,7 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
                 if block == 0 && at == position {
                     continue;
                 }
-                let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                 modified |= writes.contains(&dest.index);
                 if writes.contains(source)
                     || reads.contains(source)
@@ -266,7 +266,7 @@ pub(super) fn mutable_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
             .iter_mut()
             .flat_map(|block| &mut block.stmts)
         {
-            velk_analysis::passes::coalesce::rename(stmt, &renamed);
+            vlk_analysis::passes::coalesce::rename(stmt, &renamed);
         }
         return Some(candidate);
     }
@@ -288,7 +288,7 @@ fn slot_accesses(ir: &FunctionIr, slot_of: &impl Fn(&Expr) -> Option<u64>) -> Ve
         {
             out.push((slot, *width, false));
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             loads(child, slot_of, out);
         }
     }
@@ -312,8 +312,8 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
-        .any(velk_analysis::passes::memory::memory_ordering_barrier);
-    let private_frame = velk_analysis::passes::memory::fixed_private_frame(ir, sp);
+        .any(vlk_analysis::passes::memory::memory_ordering_barrier);
+    let private_frame = vlk_analysis::passes::memory::fixed_private_frame(ir, sp);
     // A slot whose address the code uses for anything but its own loads and
     // stores may change unseen, and a call of unknown arguments may read one
     // as an argument, so then only registers count.
@@ -323,16 +323,15 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
             .iter()
             .flat_map(|block| &block.stmts)
             .any(|stmt| matches!(stmt, Stmt::Call { args: None, .. }));
-    let spill_range = velk_analysis::passes::memory::spill_range(ir);
+    let spill_range = vlk_analysis::passes::memory::spill_range(ir);
     let slot_of = |addr: &Expr| match addr {
         _ if !slots
-            || !velk_analysis::passes::frame_slots::checked_frame_slot(addr, 0, sp)
-                .is_some_and(|offset| {
-                    velk_analysis::passes::memory::private_slot(offset, 1, spill_range)
-                })
+            || !vlk_analysis::passes::frame_slots::checked_frame_slot(addr, 0, sp).is_some_and(
+                |offset| vlk_analysis::passes::memory::private_slot(offset, 1, spill_range),
+            )
             || (atomics
                 && (!private_frame
-                    || !velk_analysis::passes::memory::private_address(addr, 8, sp))) =>
+                    || !vlk_analysis::passes::memory::private_address(addr, 8, sp))) =>
         {
             None
         }
@@ -517,7 +516,7 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
         let Some(end) = start.checked_add(extent).filter(|_| {
             extent > 0
                 && u8::try_from(extent).is_ok_and(|width| {
-                    velk_analysis::passes::memory::private_slot(start, width, spill_range)
+                    vlk_analysis::passes::memory::private_slot(start, width, spill_range)
                 })
         }) else {
             return false;
@@ -553,7 +552,7 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
                                 || (matches!(integer_types, IntegerTypes::SameWidth)
                                     && integer.map(|(bits, _)| bits)
                                         == parameter_integer.map(|(bits, _)| bits)
-                                    && !matches!(ty, velk_types::types::CType::Named(name)
+                                    && !matches!(ty, vlk_types::types::CType::Named(name)
                                         if name.split_whitespace().any(|word| matches!(word, "volatile" | "bool" | "_Bool"))))
                         })
                 }
@@ -616,7 +615,7 @@ fn fold_parameter_copies(ir: &mut FunctionIr, param: u16, integer_types: Integer
             _ => true,
         });
         for stmt in &mut block.stmts {
-            velk_ir::ir::visit::replace_reads(stmt, &renames);
+            vlk_ir::ir::visit::replace_reads(stmt, &renames);
             // A load of a slot holding the parameter reads the parameter.
             replace_loads(stmt, &held, param);
         }
@@ -639,7 +638,7 @@ fn replace_loads(stmt: &mut Stmt, held: &impl Fn(&Expr) -> bool, param: u16) {
             };
             return;
         }
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             walk(child, held, param);
         }
     }
@@ -665,7 +664,7 @@ fn stack_only_as_slots(ir: &FunctionIr, sp: u16) -> bool {
                 true
             }
             Expr::Load { addr, .. } => stack_pointer_use_is_safe(addr, sp, true),
-            other => velk_ir::ir::visit::children(other)
+            other => vlk_ir::ir::visit::children(other)
                 .into_iter()
                 .all(|child| stack_pointer_use_is_safe(child, sp, false)),
         }

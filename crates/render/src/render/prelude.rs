@@ -5,9 +5,9 @@ use std::collections::{BTreeSet, HashMap};
 mod calls;
 mod structures;
 
-const START: &str = "/* velk prelude */\n";
-const END: &str = "/* end velk prelude */\n";
-const PROJECT: &str = "/* velk project declarations */\n";
+const START: &str = "/* vlk prelude */\n";
+const END: &str = "/* end vlk prelude */\n";
+const PROJECT: &str = "/* vlk project declarations */\n";
 
 #[derive(Default)]
 pub struct Prelude {
@@ -129,7 +129,7 @@ impl Prelude {
             let mut records = BTreeSet::new();
             for pair in words.windows(2) {
                 // The structures of several results are defined whole.
-                if matches!(pair[0], "struct" | "union") && !pair[1].starts_with("velk_results") {
+                if matches!(pair[0], "struct" | "union") && !pair[1].starts_with("vlk_results") {
                     records.insert(format!("{} {}; ", pair[0], pair[1]));
                 }
             }

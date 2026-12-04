@@ -1,13 +1,13 @@
 # metrics/tail_indirect.aarch64.O0.stripped.elf: elf aarch64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x21017c 48 - unwind,prologue
 0x2101ac 32 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21017c -
 -- decompile
-/* velk pseudo-C: sub_21017c @ 0x21017c */
+/* vlk pseudo-C: sub_21017c @ 0x21017c */
 int32_t sub_21017c(void *a0, uint32_t a1) {
     return ((uint64_t (*)())a0)(a1 + 1);
 }
@@ -25,7 +25,7 @@ fn <unnamed> @ 0x21017c (size 48)
 
 == 0x2101ac -
 -- decompile
-/* velk pseudo-C: sub_2101ac @ 0x2101ac */
+/* vlk pseudo-C: sub_2101ac @ 0x2101ac */
 int32_t sub_2101ac(uint32_t a0) {
     return a0 + 5;
 }

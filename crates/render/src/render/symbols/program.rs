@@ -2,9 +2,9 @@
 
 use super::Symbols;
 use std::collections::{HashMap, HashSet};
-use velk_loader::loader::{Function, Image, NameSource};
-use velk_program::program::Program;
-use velk_types::types::sanitize;
+use vlk_loader::loader::{Function, Image, NameSource};
+use vlk_program::program::Program;
+use vlk_types::types::sanitize;
 
 /// The names of the functions and data objects, by address, and of the
 /// imports by the slots that hold them. A function goes by its name without
@@ -12,10 +12,10 @@ use velk_types::types::sanitize;
 /// that name too.
 pub fn callee_names(program: &Program) -> Symbols {
     let image = &program.image;
-    let import_wrappers = image.isa == velk_base::target::Isa::I386
+    let import_wrappers = image.isa == vlk_base::target::Isa::I386
         && matches!(
             image.format,
-            velk_base::target::Format::Pe | velk_base::target::Format::Coff
+            vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
         );
     let named = named_functions(image, import_wrappers);
     let functions = distinct_names(&named, import_wrappers);
@@ -38,16 +38,16 @@ pub fn callee_names(program: &Program) -> Symbols {
             .imports
             .values()
             .filter_map(|name| {
-                velk_prototypes::prototypes::for_image(name, image)
+                vlk_prototypes::prototypes::for_image(name, image)
                     .map(|prototype| (sanitize(name), prototype.clone()))
             })
             .collect(),
-        variadic_functions: velk_loader::loader::dwarf::variadic::functions(image),
+        variadic_functions: vlk_loader::loader::dwarf::variadic::functions(image),
         runtime_parameters: image
             .functions
             .keys()
             .filter_map(|address| {
-                velk_analysis::analysis::go_types::runtime(image, *address)
+                vlk_analysis::analysis::go_types::runtime(image, *address)
                     .map(|prototype| (*address, prototype.params.clone()))
             })
             .collect(),
@@ -59,7 +59,7 @@ pub fn callee_names(program: &Program) -> Symbols {
             .flat_map(|class| &class.vtables)
             .flat_map(|table| &table.methods)
             .filter_map(|method| {
-                velk_analysis::analysis::calls::virtual_signature(program, method.address)
+                vlk_analysis::analysis::calls::virtual_signature(program, method.address)
                     .map(|signature| (method.address, signature))
             })
             .collect(),
@@ -97,7 +97,7 @@ pub fn callee_names(program: &Program) -> Symbols {
             .imports
             .iter()
             .filter_map(|(address, name)| {
-                let prototype = velk_prototypes::prototypes::for_image(name, image);
+                let prototype = vlk_prototypes::prototypes::for_image(name, image);
                 let Some(prototype) = prototype else {
                     return None;
                 };
@@ -108,7 +108,7 @@ pub fn callee_names(program: &Program) -> Symbols {
             .imports
             .iter()
             .map(|(address, name)| {
-                let name = match velk_prototypes::prototypes::variable(name, image) {
+                let name = match vlk_prototypes::prototypes::variable(name, image) {
                     Some(variable) => format!("data_{}", variable.name),
                     None => name.clone(),
                 };
@@ -124,7 +124,7 @@ pub fn callee_names(program: &Program) -> Symbols {
             .data_symbols
             .iter()
             .filter_map(|(address, name)| {
-                velk_prototypes::prototypes::variable(name, image)
+                vlk_prototypes::prototypes::variable(name, image)
                     .map(|variable| (*address, variable))
             })
             .collect(),
@@ -141,7 +141,7 @@ pub fn callee_names(program: &Program) -> Symbols {
         ..Symbols::default()
     };
     super::super::classes::name_tables(image, &mut symbols);
-    symbols.constant_names = velk_loader::tables::names(image).into_iter().collect();
+    symbols.constant_names = vlk_loader::tables::names(image).into_iter().collect();
     reserve_names(image, named, &mut symbols);
     symbols
 }
@@ -162,8 +162,8 @@ fn named_functions(image: &Image, import_wrappers: bool) -> Vec<Named<'_>> {
         if import_wrappers && is_import_stub(function) {
             format!("{base}_plt")
         } else if !is_import_stub(function)
-            && velk_prototypes::prototypes::runtime(name).is_none()
-            && velk_prototypes::prototypes::for_image(name, image).is_some()
+            && vlk_prototypes::prototypes::runtime(name).is_none()
+            && vlk_prototypes::prototypes::for_image(name, image).is_some()
         {
             // A defined body may implement a stub with a different signature.
             // Keep its recovered types without redeclaring a header's identifier.
@@ -182,8 +182,8 @@ fn named_functions(image: &Image, import_wrappers: bool) -> Vec<Named<'_>> {
                 .map(|name| (address, function, name))
         })
         .collect();
-    velk_base::parallel::map(&with_names, |&(address, function, name)| {
-        let short = velk_types::types::short_name(name);
+    vlk_base::parallel::map(&with_names, |&(address, function, name)| {
+        let short = vlk_types::types::short_name(name);
         let base = base_name(function, name, &short);
         (address, function, base, short)
     })
@@ -236,7 +236,7 @@ fn method_names(image: &Image) -> HashMap<u64, String> {
                 && let Some((method, _)) = decorated.split_once('@')
                 && !method.is_empty()
                 && sanitize(method) == method
-                && !velk_types::types::reserved_identifier(method)
+                && !vlk_types::types::reserved_identifier(method)
             {
                 return Some((*addr, format!("{method}()")));
             }
@@ -252,7 +252,7 @@ fn method_names(image: &Image) -> HashMap<u64, String> {
 }
 
 /// The return type of each function a library prototype is known for.
-fn function_returns(image: &Image) -> HashMap<u64, velk_types::types::CType> {
+fn function_returns(image: &Image) -> HashMap<u64, vlk_types::types::CType> {
     image
         .functions
         .iter()
@@ -261,9 +261,9 @@ fn function_returns(image: &Image) -> HashMap<u64, velk_types::types::CType> {
                 return None;
             };
             let prototype = if is_import_stub(function) {
-                velk_prototypes::prototypes::for_image(name, image)
+                vlk_prototypes::prototypes::for_image(name, image)
             } else {
-                velk_prototypes::prototypes::runtime(name)
+                vlk_prototypes::prototypes::runtime(name)
             };
             let Some(prototype) = prototype else {
                 return None;
@@ -293,7 +293,7 @@ fn reserve_names(image: &Image, named: Vec<Named<'_>>, symbols: &mut Symbols) {
     {
         symbols.reserve_name(name);
     }
-    if image.format == velk_base::target::Format::MachO {
+    if image.format == vlk_base::target::Format::MachO {
         symbols.use_macho_c_names();
     }
     for name in symbols

@@ -17,7 +17,7 @@
 0x201550 1 Shape::~Shape() symtab,unwind
 0x201560 1 Square::~Square() symtab,unwind
 0x201570 1 Rect::~Rect() symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint32_t f_8; };
@@ -31,11 +31,11 @@ uint64_t Rect__scaled();
 uint64_t Square__Square();
 uint64_t Square__area();
 void Square___Square();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2013a0 __cxa_pure_virtual
 -- decompile
-/* velk pseudo-C: __cxa_pure_virtual @ 0x2013a0 */
+/* vlk pseudo-C: __cxa_pure_virtual @ 0x2013a0 */
 int32_t __cxa_pure_virtual_2013a0(void) {
     __builtin_trap();
 }
@@ -52,7 +52,7 @@ fn __cxa_pure_virtual @ 0x2013a0 (size 2)
 
 == 0x2013b0 operator new(unsigned long)
 -- decompile
-/* velk pseudo-C: operator new(unsigned long) @ 0x2013b0 */
+/* vlk pseudo-C: operator new(unsigned long) @ 0x2013b0 */
 /* ref: 0x203610 .bss */
 /* ref: 0x204610 .bss */
 int64_t operator_new_2013b0(uint64_t a0) {
@@ -76,7 +76,7 @@ fn operator new(unsigned long) @ 0x2013b0 (size 36)
 
 == 0x2013e0 operator delete(void*)
 -- decompile
-/* velk pseudo-C: operator delete(void*) @ 0x2013e0 */
+/* vlk pseudo-C: operator delete(void*) @ 0x2013e0 */
 void operator_delete_2013e0(void) {
 }
 -- signature
@@ -92,7 +92,7 @@ fn operator delete(void*) @ 0x2013e0 (size 1)
 
 == 0x2013f0 operator delete(void*, unsigned long)
 -- decompile
-/* velk pseudo-C: operator delete(void*, unsigned long) @ 0x2013f0 */
+/* vlk pseudo-C: operator delete(void*, unsigned long) @ 0x2013f0 */
 void operator_delete_2013f0(void) {
 }
 -- signature
@@ -108,7 +108,7 @@ fn operator delete(void*, unsigned long) @ 0x2013f0 (size 1)
 
 == 0x201400 Shape::~Shape()
 -- decompile
-/* velk pseudo-C: Shape::~Shape() @ 0x201400 */
+/* vlk pseudo-C: Shape::~Shape() @ 0x201400 */
 int32_t Shape___Shape_201400(void) {
     __builtin_trap();
 }
@@ -125,11 +125,11 @@ fn Shape::~Shape() @ 0x201400 (size 2)
 
 == 0x201410 Shape::scaled(int) const
 -- decompile
-/* velk pseudo-C: Shape::scaled(int) const @ 0x201410 */
-struct velk_area_slot_2_vtable { uint64_t slots[2]; uint64_t (*area)(); };
-struct velk_area_slot_2_object { struct velk_area_slot_2_vtable *vtable; };
+/* vlk pseudo-C: Shape::scaled(int) const @ 0x201410 */
+struct vlk_area_slot_2_vtable { uint64_t slots[2]; uint64_t (*area)(); };
+struct vlk_area_slot_2_object { struct vlk_area_slot_2_vtable *vtable; };
 int32_t Shape__scaled(uint64_t *a0, int32_t a1) {
-    uint32_t v3 = ((struct velk_area_slot_2_object *)(a0))->vtable->area(a0); /* vtable slot 2: Square__area, Rect__area */
+    uint32_t v3 = ((struct vlk_area_slot_2_object *)(a0))->vtable->area(a0); /* vtable slot 2: Square__area, Rect__area */
     return v3 * a1;
 }
 -- signature
@@ -148,7 +148,7 @@ fn Shape::scaled(int) const @ 0x201410 (size 14)
 
 == 0x201420 Square::Square(int)
 -- decompile
-/* velk pseudo-C: Square::Square(int) @ 0x201420 */
+/* vlk pseudo-C: Square::Square(int) @ 0x201420 */
 /* ref: 0x202588 .data.rel.ro */
 int32_t Square__Square(struct S1 *a0, int32_t a1) {
     a0->f_0 = 0x202588;
@@ -170,7 +170,7 @@ fn Square::Square(int) @ 0x201420 (size 14)
 
 == 0x201430 Square::area() const
 -- decompile
-/* velk pseudo-C: Square::area() const @ 0x201430 */
+/* vlk pseudo-C: Square::area() const @ 0x201430 */
 int32_t Square__area(uint32_t *a0) {
     uint32_t v1 = a0[2];
     return v1 * v1;
@@ -189,7 +189,7 @@ fn Square::area() const @ 0x201430 (size 7)
 
 == 0x201440 Rect::Rect(int, int)
 -- decompile
-/* velk pseudo-C: Rect::Rect(int, int) @ 0x201440 */
+/* vlk pseudo-C: Rect::Rect(int, int) @ 0x201440 */
 /* ref: 0x2025b8 .data.rel.ro */
 int32_t Rect__Rect(struct S2 *a0, int32_t a1, int32_t a2) {
     a0->f_0 = 0x2025b8;
@@ -213,7 +213,7 @@ fn Rect::Rect(int, int) @ 0x201440 (size 17)
 
 == 0x201460 Rect::area() const
 -- decompile
-/* velk pseudo-C: Rect::area() const @ 0x201460 */
+/* vlk pseudo-C: Rect::area() const @ 0x201460 */
 int32_t Rect__area(struct S3 *a0) {
     return a0->f_c * a0->f_8;
 }
@@ -230,7 +230,7 @@ fn Rect::area() const @ 0x201460 (size 8)
 
 == 0x201470 Rect::scaled(int) const
 -- decompile
-/* velk pseudo-C: Rect::scaled(int) const @ 0x201470 */
+/* vlk pseudo-C: Rect::scaled(int) const @ 0x201470 */
 int32_t Rect__scaled(struct S3 *a0, uint32_t a1) {
     return a1 * a0->f_8 * a0->f_c + 1;
 }
@@ -247,7 +247,7 @@ fn Rect::scaled(int) const @ 0x201470 (size 12)
 
 == 0x201480 square_area(int)
 -- decompile
-/* velk pseudo-C: square_area(int) @ 0x201480 */
+/* vlk pseudo-C: square_area(int) @ 0x201480 */
 /* ref: 0x203610 .bss */
 /* ref: 0x204610 .bss */
 int32_t square_area(int32_t a0) {
@@ -279,7 +279,7 @@ fn square_area(int) @ 0x201480 (size 81)
 
 == 0x2014e0 rect_scaled(int, int, int)
 -- decompile
-/* velk pseudo-C: rect_scaled(int, int, int) @ 0x2014e0 */
+/* vlk pseudo-C: rect_scaled(int, int, int) @ 0x2014e0 */
 /* ref: 0x203610 .bss */
 /* ref: 0x204610 .bss */
 int32_t rect_scaled(int32_t a0, int32_t a1, int32_t a2) {
@@ -308,11 +308,11 @@ fn rect_scaled(int, int, int) @ 0x2014e0 (size 77)
 
 == 0x201530 any_area(Shape const*)
 -- decompile
-/* velk pseudo-C: any_area(Shape const*) @ 0x201530 */
-struct velk_area_slot_2_vtable { uint64_t slots[2]; uint64_t (*area)(); };
-struct velk_area_slot_2_object { struct velk_area_slot_2_vtable *vtable; };
+/* vlk pseudo-C: any_area(Shape const*) @ 0x201530 */
+struct vlk_area_slot_2_vtable { uint64_t slots[2]; uint64_t (*area)(); };
+struct vlk_area_slot_2_object { struct vlk_area_slot_2_vtable *vtable; };
 int32_t any_area(uint64_t *a0) {
-    return ((struct velk_area_slot_2_object *)(a0))->vtable->area(a0); /* vtable slot 2: Square__area, Rect__area */
+    return ((struct vlk_area_slot_2_object *)(a0))->vtable->area(a0); /* vtable slot 2: Square__area, Rect__area */
 }
 -- signature
 int32_t (uint64_t * a0)
@@ -329,11 +329,11 @@ fn any_area(Shape const*) @ 0x201530 (size 6)
 
 == 0x201540 any_scaled(Shape const*, int)
 -- decompile
-/* velk pseudo-C: any_scaled(Shape const*, int) @ 0x201540 */
-struct velk_scaled_slot_3_vtable { uint64_t slots[3]; uint64_t (*scaled)(); };
-struct velk_scaled_slot_3_object { struct velk_scaled_slot_3_vtable *vtable; };
+/* vlk pseudo-C: any_scaled(Shape const*, int) @ 0x201540 */
+struct vlk_scaled_slot_3_vtable { uint64_t slots[3]; uint64_t (*scaled)(); };
+struct vlk_scaled_slot_3_object { struct vlk_scaled_slot_3_vtable *vtable; };
 int32_t any_scaled(uint64_t *a0, int64_t a1) {
-    return ((struct velk_scaled_slot_3_object *)(a0))->vtable->scaled(a0, a1); /* vtable slot 3: Shape__scaled, Rect__scaled */
+    return ((struct vlk_scaled_slot_3_object *)(a0))->vtable->scaled(a0, a1); /* vtable slot 3: Shape__scaled, Rect__scaled */
 }
 -- signature
 int32_t (uint64_t * a0, int64_t a1)
@@ -350,7 +350,7 @@ fn any_scaled(Shape const*, int) @ 0x201540 (size 9)
 
 == 0x201550 Shape::~Shape()
 -- decompile
-/* velk pseudo-C: Shape::~Shape() @ 0x201550 */
+/* vlk pseudo-C: Shape::~Shape() @ 0x201550 */
 void Shape___Shape_201550(void) {
 }
 -- signature
@@ -366,7 +366,7 @@ fn Shape::~Shape() @ 0x201550 (size 1)
 
 == 0x201560 Square::~Square()
 -- decompile
-/* velk pseudo-C: Square::~Square() @ 0x201560 */
+/* vlk pseudo-C: Square::~Square() @ 0x201560 */
 void Square___Square(void) {
 }
 -- signature
@@ -382,7 +382,7 @@ fn Square::~Square() @ 0x201560 (size 1)
 
 == 0x201570 Rect::~Rect()
 -- decompile
-/* velk pseudo-C: Rect::~Rect() @ 0x201570 */
+/* vlk pseudo-C: Rect::~Rect() @ 0x201570 */
 void Rect___Rect(void) {
 }
 -- signature

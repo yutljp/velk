@@ -237,7 +237,7 @@ fn unchecked_steps_are_found() {
     let syntax = syn::parse_file(
         "fn run(ir: &mut FunctionIr) {
             tidy(ir);
-            velk_analysis::passes::checked(\"tidy\", ir, |ir| tidy(ir));
+            vlk_analysis::passes::checked(\"tidy\", ir, |ir| tidy(ir));
             passes::checked_pass(ir);
             ir.blocks.retain(|_| true);
             for block in &mut ir.blocks {}

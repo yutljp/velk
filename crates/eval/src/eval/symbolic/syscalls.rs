@@ -3,16 +3,16 @@
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::io::Operation;
 use crate::symbolic::invalid;
-use velk_types::types::Convention;
+use vlk_types::types::Convention;
 
 impl State {
     pub(super) fn syscall(
         &mut self,
         binary: &dyn crate::emulation::Executable,
         convention: Convention,
-        outputs: &[velk_ir::ir::CallOutput],
+        outputs: &[vlk_ir::ir::CallOutput],
     ) -> Evaluation<bool> {
-        if binary.image().format != velk_base::target::Format::Elf {
+        if binary.image().format != vlk_base::target::Format::Elf {
             return Err(invalid("Linux syscalls require ELF").into());
         }
         let term = match self.read_register(convention.arguments()[0]) {

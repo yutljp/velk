@@ -8,8 +8,8 @@ use std::process::{Command, Stdio};
 
 use object::{Object, ObjectSymbol};
 use serde_json::{Value, json};
-use velk::emulation::{self, Options};
-use velk::service::Binary;
+use vlk::emulation::{self, Options};
+use vlk::service::Binary;
 
 #[test]
 fn called_and_file_entries_preserve_the_enclosing_code() {
@@ -99,7 +99,7 @@ fn called_and_file_entries_preserve_the_enclosing_code() {
                     &binary,
                     &format!("0x{function:x}"),
                     &Options {
-                        arguments: vec![velk::addr::Word::Integer(input)],
+                        arguments: vec![vlk::addr::Word::Integer(input)],
                         ..Options::default()
                     },
                     None,
@@ -111,7 +111,7 @@ fn called_and_file_entries_preserve_the_enclosing_code() {
                 );
             }
         }
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--cache", "off", "-f", "--json"])
             .arg(&path)
             .output()
@@ -120,7 +120,7 @@ fn called_and_file_entries_preserve_the_enclosing_code() {
         let listed: Value = serde_json::from_slice(&output.stdout).unwrap();
         assert_eq!(listed["functionCount"], 3);
         for operation in ["-D", "-d", "--callers", "--emulate"] {
-            let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+            let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
             if operation == "--emulate" {
                 command.arg("--json");
             }
@@ -137,14 +137,14 @@ fn called_and_file_entries_preserve_the_enclosing_code() {
             }
         }
         let code = format!(
-            "const b=velk.open({}); if(b.functions().length!==3) throw Error('functions'); const f=b.getFunction('{}'); if(f.emulate().returnValue!=='0x7') throw Error('execution'); f.callers(); f.decompile()",
+            "const b=vlk.open({}); if(b.functions().length!==3) throw Error('functions'); const f=b.getFunction('{}'); if(f.emulate().returnValue!=='0x7') throw Error('execution'); f.callers(); f.decompile()",
             json!(path),
             called
         );
-        let result = velk::script::Engine::new().unwrap().run(&code, None);
+        let result = vlk::script::Engine::new().unwrap().run(&code, None);
         assert!(result.error.is_none(), "{:?}", result.error);
         assert!(result.output.contains("7"), "{}", result.output);
-        let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -153,7 +153,7 @@ fn called_and_file_entries_preserve_the_enclosing_code() {
         writeln!(
                 child.stdin.take().unwrap(),
                 "{}",
-                json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":code}}})
+                json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":code}}})
             )
             .unwrap();
         let output = child.wait_with_output().unwrap();
@@ -349,13 +349,13 @@ fn runtime_startup_proves_an_interior_entry() {
                 assert!(Command::new(&executable).status().unwrap().success());
             }
             let code = format!(
-                "velk.open({}).getFunction('main').emulate().returnValue",
+                "vlk.open({}).getFunction('main').emulate().returnValue",
                 json!(path)
             );
-            let result = velk::script::Engine::new().unwrap().run(&code, None);
+            let result = vlk::script::Engine::new().unwrap().run(&code, None);
             assert!(result.error.is_none(), "{:?}", result.error);
             assert_eq!(result.output, "0x7");
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["--cache", "off", "--emulate"])
                 .arg(&path)
                 .args(["main", "--json"])
@@ -364,13 +364,13 @@ fn runtime_startup_proves_an_interior_entry() {
             assert!(output.status.success(), "{output:?}");
             let report: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_eq!(report["returnValue"], "0x7");
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()
                 .unwrap();
-            let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":code}}});
+            let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":code}}});
             let output = common::mcp_request(child, &request);
             let response: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_ne!(response["result"]["isError"], true, "{response}");
@@ -440,7 +440,7 @@ fn aarch64_runtime_startup_names_main() {
     link(true);
     let binary = Binary::open(&path).unwrap();
     assert_eq!(binary.find("main").unwrap().addr, address);
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--cache", "off", "--emulate"])
         .arg(&path)
         .args(["main", "--json"])
@@ -608,7 +608,7 @@ fn stripped_freestanding_entry_uses_cli_fallback_and_keeps_name_lookup_strict() 
         .output()
         .expect("entry linker");
     assert!(output.status.success(), "{output:?}");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--cache", "off", "-D"])
         .arg(&path)
         .arg("main")
@@ -634,10 +634,10 @@ fn stripped_freestanding_entry_uses_cli_fallback_and_keeps_name_lookup_strict() 
     );
 
     let script = format!(
-        "(() => {{ try {{ velk.open({path:?}).getFunction('main'); }} catch (error) {{ return error.message; }} }})()",
+        "(() => {{ try {{ vlk.open({path:?}).getFunction('main'); }} catch (error) {{ return error.message; }} }})()",
         path = path.display().to_string()
     );
-    let outcome = velk::script::Engine::new().unwrap().run(&script, None);
+    let outcome = vlk::script::Engine::new().unwrap().run(&script, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
     assert!(
         outcome.output.contains("binary is stripped"),
@@ -653,9 +653,9 @@ fn stripped_freestanding_entry_uses_cli_fallback_and_keeps_name_lookup_strict() 
     use std::io::Write as _;
     let request = json!({
         "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-        "params": {"name": "velk_run_script", "arguments": {"code": script}}
+        "params": {"name": "vlk_run_script", "arguments": {"code": script}}
     });
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -669,7 +669,7 @@ fn stripped_freestanding_entry_uses_cli_fallback_and_keeps_name_lookup_strict() 
     assert!(text.contains("binary is stripped"), "{text}");
     assert!(text.contains("use --functions to list addresses"), "{text}");
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

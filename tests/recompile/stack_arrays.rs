@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{RegRef, VARIABLE_BASE};
+use vlk::ir::{RegRef, VARIABLE_BASE};
 
 fn slot(offset: i64) -> Expr {
     Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const(offset as u64))
@@ -137,7 +137,7 @@ fn single_use_frame_loads_keep_overlapping_writes_in_order() {
 
 #[test]
 fn unused_frame_address_temporaries_disappear_after_rebasing() {
-    let temporary = velk::ir::TEMP_BASE;
+    let temporary = vlk::ir::TEMP_BASE;
     let address = Expr::reg(temporary, 64);
     let ir = synthetic_ir(
         "frame_address_temporary",
@@ -215,8 +215,8 @@ fn printed_stack_arrays_preserve_call_and_indexed_writes() {
         let prefix = statements.clone();
         if copy {
             statements.push(Stmt::Assign {
-                dest: velk::ir::RegRef {
-                    index: velk::ir::VARIABLE_BASE,
+                dest: vlk::ir::RegRef {
+                    index: vlk::ir::VARIABLE_BASE,
                     width: 64,
                 },
                 value: slot(-192),
@@ -225,7 +225,7 @@ fn printed_stack_arrays_preserve_call_and_indexed_writes() {
         }
         statements.push(Stmt::Call {
             abi: None,
-            kind: velk::types::CallKind::Invoke,
+            kind: vlk::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::SysV,
@@ -233,7 +233,7 @@ fn printed_stack_arrays_preserve_call_and_indexed_writes() {
                 if name.ends_with("unknown") {
                     Expr::bin(
                         BinOp::Add,
-                        Expr::reg(velk::ir::VARIABLE_BASE, 64),
+                        Expr::reg(vlk::ir::VARIABLE_BASE, 64),
                         Expr::Const(8),
                     )
                 } else if copy {
@@ -267,7 +267,7 @@ fn printed_stack_arrays_preserve_call_and_indexed_writes() {
                 stmts: rest,
             });
         }
-        let mut symbols = velk::render::Symbols::default();
+        let mut symbols = vlk::render::Symbols::default();
         symbols
             .functions
             .insert(0x1000, if copy { "memcpy" } else { "memset" }.into());
@@ -275,7 +275,7 @@ fn printed_stack_arrays_preserve_call_and_indexed_writes() {
         if unknown {
             symbols.functions.clear();
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         let return_statement = ir.blocks.last().unwrap().stmts.last().unwrap().clone();
         let extent = if unknown {
             256
@@ -393,7 +393,7 @@ fn printed_stack_struct_shares_overlapping_accesses_in_a_union() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -413,9 +413,9 @@ fn printed_stack_struct_shares_overlapping_accesses_in_a_union() {
             },
         ],
     );
-    let mut symbols = velk::render::Symbols::default();
+    let mut symbols = vlk::render::Symbols::default();
     symbols.functions.insert(0x1000, "memset".into());
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("uint32_t f_10;"), "{code}");
     assert!(code.contains("local_0.f_10 = 0x13579bdf;"), "{code}");
     assert!(code.contains("local_0.f_0.as_u8[1] = 170;"), "{code}");
@@ -456,7 +456,7 @@ fn printed_register_save_top_keeps_the_adjacent_scalar_separate() {
     saves.extend([
         Stmt::Call {
             abi: None,
-            kind: velk::types::CallKind::Invoke,
+            kind: vlk::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::Aapcs64,
@@ -521,9 +521,9 @@ fn printed_register_save_top_keeps_the_adjacent_scalar_separate() {
     ir.isa = Isa::AArch64;
     ir.convention = Convention::Aapcs64;
     ir.variadic = true;
-    let mut symbols = velk::render::Symbols::default();
+    let mut symbols = vlk::render::Symbols::default();
     symbols.functions.insert(0x1000, "memset".into());
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("[0x40]"), "{code}");
     assert!(code.contains("uint32_t local_1;"), "{code}");
     assert!(code.contains("local_0 + 0x40"), "{code}");
@@ -575,7 +575,7 @@ fn printed_stack_unions_read_each_width_as_the_machine_does() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -605,9 +605,9 @@ fn printed_stack_unions_read_each_width_as_the_machine_does() {
             Stmt::Ret { value, at: None },
         ],
     );
-    let mut symbols = velk::render::Symbols::default();
+    let mut symbols = vlk::render::Symbols::default();
     symbols.functions.insert(0x1000, "memset".into());
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("union {"), "{code}");
     assert!(code.contains("local_0.f_0.as_i32[1]"), "{code}");
     assert!(!code.contains("*(int16_t *)"), "{code}");
@@ -645,7 +645,7 @@ fn printed_stack_index_held_in_a_pointer_variable_adds_as_an_integer() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -666,9 +666,9 @@ fn printed_stack_index_held_in_a_pointer_variable_adds_as_an_integer() {
             },
         ],
     );
-    let mut symbols = velk::render::Symbols::default();
+    let mut symbols = vlk::render::Symbols::default();
     symbols.functions.insert(0x1000, "memset".into());
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(
         code.contains("(uintptr_t)(local_0 + 0x6) + (uintptr_t)x"),
         "{code}"
@@ -784,7 +784,7 @@ fn printed_stack_fields_of_a_region_read_at_an_index_see_its_writes() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -811,9 +811,9 @@ fn printed_stack_fields_of_a_region_read_at_an_index_see_its_writes() {
             Stmt::Ret { value, at: None },
         ],
     );
-    let mut symbols = velk::render::Symbols::default();
+    let mut symbols = vlk::render::Symbols::default();
     symbols.functions.insert(0x1000, "memset".into());
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("local_0.f_10"), "{code}");
     assert!(code.contains("(uintptr_t)((uint8_t *)&local_0)"), "{code}");
     ir.blocks[0].stmts.remove(0);
@@ -924,7 +924,7 @@ fn printed_frame_indices_keep_local_storage_when_also_used_in_global_addresses()
     });
     let candidate = printed_candidate(ir, vec![vec![]]);
     assert!(
-        !candidate.code.contains("velk_entry_stack_pointer"),
+        !candidate.code.contains("vlk_entry_stack_pointer"),
         "{}",
         candidate.code
     );
@@ -1060,8 +1060,8 @@ fn printed_stack_indexes_include_subtracted_terms() {
         CType::U32,
         statements,
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
-    assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
+    assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
     syntax::run_printed(
         &code,
         "",
@@ -1154,7 +1154,7 @@ fn printed_stack_pointer_loops_share_backward_indexed_storage() {
             at: None,
         }],
     });
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     syntax::run_printed(&code, "", "if(stack_backward_rows()!=3*0x1234) return 1;");
 }
 
@@ -1216,7 +1216,7 @@ fn optimized_stack_array_bounds_use_the_recovered_object() {
         let ir = binary.analysis(address, None).unwrap().ir.clone();
         let code = binary.decompile(address, None, None).unwrap();
         assert!(
-            !code.contains("velk_entry_stack_pointer"),
+            !code.contains("vlk_entry_stack_pointer"),
             "{architecture}: {code}"
         );
         assert!(
@@ -1293,10 +1293,10 @@ fn frame_address_comparisons_include_the_end_but_exclude_caller_storage() {
         );
         ir.value_types
             .insert(VARIABLE_BASE, CType::pointer_to(CType::U64));
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
-        assert_eq!(code.contains("velk_entry_stack_pointer"), end > 0, "{code}");
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
+        assert_eq!(code.contains("vlk_entry_stack_pointer"), end > 0, "{code}");
         let support = if end > 0 {
-            "uint64_t velk_entry_stack_pointer(void) { return 0x100000; }"
+            "uint64_t vlk_entry_stack_pointer(void) { return 0x100000; }"
         } else {
             ""
         };

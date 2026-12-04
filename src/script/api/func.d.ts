@@ -44,7 +44,7 @@ interface Func {
   callees(opts?: { depth?: number }): GraphResult;
 }
 
-// const f = velk.open("a.out").getFunction("0x1e0");
+// const f = vlk.open("a.out").getFunction("0x1e0");
 // f.signature();
 // f.decompile();
 

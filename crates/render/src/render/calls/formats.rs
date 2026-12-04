@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_types::types::Convention;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_types::types::Convention;
 
 use crate::render::structure::Node;
 
@@ -73,7 +73,7 @@ fn statement(
         && let Some(text) = strings.get(&address)
     {
         let (words, skipped) =
-            velk_analysis::analysis::variadic::o32_argument_words(text, usize::from(*named));
+            vlk_analysis::analysis::variadic::o32_argument_words(text, usize::from(*named));
         // Each argument printed is one word while none was skipped.
         if skipped.is_empty() && words < args.len() {
             args.truncate(words);
@@ -92,7 +92,7 @@ fn statement(
             held.insert(dest.index, *value);
         }
         other => {
-            for register in velk_ir::ir::visit::statement_registers(other).0 {
+            for register in vlk_ir::ir::visit::statement_registers(other).0 {
                 held.remove(&register);
             }
         }
@@ -105,9 +105,9 @@ mod tests {
 
     use super::trim;
     use crate::render::structure::Node;
-    use velk_base::target::Isa;
-    use velk_ir::ir::{Cond, Expr, FunctionIr, RegRef, Stmt};
-    use velk_types::types::{CallKind, Convention};
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{Cond, Expr, FunctionIr, RegRef, Stmt};
+    use vlk_types::types::{CallKind, Convention};
 
     const CALLEE: u64 = 0x2000;
 
@@ -120,7 +120,7 @@ mod tests {
             args: Some(args),
             floats_named: true,
             abi: None,
-            outputs: velk_ir::ir::fallback_call_outputs(Convention::O32, None),
+            outputs: vlk_ir::ir::fallback_call_outputs(Convention::O32, None),
             clobbers: None,
             via: None,
             at: None,

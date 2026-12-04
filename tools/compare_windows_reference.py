@@ -8,7 +8,7 @@ import subprocess
 
 
 def registry_output(text):
-    """Select shared cases from captures that also contain velk-only checks."""
+    """Select shared cases from captures that also contain vlk-only checks."""
     lines = text.splitlines(keepends=True)
     modes = ["0", "1", "2", "4", "5", "6"]
     if (len(lines) != 7 or len(lines[0].split()) != 2
@@ -24,7 +24,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     args = parser.parse_args()
-    binary = Path("target/release/velk").resolve()
+    binary = Path("target/release/vlk").resolve()
     failures = 0
     paths = sorted(args.directory.glob("*.exe"))
     if not paths:
@@ -35,7 +35,7 @@ def main():
         options = {"stepLimit": 50000000, "timeLimitMs": 60000}
         if ".registry." in path.name:
             options["windows"] = {"registry": {
-                "HKEY_CURRENT_USER\\Software\\VelkEmulationTest": {
+                "HKEY_CURRENT_USER\\Software\\VlkEmulationTest": {
                     "Number": {"type": 4, "bytes": [239, 205, 171, 137]},
                     "Text": {"type": 1, "bytes": [72, 0, 101, 0, 108, 0, 108, 0, 111, 0, 0, 0]},
                     "": {"type": 1, "bytes": [229, 101, 0, 0]},

@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 const MAX_FRAME_BYTES: usize = 64 * 8;
 pub(super) type Origins = BTreeMap<u16, Option<i64>>;
@@ -103,17 +103,17 @@ fn unused_register(ir: &FunctionIr) -> Option<u16> {
     used.extend(ir.variable_registers.values().copied());
     used.extend(ir.value_types.keys().copied());
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         used.extend(writes);
         used.extend(reads);
     }
     let Some(register) = used.last().copied() else {
         return None;
     };
-    let Some(register) = register.max(velk_ir::ir::VARIABLE_BASE).checked_add(1) else {
+    let Some(register) = register.max(vlk_ir::ir::VARIABLE_BASE).checked_add(1) else {
         return None;
     };
-    if register >= velk_ir::ir::VALUE_BASE {
+    if register >= vlk_ir::ir::VALUE_BASE {
         return None;
     }
     Some(register)
@@ -129,7 +129,7 @@ fn prepare_inner(ir: &mut FunctionIr) -> Option<Option<Plan>> {
     let Some(limit) = start.checked_add(MAX_FRAME_BYTES as i64) else {
         return None;
     };
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let frame = Frame { sp, start, limit };
     let mut entry = Origins::from([(sp, Some(0))]);
     for (&variable, &register) in &ir.variable_registers {
@@ -286,7 +286,7 @@ fn restore_frame(expr: &mut Expr, root: &Origins, sp: u16) -> Option<()> {
         );
         return Some(());
     }
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         let Some(_) = restore_frame(child, root, sp) else {
             return None;
         };
@@ -298,11 +298,11 @@ pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
     let mut reserved: std::collections::HashSet<_> = ir
         .params
         .iter()
-        .map(|param| velk_types::types::sanitize(&param.name))
+        .map(|param| vlk_types::types::sanitize(&param.name))
         .chain(
             ir.stack_params
                 .iter()
-                .map(|param| velk_types::types::sanitize(&param.name)),
+                .map(|param| vlk_types::types::sanitize(&param.name)),
         )
         .collect();
     for name in ir
@@ -311,7 +311,7 @@ pub(super) fn protect_parameter_names(ir: &mut FunctionIr) {
         .map(|param| &mut param.name)
         .chain(ir.stack_params.iter_mut().map(|param| &mut param.name))
     {
-        if velk_types::types::reserved_identifier(name) {
+        if vlk_types::types::reserved_identifier(name) {
             *name = super::vacant_name(name, &mut reserved);
         }
     }
@@ -347,7 +347,7 @@ pub(super) fn origin(expr: &Expr, state: &Origins) -> Option<Option<i64>> {
 pub(super) fn contains_origin<Origin>(expr: &Expr, state: &BTreeMap<u16, Origin>) -> bool {
     match expr {
         Expr::Reg { index, .. } => state.contains_key(index),
-        _ => velk_ir::ir::visit::children(expr)
+        _ => vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| contains_origin(child, state)),
     }
@@ -359,7 +359,7 @@ pub(super) fn transfer(stmt: &Stmt, state: &mut Origins) {
         Stmt::Assign { value, .. } if contains_origin(value, state) => Some(None),
         _ => None,
     };
-    for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+    for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
         if let Some(origin) = state.get_mut(&register) {
             *origin = None;
         }
@@ -376,7 +376,7 @@ pub(super) fn transfer(stmt: &Stmt, state: &mut Origins) {
 pub(super) fn origins(ir: &FunctionIr, entry: &Origins) -> Option<Vec<Option<Origins>>> {
     let mut entries = vec![None; ir.blocks.len()];
     entries[0] = Some(entry.clone());
-    let successors = velk_ir::ir::cfg::all_successors(ir);
+    let successors = vlk_ir::ir::cfg::all_successors(ir);
     let mut pending = VecDeque::from([0]);
     while let Some(block) = pending.pop_front() {
         let Some(mut state) = entries[block].clone() else {
@@ -437,7 +437,7 @@ fn rewrite_value(
     if matches!(expr, Expr::Reg { index, .. } if state.contains_key(index)) {
         return None;
     }
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         let Some(_) = rewrite_value(child, state, frame, plan, block_accesses) else {
             return None;
         };
@@ -526,7 +526,7 @@ fn validate_initialized_reads(
                 written[offset..offset + usize::from(width)].fill(true);
             }
         }
-        for next in velk_ir::ir::cfg::successors(ir, block) {
+        for next in vlk_ir::ir::cfg::successors(ir, block) {
             let merged = match entries[next] {
                 None => written,
                 Some(previous) => std::array::from_fn(|byte| previous[byte] && written[byte]),

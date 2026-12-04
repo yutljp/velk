@@ -94,11 +94,11 @@ fn frame_offset(addr: &Expr, ctx: &Ctx<'_>) -> Option<i64> {
         },
         _ => return None,
     };
-    let sp = velk_arch::arch::stack_pointer(ctx.isa);
+    let sp = vlk_arch::arch::stack_pointer(ctx.isa);
     if !matches!(base, Expr::Reg { index, width: 64 } if *index == sp) {
         return None;
     }
-    velk_analysis::passes::frame_slots::frame_slot(addr, 0, sp)
+    vlk_analysis::passes::frame_slots::frame_slot(addr, 0, sp)
 }
 
 fn independent(value: &Expr, layout: &Aggregate, ctx: &Ctx<'_>) -> bool {

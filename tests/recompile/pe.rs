@@ -128,7 +128,7 @@ fn windows_imports_keep_arguments_and_saved_xmm_values() {
             let address = binary.find(name).unwrap().addr;
             let code = binary.decompile(address, None, None).unwrap();
             assert!(code.contains("imported_value("), "{code}");
-            let body = velk::render::Prelude::default().extract(&code);
+            let body = vlk::render::Prelude::default().extract(&code);
             assert!(!body.contains("imported_value()"), "{code}");
             let text = format!(
                 "{HEADER}\nuint64_t imported_value(int value) {{ return (uint32_t)(value * 2); }}\n{code}\nint main(void) {{ return call_import(-9) != -15; }}\n"
@@ -192,7 +192,7 @@ int main(void) {
     for (unsigned trial = 0; trial < 64; trial++) {
         a[trial % 6] = trial % 2 ? UINT64_MAX - trial : UINT64_C(0x8123456789abcdef) + trial;
         uint64_t expected = a[0] + 3*a[1] + 5*a[2] + 7*a[3] + 11*a[4] + 13*a[5];
-        if (velk_f0(a[0], a[1], a[2], a[3], a[4], a[5]) != expected) return 1;
+        if (vlk_f0(a[0], a[1], a[2], a[3], a[4], a[5]) != expected) return 1;
     }
     return 0;
 }
@@ -202,7 +202,7 @@ int main(void) {
 int main(void) {
     int values[] = {0, 127, 128, 255, 8191, 8192, -1, -128, -129};
     for (unsigned i = 0; i < sizeof values / sizeof *values; i++) {
-        if ((int32_t)velk_f0(values[i]) != (int8_t)values[i]) return 1;
+        if ((int32_t)vlk_f0(values[i]) != (int8_t)values[i]) return 1;
     }
     return 0;
 }
@@ -248,7 +248,7 @@ int main(void) {
     for (unsigned i = 0; i < sizeof values / sizeof *values; i++) {
         int32_t x = values[i];
         uint32_t expected = (uint32_t)x * 9;
-        if ((uint32_t)velk_f0(x, x, x, x, x, x, x, x, x) != expected) return 1;
+        if ((uint32_t)vlk_f0(x, x, x, x, x, x, x, x, x) != expected) return 1;
     }
     return 0;
 }
@@ -260,7 +260,7 @@ int main(void) {
     for (unsigned i = 0; i < sizeof values / sizeof *values; i++) {
         int32_t x = values[i];
         uint32_t expected = x < 0 ? 0U - (uint32_t)x : (uint32_t)x;
-        if ((uint32_t)velk_f0(x) != expected) return 1;
+        if ((uint32_t)vlk_f0(x) != expected) return 1;
     }
     return 0;
 }
@@ -353,7 +353,7 @@ int main(void) {{
     for (unsigned i = 0; i < sizeof values / sizeof *values; i++) {{
         union {{ double value; uint64_t bits; }} input = {{.value = values[i]}};
         union {{ double value; uint64_t bits; }} expected = {{.value = values[i] + 0.5}};
-        if ((uint64_t)velk_f0(input.bits, 0.5) != expected.bits) return 1;
+        if ((uint64_t)vlk_f0(input.bits, 0.5) != expected.bits) return 1;
     }}
     return 0;
 }}

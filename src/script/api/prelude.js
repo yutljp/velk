@@ -1,7 +1,7 @@
 "use strict";
 (() => {
-  const native = globalThis.__velk;
-  delete globalThis.__velk;
+  const native = globalThis.__vlk;
+  delete globalThis.__vlk;
   const call = (op, args) => {
     try { return JSON.parse(native(JSON.stringify({ op, ...args }))); }
     catch (error) {
@@ -149,31 +149,31 @@
   }
 
   const output = [];
-  Object.defineProperty(globalThis, "__velkReset", { value: () => { output.length = 0; drained = 0; } });
+  Object.defineProperty(globalThis, "__vlkReset", { value: () => { output.length = 0; drained = 0; } });
   const show = (value) => (typeof value === "string" ? value : JSON.stringify(value) ?? String(value));
   const log = (...values) => { output.push(values.length === 1 && typeof values[0] === "string" ? values[0] : values.map(show).join(" ")); };
 
   globalThis.console = Object.freeze({ log, info: log, warn: log, error: log });
-  globalThis.velk = Object.freeze({ open: (path, opts = {}) => new Binary(call("open", { path, project: opts.project, arch: opts.arch, raw: opts.raw, cache: opts.cache, unpack: opts.unpack, signatureOptions: { defaults: opts.defaultSignatures !== false, files: opts.signatures ?? [] } })), buildSignatures: (path) => call("buildSignatures", { bin: path }) });
-  globalThis.__velkStructured = (value) => {
+  globalThis.vlk = Object.freeze({ open: (path, opts = {}) => new Binary(call("open", { path, project: opts.project, arch: opts.arch, raw: opts.raw, cache: opts.cache, unpack: opts.unpack, signatureOptions: { defaults: opts.defaultSignatures !== false, files: opts.signatures ?? [] } })), buildSignatures: (path) => call("buildSignatures", { bin: path }) });
+  globalThis.__vlkStructured = (value) => {
     try { return JSON.stringify({ log: output, result: value === undefined ? null : value }); }
     catch (error) { return JSON.stringify({ log: output, error: `cannot serialize the result: ${error?.message ?? error}` }); }
   };
   // Adds the result's text to the logged output unless showing it fails:
-  // then the failure is left in __velkFinishError and the log still kept.
-  globalThis.__velkFinish = (value) => {
+  // then the failure is left in __vlkFinishError and the log still kept.
+  globalThis.__vlkFinish = (value) => {
     if (value !== undefined) {
       try {
         output.push(show(value));
       } catch (error) {
-        globalThis.__velkFinishError = `cannot show the result: ${error?.message ?? error}`;
+        globalThis.__vlkFinishError = `cannot show the result: ${error?.message ?? error}`;
       }
     }
   };
   // The next lines of the logged output, about a megabyte at a time, each
   // released once handed over so a large output is never held twice.
   let drained = 0;
-  globalThis.__velkDrain = () => {
+  globalThis.__vlkDrain = () => {
     if (drained >= output.length) {
       drained = 0;
       output.length = 0;

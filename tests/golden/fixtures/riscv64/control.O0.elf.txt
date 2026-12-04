@@ -6,13 +6,13 @@
 0x11412 92 short_circuit symtab,dwarf,unwind
 0x1146e 84 skip_negatives symtab,dwarf,unwind
 0x114c2 128 find_pair symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1128c matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x1128c */
+/* vlk pseudo-C: matrix_trace @ 0x1128c */
 int matrix_trace(int *m, int n) {
     int32_t result; /* [sp-20] */
     int32_t i; /* [sp-24] */
@@ -75,7 +75,7 @@ fn matrix_trace @ 0x1128c (size 114)
 
 == 0x112fe cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x112fe */
+/* vlk pseudo-C: cleanup_on_error @ 0x112fe */
 /* struct: b +0x0:uint32_t */
 int cleanup_on_error(int a, int b, int *out) {
     int32_t result; /* [sp-24] */
@@ -121,7 +121,7 @@ fn cleanup_on_error @ 0x112fe (size 64)
 
 == 0x1133e fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x1133e */
+/* vlk pseudo-C: fallthrough @ 0x1133e */
 int fallthrough(int x) {
     int32_t v9 = 0;
     if (x == 0) {
@@ -186,7 +186,7 @@ fn fallthrough @ 0x1133e (size 104)
 
 == 0x113a6 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x113a6 */
+/* vlk pseudo-C: sparse @ 0x113a6 */
 int sparse(int x) {
     if (x == 1) {
         return 10;
@@ -247,7 +247,7 @@ fn sparse @ 0x113a6 (size 108)
 
 == 0x11412 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x11412 */
+/* vlk pseudo-C: short_circuit @ 0x11412 */
 int short_circuit(int *p, int n) {
     int64_t local_0; /* [sp-28] */
     int64_t local_1; /* [sp-30] */
@@ -309,7 +309,7 @@ fn short_circuit @ 0x11412 (size 92)
 
 == 0x1146e skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x1146e */
+/* vlk pseudo-C: skip_negatives @ 0x1146e */
 int skip_negatives(int *p, int n) {
     int32_t result; /* [sp-20] */
     int32_t i; /* [sp-24] */
@@ -355,7 +355,7 @@ fn skip_negatives @ 0x1146e (size 84)
 
 == 0x114c2 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x114c2 */
+/* vlk pseudo-C: find_pair @ 0x114c2 */
 int find_pair(int *p, int n, int target) {
     int32_t i; /* [sp-2c] */
     int32_t result; /* [sp-14] */

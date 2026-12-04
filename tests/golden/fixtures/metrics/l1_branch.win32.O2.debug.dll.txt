@@ -2,13 +2,13 @@
 0x10001000 17 _classify symtab,dynamic,dwarf
 0x10001020 23 _clamp symtab,dynamic,dwarf
 0x10001040 17 _sign_of symtab,dynamic,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x10001000 _classify
 -- decompile
-/* velk pseudo-C: _classify @ 0x10001000 */
+/* vlk pseudo-C: _classify @ 0x10001000 */
 int _classify(uint32_t a0) {
     int8_t v1 = (int32_t)a0 > 0;
     return (int8_t)(v1 - ((int32_t)a0 < 0));
@@ -27,7 +27,7 @@ fn _classify @ 0x10001000 (size 17)
 
 == 0x10001020 _clamp
 -- decompile
-/* velk pseudo-C: _clamp @ 0x10001020 */
+/* vlk pseudo-C: _clamp @ 0x10001020 */
 int _clamp(uint32_t a0, uint32_t a1, uint32_t a2) {
     int32_t v1 = a0;
     return (v1 < (int32_t)a1 ? a1 : (v1 < (int32_t)a2 ? v1 : a2));
@@ -46,7 +46,7 @@ fn _clamp @ 0x10001020 (size 23)
 
 == 0x10001040 _sign_of
 -- decompile
-/* velk pseudo-C: _sign_of @ 0x10001040 */
+/* vlk pseudo-C: _sign_of @ 0x10001040 */
 int _sign_of(uint32_t a0) {
     int8_t v1 = (int32_t)a0 > 0;
     return (int8_t)(v1 - ((int32_t)a0 < 0));

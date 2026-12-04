@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::process::Command;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 const FORMATS: [&str; 3] = ["elf", "dll", "dylib"];
 
@@ -97,7 +97,7 @@ fn stripped_classes_and_offsets_match_the_source() {
                     .unwrap();
                 }
             }
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["--classes"])
                 .arg(&path)
                 .output()
@@ -212,7 +212,7 @@ fn every_cpp_fixture_function_compiles_as_c() {
 
 #[test]
 fn named_class_views_preserve_virtual_dispatch_and_base_offsets() {
-    use velk::ir::{Expr, Stmt};
+    use vlk::ir::{Expr, Stmt};
 
     let mut binary = Binary::open(&common::fixtures_dir().join("cpp/rtti.debug.elf")).unwrap();
     let address = binary.find("dispatch").unwrap().addr;
@@ -220,7 +220,7 @@ fn named_class_views_preserve_virtual_dispatch_and_base_offsets() {
     for name in ["Single", "Multiple"] {
         let mut ir = original.clone();
         ir.definitions.clear();
-        let symbols = velk::render::callee_names(binary.program());
+        let symbols = vlk::render::callee_names(binary.program());
         let class = symbols
             .cpp_classes
             .iter()
@@ -255,7 +255,7 @@ fn named_class_views_preserve_virtual_dispatch_and_base_offsets() {
                 *args = Some(vec![Expr::reg(parameter, 64)]);
             }
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains(&format!("struct {name} {{")), "{code}");
         assert!(code.contains("base_Root"), "{code}");
         assert!(code.contains("->vtable->value("), "{code}");
@@ -310,7 +310,7 @@ fn rtti_discovers_pe_virtual_methods_without_symbols_or_unwind_frames() {
         for table in &class.vtables {
             for method in &table.methods {
                 let function = binary.function(method.address).unwrap();
-                if function.sources.contains(&velk::loader::NameSource::Rtti) {
+                if function.sources.contains(&vlk::loader::NameSource::Rtti) {
                     discovered += 1;
                     assert!(function.name.is_none());
                 }
@@ -322,8 +322,8 @@ fn rtti_discovers_pe_virtual_methods_without_symbols_or_unwind_frames() {
 
 #[test]
 fn msvc_virtual_base_thunks_forward_the_adjusted_object_in_printed_c() {
-    use velk::ir::Stmt;
-    use velk::types::CallKind;
+    use vlk::ir::Stmt;
+    use vlk::types::CallKind;
 
     let mut binary = Binary::open(&common::fixtures_dir().join("cpp/rtti.stripped.dll")).unwrap();
     let class = binary
@@ -354,7 +354,7 @@ fn msvc_virtual_base_thunks_forward_the_adjusted_object_in_printed_c() {
         })
         .expect("the adjustment thunk must end in an explicit tail call");
     let code = binary.decompile(address, None, None).unwrap();
-    assert!(!code.contains("velk_jump_target"), "{code}");
+    assert!(!code.contains("vlk_jump_target"), "{code}");
     assert!(code.contains("a0[-1]"), "{code}");
     let mut source = String::from("#include <stdint.h>\nstatic uint32_t storage[32];\n");
     source.push_str(&code);
@@ -450,13 +450,13 @@ fn classes_and_offsets_use_the_32_bit_abi_in_debug_and_stripped_images() {
                         if architecture == "thumb" {
                             assert_eq!(
                                 binary.image().arm_mode(method.address),
-                                velk::loader::ArmMode::Thumb
+                                vlk::loader::ArmMode::Thumb
                             );
                         }
                     }
                 }
             }
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["--classes"])
                 .arg(&path)
                 .output()
@@ -487,15 +487,15 @@ fn classes_and_offsets_use_the_32_bit_abi_in_debug_and_stripped_images() {
 
 #[test]
 fn recovered_virtual_prototypes_preserve_full_register_results() {
-    use velk::ir::Stmt;
-    use velk::types::CType;
+    use vlk::ir::Stmt;
+    use vlk::types::CType;
 
     for format in ["elf", "dll"] {
         let mut binary =
             Binary::open(&common::fixtures_dir().join(format!("cpp/rtti.debug.{format}"))).unwrap();
         let address = binary.find("dispatch").unwrap().addr;
         let mut ir = binary.analysis(address, None).unwrap().ir.clone();
-        let mut symbols = velk::render::callee_names(binary.program());
+        let mut symbols = vlk::render::callee_names(binary.program());
         let class = symbols
             .cpp_classes
             .iter()
@@ -517,7 +517,7 @@ fn recovered_virtual_prototypes_preserve_full_register_results() {
                 via.candidates = vec![target];
             }
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("(*value)(void *)"), "{code}");
         assert!(code.contains("->vtable->value("), "{code}");
         let mut source = code;
@@ -563,14 +563,14 @@ int main(void) {
             .unwrap()
             .params
             .clear();
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("(*value)()"), "{code}");
     }
 }
 
 #[test]
 fn virtual_call_targets_match_recovered_slots() {
-    use velk::ir::{Stmt, Table};
+    use vlk::ir::{Stmt, Table};
 
     let mut fixtures = Vec::new();
     for format in FORMATS {
@@ -630,7 +630,7 @@ fn virtual_call_targets_match_recovered_slots() {
                     assert!(
                         tables.iter().any(|table| {
                             let at = table.checked_add(via.slot.checked_mul(8).unwrap()).unwrap();
-                            matches!(binary.image().read_pointer(at), Some(velk::loader::Pointer::Address(found)) if found == *candidate)
+                            matches!(binary.image().read_pointer(at), Some(vlk::loader::Pointer::Address(found)) if found == *candidate)
                         }),
                         "{fixture} {address:#x}: {via:?}"
                     );
@@ -670,7 +670,7 @@ fn virtual_calls_match_in_cli_javascript_and_mcp() {
         let address = binary.find("dispatch").unwrap().addr;
         let expected = binary.decompile(address, None, None).unwrap();
         assert!(expected.contains("->vtable->value("), "{expected}");
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--cache", "off", "-D"])
             .arg(&path)
             .arg("dispatch")
@@ -682,13 +682,13 @@ fn virtual_calls_match_in_cli_javascript_and_mcp() {
             expected.trim()
         );
         let script = format!(
-            "JSON.stringify({{code:velk.open({path:?}).getFunction('dispatch').decompile()}})"
+            "JSON.stringify({{code:vlk.open({path:?}).getFunction('dispatch').decompile()}})"
         );
-        let outcome = velk::script::Engine::new().unwrap().run(&script, None);
+        let outcome = vlk::script::Engine::new().unwrap().run(&script, None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
         let value: Value = serde_json::from_str(&outcome.output).unwrap();
         assert_eq!(value["code"], expected);
-        let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -698,7 +698,7 @@ fn virtual_calls_match_in_cli_javascript_and_mcp() {
             child,
             &json!({
                 "jsonrpc":"2.0", "id":1, "method":"tools/call",
-                "params":{"name":"velk_run_script", "arguments":{"code":script}}
+                "params":{"name":"vlk_run_script", "arguments":{"code":script}}
             }),
         );
         assert!(output.status.success(), "{output:?}");
@@ -712,9 +712,9 @@ fn virtual_calls_match_in_cli_javascript_and_mcp() {
         let text = std::fs::read_to_string(common::root().join(document)).unwrap();
         let command = text
             .lines()
-            .find(|line| line.starts_with("velk -D "))
+            .find(|line| line.starts_with("vlk -D "))
             .unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(command.split_whitespace().skip(1))
             .output()
             .unwrap();

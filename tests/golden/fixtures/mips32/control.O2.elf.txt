@@ -6,13 +6,13 @@
 0x20284 64 short_circuit symtab,dwarf
 0x202c4 60 skip_negatives symtab,dwarf
 0x20300 144 find_pair symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x20150 */
+/* vlk pseudo-C: matrix_trace @ 0x20150 */
 int matrix_trace(int *m, int n) {
     uintptr_t v5;
 
@@ -72,7 +72,7 @@ fn matrix_trace @ 0x20150 (size 116)
 
 == 0x201c4 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x201c4 */
+/* vlk pseudo-C: cleanup_on_error @ 0x201c4 */
 int cleanup_on_error(int a, int b, int *out) {
     if (a < 0 || b == 0) {
         return -1;
@@ -101,7 +101,7 @@ fn cleanup_on_error @ 0x201c4 (size 44)
 
 == 0x201f0 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x201f0 */
+/* vlk pseudo-C: fallthrough @ 0x201f0 */
 /* ref: 0x10148 .rodata */
 int fallthrough(int x) {
     if ((uint32_t)x >= 4) {
@@ -128,7 +128,7 @@ fn fallthrough @ 0x201f0 (size 48)
 
 == 0x20220 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x20220 */
+/* vlk pseudo-C: sparse @ 0x20220 */
 int sparse(int x) {
     if (x >= 1000) {
         switch (x) {
@@ -181,7 +181,7 @@ fn sparse @ 0x20220 (size 100)
 
 == 0x20284 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x20284 */
+/* vlk pseudo-C: short_circuit @ 0x20284 */
 int short_circuit(int *p, int n) {
     if ((uint32_t)(uintptr_t)p == 0 || n <= 0) {
         return 0;
@@ -215,7 +215,7 @@ fn short_circuit @ 0x20284 (size 64)
 
 == 0x202c4 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x202c4 */
+/* vlk pseudo-C: skip_negatives @ 0x202c4 */
 int skip_negatives(int *p, int n) {
     if (n <= 0) {
         return 0;
@@ -254,7 +254,7 @@ fn skip_negatives @ 0x202c4 (size 60)
 
 == 0x20300 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x20300 */
+/* vlk pseudo-C: find_pair @ 0x20300 */
 int find_pair(int *p, int n, int target) {
     uintptr_t v11;
 

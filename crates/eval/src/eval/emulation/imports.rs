@@ -1,7 +1,7 @@
 //! Resolves ARM ELF linkage entries without requiring the dynamic linker.
 
-use velk_base::target::{Format, Isa};
-use velk_loader::loader::Image;
+use vlk_base::target::{Format, Isa};
+use vlk_loader::loader::Image;
 
 pub(super) fn arm32_slot(image: &Image, target: u64) -> Option<u64> {
     if image.isa != Isa::Arm32 || image.format != Format::Elf {
@@ -32,7 +32,7 @@ pub(super) fn arm32_slot(image: &Image, target: u64) -> Option<u64> {
             bytes[start + 3],
         ])
     });
-    let Some(slot) = velk_loader::loader::arm_linkage::slot(words, address) else {
+    let Some(slot) = vlk_loader::loader::arm_linkage::slot(words, address) else {
         return None;
     };
     image

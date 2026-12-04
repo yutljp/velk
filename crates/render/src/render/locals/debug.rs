@@ -1,8 +1,8 @@
 use super::{Local, scalar_storage_size};
 use std::collections::{HashMap, HashSet};
-use velk_ir::ir::{Expr, FunctionIr};
-use velk_types::types::CType;
-use velk_types::types::DebugLocal;
+use vlk_ir::ir::{Expr, FunctionIr};
+use vlk_types::types::CType;
+use vlk_types::types::DebugLocal;
 
 fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
     match &var.ty {
@@ -16,15 +16,15 @@ fn supported(ir: &FunctionIr, var: &DebugLocal) -> bool {
                     && def.alignment.is_none_or(|alignment| alignment <= 16)
                     && def.size == var.size
                     && match ir.convention {
-                        velk_types::types::Convention::SysV => def
+                        vlk_types::types::Convention::SysV => def
                             .compatible_profiles
-                            .contains(&velk_types::types::AbiProfile::SysV),
-                        velk_types::types::Convention::Win64 => def
+                            .contains(&vlk_types::types::AbiProfile::SysV),
+                        vlk_types::types::Convention::Win64 => def
                             .compatible_profiles
-                            .contains(&velk_types::types::AbiProfile::Win64),
-                        velk_types::types::Convention::Aapcs64 => def
+                            .contains(&vlk_types::types::AbiProfile::Win64),
+                        vlk_types::types::Convention::Aapcs64 => def
                             .compatible_profiles
-                            .contains(&velk_types::types::AbiProfile::Aapcs64),
+                            .contains(&vlk_types::types::AbiProfile::Aapcs64),
                         _ => false,
                     }
             })
@@ -119,15 +119,15 @@ pub(super) fn apply(
             .chain(ir.stack_params.iter().map(|param| param.name.clone())),
     );
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         for reg in writes.into_iter().chain(reads) {
             for width in [8, 16, 32, 64] {
-                reserved.insert(velk_ir::ir::reg_name(ir.isa, reg, width));
+                reserved.insert(vlk_ir::ir::reg_name(ir.isa, reg, width));
             }
         }
     }
     if let Some(name) = &ir.name {
-        reserved.insert(velk_types::types::sanitize(name));
+        reserved.insert(vlk_types::types::sanitize(name));
     }
     for var in candidates(ir) {
         let Some(local) = slots.get_mut(&var.slot) else {
@@ -151,7 +151,7 @@ pub(super) fn apply(
         }
         let mut name = var.name.clone();
         let mut suffix = 2u64;
-        while reserved.contains(&name) || velk_types::types::reserved_identifier(&name) {
+        while reserved.contains(&name) || vlk_types::types::reserved_identifier(&name) {
             name = format!("{}_{suffix}", var.name);
             suffix = suffix.saturating_add(1);
         }

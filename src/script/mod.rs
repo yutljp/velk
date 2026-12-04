@@ -19,7 +19,7 @@ use crate::service::Session;
 const PRELUDE: &str = include_str!("api/prelude.js");
 const MEMORY_LIMIT: usize = 512 << 20;
 const SCRIPT_NAME: &str = "script";
-const PRELUDE_NAME: &str = "velk-prelude";
+const PRELUDE_NAME: &str = "vlk-prelude";
 
 /// A JavaScript runtime with a persistent binary analysis session.
 pub struct Engine {
@@ -137,7 +137,7 @@ impl Engine {
         context.with(|ctx| {
             let _ = ctx
                 .globals()
-                .get::<_, Function>("__velkReset")
+                .get::<_, Function>("__vlkReset")
                 .and_then(|reset| reset.call::<_, ()>(()));
         });
         let deadline = timeout.map(|timeout| Instant::now() + timeout);
@@ -184,7 +184,7 @@ impl Engine {
             }
             let structured = ctx
                 .globals()
-                .get::<_, Function>("__velkStructured")
+                .get::<_, Function>("__vlkStructured")
                 .and_then(|finish| finish.call::<_, String>((value.clone(),)))
                 .catch(ctx);
             let (structured, structured_error) = match structured {
@@ -215,7 +215,7 @@ impl Engine {
         }
         let finished = ctx
             .globals()
-            .get::<_, Function>("__velkFinish")
+            .get::<_, Function>("__vlkFinish")
             .and_then(|finish| finish.call::<_, ()>((value,)))
             .and_then(|()| drain(ctx))
             .catch(ctx);
@@ -223,7 +223,7 @@ impl Engine {
             Ok(output) => (
                 output,
                 ctx.globals()
-                    .get::<_, Option<String>>("__velkFinishError")
+                    .get::<_, Option<String>>("__vlkFinishError")
                     .ok()
                     .flatten(),
             ),
@@ -277,7 +277,7 @@ impl Engine {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        if let Err(error) = ctx.globals().set("__velk", native) {
+        if let Err(error) = ctx.globals().set("__vlk", native) {
             return Err(error);
         }
         eval_named(ctx, PRELUDE, PRELUDE_NAME)
@@ -286,7 +286,7 @@ impl Engine {
 
 /// The logged output, taken from the script a piece at a time.
 fn drain(ctx: &Ctx<'_>) -> rquickjs::Result<String> {
-    let next = match ctx.globals().get::<_, Function>("__velkDrain") {
+    let next = match ctx.globals().get::<_, Function>("__vlkDrain") {
         Ok(next) => next,
         Err(error) => return Err(error),
     };

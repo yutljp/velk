@@ -5,8 +5,8 @@ mod common;
 use std::collections::BTreeMap;
 use std::process::Command;
 
-use velk::loader::Pointer;
-use velk::service::Binary;
+use vlk::loader::Pointer;
+use vlk::service::Binary;
 
 fn fixture(arch: &str, mode: &str) -> Binary {
     Binary::open(&common::root().join(format!("tests/metadata/chained/{arch}.{mode}.dylib")))
@@ -72,7 +72,7 @@ fn chained_rtti_and_objective_c_match_classic_metadata() {
                 .image()
                 .functions
                 .values()
-                .filter(|function| function.sources.contains(&velk::loader::NameSource::Objc))
+                .filter(|function| function.sources.contains(&vlk::loader::NameSource::Objc))
                 .map(|function| function.name.clone().unwrap())
                 .collect::<std::collections::BTreeSet<_>>()
         };
@@ -264,7 +264,7 @@ fn chained_metadata_survives_removal_of_the_symbol_table() {
             .image()
             .functions
             .values()
-            .filter(|function| function.sources.contains(&velk::loader::NameSource::Objc))
+            .filter(|function| function.sources.contains(&vlk::loader::NameSource::Objc))
             .count();
         assert_eq!(objc, 5);
         for class in stripped.image().classes() {
@@ -301,9 +301,9 @@ fn universal_slice_offsets_do_not_change_decoded_pointers() {
         let path = common::root().join(format!("target/chained-universal-{arch}.dylib"));
         std::fs::write(&path, bytes).unwrap();
         let architecture = if arch == "arm64" {
-            velk::loader::Architecture::Arm64
+            vlk::loader::Architecture::Arm64
         } else {
-            velk::loader::Architecture::X86_64
+            vlk::loader::Architecture::X86_64
         };
         let binary = Binary::open_with_options(&path, None, Some(architecture)).unwrap();
         assert_eq!(binary.image().slice_offset, 4096);

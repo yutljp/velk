@@ -103,7 +103,7 @@ impl Cache {
     pub(super) fn new(program: &str, inputs: &impl Serialize, compiler_args: &[&str]) -> Self {
         static COMPILER: OnceLock<Option<String>> = OnceLock::new();
         let context =
-            if std::env::var_os("VELK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1") {
+            if std::env::var_os("VLK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1") {
                 None
             } else {
                 COMPILER
@@ -151,7 +151,7 @@ impl Cache {
         const INTERPRETER_VERSION: u32 = 1;
         static SOURCE: OnceLock<u64> = OnceLock::new();
         let context =
-            if std::env::var_os("VELK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1") {
+            if std::env::var_os("VLK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1") {
                 None
             } else {
                 Some(format!(
@@ -321,7 +321,7 @@ fn a_printed_function_change_only_recompiles_its_fixture() {
     assert_eq!(cold, 6);
     verify(&fixtures);
     let warm = compilation_count();
-    if std::env::var_os("VELK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1") {
+    if std::env::var_os("VLK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1") {
         assert!(warm > before + cold);
     } else {
         assert_eq!(warm, before + cold);
@@ -425,8 +425,7 @@ fn batches_reuse_unchanged_code_and_detect_wrong_results_with_a_warm_cache() {
         assert_eq!(COMPILATIONS.get() - before, 6);
         verify(&fixture);
         let warm = COMPILATIONS.get();
-        let disabled =
-            std::env::var_os("VELK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1");
+        let disabled = std::env::var_os("VLK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1");
         if !disabled {
             assert_eq!(warm - before, 6);
         }
@@ -533,6 +532,6 @@ fn expectation_cache_preserves_values_checksums_and_refusals() {
             });
         assert_eq!(output, expected());
     }
-    let disabled = std::env::var_os("VELK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1");
+    let disabled = std::env::var_os("VLK_RECOMPILE_NO_CACHE").is_some_and(|value| value == "1");
     assert_eq!(calls.get(), if disabled { 2 } else { 1 });
 }

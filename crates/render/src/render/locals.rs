@@ -20,15 +20,15 @@ use storage::{
 pub(super) use values::fold as fold_values;
 
 use std::collections::HashMap;
-use velk_arch::arch::stack_pointer;
-use velk_types::types::unions::MemberIndex;
+use vlk_arch::arch::stack_pointer;
+use vlk_types::types::unions::MemberIndex;
 
 use crate::render::expr::Ctx;
 use crate::render::expr::render_expr;
-use velk_analysis::passes::frame_slots::{Stack, Step, frame_slot};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
-use velk_types::types::type_of;
+use vlk_analysis::passes::frame_slots::{Stack, Step, frame_slot};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
+use vlk_types::types::type_of;
 
 /// A named frame slot with its access type and byte-array extent.
 pub(super) struct Local {
@@ -104,11 +104,11 @@ pub(crate) struct Locals {
 
 impl Locals {
     pub(super) fn bind_register_tops(&mut self, ir: &FunctionIr) {
-        let Some(saves) = velk_analysis::analysis::variadic::register_saves(ir) else {
+        let Some(saves) = vlk_analysis::analysis::variadic::register_saves(ir) else {
             return;
         };
         let sp = stack_pointer(ir.isa);
-        let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
+        let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
         let mut starts = std::collections::HashSet::new();
         let mut ends = std::collections::HashSet::new();
         for (position, block) in ir.blocks.iter().enumerate() {
@@ -163,8 +163,8 @@ pub(crate) fn stack_locals(
 
 pub(super) fn stack_slot_types(ir: &FunctionIr, symbols: &super::Symbols) -> Vec<(Expr, CType)> {
     let sp = stack_pointer(ir.isa);
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
-    let variables = velk_analysis::analysis::variables::types(ir);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
+    let variables = vlk_analysis::analysis::variables::types(ir);
     let (types, _, _) = slot_types(ir, sp, &frames, &variables, symbols);
     let mut result = Vec::new();
     for (position, block) in ir.blocks.iter().enumerate() {
@@ -274,10 +274,10 @@ pub(super) fn stack_locals_with_roles(
         let Some(slot) = slot else {
             continue;
         };
-        if !velk_analysis::passes::memory::private_slot(
+        if !vlk_analysis::passes::memory::private_slot(
             *slot,
             *width,
-            velk_analysis::passes::memory::spill_range(ir),
+            vlk_analysis::passes::memory::spill_range(ir),
         ) {
             continue;
         }
@@ -375,8 +375,8 @@ pub(super) fn stack_locals_with_roles(
     }
     // Where the function's own storage ends: on MIPS it takes in the
     // bytes the caller keeps for the arguments in registers.
-    let top = match velk_analysis::passes::memory::spill_range(ir) {
-        Some((0, end)) if ir.isa == velk_base::target::Isa::Mips32 => end,
+    let top = match vlk_analysis::passes::memory::spill_range(ir) {
+        Some((0, end)) if ir.isa == vlk_base::target::Isa::Mips32 => end,
         _ => 0,
     };
     for (slot, _, width, signed) in &accesses {
@@ -418,16 +418,14 @@ pub(super) fn stack_locals_with_roles(
             .filter(|(start, _)| **start >= *slot && (**start < next || **start == *slot))
             .map(|(_, end)| *end)
             .max();
-        let end = if velk_arch::arch::pointer_bytes(ir.isa) == 4
-            && proven.is_none()
-            && signed.is_none()
-        {
-            // An escaping pointer can advance across other local objects.
-            merged_ranges.push((bottom, top));
-            top
-        } else {
-            proven.unwrap_or(next)
-        };
+        let end =
+            if vlk_arch::arch::pointer_bytes(ir.isa) == 4 && proven.is_none() && signed.is_none() {
+                // An escaping pointer can advance across other local objects.
+                merged_ranges.push((bottom, top));
+                top
+            } else {
+                proven.unwrap_or(next)
+            };
         let end = end.max(indexed_extents.get(slot).copied().unwrap_or(end));
         if let Some(size) = end.checked_sub(*slot)
             && size >= i64::from(slot_names[slot].width)
@@ -773,7 +771,7 @@ pub(super) fn scalar_storage_size(ty: &CType) -> Option<u8> {
 }
 
 fn stack_offset(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
-    velk_analysis::passes::frame_slots::checked_frame_slot(expr, frame, sp)
+    vlk_analysis::passes::frame_slots::checked_frame_slot(expr, frame, sp)
 }
 
 fn scalar_parameter_addresses(
@@ -857,11 +855,11 @@ fn ty_width(ty: &CType) -> Option<u8> {
 }
 
 /// `float` or `double`.
-fn float_type(precision: velk_types::types::Precision) -> CType {
+fn float_type(precision: vlk_types::types::Precision) -> CType {
     CType::Named(
         match precision {
-            velk_types::types::Precision::Single => "float",
-            velk_types::types::Precision::Double => "double",
+            vlk_types::types::Precision::Single => "float",
+            vlk_types::types::Precision::Double => "double",
         }
         .to_owned(),
     )
@@ -902,7 +900,7 @@ fn slot_types(
     };
     let mut points_to: HashMap<i64, Option<i64>> = HashMap::new();
     let mut constant_slots = std::collections::HashSet::new();
-    let literal_offsets = velk_analysis::analysis::variables::literal_offsets(ir);
+    let literal_offsets = vlk_analysis::analysis::variables::literal_offsets(ir);
     for (position, block) in ir.blocks.iter().enumerate() {
         let Some(frame) = frames[position] else {
             continue;
@@ -983,7 +981,7 @@ fn slot_types(
                     {
                         let fixed = parameters.len();
                         for (arg, ty) in args.iter().zip(parameters) {
-                            if velk_arch::arch::pointer_bytes(ir.isa) == 8
+                            if vlk_arch::arch::pointer_bytes(ir.isa) == 8
                                 && ty.is_pointer()
                                 && let Expr::Load { addr, width: 8, .. } = arg
                                 && let Some(slot) = walk.local(addr)
@@ -1020,7 +1018,7 @@ fn slot_types(
                     walk.visit(value);
                 }
                 Stmt::Machine {
-                    instruction: velk_ir::ir::MachineInstruction::Atomic { width, .. },
+                    instruction: vlk_ir::ir::MachineInstruction::Atomic { width, .. },
                     inputs,
                     ..
                 } => {
@@ -1143,7 +1141,7 @@ impl Walk {
                 self.signs.push((slot, signed));
                 self.integer_uses.insert(slot);
             } else if !matches!(operand, Expr::Load { .. }) {
-                self.sign(signed, &velk_ir::ir::visit::children(operand));
+                self.sign(signed, &vlk_ir::ir::visit::children(operand));
             }
         }
     }
@@ -1154,14 +1152,14 @@ impl Walk {
             return;
         }
         if !matches!(expr, Expr::Load { .. }) {
-            for child in velk_ir::ir::visit::children(expr) {
+            for child in vlk_ir::ir::visit::children(expr) {
                 self.integer_use(child);
             }
         }
     }
 
-    fn compare(&mut self, cond: velk_ir::ir::Cond, operands: &[&Expr]) {
-        use velk_ir::ir::Cond;
+    fn compare(&mut self, cond: vlk_ir::ir::Cond, operands: &[&Expr]) {
+        use vlk_ir::ir::Cond;
         match cond {
             Cond::Lt | Cond::Le | Cond::Gt | Cond::Ge => self.sign(true, operands),
             Cond::Cc | Cond::Cs | Cond::Hi | Cond::Ls => self.sign(false, operands),
@@ -1233,7 +1231,7 @@ impl Walk {
             Expr::Select { cond, lhs, rhs, .. } => self.compare(*cond, &[lhs, rhs]),
             _ => {}
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             self.visit_in_address(child, address);
         }
     }
@@ -1278,8 +1276,8 @@ pub(crate) const BUFFER_REACH: i64 = 16;
 
 pub(super) fn bind_return_slot(ir: &FunctionIr, provider: &str, ctx: &mut Ctx<'_>) {
     let sp = stack_pointer(ir.isa);
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
-    let home = ir.convention == velk_types::types::Convention::Win64
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
+    let home = ir.convention == vlk_types::types::Convention::Win64
         && ir.stack_params.is_empty()
         && frame_accesses(ir, sp, &frames)
             .0
@@ -1325,7 +1323,7 @@ pub(super) fn bind_return_slot(ir: &FunctionIr, provider: &str, ctx: &mut Ctx<'_
                     .entry(key.clone())
                     .or_insert_with(|| format!("{provider}()"));
             }
-            (Some(0), 0) if ir.convention == velk_types::types::Convention::Win64 => {
+            (Some(0), 0) if ir.convention == vlk_types::types::Convention::Win64 => {
                 ctx.frame_addresses
                     .push((address.clone(), format!("{provider}()")));
             }

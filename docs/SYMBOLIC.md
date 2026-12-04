@@ -2,7 +2,7 @@
 
 Symbolic execution treats selected inputs as bit vectors and asks an SMT solver for values
 that reach an address, produce a return value, or take a branch. It supports little-endian
-i386, x86-64 and AArch64. Install `z3` or `bitwuzla` on PATH, or set `VELK_SOLVER` to a
+i386, x86-64 and AArch64. Install `z3` or `bitwuzla` on PATH, or set `VLK_SOLVER` to a
 command line such as `z3 -in` (arguments may be quoted; no shell is invoked). Other
 operations never start a solver.
 
@@ -11,9 +11,9 @@ operations never start a solver.
 Choose virtual addresses from the function list and disassembly, then run:
 
 ```sh
-velk --explore check --find 0x401100 --avoid 0x401120 --stdin 8 app.elf
-velk --explore check --find 0x401100 --stdin 8 --json app.elf
-velk --api-docs symbolic
+vlk --explore check --find 0x401100 --avoid 0x401120 --stdin 8 app.elf
+vlk --explore check --find 0x401100 --stdin 8 --json app.elf
+vlk --api-docs symbolic
 ```
 
 A find address is checked before its instruction executes, and an avoid address wins if it
@@ -22,12 +22,12 @@ scalar arguments, memory bytes and registers, and the visited addresses. The tex
 shows inputs as escaped strings and hexadecimal bytes and summarizes the path; `--json` keeps
 the complete lists. A failed search is bounded and does not prove unreachability.
 Diagnostics name unsupported operations and incomplete address enumeration.
-`velk --api-docs symbolic` documents every option and state method.
+`vlk --api-docs symbolic` documents every option and state method.
 
 ## Searching for a return value
 
 `b.solve("check", {arguments: [0], returns: {eq: 1}})` searches for a satisfying outermost
-return; the CLI form is `velk --solve check --returns eq:1 --stdin 8 app.elf`, and Rust has
+return; the CLI form is `vlk --solve check --returns eq:1 --stdin 8 app.elf`, and Rust has
 `symbolic::solve`. Pass scalar inputs and other options with
 `--symbolic-options '{"arguments":[0]}'`. Conditions are `eq`, `ne`, `lt` and `gt` against a
 number or 64-bit string. `lt` and `gt` compare signed 64-bit values; equality compares all
@@ -36,7 +36,7 @@ return-register bits, so a negative 32-bit C return may appear zero-extended.
 ## Branch feasibility
 
 `b.branchFeasibility("check", {arguments: [0]})`, `symbolic::branch_feasibility` and
-`velk --opaque check --symbolic-options '{"arguments":[0]}' app.elf` explore reachable
+`vlk --opaque check --symbolic-options '{"arguments":[0]}' app.elf` explore reachable
 contexts. A branch side is `unsat` only if no context admits it and exploration finished.
 Limits, solver failures and unsupported operations make the result incomplete; sides
 without a witness are then `unknown` with a reason. An unvisited conditional instruction
@@ -47,7 +47,7 @@ concrete argument values, bounded symbolic memory, or Rust state constraints.
 ## JavaScript state
 
 ```js
-const b = velk.open("app.elf");
+const b = vlk.open("app.elf");
 const s = b.symbolic("check", {arguments: [0]});
 const x = s.readRegister(7); // rdi, the first x86-64 System V argument
 s.constrain(x, "eq", s.constant(42));
@@ -58,8 +58,8 @@ A `Symbolic` state reads and writes register and memory terms, adds comparisons,
 satisfiability, enumerates unsigned values, computes unsigned minimum and maximum, clones
 with `fork()`, and steps to a branch or address; at a branch, `step()` returns separately
 constrained successors. Terms belong to their solver session, which forks share. Call
-`dispose()` when finished. Rust exposes `velk::symbolic::{State, Term, Step, Options,
-explore}`. MCP provides `velk_explore`, `velk_solve` and `velk_branch_feasibility` with
+`dispose()` when finished. Rust exposes `vlk::symbolic::{State, Term, Step, Options,
+explore}`. MCP provides `vlk_explore`, `vlk_solve` and `vlk_branch_feasibility` with
 `path`, `start` and `options`.
 
 ## Inputs and initial state
@@ -136,11 +136,11 @@ symbolic byte: the array fixes the length, not the values. For a function that c
 bytes read from `input`:
 
 ```sh
-velk --solve solve_file --returns eq:1 app.elf --symbolic-options '{"files":{"input":[0,0,0,0,0]}}' --json
+vlk --solve solve_file --returns eq:1 app.elf --symbolic-options '{"files":{"input":[0,0,0,0,0]}}' --json
 ```
 
 JavaScript uses `b.solve("solve_file", {files: {input: [0,0,0,0,0]}, returns: {eq: 1}})`;
-MCP uses `velk_solve` with the same `options`; `explore` and the state API accept `files`
+MCP uses `vlk_solve` with the same `options`; `explore` and the state API accept `files`
 too. Reopened files share their initial bytes, reads consume them in order, and writes
 replace terms. Streams follow [emulation](EMULATION.md#file-streams), except that one
 symbolic transfer is limited to 65536 bytes. `inputs.files` holds the concrete initial bytes,

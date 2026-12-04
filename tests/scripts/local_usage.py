@@ -1,4 +1,4 @@
-"""Conservative syntactic screen of locals in complete velk CLI output.
+"""Conservative syntactic screen of locals in complete vlk CLI output.
 
 Usage: uv run python tests/scripts/local_usage.py OUTPUT.c [OUTPUT.c ...]
 CSV definitions and uses go to stdout; class and origin totals go to stderr.
@@ -77,7 +77,7 @@ def declaration(line):
 def analyze(path):
     summary = collections.Counter()
     rows = []
-    for part in Path(path).read_text().split("/* velk pseudo-C: ")[1:]:
+    for part in Path(path).read_text().split("/* vlk pseudo-C: ")[1:]:
         label = part.split(" */", 1)[0]
         text = re.sub(r'/\*.*?\*/|"(?:\\.|[^"\\])*"', "", part, flags=re.S)
         lines = text.splitlines()

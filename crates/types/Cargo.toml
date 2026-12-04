@@ -1,5 +1,5 @@
 [package]
-name = "velk-types"
+name = "vlk-types"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,7 +8,7 @@ publish = false
 [dependencies]
 rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
-velk-base = { path = "../base" }
+vlk-base = { path = "../base" }
 
 [lints]
 workspace = true

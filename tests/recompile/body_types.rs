@@ -76,7 +76,7 @@ fn library_format_and_distant_integer_parameters_compile() {
             assert!(expected.contains("pointer_bits(envp)"), "{expected}");
             assert!(expected.contains("pointer_bits();"), "{expected}");
         }
-        let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["-D", "--cache", "off"])
             .arg(&executable)
             .arg(function)
@@ -85,13 +85,13 @@ fn library_format_and_distant_integer_parameters_compile() {
         assert!(cli.status.success());
         assert_eq!(String::from_utf8_lossy(&cli.stdout).trim(), expected.trim());
         let script = format!(
-            "JSON.stringify({{code:velk.open({executable:?}).getFunction({function:?}).decompile()}})"
+            "JSON.stringify({{code:vlk.open({executable:?}).getFunction({function:?}).decompile()}})"
         );
-        let outcome = velk::script::Engine::new().unwrap().run(&script, None);
+        let outcome = vlk::script::Engine::new().unwrap().run(&script, None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
         let result: serde_json::Value = serde_json::from_str(&outcome.output).unwrap();
         assert_eq!(result["code"].as_str().unwrap().trim(), expected.trim());
-        let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -101,7 +101,7 @@ fn library_format_and_distant_integer_parameters_compile() {
             child,
             &serde_json::json!({
                 "jsonrpc":"2.0", "id":1, "method":"tools/call",
-                "params":{"name":"velk_run_script", "arguments":{"code":script}}
+                "params":{"name":"vlk_run_script", "arguments":{"code":script}}
             }),
         );
         let response: serde_json::Value = serde_json::from_slice(&response.stdout).unwrap();
@@ -115,8 +115,8 @@ fn library_format_and_distant_integer_parameters_compile() {
     {
         let mut ir = original;
         ir.params[1].ty = CType::pointer_to(CType::U64);
-        let symbols = velk::render::callee_names(binary.program());
-        let format = velk::render::render(&ir, &[], &symbols, &[]);
+        let symbols = vlk::render::callee_names(binary.program());
+        let format = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(format.contains("(void *)"), "{format}");
         let source = scratch.join("format.c");
         std::fs::write(&source, &format).unwrap();
@@ -177,7 +177,7 @@ fn library_format_and_distant_integer_parameters_compile() {
             let address = binary.find(&name).unwrap().addr;
             definitions.push(binary.decompile(address, None, None).unwrap());
         }
-        let code = velk::render::combine(&definitions.join("\n")).replace("main(", "entry_body(");
+        let code = vlk::render::combine(&definitions.join("\n")).replace("main(", "entry_body(");
         if matches!(arch, "x86_64" | "aarch64") {
             assert!(
                 code.contains("pointer_bits((uintptr_t)(envp))"),
@@ -224,7 +224,7 @@ fn i386_stack_protected_register_inputs_preserve_bytes() {
             assert!(!code.contains("unused_arg"), "{code}");
             definitions.push(code);
         }
-        let code = velk::render::combine(&definitions.join("\n"));
+        let code = vlk::render::combine(&definitions.join("\n"));
         let assertions = "unsigned char *s=mmap((void *)0x10000000,0x10000,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANON|MAP_FIXED,-1,0); if(s==MAP_FAILED) return 2; for(unsigned i=0;i<65536;++i) {s[0]=i;s[1]=i>>8;s[2]=i;s[3]=i>>8; int a=s[0]==70 && s[1]==76; int b=s[2]==65 && s[3]==71; if(first((uintptr_t)s)!=a || last((uintptr_t)s)!=b || check((uintptr_t)s)!=(a&&b)) return 1;} memcpy(s,\"FLAG\",4); return check((uintptr_t)s)!=1;";
         let program = Program {
             text: format!(
@@ -271,7 +271,7 @@ fn i386_array_arguments_to_integer_stubs_compile() {
     let mut binary = Binary::open(&executable).unwrap();
     let addresses: Vec<_> = binary.image().functions.keys().copied().collect();
     let definitions = binary.decompile_many(&addresses, None, None).unwrap();
-    let code = velk::render::combine(
+    let code = vlk::render::combine(
         &definitions
             .into_iter()
             .map(Result::unwrap)
@@ -298,7 +298,7 @@ fn i386_array_arguments_to_integer_stubs_compile() {
         String::from_utf8_lossy(&output.stderr)
     );
     let address = binary.find("memset").unwrap().addr;
-    let name = velk::render::callee_names(binary.program()).functions[&address].clone();
+    let name = vlk::render::callee_names(binary.program()).functions[&address].clone();
     let code = binary.decompile(address, None, None).unwrap();
     syntax::run_printed(
         &code,
@@ -311,12 +311,12 @@ fn i386_array_arguments_to_integer_stubs_compile() {
 
 #[test]
 fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitly() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
     for isa in [Isa::X86_64, Isa::I386, Isa::AArch64, Isa::Arm32] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let pointer = CType::pointer_to(CType::Named("char".into()));
         let call = |target, index| Stmt::Call {
-            kind: velk::types::CallKind::Invoke,
+            kind: vlk::types::CallKind::Invoke,
             target: Some(target),
             through: None,
             convention,
@@ -364,12 +364,12 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
         );
         ir.isa = isa;
         ir.name = Some("forward_pointer".into());
-        ir.params.push(velk::types::Param {
+        ir.params.push(vlk::types::Param {
             index: 0,
             name: "input".into(),
             ty: CType::pointer_to(pointer.clone()),
         });
-        let mut symbols = velk::render::Symbols::default();
+        let mut symbols = vlk::render::Symbols::default();
         symbols.functions.insert(0x1000, "observe_pointer".into());
         ir.callee_signatures.insert(
             0x1000,
@@ -377,7 +377,7 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
                 params: vec![("value".into(), pointer)],
                 ret: CType::Void,
                 variadic: false,
-                abi: Err(velk::types::AbiIssue::UnknownLayout),
+                abi: Err(vlk::types::AbiIssue::UnknownLayout),
             },
         );
         symbols.function_returns.insert(0x1000, CType::Void);
@@ -388,11 +388,11 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
                 params: vec![("value".into(), CType::pointer_to(CType::Void))],
                 ret: CType::Void,
                 variadic: false,
-                abi: Err(velk::types::AbiIssue::UnknownLayout),
+                abi: Err(vlk::types::AbiIssue::UnknownLayout),
             },
         );
         symbols.function_returns.insert(0x2000, CType::Void);
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("char *"), "{isa}: {code}");
         assert!(!code.contains("observe_pointer((char *)"), "{isa}: {code}");
         assert!(!code.contains("observe_void((void *)"), "{isa}: {code}");
@@ -403,7 +403,7 @@ fn matching_pointer_arguments_type_the_local_and_convert_void_pointers_implicitl
         );
         symbols.functions.insert(0x2000, "observe_integer".into());
         ir.callee_signatures.get_mut(&0x2000).unwrap().params[0].1 = CType::U64;
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("(char *)"), "{isa}: {code}");
         syntax::run_printed(
             &code,
@@ -436,7 +436,7 @@ fn void_pointer_conversions_preserve_required_qualifier_casts() {
                 at: None,
             }],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert_eq!(code.contains("return (void *)"), cast, "{code}");
         syntax::run_printed(
             &format!("struct item {{ uint8_t value; }};\n{code}"),
@@ -471,7 +471,7 @@ fn pointer_qualification_is_implicit_only_at_the_first_level() {
                 at: None,
             }],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert_eq!(code.contains("return (const char *"), cast, "{code}");
         syntax::run_printed(
             &code,
@@ -485,7 +485,7 @@ fn pointer_qualification_is_implicit_only_at_the_first_level() {
 fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
     for isa in [Isa::I386, Isa::Arm32, Isa::X86_64, Isa::AArch64] {
         for width in [8, 16, 32] {
-            let convention = Convention::of(isa, velk::target::Format::Elf, false);
+            let convention = Convention::of(isa, vlk::target::Format::Elf, false);
             let pointer = CType::pointer_to(CType::Named("char".into()));
             let mut ir = synthetic_ir(
                 "forward_word",
@@ -497,7 +497,7 @@ fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
                 CType::U64,
                 vec![
                     Stmt::Call {
-                        kind: velk::types::CallKind::Invoke,
+                        kind: vlk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -517,7 +517,7 @@ fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
             );
             ir.isa = isa;
             ir.convention = convention;
-            let mut symbols = velk::render::Symbols::default();
+            let mut symbols = vlk::render::Symbols::default();
             symbols.functions.insert(0x1000, "observe_pointer".into());
             ir.callee_signatures.insert(
                 0x1000,
@@ -525,11 +525,11 @@ fn pointer_register_arguments_preserve_whole_addresses_and_partial_bits() {
                     params: vec![("value".into(), pointer)],
                     ret: CType::Void,
                     variadic: false,
-                    abi: Err(velk::types::AbiIssue::UnknownLayout),
+                    abi: Err(vlk::types::AbiIssue::UnknownLayout),
                 },
             );
             symbols.function_returns.insert(0x1000, CType::Void);
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             let narrow = width
                 < if matches!(isa, Isa::X86_64 | Isa::AArch64) {
                     64
@@ -582,12 +582,12 @@ fn selected_function_addresses_keep_the_explicit_void_pointer_conversion() {
             }],
         );
         ir.isa = isa;
-        let mut symbols = velk::render::Symbols::default();
+        let mut symbols = vlk::render::Symbols::default();
         for (address, name) in [(0x1000, "function_one"), (0x2000, "function_two")] {
             symbols.functions.insert(address, name.into());
             symbols.function_returns.insert(address, CType::U64);
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("return (void *)"), "{isa}: {code}");
         syntax::run_printed(
             &code,

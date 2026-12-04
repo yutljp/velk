@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
+use vlk::service::Binary;
 
 fn fixtures() -> &'static Path {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
@@ -169,10 +169,10 @@ fn architecture_and_optimization_matrix() {
             let mut binary = Binary::open(&shared).unwrap();
             let address = binary.find("case_unknown_call").unwrap().addr;
             assert!(binary.decoded_strings_at(address, None).is_empty());
-            let report = velk::emulation::run(
+            let report = vlk::emulation::run(
                 &binary,
                 "case_unknown_call",
-                &velk::emulation::Options::default(),
+                &vlk::emulation::Options::default(),
                 None,
             )
             .unwrap();
@@ -211,7 +211,7 @@ fn batch_comments_match_single_requests() {
             assert_eq!(code.contains("/* decoded at"), enabled);
             assert_eq!(code, binary.decompile(address, None, None).unwrap());
         }
-        let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
         command
             .arg("-D")
             .arg(&path)
@@ -225,10 +225,10 @@ fn batch_comments_match_single_requests() {
         assert_eq!(code.contains("xor sample text"), enabled);
         assert_eq!(code.contains("rolling sample text"), enabled);
     }
-    let engine = velk::script::Engine::new().unwrap();
+    let engine = vlk::script::Engine::new().unwrap();
     let output = engine.run(
         &format!(
-            "const b = velk.open({}); const f = b.getFunction('case_xor'); \
+            "const b = vlk.open({}); const f = b.getFunction('case_xor'); \
              f.decompile({{decodeStrings:false}}); \
              b.decompile([f, b.getFunction('case_rolling')])",
             json!(path)
@@ -257,7 +257,7 @@ fn documentation_examples() {
         for line in text.lines() {
             if let Some(next) = line.strip_prefix("```") {
                 if language == "js" {
-                    let engine = velk::script::Engine::new().unwrap();
+                    let engine = vlk::script::Engine::new().unwrap();
                     let output = engine.run(
                         &script.replace("\"app.elf\"", &json!(path).to_string()),
                         None,
@@ -274,8 +274,8 @@ fn documentation_examples() {
                 language = next;
                 continue;
             }
-            if language == "sh" && line.starts_with("velk ") {
-                let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+            if language == "sh" && line.starts_with("vlk ") {
+                let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
                 for word in line.split_whitespace().skip(1) {
                     if word == "app.elf" {
                         command.arg(&path);
@@ -391,7 +391,7 @@ fn custom_base64_alphabet_is_decoded() {
 }
 
 fn strings_cli(path: &Path, disabled: bool) -> Value {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
     command
         .arg("--strings")
         .arg(path)
@@ -414,7 +414,7 @@ fn cli_javascript_mcp_and_disable_option() {
         "{cli}"
     );
     assert_eq!(strings_cli(&path, true)["decodedStrings"], json!([]));
-    let mut config_command = Command::new(env!("CARGO_BIN_EXE_velk"));
+    let mut config_command = Command::new(env!("CARGO_BIN_EXE_vlk"));
     config_command
         .arg("--strings")
         .arg(&path)
@@ -440,16 +440,16 @@ fn cli_javascript_mcp_and_disable_option() {
         json!(["strtok"])
     );
     let code = format!(
-        "const b = velk.open({}); b.strings({{contains:'sample'}})",
+        "const b = vlk.open({}); b.strings({{contains:'sample'}})",
         json!(path)
     );
-    let engine = velk::script::Engine::new().unwrap();
+    let engine = vlk::script::Engine::new().unwrap();
     let output = engine.run(&code, None);
     assert!(output.error.is_none(), "{:?}", output.error);
     assert_eq!(serde_json::from_str::<Value>(&output.output).unwrap(), cli);
     let disabled = engine.run(
         &format!(
-            "velk.open({}).strings({{decode:false}}).decodedStrings",
+            "vlk.open({}).strings({{decode:false}}).decodedStrings",
             json!(path)
         ),
         None,
@@ -457,7 +457,7 @@ fn cli_javascript_mcp_and_disable_option() {
     assert_eq!(disabled.output, "[]");
     let output = engine.run(
         &format!(
-            "velk.open({}).getFunction('case_xor').strings()",
+            "vlk.open({}).getFunction('case_xor').strings()",
             json!(path)
         ),
         None,
@@ -470,7 +470,7 @@ fn cli_javascript_mcp_and_disable_option() {
     );
     let output = engine.run(
         &format!(
-            "velk.open({}).getFunction('case_xor').strings({{decode:false}})",
+            "vlk.open({}).getFunction('case_xor').strings({{decode:false}})",
             json!(path)
         ),
         None,
@@ -481,13 +481,13 @@ fn cli_javascript_mcp_and_disable_option() {
         "{}",
         output.output
     );
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code,"max_output_chars":20000}}});
+    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":code,"max_output_chars":20000}}});
     writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
     let output = child.wait_with_output().unwrap();
     let response: Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -496,7 +496,7 @@ fn cli_javascript_mcp_and_disable_option() {
         serde_json::from_str(response["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
     assert_eq!(result, cli);
     for disabled in [false, true] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
         command.arg("-D").arg(&path).arg("case_xor");
         if disabled {
             command.arg("--no-string-decoding");
@@ -510,7 +510,7 @@ fn cli_javascript_mcp_and_disable_option() {
             !disabled
         );
         let script = format!(
-            "velk.open({}).getFunction('case_xor').decompile({{decodeStrings:{}}})",
+            "vlk.open({}).getFunction('case_xor').decompile({{decodeStrings:{}}})",
             json!(path),
             !disabled
         );
@@ -532,7 +532,7 @@ fn pe_string_recovery_and_decoded_iocs() {
             .any(|string| string.text == "https://decoded.example.com/x"),
         "{decoded:?}"
     );
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--iocs", "--json"])
         .arg(&path)
         .output()

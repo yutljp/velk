@@ -350,15 +350,15 @@ pub(super) fn lift_conditional_compare(lifter: &mut Lifter, ops: [Operand; 4], s
         Test::Compare(cond, lhs, rhs)
             if {
                 let mut reads = std::collections::HashSet::new();
-                velk_ir::ir::visit::collect_reads(&lhs, &mut reads);
-                velk_ir::ir::visit::collect_reads(&rhs, &mut reads);
+                vlk_ir::ir::visit::collect_reads(&lhs, &mut reads);
+                vlk_ir::ir::visit::collect_reads(&rhs, &mut reads);
                 reads
                     .iter()
-                    .any(|index| velk_ir::ir::FLAG_OPERANDS.contains(index))
+                    .any(|index| vlk_ir::ir::FLAG_OPERANDS.contains(index))
             } =>
         {
             let value = lifter.hold(Expr::truth(cond, lhs, rhs));
-            Test::Compare(velk_ir::ir::Cond::Ne, value, Expr::constant(0))
+            Test::Compare(vlk_ir::ir::Cond::Ne, value, Expr::constant(0))
         }
         other => other,
     };

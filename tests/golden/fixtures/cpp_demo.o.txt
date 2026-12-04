@@ -2,16 +2,16 @@
 0x0 8 ns::add(int, int) symtab,unwind
 0x8 8 ns::mul(int, int) symtab,unwind
 0x10 44 use(int) symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t ns__add();
 uint64_t ns__mul();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 ns::add(int, int)
 -- decompile
-/* velk pseudo-C: ns::add(int, int) @ 0x0 */
+/* vlk pseudo-C: ns::add(int, int) @ 0x0 */
 int32_t ns__add(uint32_t a0, uint32_t a1) {
     return a1 + a0;
 }
@@ -28,7 +28,7 @@ fn ns::add(int, int) @ 0x0 (size 8)
 
 == 0x8 ns::mul(int, int)
 -- decompile
-/* velk pseudo-C: ns::mul(int, int) @ 0x8 */
+/* vlk pseudo-C: ns::mul(int, int) @ 0x8 */
 int32_t ns__mul(uint32_t a0, uint32_t a1) {
     return a1 * a0;
 }
@@ -45,7 +45,7 @@ fn ns::mul(int, int) @ 0x8 (size 8)
 
 == 0x10 use(int)
 -- decompile
-/* velk pseudo-C: use(int) @ 0x10 */
+/* vlk pseudo-C: use(int) @ 0x10 */
 int32_t use(int32_t a0) {
     int32_t v6 = ns__add(a0 & 0xffffffff, ((uint32_t)(ns__mul(a0, 2))));
     return v6;

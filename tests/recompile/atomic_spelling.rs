@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{AtomicOp, MachineInstruction, Ordering, RegRef, TEMP_BASE};
+use vlk::ir::{AtomicOp, MachineInstruction, Ordering, RegRef, TEMP_BASE};
 
 #[test]
 fn printed_atomic_tests_preserve_width_order_and_old_values() {
@@ -109,7 +109,7 @@ fn printed_atomic_tests_preserve_width_order_and_old_values() {
                             },
                         ]);
                     }
-                    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                     let order = match ordering {
                         Ordering::Relaxed => "__ATOMIC_RELAXED",
                         Ordering::Acquire => "__ATOMIC_ACQUIRE",
@@ -234,7 +234,7 @@ fn printed_compare_exchange_keeps_a_wider_expected_test() {
                 }],
             },
         ]);
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         if expected > 255 {
             assert!(code.contains("uint8_t expected"), "{code}");
         } else {
@@ -318,7 +318,7 @@ fn printed_compare_exchange_keeps_a_wider_expected_test() {
                 }],
             },
         ]);
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(
             !code
                 .lines()

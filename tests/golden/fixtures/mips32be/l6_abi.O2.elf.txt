@@ -4,15 +4,15 @@
 0x2019c 32 tail_indirect symtab,dwarf
 0x201bc 32 six_args symtab,dwarf
 0x201dc 20 wide_add symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t tail_target();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 tail_target
 -- decompile
-/* velk pseudo-C: tail_target @ 0x20150 */
+/* vlk pseudo-C: tail_target @ 0x20150 */
 int tail_target(int x) {
     return (uint32_t)x * 3 + 1;
 }
@@ -29,7 +29,7 @@ fn tail_target @ 0x20150 (size 32)
 
 == 0x20170 tail_direct
 -- decompile
-/* velk pseudo-C: tail_direct @ 0x20170 */
+/* vlk pseudo-C: tail_direct @ 0x20170 */
 int tail_direct(int x) {
     return tail_target((uint32_t)x + 2);
 }
@@ -47,7 +47,7 @@ fn tail_direct @ 0x20170 (size 44)
 
 == 0x2019c tail_indirect
 -- decompile
-/* velk pseudo-C: tail_indirect @ 0x2019c */
+/* vlk pseudo-C: tail_indirect @ 0x2019c */
 int tail_indirect(void *f, int x) {
     return ((uint32_t (*)())(uint32_t)(uintptr_t)f)((uint32_t)x + 1);
 }
@@ -65,7 +65,7 @@ fn tail_indirect @ 0x2019c (size 32)
 
 == 0x201bc six_args
 -- decompile
-/* velk pseudo-C: six_args @ 0x201bc */
+/* vlk pseudo-C: six_args @ 0x201bc */
 int six_args(int a, int b, int c, int d, int e, int f) {
     return (uint32_t)b + a + c + d + e + f;
 }
@@ -82,7 +82,7 @@ fn six_args @ 0x201bc (size 32)
 
 == 0x201dc wide_add
 -- decompile
-/* velk pseudo-C: wide_add @ 0x201dc */
+/* vlk pseudo-C: wide_add @ 0x201dc */
 unsigned long long wide_add(unsigned long long a, unsigned long long b) {
     uint32_t v2 = a >> 32;
     uint32_t v3 = b;

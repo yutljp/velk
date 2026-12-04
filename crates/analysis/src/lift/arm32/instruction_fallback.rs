@@ -5,12 +5,12 @@ use std::fmt;
 use yaxpeax_arm::armv7::ConditionCode;
 
 use super::Lifter;
-use velk_ir::ir::{BinOp, Cond, Expr, Operation, RegRef, Rounding, Stmt};
-use velk_loader::loader::ArmMode;
-use velk_types::types::Precision;
+use vlk_ir::ir::{BinOp, Cond, Expr, Operation, RegRef, Rounding, Stmt};
+use vlk_loader::loader::ArmMode;
+use vlk_types::types::Precision;
 
-const COMPARE_LEFT: u16 = velk_ir::ir::TEMP_BASE + 0x4c;
-const COMPARE_RIGHT: u16 = velk_ir::ir::TEMP_BASE + 0x4d;
+const COMPARE_LEFT: u16 = vlk_ir::ir::TEMP_BASE + 0x4c;
+const COMPARE_RIGHT: u16 = vlk_ir::ir::TEMP_BASE + 0x4d;
 
 #[derive(Clone, Copy)]
 pub enum Instruction {
@@ -308,9 +308,9 @@ pub(super) fn decode(bytes: &[u8], mode: ArmMode) -> Option<Instruction> {
 // D0..D15 overlap pairs of S registers; D16..D31 have no S aliases.
 fn read(number: u8, precision: Precision) -> Expr {
     if precision == Precision::Double {
-        return Expr::reg(velk_arch::arch::arm32::D0 + u16::from(number), 64);
+        return Expr::reg(vlk_arch::arch::arm32::D0 + u16::from(number), 64);
     }
-    let value = Expr::reg(velk_arch::arch::arm32::D0 + u16::from(number / 2), 64);
+    let value = Expr::reg(vlk_arch::arch::arm32::D0 + u16::from(number / 2), 64);
     let value = if number & 1 == 0 {
         value
     } else {
@@ -321,9 +321,9 @@ fn read(number: u8, precision: Precision) -> Expr {
 
 fn write(lifter: &mut Lifter<'_>, number: u8, precision: Precision, value: Expr) {
     let (index, value) = if precision == Precision::Double {
-        (velk_arch::arch::arm32::D0 + u16::from(number), value)
+        (vlk_arch::arch::arm32::D0 + u16::from(number), value)
     } else {
-        let index = velk_arch::arch::arm32::D0 + u16::from(number / 2);
+        let index = vlk_arch::arch::arm32::D0 + u16::from(number / 2);
         let shift = u64::from(number & 1) * 32;
         let kept = Expr::bin(
             BinOp::And,
@@ -899,8 +899,8 @@ mod tests {
     #[test]
     fn vmrs_requires_a_comparison_since_the_last_call() {
         use std::collections::HashSet;
-        use velk_base::target::Isa;
-        use velk_loader::loader::Image;
+        use vlk_base::target::Isa;
+        use vlk_loader::loader::Image;
 
         for (words, supported) in [
             (vec![0xeef1_fa10, 0xe12f_ff1e], false),
@@ -915,8 +915,7 @@ mod tests {
                 .flat_map(|word: &u32| word.to_le_bytes())
                 .collect();
             let size = code.len() as u64;
-            let program =
-                velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+            let program = vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
             let blocks = super::super::lift(
                 &program,
                 0,

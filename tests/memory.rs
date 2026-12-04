@@ -5,13 +5,13 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::script::Engine;
-use velk::service::Binary;
+use vlk::script::Engine;
+use vlk::service::Binary;
 
 const ARCHITECTURES: &[&str] = &["x86_64", "i386", "aarch64", "arm", "thumb", "aarch64_be"];
 
 fn cli(path: &Path, args: &[&str]) -> Value {
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg(args[0])
         .arg(path)
         .args(&args[1..])
@@ -34,13 +34,13 @@ fn script(code: &str) -> Value {
 }
 
 fn mcp(code: &str) -> Value {
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("the MCP server starts");
-    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":code,"max_output_chars":20000}}});
+    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":code,"max_output_chars":20000}}});
     let output = common::mcp_request(child, &request);
     assert!(output.status.success());
     let response: Value = serde_json::from_slice(&output.stdout).expect("a JSON response");
@@ -57,7 +57,7 @@ fn mcp(code: &str) -> Value {
 fn every_interface_searches_reads_and_detects_on_each_architecture() {
     for arch in ARCHITECTURES {
         let path = common::root().join(format!("tests/data/byte_search/{arch}.elf"));
-        let prefix = format!("const b=velk.open({path:?}); ");
+        let prefix = format!("const b=vlk.open({path:?}); ");
         let query = "b.search('48 8b ?? 24')";
         let expected = cli(&path, &["--search", "48 8b ?? 24"]);
         assert_eq!(expected["matches"].as_array().unwrap().len(), 1, "{arch}");
@@ -84,7 +84,7 @@ fn every_interface_searches_reads_and_detects_on_each_architecture() {
         );
         let binary = Binary::open(&path).unwrap();
         let address = binary.find_address("large_integer").unwrap();
-        let address_text = velk::addr::format(address);
+        let address_text = vlk::addr::format(address);
         let expected = cli(&path, &["--read-memory", &address_text, "--type", "u64"]);
         assert_eq!(expected["values"], json!(["0xfedcba9876543210"]), "{arch}");
         let query = "b.readMemory('large_integer','u64')";
@@ -138,7 +138,7 @@ fn every_interface_searches_reads_and_detects_on_each_architecture() {
 fn text_integers_structs_arrays_and_global_names_are_visible() {
     for arch in ARCHITECTURES {
         let path = common::root().join(format!("tests/data/byte_search/{arch}.elf"));
-        let prefix = format!("const b=velk.open({path:?}); ");
+        let prefix = format!("const b=vlk.open({path:?}); ");
         let result = script(&format!(
             "{prefix} ({{ascii:b.search('byte search example',{{encoding:'ascii'}}), wide:b.search('byte😀',{{encoding:'utf16'}}), integer:b.search('0xfedcba9876543210',{{encoding:'integer',width:8}}), text:b.readMemory('greeting','cstring'), wideText:b.readMemory('wide_greeting','utf16'), floats:[b.readMemory('single_value','f32').values[0],b.readMemory('double_value','f64').values[0]], pointer:b.readMemory('text_pointer','pointer')}})"
         ));
@@ -182,8 +182,8 @@ fn ranges_and_failures_are_consistent_and_mcp_recovers() {
     let path = common::root().join("tests/data/byte_search/x86_64.elf");
     let binary = Binary::open(&path).unwrap();
     let address = binary.find_address("wildcard_bytes").unwrap();
-    let start = velk::addr::format(address);
-    let end = velk::addr::format(address + 4);
+    let start = vlk::addr::format(address);
+    let end = vlk::addr::format(address + 4);
     let section = binary.image().section_at(address).unwrap().name.clone();
     let expected = cli(
         &path,
@@ -199,7 +199,7 @@ fn ranges_and_failures_are_consistent_and_mcp_recovers() {
         ],
     );
     assert_eq!(expected["matches"].as_array().unwrap().len(), 1);
-    let prefix = format!("const b=velk.open({path:?}); ");
+    let prefix = format!("const b=vlk.open({path:?}); ");
     assert_eq!(
         mcp(&format!(
             "{prefix} b.search('48 8b ?? 24',{{start:{start:?},end:{end:?},section:{section:?}}})"
@@ -216,7 +216,7 @@ fn ranges_and_failures_are_consistent_and_mcp_recovers() {
         vec!["--search", "xx"],
         vec!["--read-memory", "0xffffffffffffffff", "--type", "u64"],
     ] {
-        let result = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let result = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg(args[0])
             .arg(&path)
             .args(&args[1..])
@@ -291,12 +291,9 @@ fn fixture_corpus_constant_matches_are_recorded() {
         let Ok(mut binary) = Binary::open(&path) else {
             continue;
         };
-        let result = velk::xrefs::query::run(
-            &mut binary,
-            velk::xrefs::query::Query::DetectConstants,
-            None,
-        )
-        .unwrap();
+        let result =
+            vlk::xrefs::query::run(&mut binary, vlk::xrefs::query::Query::DetectConstants, None)
+                .unwrap();
         for matched in result["matches"].as_array().unwrap() {
             use std::fmt::Write as _;
             writeln!(
@@ -323,7 +320,7 @@ fn architecture_selection_is_available_to_memory_queries() {
     for arch in ["arm64", "x86_64"] {
         let expected = cli(&path, &["--search", "??", "--arch", arch]);
         assert!(!expected["matches"].as_array().unwrap().is_empty());
-        let code = format!("velk.open({path:?},{{arch:{arch:?}}}).search('??')");
+        let code = format!("vlk.open({path:?},{{arch:{arch:?}}}).search('??')");
         assert_eq!(script(&code), expected);
     }
 }
@@ -338,7 +335,7 @@ fn global_annotations_override_detected_table_names() {
         std::fs::remove_file(&project).unwrap();
     }
     let code = format!(
-        "const b=velk.open({path:?},{{project:{project:?}}}); const address=b.search('63 7c 77 7b').matches[0].addr; b.projectSet({{target:{{kind:'global',address}},name:'lookup_bytes'}}); b.getFunction('table_byte').decompile()"
+        "const b=vlk.open({path:?},{{project:{project:?}}}); const address=b.search('63 7c 77 7b').matches[0].addr; b.projectSet({{target:{{kind:'global',address}},name:'lookup_bytes'}}); b.getFunction('table_byte').decompile()"
     );
     let outcome = Engine::new().unwrap().run(&code, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -365,9 +362,9 @@ fn pe_virtual_tails_are_zero_without_reading_the_next_file_region() {
         bytes[next], 0xa5,
         "the next file region contains different initialized data"
     );
-    let start = velk::addr::format(section.address() + file_size - 2);
-    let end = velk::addr::format(section.address() + file_size + 2);
-    let tail = velk::addr::format(section.address() + file_size);
+    let start = vlk::addr::format(section.address() + file_size - 2);
+    let end = vlk::addr::format(section.address() + file_size + 2);
+    let tail = vlk::addr::format(section.address() + file_size);
     let read = cli(
         &path,
         &["--read-memory", &tail, "--type", "u32", "--count", "4"],
@@ -379,7 +376,7 @@ fn pe_virtual_tails_are_zero_without_reading_the_next_file_region() {
     );
     assert_eq!(pattern["matches"].as_array().unwrap().len(), 1);
     let code = format!(
-        "const b=velk.open({path:?}); ({{read:b.readMemory({tail:?},'u32',{{count:4}}),pattern:b.search('00 00 00 00',{{start:{start:?},end:{end:?}}})}})"
+        "const b=vlk.open({path:?}); ({{read:b.readMemory({tail:?},'u32',{{count:4}}),pattern:b.search('00 00 00 00',{{start:{start:?},end:{end:?}}})}})"
     );
     assert_eq!(script(&code), json!({"read":read,"pattern":pattern}));
     assert_eq!(mcp(&code), json!({"read":read,"pattern":pattern}));

@@ -335,13 +335,13 @@ impl Runner<'_> {
             Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd
                 if matches!(
                     self.program.image.format,
-                    velk_base::target::Format::Pe | velk_base::target::Format::Coff
+                    vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
                 ) =>
             {
                 32
             }
             Hook::LongInteger | Hook::IntegerEnd | Hook::UnsignedIntegerEnd => {
-                u32::from(velk_arch::arch::pointer_bytes(self.program.image.isa)) * 8
+                u32::from(vlk_arch::arch::pointer_bytes(self.program.image.isa)) * 8
             }
             Hook::LongLongIntegerEnd | Hook::UnsignedLongLongIntegerEnd => 64,
             _ => 64,
@@ -384,7 +384,7 @@ impl Runner<'_> {
             self.machine.store(
                 end_address,
                 address,
-                velk_arch::arch::pointer_bytes(self.program.image.isa),
+                vlk_arch::arch::pointer_bytes(self.program.image.isa),
             );
             if let Err(error) = self.memory_error() {
                 return Err(error);

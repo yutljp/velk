@@ -1,6 +1,6 @@
-use velk_ir::ir::semantics::{mask, operand_width};
-use velk_ir::ir::visit::assignment_at;
-use velk_ir::ir::{BinOp, Cond, Expr, Stmt};
+use vlk_ir::ir::semantics::{mask, operand_width};
+use vlk_ir::ir::visit::assignment_at;
+use vlk_ir::ir::{BinOp, Cond, Expr, Stmt};
 
 use super::divisor::{magic_divisor, magic_divisor_signed64};
 
@@ -135,7 +135,7 @@ fn read(stmts: &[Stmt], at: usize, expr: &Expr, budget: &mut usize) -> Option<Va
         Expr::Const(value) => Some(constant(*value)),
         Expr::Reg { index, width } => {
             for before in (0..at).rev() {
-                let (writes, _) = velk_ir::ir::visit::statement_registers(&stmts[before]);
+                let (writes, _) = vlk_ir::ir::visit::statement_registers(&stmts[before]);
                 if !writes.contains(index) {
                     continue;
                 }

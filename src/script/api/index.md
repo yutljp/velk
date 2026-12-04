@@ -1,6 +1,6 @@
-# velk script API
+# vlk script API
 
-Programs can use `velk --serve` for newline-delimited JSON requests and replies.
+Programs can use `vlk --serve` for newline-delimited JSON requests and replies.
 Each request has an `id`, `code`, and optional `timeout_ms`. Replies contain the
 same `id`, a JSON `result` or an `error` with `message` and `stack`, and a `log`
 array of console messages from that request. Results are not truncated. JavaScript
@@ -10,7 +10,7 @@ symbolic states and 65,536 term handles. Dispose symbolic states when no longer
 needed to free their slots. MCP script calls use separate contexts. For example:
 
 ```sh
-printf '%s\n' '{"id":1,"code":"console.log(\"hello\"); ({answer:42})"}' | velk --serve
+printf '%s\n' '{"id":1,"code":"console.log(\"hello\"); ({answer:42})"}' | vlk --serve
 ```
 
 An undefined completion value is returned as null. Values must be JSON-serializable.
@@ -19,20 +19,20 @@ Scripts are plain synchronous JavaScript: no `await`, no imports, no file system
 The output is everything passed to `console.log`, followed by the value of the last expression.
 When several decompiled functions are logged as C text, their support definitions and declarations are collected into one marked prelude at the top of the output. Each `decompile()` result includes its own prelude for standalone use.
 Opened binaries and per-function analysis stay cached between runs.
-Derived whole-image results also persist in `<binary>.velk-cache`.
-Use `velk.open(path, {cache: "analysis.json"})` to choose a file or
-`velk.open(path, {cache: false})` to disable persistence. Omission uses
-`VELK_CACHE` (a path or `off`), then the default sidecar.
+Derived whole-image results also persist in `<binary>.vlk-cache`.
+Use `vlk.open(path, {cache: "analysis.json"})` to choose a file or
+`vlk.open(path, {cache: false})` to disable persistence. Omission uses
+`VLK_CACHE` (a path or `off`), then the default sidecar.
 JavaScript variables do not: each call evaluates in a fresh context. Reopen the
-same path at the start of every script. `velk.open()` discovers functions without
+same path at the start of every script. `vlk.open()` discovers functions without
 decompiling all of them; `card()`, `decompile()` and other function operations
 analyze the selected function and a bounded neighborhood when needed.
 
-Headerless code uses `velk.open("code.bin", {raw: {arch: "x86_64", base: "0x7000"}})`.
+Headerless code uses `vlk.open("code.bin", {raw: {arch: "x86_64", base: "0x7000"}})`.
 RawOptions in the binary topic lists all instruction sets and entry options.
 UPX ELF/PE recovery uses the built-in decoder, with UPX on PATH as a fallback for unsupported variants. `b.packing` reports successful direct
 decoding and `b.saveUnpacked("recovered.exe")` saves its complete output.
-For bounded unpacking of a Linux ELF or a Windows PE, pass `unpack` options to `velk.open()` and inspect
+For bounded unpacking of a Linux ELF or a Windows PE, pass `unpack` options to `vlk.open()` and inspect
 the JSON report in `b.unpacking`. See the emulation topic for stop conditions and limits.
 See [input formats and limits](../../../docs/INPUT.md).
 
@@ -45,11 +45,11 @@ describe access views and do not establish a source union. `structures` retains
 the generated C declarations. See `docs/STRUCTURES.md` for measurement scope.
 
 Open ELF, PE/COFF or Mach-O files. A universal Mach-O file opens the slice for this
-machine; pass `{arch: "x86_64"}` (or `"arm64"`, `"arm64e"`) to `velk.open` for another.
+machine; pass `{arch: "x86_64"}` (or `"arm64"`, `"arm64e"`) to `vlk.open` for another.
 Use an absolute binary path when the MCP client's working directory is unknown.
 
 MCP script responses default to 4,000 Unicode characters, including errors and any truncation notice.
-Set `max_output_chars` on `velk_run_script` to request 256–20,000 characters.
+Set `max_output_chars` on `vlk_run_script` to request 256–20,000 characters.
 A truncation notice means the text is incomplete: filter, map selected fields, or slice a smaller range in the script before returning it.
 This display limit does not change the arrays the script works with or limit its analysis work.
 For a function summary use `card({budget})`; for selected instructions use `disasm({limit})`.
@@ -62,7 +62,7 @@ start with function listings or cards and increase the navigation timeout.
 Interrupted index builds restart on retry. Errors have `isError: true` in the MCP
 tool result, with a short message and no runtime stack trace.
 
-Topics (read one with `velk_read_api({ topic })`):
+Topics (read one with `vlk_read_api({ topic })`):
 
 - `binary`: opening, function discovery, navigation, string/constant queries, persistent annotations and library signatures.
 - `func`: cards, C, disassembly, IR, signatures, origins, references, summaries and call graph queries.
@@ -73,7 +73,7 @@ Addresses are hex strings such as `"0x1e0"`; inputs also accept numbers within
 JavaScript's safe integer range. They are virtual addresses, not file offsets.
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 b.functions({ named: false, minSize: 200 }).slice(0, 5)
   .map((f) => ({ addr: f.addr, name: f.name, size: f.size }));
 ```
@@ -89,12 +89,12 @@ To page long C without omitting lines, run these as separate calls, adjusting
 the line range and reducing it if the response still reports truncation:
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 b.getFunction("main").decompile().split("\n").slice(0, 40).join("\n");
 ```
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 b.getFunction("main").decompile().split("\n").slice(40, 80).join("\n");
 ```
 
@@ -106,11 +106,11 @@ For parallel decompilation, use `b.decompile(selectedFunctions)` or `b.decompile
 for every function. Results are `{addr, code, error}` objects in the selected order;
 each has either C text or an error. Log each successful `code` to combine its C
 prelude with other logged functions. Individual `f.decompile()` calls in a loop
-remain sequential. `VELK_THREADS` limits workers across analysis and navigation;
+remain sequential. `VLK_THREADS` limits workers across analysis and navigation;
 the default is the available CPU count.
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 for (const result of b.decompile(b.functions().slice(0, 5))) {
   if (result.error !== null) throw new Error(result.error);
   console.log(result.code);
@@ -122,13 +122,13 @@ for (const result of b.decompile(b.functions().slice(0, 5))) {
 Navigation commands print JSON:
 
 ```sh
-velk --xrefs BIN TARGET [--from]
-velk --callers BIN TARGET [--depth N]
-velk --callees BIN TARGET [--depth N]
-velk --path BIN FROM TO [--depth N]
-velk --strings BIN [--contains TEXT]
-velk --constants BIN VALUE
-velk --summary BIN FUNCTION
+vlk --xrefs BIN TARGET [--from]
+vlk --callers BIN TARGET [--depth N]
+vlk --callees BIN TARGET [--depth N]
+vlk --path BIN FROM TO [--depth N]
+vlk --strings BIN [--contains TEXT]
+vlk --constants BIN VALUE
+vlk --summary BIN FUNCTION
 ```
 
 Targets accept function names, import names, data symbols or addresses. Constants
@@ -151,13 +151,13 @@ These methods return objects containing arrays, not arrays directly. Keep pages
 small, select fields and retain a failure count:
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 const result = b.callees("main", {depth: 1});
 ({functions: result.functions.slice(0, 10), failures: result.failures.length});
 ```
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 const result = b.strings({contains: "usage"});
 ({total: result.strings.length,
   strings: result.strings.slice(0, 5).map(s => ({addr:s.addr, text:s.text})),
@@ -198,19 +198,19 @@ with `signatures: ["first.json", "second.json"]`; all enabled sets are matched
 together. Handles with different options use separate cached binaries.
 
 ```sh
-velk --functions stripped.bin --json
-velk --identify stripped.bin
-velk --functions stripped.bin --no-default-signatures
-velk --build-signatures library.a --output signatures.json
-velk --decompile stripped.bin 0x1000 --signatures signatures.json
+vlk --functions stripped.bin --json
+vlk --identify stripped.bin
+vlk --functions stripped.bin --no-default-signatures
+vlk --build-signatures library.a --output signatures.json
+vlk --decompile stripped.bin 0x1000 --signatures signatures.json
 ```
 
 ```js
-const binary = velk.open("stripped.bin", {signatures: ["extra.json"]});
+const binary = vlk.open("stripped.bin", {signatures: ["extra.json"]});
 binary.functions().filter(f => f.library).map(f => ({
   addr: f.addr, name: f.name, evidence: f.library
 }));
-const database = velk.buildSignatures("library.a").database;
+const database = vlk.buildSignatures("library.a").database;
 const result = binary.identify(database);
 result.candidates.map(candidate => candidate.evidence);
 ```
@@ -235,7 +235,7 @@ See `docs/LIBRARY_SIGNATURES.md` for licenses, coverage and measurements.
 
 ## Comparing program versions
 
-`first.compare(second)` compares binaries opened with `velk.open` and returns
+`first.compare(second)` compares binaries opened with `vlk.open` and returns
 `changed`, `identical`, `onlyFirst`, `onlySecond`, `failures` and `transfer`.
 Matches carry a rule (`name`, `shape` or `references`), similarity, and C and
 optimized-block differences. Ambiguous matches remain unmatched. Identical
@@ -254,21 +254,21 @@ and return only the relevant slice of the report.
 
 ## Persistent annotations
 
-The default project file is `<binary>.velk.json` beside the canonical binary.
-Use `--project PATH` or `velk.open(path, {project: "analysis.json"})` to store it
+The default project file is `<binary>.vlk.json` beside the canonical binary.
+Use `--project PATH` or `vlk.open(path, {project: "analysis.json"})` to store it
 in a writable directory. Ordinary analysis creates no project and reads no binary
 bytes for project hashing unless the project exists. A session hashes once.
 The UTF-8 JSON document contains `version: 1`, `binary_sha256` (lowercase SHA-256),
 and `annotations`. Unknown versions, fields, duplicate targets and hash mismatches fail.
 
 ```sh
-velk --annotate BIN '{"target":{"kind":"function","address":"0x401000"},"name":"calculate"}'
-velk --annotation BIN '{"kind":"function","address":"0x401000"}'
-velk --annotations BIN
-velk --unannotate BIN '{"kind":"function","address":"0x401000"}'
-velk --export-project BIN
-velk --import-project BIN FILE
-velk --origins BIN FUNCTION
+vlk --annotate BIN '{"target":{"kind":"function","address":"0x401000"},"name":"calculate"}'
+vlk --annotation BIN '{"kind":"function","address":"0x401000"}'
+vlk --annotations BIN
+vlk --unannotate BIN '{"kind":"function","address":"0x401000"}'
+vlk --export-project BIN
+vlk --import-project BIN FILE
+vlk --origins BIN FUNCTION
 ```
 
 Commands emit JSON; errors include `code` and `message`. Set replaces one annotation;
@@ -281,7 +281,7 @@ For example, name one function and use it in a later script with the same binary
 and project path:
 
 ```js
-const b = velk.open("/path/to/binary", {project: "analysis.json"});
+const b = vlk.open("/path/to/binary", {project: "analysis.json"});
 const f = b.getFunction(b.entry ?? b.functions()[0].addr);
 b.projectSet({target:{kind:"function", address:f.addr}, name:"analyzed_entry"});
 b.getFunction("analyzed_entry").decompile();
@@ -356,15 +356,15 @@ wins when signatures share the same starting address.
 CLI equivalents:
 
 ```sh
-velk --search BIN '48 8b ?? 24' --section .text
-velk --search BIN 'hello' --encoding ascii
-velk --search BIN 'hello' --encoding utf16 --byte-order little
-velk --search BIN 0x12345678 --encoding integer --width 4 --byte-order big
-velk --read-memory BIN 0x1000 --type u32 --count 4
-velk --detect-constants BIN
+vlk --search BIN '48 8b ?? 24' --section .text
+vlk --search BIN 'hello' --encoding ascii
+vlk --search BIN 'hello' --encoding utf16 --byte-order little
+vlk --search BIN 0x12345678 --encoding integer --width 4 --byte-order big
+vlk --read-memory BIN 0x1000 --type u32 --count 4
+vlk --detect-constants BIN
 ```
 
-The same JavaScript methods are available through MCP's `velk_run_script`.
+The same JavaScript methods are available through MCP's `vlk_run_script`.
 Slice `matches` or `values` before returning large results.
 Function summaries include `apiHashes`: name candidates from emulated export hash
 comparisons connected to indirect calls. Entries include block/statement positions,
@@ -372,6 +372,6 @@ resolver and routine addresses, the constant hash, all candidates and a completi
 flag. Names do not prove which module is loaded. See `docs/API_HASHES.md` for limits.
 
 Run code with `b.emulate(nameOrAddress, options)` or `b.getFunction(name).emulate(options)`.
-The dedicated `velk_emulate` MCP tool takes `{path, start, options, arch?}` and returns
+The dedicated `vlk_emulate` MCP tool takes `{path, start, options, arch?}` and returns
 an execution report. Read the `emulation` topic for its options; see
 [Running loaded code](../../../docs/EMULATION.md) for a string-decoding example.

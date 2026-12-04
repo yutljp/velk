@@ -1,6 +1,6 @@
 # Raw bytes and packed executables
 
-velk recognizes ELF, PE and Mach-O files by their headers. This page covers code without a
+vlk recognizes ELF, PE and Mach-O files by their headers. This page covers code without a
 recognized header and UPX-packed executables. Other packed Linux ELF and Windows PE files can be
 unpacked by bounded emulation; see [running loaded code](EMULATION.md).
 
@@ -9,7 +9,7 @@ unpacked by bounded emulation; see [running loaded code](EMULATION.md).
 Specify the instruction set and load address explicitly:
 
 ```sh
-velk -D --raw-arch x86_64 --load-address 0x7000 code.bin 0x7000
+vlk -D --raw-arch x86_64 --load-address 0x7000 code.bin 0x7000
 ```
 
 `--raw-arch` accepts `x86_64`, `i386`, `aarch64`, `arm32` (A32), `thumb` (T32), `riscv64`
@@ -25,10 +25,10 @@ Calling conventions are System V on x86-64, cdecl on i386, AAPCS64 on AArch64, A
 ARM32 and Thumb, LP64D on RISC-V, and o32 on MIPS. No operating system or import table is
 inferred, so relocations and external code and data must already be resolved in the image.
 
-Scripts use the same options through `velk.open`:
+Scripts use the same options through `vlk.open`:
 
 ```js
-const b = velk.open("code.bin", {
+const b = vlk.open("code.bin", {
   raw: {arch: "x86_64", base: "0x7000"}
 });
 b.getFunction("0x7000").decompile();
@@ -42,12 +42,12 @@ mutable buffers. Function annotations save the raw mapping in the project file, 
 reopens without repeating the options; an explicit mapping that differs from the project's
 fails.
 
-MCP clients can run the JavaScript example with `velk_run_script`. `velk_emulate` also accepts a
+MCP clients can run the JavaScript example with `vlk_run_script`. `vlk_emulate` also accepts a
 `raw` object alongside `path`, `start` and `options`.
 
 ## UPX recovery
 
-Opening a recognized UPX ELF or PE file first uses velk's built-in decoder; the input executable
+Opening a recognized UPX ELF or PE file first uses vlk's built-in decoder; the input executable
 is never run. The decoder supports:
 
 - methods NRV2B, NRV2D, NRV2E and LZMA (with UPX properties `1a 03`);
@@ -78,11 +78,11 @@ ordinary inputs.
 Save the recovered executable while analyzing it:
 
 ```sh
-velk -D --save-unpacked recovered.exe packed.exe add3
+vlk -D --save-unpacked recovered.exe packed.exe add3
 ```
 
 ```js
-const b = velk.open("packed.exe");
+const b = vlk.open("packed.exe");
 b.saveUnpacked("recovered.exe");
 b.getFunction("add3").decompile();
 ```

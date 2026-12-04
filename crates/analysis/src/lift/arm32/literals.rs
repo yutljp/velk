@@ -5,9 +5,9 @@ use std::collections::HashSet;
 use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand};
 
 use super::instruction_fallback;
-use velk_ir::ir::{Block, Expr, Stmt};
-use velk_loader::loader::{ArmMode, Image};
-use velk_program::program::Program;
+use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_loader::loader::{ArmMode, Image};
+use vlk_program::program::Program;
 
 /// Resolves only destinations decoded in the instruction mode selected by the load.
 pub(in crate::lift) fn resolve_internal_pc_loads(
@@ -18,7 +18,7 @@ pub(in crate::lift) fn resolve_internal_pc_loads(
     let image = &program.image;
     if !blocks.iter().any(|block| {
         matches!(block.stmts.last(),
-        Some(Stmt::BrIndirect { target, .. }) if *target == Expr::reg(velk_ir::ir::EXCHANGE, 64))
+        Some(Stmt::BrIndirect { target, .. }) if *target == Expr::reg(vlk_ir::ir::EXCHANGE, 64))
     }) {
         return HashSet::new();
     }
@@ -26,7 +26,7 @@ pub(in crate::lift) fn resolve_internal_pc_loads(
     let mut targets = HashSet::new();
     for block in blocks {
         if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { target, .. })
-            if *target == Expr::reg(velk_ir::ir::EXCHANGE, 64))
+            if *target == Expr::reg(vlk_ir::ir::EXCHANGE, 64))
         {
             continue;
         }
@@ -118,12 +118,12 @@ pub(super) fn double_literal(bytes: &[u8]) -> Option<Instruction> {
     })
 }
 
-pub fn fold_literals(ir: &mut velk_ir::ir::FunctionIr, image: &Image) {
+pub fn fold_literals(ir: &mut vlk_ir::ir::FunctionIr, image: &Image) {
     if image.literal_sections.is_empty() {
         return;
     }
     fn fold(expr: &mut Expr, image: &Image) {
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             fold(child, image);
         }
         if let Expr::Load {

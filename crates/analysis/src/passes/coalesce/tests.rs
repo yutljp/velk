@@ -1,8 +1,8 @@
 use super::{coalesce_copies, coalesce_render_copies};
 use std::collections::BTreeMap;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::CType;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::CType;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -122,7 +122,7 @@ fn variables_holding_different_values_at_once_stay_apart() {
 
 #[test]
 fn renderer_copy_coalescing_preserves_the_returned_value_smt() {
-    if !velk_smt::smt::Proofs::available() {
+    if !vlk_smt::smt::Proofs::available() {
         return;
     }
     let (source, copy, next, last, result) = (
@@ -167,7 +167,7 @@ fn renderer_copy_coalescing_preserves_the_returned_value_smt() {
         .zip(&removable[0])
         .filter_map(|(stmt, remove)| (!remove).then_some(stmt.clone()))
         .collect::<Vec<_>>();
-    let mut proofs = velk_smt::smt::Proofs::default();
+    let mut proofs = vlk_smt::smt::Proofs::default();
     proofs.program("renderer copy coalescing".to_owned(), &before, &after);
     for bits in [8, 16, 32, 64] {
         let mask = if bits == 64 {
@@ -338,27 +338,23 @@ fn a_register_reused_for_a_pointer_copy_keeps_the_values_apart() {
 fn coalesces_every_call_output_without_renaming_physical_sources() {
     let output_registers = [32, 34, 36, 38];
     let mut outputs =
-        velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::Aapcs64, None);
+        vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::Aapcs64, None);
     outputs.retain(|output| matches!(output.register, 32 | 34));
-    outputs.extend(
-        [36, 38]
-            .into_iter()
-            .map(|register| velk_ir::ir::CallOutput {
-                register,
-                dest: RegRef {
-                    index: register,
-                    width: 64,
-                },
-            }),
-    );
+    outputs.extend([36, 38].into_iter().map(|register| vlk_ir::ir::CallOutput {
+        register,
+        dest: RegRef {
+            index: register,
+            width: 64,
+        },
+    }));
     for (index, output) in outputs.iter_mut().enumerate() {
         output.dest.index = VARIABLE_BASE + 4 + index as u16;
     }
     let mut stmts = vec![Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
@@ -415,9 +411,9 @@ fn coalesces_every_call_output_without_renaming_physical_sources() {
         ]
     );
     for seed in [0, 1, 0x1234_5678] {
-        let setup = velk_eval::eval::Setup {
+        let setup = vlk_eval::eval::Setup {
             seed,
-            convention: velk_eval::eval::Convention {
+            convention: vlk_eval::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -425,10 +421,10 @@ fn coalesces_every_call_output_without_renaming_physical_sources() {
             memory: &[],
             step_limit: 64,
         };
-        let expected = velk_eval::eval::run(&before, &setup);
+        let expected = vlk_eval::eval::run(&before, &setup);
         assert!(
-            matches!(&expected, velk_eval::eval::Outcome::Return { memory, .. } if memory.len() == 32)
+            matches!(&expected, vlk_eval::eval::Outcome::Return { memory, .. } if memory.len() == 32)
         );
-        assert_eq!(velk_eval::eval::run(&ir, &setup), expected);
+        assert_eq!(vlk_eval::eval::run(&ir, &setup), expected);
     }
 }

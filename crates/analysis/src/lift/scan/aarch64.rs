@@ -1,8 +1,8 @@
 //! Scanning `AArch64` code: where functions start and what the startup
 //! code passes to the C runtime.
 
-use velk_loader::loader::Image;
-use velk_loader::loader::discover::read_word;
+use vlk_loader::loader::Image;
+use vlk_loader::loader::discover::read_word;
 
 /// Function starts in a stripped `AArch64` image: the first non-padding
 /// instruction after a return, trap or tail call, unless a branch targets it.

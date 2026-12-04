@@ -1,7 +1,7 @@
 use super::{Changes, Fact, decide, expression, refine, simplify};
-use velk_base::target::Isa;
-use velk_ir::ir::semantics::{evaluate, holds, mask};
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::semantics::{evaluate, holds, mask};
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
 
 /// A small deterministic generator, so a failure reproduces.
 struct Random(u64);
@@ -117,7 +117,7 @@ fn extensions_and_truncations_keep_their_values() {
                     truncated.contains(value & mask(bits)),
                     "{value:#x} to {bits}"
                 );
-                let sign = velk_ir::ir::semantics::sign_extend(*value, bits) as u64;
+                let sign = vlk_ir::ir::semantics::sign_extend(*value, bits) as u64;
                 assert!(extended.contains(sign), "{value:#x} extended from {bits}");
             }
         }

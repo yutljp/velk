@@ -1,15 +1,15 @@
 use super::*;
 use crate::render::{FunctionSymbols, Symbols};
-use velk_base::target::Isa;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 #[test]
 fn conditional_break_keeps_the_branch_origin_and_executes_as_c() {
     use std::fs;
     use std::process::Command;
 
-    use velk_ir::ir::{BinOp, Block, Cond, RegRef};
-    use velk_types::types::{CType, Param};
+    use vlk_ir::ir::{BinOp, Block, Cond, RegRef};
+    use vlk_types::types::{CType, Param};
 
     let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
     ir.addr = 0x1000;

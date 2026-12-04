@@ -3,19 +3,19 @@
 mod callers;
 pub(crate) mod inference;
 
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, Stmt};
-use velk_loader::loader::{Image, NameSource};
-use velk_program::program::Program;
-use velk_types::types::CType;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, Stmt};
+use vlk_loader::loader::{Image, NameSource};
+use vlk_program::program::Program;
+use vlk_types::types::CType;
 
-pub const PARAMETER_BASE: u16 = velk_ir::ir::TEMP_BASE + 0x60;
+pub const PARAMETER_BASE: u16 = vlk_ir::ir::TEMP_BASE + 0x60;
 
 pub(crate) const TEMPORARIES: [u16; 4] = [
-    velk_ir::ir::TEMP_BASE + 0x50,
-    velk_ir::ir::TEMP_BASE + 0x51,
-    velk_ir::ir::TEMP_BASE + 0x52,
-    velk_ir::ir::TEMP_BASE + 0x53,
+    vlk_ir::ir::TEMP_BASE + 0x50,
+    vlk_ir::ir::TEMP_BASE + 0x51,
+    vlk_ir::ir::TEMP_BASE + 0x52,
+    vlk_ir::ir::TEMP_BASE + 0x53,
 ];
 
 pub(crate) fn types(program: &Program, address: u64) -> Option<(Vec<CType>, CType)> {
@@ -40,10 +40,10 @@ pub(crate) fn definition_types(program: &Program, address: u64) -> Option<(Vec<C
 }
 
 fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
-    if velk_arch::arch::pointer_bytes(image.isa) != 4 {
+    if vlk_arch::arch::pointer_bytes(image.isa) != 4 {
         return None;
     }
-    if let Some(types) = velk_loader::loader::dwarf::function_types(image, address) {
+    if let Some(types) = vlk_loader::loader::dwarf::function_types(image, address) {
         if types.variadic || crate::analysis::abi::has_aggregate(&types) {
             return None;
         }
@@ -63,10 +63,10 @@ fn declared_types(image: &Image, address: u64) -> Option<(Vec<CType>, CType)> {
         return None;
     };
     let prototype = if function.sources.contains(&NameSource::Plt) {
-        velk_prototypes::prototypes::for_image(name, image)
-            .or_else(|| velk_prototypes::prototypes::runtime(name))
+        vlk_prototypes::prototypes::for_image(name, image)
+            .or_else(|| vlk_prototypes::prototypes::runtime(name))
     } else {
-        velk_prototypes::prototypes::runtime(name)
+        vlk_prototypes::prototypes::runtime(name)
     };
     if let Some(prototype) = prototype
         && !prototype.variadic
@@ -228,9 +228,9 @@ pub(super) fn call(program: &Program, target: Option<u64>, stmt: &mut Stmt) -> b
     };
     if !matches!(
         *convention,
-        velk_types::types::Convention::Cdecl
-            | velk_types::types::Convention::Aapcs32
-            | velk_types::types::Convention::O32
+        vlk_types::types::Convention::Cdecl
+            | vlk_types::types::Convention::Aapcs32
+            | vlk_types::types::Convention::O32
     ) {
         return false;
     }
@@ -283,7 +283,7 @@ fn stack_word(isa: Isa, offset: i64) -> Expr {
     Expr::Load {
         addr: Box::new(Expr::bin(
             BinOp::Add,
-            Expr::reg(velk_arch::arch::stack_pointer(isa), 64),
+            Expr::reg(vlk_arch::arch::stack_pointer(isa), 64),
             Expr::constant(offset as u64),
         )),
         width: 4,
@@ -307,9 +307,9 @@ fn logical_result(stmt: &mut Stmt, width: u8) {
         output.dest.index = TEMPORARIES[3];
         output.dest.width = width;
     } else {
-        outputs.push(velk_ir::ir::CallOutput {
+        outputs.push(vlk_ir::ir::CallOutput {
             register: 0,
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: TEMPORARIES[3],
                 width,
             },
@@ -334,7 +334,7 @@ pub(super) fn word_remainder(image: &Image, target: Option<u64>, stmt: &mut Stmt
 pub(super) fn split_word_result() -> [Stmt; 2] {
     [
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 0,
                 width: 64,
             },
@@ -342,7 +342,7 @@ pub(super) fn split_word_result() -> [Stmt; 2] {
             at: None,
         },
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 1,
                 width: 64,
             },
@@ -356,7 +356,7 @@ pub(super) fn split_result(isa: Isa, high_first: bool) -> [Stmt; 2] {
     let (low, high) = result_pair(isa, high_first);
     [
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: high,
                 width: 64,
             },
@@ -368,7 +368,7 @@ pub(super) fn split_result(isa: Isa, high_first: bool) -> [Stmt; 2] {
             at: None,
         },
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: low,
                 width: 64,
             },
@@ -408,7 +408,7 @@ pub(super) fn remainder_arguments(
     };
     let captures = [
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: TEMPORARIES[0],
                 width: 64,
             },
@@ -416,7 +416,7 @@ pub(super) fn remainder_arguments(
             at: None,
         },
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: TEMPORARIES[1],
                 width: 64,
             },
@@ -429,7 +429,7 @@ pub(super) fn remainder_arguments(
 
 pub(super) fn remainder_value() -> Stmt {
     Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: TEMPORARIES[2],
             width: 64,
         },
@@ -449,7 +449,7 @@ pub(super) fn remainder_value() -> Stmt {
 pub(super) fn split_remainder() -> [Stmt; 2] {
     [
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 2,
                 width: 64,
             },
@@ -457,7 +457,7 @@ pub(super) fn split_remainder() -> [Stmt; 2] {
             at: None,
         },
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 3,
                 width: 64,
             },

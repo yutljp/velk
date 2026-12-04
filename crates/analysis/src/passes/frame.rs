@@ -1,8 +1,8 @@
 use std::collections::HashMap;
-use velk_arch::arch::{stack_pointer, x86};
+use vlk_arch::arch::{stack_pointer, x86};
 
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 /// Removes stores to frame slots that nothing reads. Does nothing when any
 /// frame address escapes.
@@ -206,7 +206,7 @@ fn frame_slot_of(addr: &Expr, sp: u16) -> Option<u64> {
     match addr {
         Expr::Reg { index, .. } if *index == sp => Some(0),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -215,7 +215,7 @@ fn frame_slot_of(addr: &Expr, sp: u16) -> Option<u64> {
             _ => None,
         },
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Sub,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -506,7 +506,7 @@ pub fn drop_alignment_pushes(ir: &mut FunctionIr) {
 }
 
 fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
-    use velk_types::types::Convention;
+    use vlk_types::types::Convention;
     if ir
         .blocks
         .iter()
@@ -546,7 +546,7 @@ fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
                 && !arguments.contains(index)
                 && ir.convention.clobbered().contains(index)
                 && !written.contains(index));
-        written.extend(velk_ir::ir::visit::statement_registers(&stmt).0);
+        written.extend(vlk_ir::ir::visit::statement_registers(&stmt).0);
         if !pushed {
             keep.push(stmt);
         }
@@ -557,7 +557,7 @@ fn drop_alignment_pushes_unchecked(ir: &mut FunctionIr) {
 fn callee_saved(ir: &FunctionIr, reg: u16, sp: u16) -> bool {
     // A function returns through the link register it was entered with
     // under any convention, Go's included, which keeps no other register.
-    let link = velk_arch::arch::link_register(ir.isa) == Some(reg);
+    let link = vlk_arch::arch::link_register(ir.isa) == Some(reg);
     reg != sp && reg < 32 && (link || !ir.convention.clobbered().contains(&reg))
 }
 
@@ -578,7 +578,7 @@ fn saves_entry_value(ir: &FunctionIr, save: &Access) -> bool {
     }
     // The blocks from which the save's block can be reached.
     let successors: Vec<Vec<usize>> = (0..ir.blocks.len())
-        .map(|index| velk_ir::ir::cfg::block_successors(&ir.blocks, index))
+        .map(|index| vlk_ir::ir::cfg::block_successors(&ir.blocks, index))
         .collect();
     let mut before = std::collections::HashSet::new();
     let mut work = vec![save.block];
@@ -633,7 +633,7 @@ fn elide_frame_pointer_unchecked(ir: &mut FunctionIr) {
     }
 }
 
-fn elide_frame_pointer_block(block: &mut velk_ir::ir::Block) {
+fn elide_frame_pointer_block(block: &mut vlk_ir::ir::Block) {
     let Some((prologue, frame)) = frame_prologue(&block.stmts) else {
         return;
     };
@@ -659,7 +659,7 @@ fn stack_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
     match expr {
         Expr::Reg { index, .. } if *index == sp => Some(frame),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -668,7 +668,7 @@ fn stack_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
             _ => None,
         },
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Sub,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -692,8 +692,8 @@ fn stack_delta(value: &Expr, sp: u16) -> Option<i64> {
     };
     let delta = *delta as i64;
     match op {
-        velk_ir::ir::BinOp::Add => Some(delta),
-        velk_ir::ir::BinOp::Sub => Some(-delta),
+        vlk_ir::ir::BinOp::Add => Some(delta),
+        vlk_ir::ir::BinOp::Sub => Some(-delta),
         _ => None,
     }
 }
@@ -851,7 +851,7 @@ fn reads_through_stack_pointer_copy(ir: &FunctionIr, sp: u16) -> bool {
             Expr::Load { addr, .. } if matches!(addr.as_ref(), Expr::Reg { index, .. } if pointers.contains(index)) => {
                 true
             }
-            _ => velk_ir::ir::visit::children(expr)
+            _ => vlk_ir::ir::visit::children(expr)
                 .into_iter()
                 .any(|child| loads_at(child, pointers)),
         }

@@ -516,7 +516,7 @@ fn balanced(tokens: &[Token<'_>]) -> bool {
     depths == [0; 3]
 }
 
-const FUNCTION: &str = "/* velk pseudo-C:";
+const FUNCTION: &str = "/* vlk pseudo-C:";
 
 /// The same as [`conform_whole`] for the outputs of many functions, read
 /// one function at a time so that only its tokens are held. `None` when
@@ -632,7 +632,7 @@ mod tests {
 
     #[test]
     fn functions_read_one_at_a_time_get_the_conversions_of_the_whole_text() {
-        let code = "#include <stdint.h>\n/* velk pseudo-C: bits */\nuint64_t bits(uint64_t x) { return x; }\n/* velk pseudo-C: memory */\nvoid memory(void *p) {}\n/* velk pseudo-C: caller */\nvoid caller(void *p, uint64_t x) {\n bits(p); memory(x); bits(x);\n}\n";
+        let code = "#include <stdint.h>\n/* vlk pseudo-C: bits */\nuint64_t bits(uint64_t x) { return x; }\n/* vlk pseudo-C: memory */\nvoid memory(void *p) {}\n/* vlk pseudo-C: caller */\nvoid caller(void *p, uint64_t x) {\n bits(p); memory(x); bits(x);\n}\n";
         let output = conform_parts("", code).expect("every function stands alone");
         assert_eq!(output, conform_whole("", code));
         assert!(
@@ -646,7 +646,7 @@ mod tests {
     fn text_between_functions_is_read_with_the_function_after_it() {
         for between in ["0x1000\n", "int pending\n", "0x1000\n/* note */\nstatic "] {
             let code = format!(
-                "/* velk pseudo-C: bits */\nuint64_t bits(uint64_t x) {{ return x; }}\n{between}/* velk pseudo-C: memory */\nvoid *memory(void *p) {{ return p; }}\n0x2000\n/* velk pseudo-C: caller */\nvoid caller(void *p, uint64_t x) {{\n bits(p); memory(x); bits(memory(p));\n}}\n0x3000\n"
+                "/* vlk pseudo-C: bits */\nuint64_t bits(uint64_t x) {{ return x; }}\n{between}/* vlk pseudo-C: memory */\nvoid *memory(void *p) {{ return p; }}\n0x2000\n/* vlk pseudo-C: caller */\nvoid caller(void *p, uint64_t x) {{\n bits(p); memory(x); bits(memory(p));\n}}\n0x3000\n"
             );
             let output = conform_parts("", &code).expect("every function is closed");
             assert_eq!(output, conform_whole("", &code), "{code}");
@@ -669,7 +669,7 @@ mod tests {
             "#define CONTINUED \\\n",
         ] {
             let code = format!(
-                "{first}/* velk pseudo-C: memory */\nvoid memory(void *p) {{}}\n/* velk pseudo-C: caller */\nvoid caller(uint64_t x) {{ memory(x); }}\n"
+                "{first}/* vlk pseudo-C: memory */\nvoid memory(void *p) {{}}\n/* vlk pseudo-C: caller */\nvoid caller(uint64_t x) {{ memory(x); }}\n"
             );
             assert!(conform_parts("", &code).is_none(), "{code}");
             assert_eq!(conform_after("", &code), conform_whole("", &code));

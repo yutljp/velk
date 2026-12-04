@@ -189,7 +189,7 @@ ret
     let caller_code = binary.decompile(caller, None, None).unwrap();
     assert!(!caller_code.contains("undefined"), "{caller_code}");
     syntax::run_printed(
-        &velk::render::combine(&format!("{callee_code}\n{caller_code}")),
+        &vlk::render::combine(&format!("{callee_code}\n{caller_code}")),
         "",
         "uint32_t inputs[] = {0, 1, 23, 0x7fffffffU, 0x80000000U, 0xffffffffU};
          for (unsigned i = 0; i < 6; ++i) {

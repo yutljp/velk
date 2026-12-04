@@ -1,16 +1,16 @@
 # windows_types.pe32.dll: pe i386 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x10001000 16 windows_file dynamic
 0x10001010 6 windows_error dynamic
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint32_t (GetFileType)(void *);
 uint32_t (GetLastError)(void);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x10001000 windows_file
 -- decompile
-/* velk pseudo-C: windows_file @ 0x10001000 */
+/* vlk pseudo-C: windows_file @ 0x10001000 */
 /* ref: 0x100020c0 .rdata */
 int32_t windows_file(uint32_t a0) {
     return GetFileType((void *)a0);
@@ -29,7 +29,7 @@ fn windows_file @ 0x10001000 (size 16)
 
 == 0x10001010 windows_error
 -- decompile
-/* velk pseudo-C: windows_error @ 0x10001010 */
+/* vlk pseudo-C: windows_error @ 0x10001010 */
 /* ref: 0x100020c4 .rdata */
 int32_t windows_error(void) {
     return GetLastError();

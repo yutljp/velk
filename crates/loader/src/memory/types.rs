@@ -4,9 +4,9 @@ use std::time::Instant;
 use serde_json::{Map, Value, json};
 
 use crate::loader::Image;
-use velk_base::deadline::passed;
-use velk_base::error::Result;
-use velk_types::types::{CType, Definition, Member};
+use vlk_base::deadline::passed;
+use vlk_base::error::Result;
+use vlk_types::types::{CType, Definition, Member};
 
 use super::{bytes, error, little_endian, pointer_width, span, unsigned};
 
@@ -206,8 +206,8 @@ impl Reader<'_> {
                     json!(value.to_string())
                 }
             }
-            "pointer" => json!(velk_base::addr::format(raw)),
-            _ if name.ends_with('*') => json!(velk_base::addr::format(raw)),
+            "pointer" => json!(vlk_base::addr::format(raw)),
+            _ if name.ends_with('*') => json!(vlk_base::addr::format(raw)),
             _ => {
                 let signed = self.scalar(name).is_some_and(|(_, signed)| signed);
                 if signed {
@@ -219,7 +219,7 @@ impl Reader<'_> {
                         json!(value)
                     }
                 } else if size == 8 {
-                    json!(velk_base::addr::format(raw))
+                    json!(vlk_base::addr::format(raw))
                 } else {
                     json!(raw)
                 }
@@ -384,6 +384,6 @@ pub fn read(
         }
     }
     Ok(
-        json!({"addr": velk_base::addr::format(address), "type": name, "values": values, "bytes": at - address}),
+        json!({"addr": vlk_base::addr::format(address), "type": name, "values": values, "bytes": at - address}),
     )
 }

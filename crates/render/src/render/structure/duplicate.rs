@@ -1,4 +1,4 @@
-use velk_ir::ir::{FunctionIr, Stmt};
+use vlk_ir::ir::{FunctionIr, Stmt};
 
 /// The first address given to a copied block: no code lies this high, so
 /// the copies' starts never meet a real one.
@@ -23,7 +23,7 @@ pub(super) fn tail_duplicated(ir: &FunctionIr) -> Option<FunctionIr> {
             // Keep shared constant setup together instead of repeating it in each arm.
             && !(block.stmts.iter().filter(|stmt| matches!(stmt, Stmt::Assign { .. })).count() >= 2
                 && block.stmts.iter().all(|stmt| {
-                    matches!(stmt, Stmt::Assign { value: velk_ir::ir::Expr::Const(_), .. }
+                    matches!(stmt, Stmt::Assign { value: vlk_ir::ir::Expr::Const(_), .. }
                         | Stmt::Br { target: Some(_), .. })
                 }))
             && block.stmts.iter().enumerate().all(|(position, stmt)| {
@@ -51,11 +51,11 @@ pub(super) fn tail_duplicated(ir: &FunctionIr) -> Option<FunctionIr> {
                 positions.entry(block.start).or_insert(position);
             }
             for from in 0..ir.blocks.len() {
-                let mut next = velk_ir::ir::cfg::normal_successors(
+                let mut next = vlk_ir::ir::cfg::normal_successors(
                     ir.blocks[from].stmts.last(),
                     (from + 1 < ir.blocks.len()).then_some(from + 1),
                     |address| positions.get(&address).copied(),
-                    velk_ir::ir::cfg::UnknownBranch::Fallthrough,
+                    vlk_ir::ir::cfg::UnknownBranch::Fallthrough,
                 );
                 next.sort_unstable();
                 next.dedup();
@@ -104,7 +104,7 @@ pub(super) fn tail_duplicated(ir: &FunctionIr) -> Option<FunctionIr> {
         // Copies a block falls into go right after it; the others at the end.
         let mut fallthrough = None;
         for (from, copy, falls) in copies {
-            let block = velk_ir::ir::Block {
+            let block = vlk_ir::ir::Block {
                 start: copy,
                 stmts: body.clone(),
             };
@@ -138,7 +138,7 @@ fn is_straight_line_statement(stmt: &Stmt) -> bool {
 /// all jump to: the check a compiler copied into each branch before the
 /// code they share.
 pub(super) fn merged_checks(ir: &FunctionIr) -> Option<FunctionIr> {
-    use velk_ir::ir::{Cond, Expr};
+    use vlk_ir::ir::{Cond, Expr};
     let original = ir;
     let starts: std::collections::HashMap<u64, usize> = ir
         .blocks
@@ -200,7 +200,7 @@ pub(super) fn merged_checks(ir: &FunctionIr) -> Option<FunctionIr> {
             });
         }
         // The test falls into a jump to the other place.
-        ir.blocks.push(velk_ir::ir::Block {
+        ir.blocks.push(vlk_ir::ir::Block {
             start: check,
             stmts: vec![Stmt::Brif {
                 cond,
@@ -210,7 +210,7 @@ pub(super) fn merged_checks(ir: &FunctionIr) -> Option<FunctionIr> {
                 at: None,
             }],
         });
-        ir.blocks.push(velk_ir::ir::Block {
+        ir.blocks.push(vlk_ir::ir::Block {
             start: check + 1,
             stmts: vec![Stmt::Br {
                 target: Some(otherwise),
@@ -358,7 +358,7 @@ pub(super) fn threaded(ir: &FunctionIr) -> Option<FunctionIr> {
 /// its own, which the structure can only reach with a goto. Through the
 /// test again, the exit meets the other paths before it.
 pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
-    use velk_ir::ir::{Block, Cond, Expr};
+    use vlk_ir::ir::{Block, Cond, Expr};
     // The blocks that only test, as (position, cond, lhs, rhs, taken, otherwise).
     type Test<'a> = (usize, Cond, &'a Expr, &'a Expr, u64, u64);
     let tests: Vec<Test> = ir
@@ -481,15 +481,10 @@ pub(super) fn unthreaded(ir: &FunctionIr) -> Option<FunctionIr> {
 /// What a test `(cond, lhs, rhs)` comes to where `fact` is known to hold
 /// or not, when the two compare the same values.
 fn implied(
-    fact: (
-        velk_ir::ir::Cond,
-        &velk_ir::ir::Expr,
-        &velk_ir::ir::Expr,
-        bool,
-    ),
-    test: (velk_ir::ir::Cond, &velk_ir::ir::Expr, &velk_ir::ir::Expr),
+    fact: (vlk_ir::ir::Cond, &vlk_ir::ir::Expr, &vlk_ir::ir::Expr, bool),
+    test: (vlk_ir::ir::Cond, &vlk_ir::ir::Expr, &vlk_ir::ir::Expr),
 ) -> Option<bool> {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let (known, left, right, holds) = fact;
     let (cond, lhs, rhs) = test;
     let flags = |cond: Cond| matches!(cond, Cond::Mi | Cond::Pl | Cond::Vs | Cond::Vc);
@@ -526,8 +521,8 @@ fn implied(
 #[cfg(test)]
 mod tests {
     use super::COPY_ADDRESS_BASE;
-    use velk_base::target::Isa;
-    use velk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
 
     #[test]
     fn tail_copies_keep_source_order_and_refresh_edges_after_removal() {

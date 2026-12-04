@@ -1,12 +1,12 @@
 use super::*;
-use velk_ir::ir::{RegRef, VARIABLE_BASE};
-use velk_types::types::CType;
+use vlk_ir::ir::{RegRef, VARIABLE_BASE};
+use vlk_types::types::CType;
 
 const V1: u16 = VARIABLE_BASE + 1;
 const V2: u16 = VARIABLE_BASE + 2;
 
 fn function(stmts: Vec<Stmt>) -> FunctionIr {
-    let mut ir = FunctionIr::single_block(velk_base::target::Isa::X86_64, stmts);
+    let mut ir = FunctionIr::single_block(vlk_base::target::Isa::X86_64, stmts);
     ir.ret_type = CType::I32;
     ir
 }
@@ -70,7 +70,7 @@ fn a_32_bit_value_read_whole_takes_32_bits_without_a_sign() {
             },
         ),
         Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(V1, 64),
             rhs: Expr::reg(6, 64),
             target: 0x1000,
@@ -85,7 +85,7 @@ fn a_wide_value_read_whole_stays_wide() {
     let ir = function(vec![
         assign(V1, Expr::reg(6, 64)),
         Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(V1, 64),
             rhs: Expr::Const(0),
             target: 0x1000,
@@ -109,7 +109,7 @@ fn a_copy_read_whole_keeps_its_source_wide() {
             at: None,
         },
         Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(V2, 64),
             rhs: Expr::Const(0),
             target: 0x1000,

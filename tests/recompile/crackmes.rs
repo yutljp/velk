@@ -51,7 +51,7 @@ fn crackme_fixture_functions_compile() {
                     .map(|dependency| dependency.provider.clone()),
             );
             let code = rendered.code;
-            if !function.sources.contains(&velk::loader::NameSource::Plt) {
+            if !function.sources.contains(&vlk::loader::NameSource::Plt) {
                 combined.push_str(&code);
             }
             let path = scratch.join(format!("function-{total}.c"));
@@ -80,7 +80,7 @@ fn crackme_fixture_functions_compile() {
             }
             total += 1;
         }
-        let code = velk::render::combine(&combined);
+        let code = vlk::render::combine(&combined);
         let path = scratch.join(format!("binary-{binaries}.c"));
         std::fs::write(&path, &code).expect("saved combined C");
         let output = Command::new(compiler())

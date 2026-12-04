@@ -1,5 +1,5 @@
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 fn same_assignment(left: &Stmt, right: &Stmt) -> bool {
     match (left, right) {
@@ -22,11 +22,11 @@ fn safe_to_move_expression(expr: &Expr) -> bool {
         Expr::SignExtend { value, .. } => safe_to_move_expression(value),
         Expr::Bin {
             op:
-                velk_ir::ir::BinOp::Add
-                | velk_ir::ir::BinOp::Sub
-                | velk_ir::ir::BinOp::And
-                | velk_ir::ir::BinOp::Or
-                | velk_ir::ir::BinOp::Xor,
+                vlk_ir::ir::BinOp::Add
+                | vlk_ir::ir::BinOp::Sub
+                | vlk_ir::ir::BinOp::And
+                | vlk_ir::ir::BinOp::Or
+                | vlk_ir::ir::BinOp::Xor,
             lhs,
             rhs,
         } => safe_to_move_expression(lhs) && safe_to_move_expression(rhs),
@@ -83,7 +83,7 @@ pub(super) fn share_assignments(ir: &FunctionIr) -> Option<FunctionIr> {
     let mut changed = false;
     let edges: Vec<Vec<usize>> = (0..ir.blocks.len())
         .map(|index| {
-            let mut edges = velk_ir::ir::cfg::successors(ir, index);
+            let mut edges = vlk_ir::ir::cfg::successors(ir, index);
             edges.sort_unstable();
             edges.dedup();
             edges

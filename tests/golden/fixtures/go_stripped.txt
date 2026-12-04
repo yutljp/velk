@@ -1284,7 +1284,7 @@
 0x467060 64 internal/runtime/exithook.Run.deferwrap2 pclntab
 0x4670a0 64 internal/runtime/exithook.Run.deferwrap1 pclntab
 0x4670e0 72 internal/runtime/exithook.Run.func1 pclntab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct go_string { uint8_t * ptr; int64_t len; };
@@ -1296,11 +1296,11 @@ void runtime_printint();
 void runtime_printlock();
 void runtime_printnl();
 void runtime_printunlock();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x430e20 runtime.printstring
 -- decompile
-/* velk pseudo-C: runtime.printstring @ 0x430e20 */
+/* vlk pseudo-C: runtime.printstring @ 0x430e20 */
 void runtime_printstring(const void *a0, int64_t a1) {
     struct go_string string = { .ptr = (uint8_t *)(uintptr_t)a0, .len = (int64_t)a1 };
 
@@ -1322,7 +1322,7 @@ fn runtime.printstring @ 0x430e20 (size 128)
 
 == 0x466ca0 main.add
 -- decompile
-/* velk pseudo-C: main.add @ 0x466ca0 */
+/* vlk pseudo-C: main.add @ 0x466ca0 */
 int64_t main_add(uint64_t a0, uint64_t a1) {
     return a0 + a1;
 }
@@ -1339,7 +1339,7 @@ fn main.add @ 0x466ca0 (size 32)
 
 == 0x466cc0 main.twice
 -- decompile
-/* velk pseudo-C: main.twice @ 0x466cc0 */
+/* vlk pseudo-C: main.twice @ 0x466cc0 */
 int64_t main_twice(int64_t a0) {
     return main_add(a0, a0);
 }
@@ -1359,7 +1359,7 @@ fn main.twice @ 0x466cc0 (size 64)
 
 == 0x466d00 main.main
 -- decompile
-/* velk pseudo-C: main.main @ 0x466d00 */
+/* vlk pseudo-C: main.main @ 0x466d00 */
 void main_main(void) {
     int64_t v1 = main_twice(21);
     runtime_printlock();

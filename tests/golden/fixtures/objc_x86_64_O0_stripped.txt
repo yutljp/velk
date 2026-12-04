@@ -8,18 +8,18 @@
 0x100000990 48 - function-starts
 0x1000009c0 32 - function-starts
 0x1000009e0 15 main entry,function-starts
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint64_t g_1000021e0; /* address: 0x1000021e0 */
 
 uint64_t objc_msgSend();
 uint64_t sub_1000009c0();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1000008b0 -[Counter add:with:]
 -- decompile
-/* velk pseudo-C: -[Counter add:with:] @ 0x1000008b0 */
+/* vlk pseudo-C: -[Counter add:with:] @ 0x1000008b0 */
 int64_t _Counter_add_with__(int64_t a0, int64_t a1, uint64_t a2, uint64_t a3) {
     return a2 + a3;
 }
@@ -36,7 +36,7 @@ fn -[Counter add:with:] @ 0x1000008b0 (size 32)
 
 == 0x1000008d0 +[Counter answer]
 -- decompile
-/* velk pseudo-C: +[Counter answer] @ 0x1000008d0 */
+/* vlk pseudo-C: +[Counter answer] @ 0x1000008d0 */
 int32_t _Counter_answer_(int64_t a0, int64_t a1) {
     return 42;
 }
@@ -53,7 +53,7 @@ fn +[Counter answer] @ 0x1000008d0 (size 32)
 
 == 0x1000008f0 -[Counter value]
 -- decompile
-/* velk pseudo-C: -[Counter value] @ 0x1000008f0 */
+/* vlk pseudo-C: -[Counter value] @ 0x1000008f0 */
 int64_t _Counter_value_(uint64_t *a0, int64_t a1) {
     return *a0;
 }
@@ -70,7 +70,7 @@ fn -[Counter value] @ 0x1000008f0 (size 32)
 
 == 0x100000910 -[Counter setValue:]
 -- decompile
-/* velk pseudo-C: -[Counter setValue:] @ 0x100000910 */
+/* vlk pseudo-C: -[Counter setValue:] @ 0x100000910 */
 uint64_t *_Counter_setValue__(uint64_t *a0, int64_t a1, int64_t a2) {
     *a0 = a2;
     return a0;
@@ -90,7 +90,7 @@ fn -[Counter setValue:] @ 0x100000910 (size 32)
 
 == 0x100000930 -[Counter twice:]
 -- decompile
-/* velk pseudo-C: -[Counter twice:] @ 0x100000930 */
+/* vlk pseudo-C: -[Counter twice:] @ 0x100000930 */
 int64_t _Counter_twice__(int64_t a0, int64_t a1, uint64_t a2) {
     return a2 << 1;
 }
@@ -107,7 +107,7 @@ fn -[Counter twice:] @ 0x100000930 (size 32)
 
 == 0x100000950 -
 -- decompile
-/* velk pseudo-C: sub_100000950 @ 0x100000950 */
+/* vlk pseudo-C: sub_100000950 @ 0x100000950 */
 /* ref: 0x100001060 __got */
 /* ref: 0x1000021e0 -> 0x100000a15 "add:with:" */
 int32_t sub_100000950(int64_t a0, int64_t a1, int64_t a2) {
@@ -128,7 +128,7 @@ fn <unnamed> @ 0x100000950 (size 64)
 
 == 0x100000990 -
 -- decompile
-/* velk pseudo-C: sub_100000990 @ 0x100000990 */
+/* vlk pseudo-C: sub_100000990 @ 0x100000990 */
 /* ref: 0x100001020 __const */
 int64_t sub_100000990(int64_t a0) {
     return sub_1000009c0(0x100001020, a0); /* via pointer at 0x100001030 */
@@ -147,7 +147,7 @@ fn <unnamed> @ 0x100000990 (size 48)
 
 == 0x1000009c0 -
 -- decompile
-/* velk pseudo-C: sub_1000009c0 @ 0x1000009c0 */
+/* vlk pseudo-C: sub_1000009c0 @ 0x1000009c0 */
 int64_t sub_1000009c0(int64_t a0, uint64_t a1) {
     return a1 + 3;
 }
@@ -164,7 +164,7 @@ fn <unnamed> @ 0x1000009c0 (size 32)
 
 == 0x1000009e0 main
 -- decompile
-/* velk pseudo-C: main @ 0x1000009e0 */
+/* vlk pseudo-C: main @ 0x1000009e0 */
 int main(void) {
     return 0;
 }

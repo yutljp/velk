@@ -56,7 +56,7 @@ pub(super) fn union_declaration(field: &super::super::locals::Local, name: &str)
             view.signed,
         ));
     }
-    let mut members = velk_types::types::unions::members(field.width, &views);
+    let mut members = vlk_types::types::unions::members(field.width, &views);
     for (layer, mut fields) in layers {
         fields.sort_by_key(|view| view.slot);
         let mut parts = Vec::new();

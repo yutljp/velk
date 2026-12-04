@@ -1,4 +1,4 @@
-/// Optional pass timings, written to stderr when `VELK_TIMING` is set.
+/// Optional pass timings, written to stderr when `VLK_TIMING` is set.
 #[cfg(feature = "timing")]
 pub struct Timer {
     name: &'static str,
@@ -9,7 +9,7 @@ pub struct Timer {
 impl Timer {
     pub fn new(name: &'static str) -> Self {
         static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        let enabled = *ENABLED.get_or_init(|| std::env::var_os("VELK_TIMING").is_some());
+        let enabled = *ENABLED.get_or_init(|| std::env::var_os("VLK_TIMING").is_some());
         Self {
             name,
             start: enabled.then(std::time::Instant::now),

@@ -17,7 +17,7 @@
 0x2014c0 8 - unwind,prologue
 0x2014d0 8 - unwind,prologue
 0x2014e0 42 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_20250c; /* address: 0x20250c */
@@ -38,11 +38,11 @@ void sub_2014a0();
 void sub_2014b0();
 void sub_2014c0();
 void sub_2014d0();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201330 -
 -- decompile
-/* velk pseudo-C: sub_201330 @ 0x201330 */
+/* vlk pseudo-C: sub_201330 @ 0x201330 */
 /* ref: 0x200158 .rodata */
 /* ref: 0x20250c .bss */
 int32_t sub_201330(uint32_t a0) {
@@ -174,7 +174,7 @@ fn <unnamed> @ 0x201330 (size 167)
 
 == 0x2013e0 -
 -- decompile
-/* velk pseudo-C: sub_2013e0 @ 0x2013e0 */
+/* vlk pseudo-C: sub_2013e0 @ 0x2013e0 */
 /* ref: 0x20250c .bss */
 void sub_2013e0(void) {
     g_20250c += 11;
@@ -193,7 +193,7 @@ fn <unnamed> @ 0x2013e0 (size 8)
 
 == 0x2013f0 -
 -- decompile
-/* velk pseudo-C: sub_2013f0 @ 0x2013f0 */
+/* vlk pseudo-C: sub_2013f0 @ 0x2013f0 */
 /* ref: 0x20250c .bss */
 void sub_2013f0(void) {
     g_20250c ^= 18;
@@ -212,7 +212,7 @@ fn <unnamed> @ 0x2013f0 (size 8)
 
 == 0x201400 -
 -- decompile
-/* velk pseudo-C: sub_201400 @ 0x201400 */
+/* vlk pseudo-C: sub_201400 @ 0x201400 */
 /* ref: 0x20250c .bss */
 void sub_201400(void) {
     g_20250c += -25;
@@ -231,7 +231,7 @@ fn <unnamed> @ 0x201400 (size 8)
 
 == 0x201410 -
 -- decompile
-/* velk pseudo-C: sub_201410 @ 0x201410 */
+/* vlk pseudo-C: sub_201410 @ 0x201410 */
 /* ref: 0x20250c .bss */
 void sub_201410(void) {
     g_20250c |= 32;
@@ -250,7 +250,7 @@ fn <unnamed> @ 0x201410 (size 8)
 
 == 0x201420 -
 -- decompile
-/* velk pseudo-C: sub_201420 @ 0x201420 */
+/* vlk pseudo-C: sub_201420 @ 0x201420 */
 /* ref: 0x20250c .bss */
 void sub_201420(void) {
     g_20250c += 39;
@@ -269,7 +269,7 @@ fn <unnamed> @ 0x201420 (size 8)
 
 == 0x201430 -
 -- decompile
-/* velk pseudo-C: sub_201430 @ 0x201430 */
+/* vlk pseudo-C: sub_201430 @ 0x201430 */
 /* ref: 0x20250c .bss */
 void sub_201430(void) {
     g_20250c ^= 46;
@@ -288,7 +288,7 @@ fn <unnamed> @ 0x201430 (size 8)
 
 == 0x201440 -
 -- decompile
-/* velk pseudo-C: sub_201440 @ 0x201440 */
+/* vlk pseudo-C: sub_201440 @ 0x201440 */
 /* ref: 0x20250c .bss */
 void sub_201440(void) {
     g_20250c += -53;
@@ -307,7 +307,7 @@ fn <unnamed> @ 0x201440 (size 8)
 
 == 0x201450 -
 -- decompile
-/* velk pseudo-C: sub_201450 @ 0x201450 */
+/* vlk pseudo-C: sub_201450 @ 0x201450 */
 /* ref: 0x20250c .bss */
 void sub_201450(void) {
     g_20250c |= 60;
@@ -326,7 +326,7 @@ fn <unnamed> @ 0x201450 (size 8)
 
 == 0x201460 -
 -- decompile
-/* velk pseudo-C: sub_201460 @ 0x201460 */
+/* vlk pseudo-C: sub_201460 @ 0x201460 */
 /* ref: 0x20250c .bss */
 void sub_201460(void) {
     g_20250c += 67;
@@ -345,7 +345,7 @@ fn <unnamed> @ 0x201460 (size 8)
 
 == 0x201470 -
 -- decompile
-/* velk pseudo-C: sub_201470 @ 0x201470 */
+/* vlk pseudo-C: sub_201470 @ 0x201470 */
 /* ref: 0x20250c .bss */
 void sub_201470(void) {
     g_20250c ^= 74;
@@ -364,7 +364,7 @@ fn <unnamed> @ 0x201470 (size 8)
 
 == 0x201480 -
 -- decompile
-/* velk pseudo-C: sub_201480 @ 0x201480 */
+/* vlk pseudo-C: sub_201480 @ 0x201480 */
 /* ref: 0x20250c .bss */
 void sub_201480(void) {
     g_20250c += -81;
@@ -383,7 +383,7 @@ fn <unnamed> @ 0x201480 (size 8)
 
 == 0x201490 -
 -- decompile
-/* velk pseudo-C: sub_201490 @ 0x201490 */
+/* vlk pseudo-C: sub_201490 @ 0x201490 */
 /* ref: 0x20250c .bss */
 void sub_201490(void) {
     g_20250c |= 88;
@@ -402,7 +402,7 @@ fn <unnamed> @ 0x201490 (size 8)
 
 == 0x2014a0 -
 -- decompile
-/* velk pseudo-C: sub_2014a0 @ 0x2014a0 */
+/* vlk pseudo-C: sub_2014a0 @ 0x2014a0 */
 /* ref: 0x20250c .bss */
 void sub_2014a0(void) {
     g_20250c += 95;
@@ -421,7 +421,7 @@ fn <unnamed> @ 0x2014a0 (size 8)
 
 == 0x2014b0 -
 -- decompile
-/* velk pseudo-C: sub_2014b0 @ 0x2014b0 */
+/* vlk pseudo-C: sub_2014b0 @ 0x2014b0 */
 /* ref: 0x20250c .bss */
 void sub_2014b0(void) {
     g_20250c ^= 102;
@@ -440,7 +440,7 @@ fn <unnamed> @ 0x2014b0 (size 8)
 
 == 0x2014c0 -
 -- decompile
-/* velk pseudo-C: sub_2014c0 @ 0x2014c0 */
+/* vlk pseudo-C: sub_2014c0 @ 0x2014c0 */
 /* ref: 0x20250c .bss */
 void sub_2014c0(void) {
     g_20250c += -109;
@@ -459,7 +459,7 @@ fn <unnamed> @ 0x2014c0 (size 8)
 
 == 0x2014d0 -
 -- decompile
-/* velk pseudo-C: sub_2014d0 @ 0x2014d0 */
+/* vlk pseudo-C: sub_2014d0 @ 0x2014d0 */
 /* ref: 0x20250c .bss */
 void sub_2014d0(void) {
     g_20250c |= 116;
@@ -478,7 +478,7 @@ fn <unnamed> @ 0x2014d0 (size 8)
 
 == 0x2014e0 -
 -- decompile
-/* velk pseudo-C: sub_2014e0 @ 0x2014e0 */
+/* vlk pseudo-C: sub_2014e0 @ 0x2014e0 */
 uint32_t sub_2014e0(int32_t a0) {
     switch (a0) {
     case 1:

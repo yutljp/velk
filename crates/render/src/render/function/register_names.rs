@@ -22,14 +22,14 @@ pub(super) fn resolve_logical_names(
         .map(|local| local.name.clone())
         .collect();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         for register in writes
             .into_iter()
             .chain(reads)
             .filter(|register| !params.contains(register))
         {
-            reserved.insert(velk_ir::ir::reg_name(ir.isa, register, 64));
-            reserved.insert(velk_ir::ir::reg_name(ir.isa, register, 32));
+            reserved.insert(vlk_ir::ir::reg_name(ir.isa, register, 64));
+            reserved.insert(vlk_ir::ir::reg_name(ir.isa, register, 32));
         }
     }
     logical.resolve_names(
@@ -78,12 +78,12 @@ pub(super) fn name_incoming_bytes(
             ),
     );
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         reserved.extend(
             writes
                 .into_iter()
                 .chain(reads)
-                .map(|index| velk_ir::ir::reg_name(ir.isa, index, 64)),
+                .map(|index| vlk_ir::ir::reg_name(ir.isa, index, 64)),
         );
     }
     reserved.insert("__builtin_memcpy".to_owned());
@@ -193,18 +193,18 @@ pub(super) fn return_slot_provider(
     shared: [&std::collections::HashSet<String>; 4],
     reserved: &mut Vec<String>,
 ) -> Option<String> {
-    if ir.isa != velk_base::target::Isa::X86_64
+    if ir.isa != vlk_base::target::Isa::X86_64
         || !matches!(
             ir.convention,
-            velk_types::types::Convention::GoAmd64
-                | velk_types::types::Convention::GoAbi0
-                | velk_types::types::Convention::Win64
+            vlk_types::types::Convention::GoAmd64
+                | vlk_types::types::Convention::GoAbi0
+                | vlk_types::types::Convention::Win64
         )
     {
         return None;
     }
     let mut used = super::super::names::Names::over(shared, reserved.iter().cloned());
-    let provider = vacant_name("velk_return_address_slot", &mut used);
+    let provider = vacant_name("vlk_return_address_slot", &mut used);
     reserved.push(provider.clone());
     Some(provider)
 }
@@ -215,8 +215,8 @@ pub(super) fn exception_providers(
     reserved: &mut impl super::super::names::Taken,
 ) -> Vec<(u16, String, String)> {
     [
-        (velk_ir::ir::EXCEPTION, "velk_exception_value"),
-        (velk_ir::ir::SELECTOR, "velk_exception_selector"),
+        (vlk_ir::ir::EXCEPTION, "vlk_exception_value"),
+        (vlk_ir::ir::SELECTOR, "vlk_exception_selector"),
     ]
     .into_iter()
     .map(|(index, base)| {
@@ -237,8 +237,7 @@ pub(super) fn entry_names<'a>(
         .params
         .iter()
         .filter(|param| {
-            !(param.ty.is_sse_float()
-                && velk_arch::arch::vector_half(ir.isa, param.index).is_some())
+            !(param.ty.is_sse_float() && vlk_arch::arch::vector_half(ir.isa, param.index).is_some())
         })
         .map(|param| (param.index, param.name.as_str()))
         .collect();
@@ -287,7 +286,7 @@ pub(super) fn variable_reservations<'a>(
             .chain(
                 variable_types
                     .keys()
-                    .map(|index| velk_ir::ir::reg_name(ir.isa, *index, 64)),
+                    .map(|index| vlk_ir::ir::reg_name(ir.isa, *index, 64)),
             ),
     );
     if let Some(logical) = logical {
@@ -336,7 +335,7 @@ pub(super) fn debug_register_names(
         if candidates.next().is_some() {
             continue;
         }
-        let base = if velk_types::types::reserved_identifier(source_name) {
+        let base = if vlk_types::types::reserved_identifier(source_name) {
             format!("{source_name}_2")
         } else {
             source_name.clone()
@@ -361,8 +360,8 @@ pub(super) fn machine_names(
         .map(|index| {
             let name = if let Some(name) = symbols.variable_names.get(&(ir.addr, index)) {
                 vacant_name(name, machine_reserved)
-            } else if (index == 14 && ir.convention == velk_types::types::Convention::GoAmd64)
-                || (index == 28 && ir.convention == velk_types::types::Convention::GoArm64)
+            } else if (index == 14 && ir.convention == vlk_types::types::Convention::GoAmd64)
+                || (index == 28 && ir.convention == vlk_types::types::Convention::GoArm64)
             {
                 vacant_name("g", machine_reserved)
             } else if let Some(role) = roles.register(index) {
@@ -400,7 +399,7 @@ pub(super) fn function_reservations(
         .chain(
             variable_types
                 .keys()
-                .map(|index| velk_ir::ir::reg_name(ir.isa, *index, 64)),
+                .map(|index| vlk_ir::ir::reg_name(ir.isa, *index, 64)),
         )
         .collect();
     if let Some(logical) = logical {
@@ -440,17 +439,17 @@ pub(super) fn name_segment_bases(
     let mut reads = std::collections::HashSet::new();
     if matches!(
         ir.isa,
-        velk_base::target::Isa::X86_64 | velk_base::target::Isa::I386
+        vlk_base::target::Isa::X86_64 | vlk_base::target::Isa::I386
     ) {
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
             for value in stmt.operands() {
-                velk_ir::ir::visit::expr_reads(value, &mut reads);
+                vlk_ir::ir::visit::expr_reads(value, &mut reads);
             }
         }
     }
     let needed: Vec<_> = [
-        (SegmentBase::Fs, velk_arch::arch::x86::FS_BASE, "fs"),
-        (SegmentBase::Gs, velk_arch::arch::x86::GS_BASE, "gs"),
+        (SegmentBase::Fs, vlk_arch::arch::x86::FS_BASE, "fs"),
+        (SegmentBase::Gs, vlk_arch::arch::x86::GS_BASE, "gs"),
     ]
     .into_iter()
     .filter(|(_, index, _)| reads.contains(index) && !names.contains_key(index))
@@ -460,7 +459,7 @@ pub(super) fn name_segment_bases(
         let mut segment_reserved =
             super::super::names::Names::over(shared, reserved.iter().cloned());
         for (segment, index, base) in needed {
-            let provider = vacant_name(&format!("velk_x86_{base}_base"), &mut segment_reserved);
+            let provider = vacant_name(&format!("vlk_x86_{base}_base"), &mut segment_reserved);
             let snapshot = vacant_name(&format!("{base}_base"), &mut segment_reserved);
             reserved.extend([provider.clone(), snapshot.clone()]);
             declared_registers.insert(index, declared(&CType::U64, false).expect("an integer"));

@@ -35,14 +35,14 @@ fn printed_branches_reach_code_after_many_instructions() {
             "{}",
             String::from_utf8_lossy(&compiled.stderr)
         );
-        let program = velk::program::Program::new(velk::lift::load(&object).expect("load object"));
+        let program = vlk::program::Program::new(vlk::lift::load(&object).expect("load object"));
         let function = program
             .image
             .functions
             .values()
             .find(|function| function.name.as_deref() == Some(name))
             .expect("function symbol");
-        let blocks = velk::lift::lift(
+        let blocks = vlk::lift::lift(
             &program,
             function.addr,
             function.size.expect("function size"),
@@ -68,7 +68,7 @@ fn printed_branches_reach_code_after_many_instructions() {
         );
         ir.addr = function.addr;
         ir.isa = program.image.isa;
-        ir.convention = velk::lift::convention_of(&program.image, function.addr);
+        ir.convention = vlk::lift::convention_of(&program.image, function.addr);
         ir.blocks = blocks;
         candidates.push(printed_candidate(
             ir,

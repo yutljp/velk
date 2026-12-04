@@ -7,9 +7,9 @@
 use std::cmp::Ordering;
 
 use crate::render::expr::Ctx;
-use velk_analysis::analysis::value_width::{sign_bits, value_width_in};
-use velk_ir::ir::Expr;
-use velk_types::types::type_of;
+use vlk_analysis::analysis::value_width::{sign_bits, value_width_in};
+use vlk_ir::ir::Expr;
+use vlk_types::types::type_of;
 
 /// The agreement of a value equal to the IR's in every bit.
 pub(crate) const ALL: u32 = 128;

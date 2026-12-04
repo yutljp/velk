@@ -3,13 +3,13 @@
 0x111ca 64 helper symtab,dwarf,unwind
 0x1120a 8 pair_sum symtab,dwarf,unwind
 0x11212 24 sum_arr symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x111c4 sum3
 -- decompile
-/* velk pseudo-C: sum3 @ 0x111c4 */
+/* vlk pseudo-C: sum3 @ 0x111c4 */
 int sum3(int a, int b, int c) {
     return (uint32_t)a + b + c;
 }
@@ -26,7 +26,7 @@ fn sum3 @ 0x111c4 (size 6)
 
 == 0x111ca helper
 -- decompile
-/* velk pseudo-C: helper @ 0x111ca */
+/* vlk pseudo-C: helper @ 0x111ca */
 int helper(int x) {
     if (0 >= x) {
         return 0;
@@ -54,7 +54,7 @@ fn helper @ 0x111ca (size 64)
 
 == 0x1120a pair_sum
 -- decompile
-/* velk pseudo-C: pair_sum @ 0x1120a */
+/* vlk pseudo-C: pair_sum @ 0x1120a */
 struct pair { int a; int b; };
 int pair_sum(struct pair *p) {
     return (uint32_t)p->b + p->a;
@@ -72,7 +72,7 @@ fn pair_sum @ 0x1120a (size 8)
 
 == 0x11212 sum_arr
 -- decompile
-/* velk pseudo-C: sum_arr @ 0x11212 */
+/* vlk pseudo-C: sum_arr @ 0x11212 */
 int sum_arr(int *p, int n) {
     int32_t result = 0;
     if (0 >= n) {

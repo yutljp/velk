@@ -1,8 +1,8 @@
 use super::filled_range;
 use crate::render::{InlineFunction, Symbols, render_with_dependencies};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, Param};
 
 fn address(offset: u64) -> Expr {
     Expr::bin(BinOp::Add, Expr::reg(0, 64), Expr::Const(offset))
@@ -10,7 +10,7 @@ fn address(offset: u64) -> Expr {
 
 #[test]
 fn overlapping_fill_ranges_preserve_symbolic_memory() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     assert!(Proofs::available(), "fill equivalence requires z3");
     let mut proofs = Proofs::default();
@@ -127,7 +127,7 @@ fn fill_ir(isa: Isa, name: &str, first: u8, second: u8, offset: u64) -> Function
 
 #[test]
 fn literal_store_widths_have_symbolic_memory_proofs() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     assert!(Proofs::available(), "literal store equivalence requires z3");
     let mut proofs = Proofs::default();
@@ -352,8 +352,8 @@ fn overlapping_fills_print_compile_and_execute_for_both_architectures() {
         let mut statements = Vec::new();
         for offset in [0, 8] {
             statements.push(Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
-                    index: velk_ir::ir::VARIABLE_BASE + offset as u16,
+                dest: vlk_ir::ir::RegRef {
+                    index: vlk_ir::ir::VARIABLE_BASE + offset as u16,
                     width: 64,
                 },
                 value: Expr::Load {
@@ -367,7 +367,7 @@ fn overlapping_fills_print_compile_and_execute_for_both_architectures() {
         for offset in [0, 8] {
             statements.push(Stmt::Store {
                 addr: address(offset),
-                value: Expr::reg(velk_ir::ir::VARIABLE_BASE + offset as u16, 64),
+                value: Expr::reg(vlk_ir::ir::VARIABLE_BASE + offset as u16, 64),
                 width: 8,
                 at: None,
             });

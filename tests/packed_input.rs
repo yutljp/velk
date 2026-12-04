@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::json;
-use velk::service::Binary;
+use vlk::service::Binary;
 
 fn directory(name: &str) -> PathBuf {
     let directory = common::root()
@@ -107,7 +107,7 @@ fn upx_methods_and_filters_preserve_printed_functions_through_all_interfaces() {
                     .arg(&packed_path)
                     .arg(&original_path));
                 let packed_bytes = fs::read(&packed_path).unwrap();
-                let detection = velk::loader::packed::detect(&packed_bytes).unwrap();
+                let detection = vlk::loader::packed::detect(&packed_bytes).unwrap();
                 assert_eq!(detection.packer, "UPX");
                 assert!(
                     detection
@@ -200,15 +200,15 @@ int main(void) {{
                 );
                 let script = directory.join("recover.js");
                 let script_saved = directory.join("script-saved");
-                fs::write(&script, format!("const b=velk.open({}); if(b.packing.packer !== 'UPX') throw Error('packer'); b.saveUnpacked({}); b.getFunction('add3').decompile()", json!(packed_path), json!(script_saved))).unwrap();
-                let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+                fs::write(&script, format!("const b=vlk.open({}); if(b.packing.packer !== 'UPX') throw Error('packer'); b.saveUnpacked({}); b.getFunction('add3').decompile()", json!(packed_path), json!(script_saved))).unwrap();
+                let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .arg("--run")
                     .arg(&script)
                     .output()
                     .unwrap();
                 assert!(output.status.success(), "{name}: {output:?}");
                 let cli_saved = directory.join("cli-saved");
-                let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .args(["-D", "--save-unpacked"])
                     .arg(&cli_saved)
                     .arg(&packed_path)
@@ -219,18 +219,18 @@ int main(void) {{
                 assert!(String::from_utf8_lossy(&output.stderr).contains("direct decoder"));
                 let mcp_saved = directory.join("mcp-saved");
                 let code = format!(
-                    "const b=velk.open({}); b.saveUnpacked({}); b.getFunction('add3').decompile()",
+                    "const b=vlk.open({}); b.saveUnpacked({}); b.getFunction('add3').decompile()",
                     json!(packed_path),
                     json!(mcp_saved)
                 );
-                let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .arg("--mcp")
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .stderr(Stdio::piped())
                     .spawn()
                     .unwrap();
-                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code}}});
+                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":code}}});
                 writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
                 let response = child.wait_with_output().unwrap();
                 assert!(response.status.success(), "{response:?}");
@@ -263,7 +263,7 @@ fn damaged_upx_and_unpacked_save_requests_fail_clearly() {
             .is_err()
     );
     assert!(!directory.join("unused").exists());
-    assert!(velk::loader::packed::detect(b"UPX! is an ordinary raw byte string").is_none());
+    assert!(vlk::loader::packed::detect(b"UPX! is an ordinary raw byte string").is_none());
 }
 
 #[test]

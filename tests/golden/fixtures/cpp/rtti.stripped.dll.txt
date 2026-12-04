@@ -43,7 +43,7 @@
 0x180001670 16 ??_7type_info@@6B@ plt
 0x180001680 16 __CxxFrameHandler3 plt
 0x180001690 6 ?imported_value@@YAHH@Z plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint32_t f_8; uint8_t gap_0xc[0x4]; uint64_t f_10; };
@@ -77,12 +77,12 @@ uint64_t sub_180001600();
 uint64_t sub_180001630();
 void sub_180001510();
 void sub_180001540();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
 /* C++ object initialization or destruction: Root vtable at 0x180002008. */
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 /* ref: 0x180002008 .rdata */
 void sub_180001000(struct S1 *a0, int32_t a1) {
     a0->f_0 = (uintptr_t)(&Root_vtable_0);
@@ -104,7 +104,7 @@ fn <unnamed> @ 0x180001000 (size 32)
 
 == 0x180001020 -
 -- decompile
-/* velk pseudo-C: sub_180001020 @ 0x180001020 */
+/* vlk pseudo-C: sub_180001020 @ 0x180001020 */
 int32_t sub_180001020(uint32_t *a0) {
     uint64_t v1;
 
@@ -128,7 +128,7 @@ fn <unnamed> @ 0x180001020 (size 32)
 == 0x180001040 -
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x180002028. */
-/* velk pseudo-C: sub_180001040 @ 0x180001040 */
+/* vlk pseudo-C: sub_180001040 @ 0x180001040 */
 /* ref: 0x180002028 .rdata */
 struct S2 *sub_180001040(struct S2 *a0, int64_t a1) {
     sub_180001000(a0, a1);
@@ -151,7 +151,7 @@ fn <unnamed> @ 0x180001040 (size 32)
 
 == 0x180001060 -
 -- decompile
-/* velk pseudo-C: sub_180001060 @ 0x180001060 */
+/* vlk pseudo-C: sub_180001060 @ 0x180001060 */
 int32_t sub_180001060(uint32_t *a0) {
     return a0[2] + 1;
 }
@@ -169,7 +169,7 @@ fn <unnamed> @ 0x180001060 (size 16)
 == 0x180001070 -
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x180002028. */
-/* velk pseudo-C: sub_180001070 @ 0x180001070 */
+/* vlk pseudo-C: sub_180001070 @ 0x180001070 */
 /* ref: 0x180002028 .rdata */
 /* ref: 0x1800030e0 .data */
 int64_t sub_180001070(uint64_t *a0) {
@@ -193,7 +193,7 @@ fn <unnamed> @ 0x180001070 (size 32)
 
 == 0x180001090 -
 -- decompile
-/* velk pseudo-C: sub_180001090 @ 0x180001090 */
+/* vlk pseudo-C: sub_180001090 @ 0x180001090 */
 int64_t sub_180001090(void) {
     uint64_t v1;
 
@@ -218,7 +218,7 @@ fn <unnamed> @ 0x180001090 (size 32)
 -- decompile
 /* C++ object initialization or destruction: Multiple vtable at 0x180002048. */
 /* C++ object initialization or destruction: Multiple vtable at 0x180002068. */
-/* velk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
+/* vlk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
 /* ref: 0x180002048 .rdata */
 /* ref: 0x180002068 .rdata */
 struct S1 *sub_1800010b0(struct S1 *a0, int64_t a1) {
@@ -247,7 +247,7 @@ fn <unnamed> @ 0x1800010b0 (size 52)
 
 == 0x1800010f0 -
 -- decompile
-/* velk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
+/* vlk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
 int32_t sub_1800010f0(uint32_t *a0) {
     return a0[2] + 2;
 }
@@ -264,7 +264,7 @@ fn <unnamed> @ 0x1800010f0 (size 16)
 
 == 0x180001100 -
 -- decompile
-/* velk pseudo-C: sub_180001100 @ 0x180001100 */
+/* vlk pseudo-C: sub_180001100 @ 0x180001100 */
 int32_t sub_180001100(uint32_t *a0) {
     uint64_t v1;
 
@@ -288,7 +288,7 @@ fn <unnamed> @ 0x180001100 (size 32)
 == 0x180001120 -
 -- decompile
 /* C++ object initialization or destruction: Virtual vtable at 0x180002088. */
-/* velk pseudo-C: sub_180001120 @ 0x180001120 */
+/* vlk pseudo-C: sub_180001120 @ 0x180001120 */
 /* ref: 0x180002078 .rdata */
 /* ref: 0x180002088 .rdata */
 uint64_t *sub_180001120(uint64_t *a0, int64_t a1, int32_t a2) {
@@ -326,7 +326,7 @@ fn <unnamed> @ 0x180001120 (size 80)
 
 == 0x180001170 -
 -- decompile
-/* velk pseudo-C: sub_180001170 @ 0x180001170 */
+/* vlk pseudo-C: sub_180001170 @ 0x180001170 */
 int64_t sub_180001170(uint64_t *a0) {
     uint64_t v1;
 
@@ -349,7 +349,7 @@ fn <unnamed> @ 0x180001170 (size 32)
 
 == 0x180001190 dispatch
 -- decompile
-/* velk pseudo-C: dispatch @ 0x180001190 */
+/* vlk pseudo-C: dispatch @ 0x180001190 */
 int32_t dispatch(uint64_t *a0) {
     uint64_t *v1 = (uint64_t *)*a0;
     return ((uint64_t (*)())*v1)(a0); /* vtable slot 0 */
@@ -369,7 +369,7 @@ fn dispatch @ 0x180001190 (size 16)
 
 == 0x1800011a0 dispatch_multiple
 -- decompile
-/* velk pseudo-C: dispatch_multiple @ 0x1800011a0 */
+/* vlk pseudo-C: dispatch_multiple @ 0x1800011a0 */
 int32_t dispatch_multiple(uint64_t *a0) {
     uint64_t *v1 = (uint64_t *)a0[2];
     return ((uint64_t (*)())*v1)(a0 + 0x2);
@@ -391,7 +391,7 @@ fn dispatch_multiple @ 0x1800011a0 (size 16)
 -- decompile
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x180002530. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
-/* velk pseudo-C: single @ 0x1800011b0 */
+/* vlk pseudo-C: single @ 0x1800011b0 */
 int32_t single(int32_t a0) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x10]; int64_t f_10; } local_0; /* [sp-28] */
 
@@ -419,7 +419,7 @@ fn single @ 0x1800011b0 (size 63)
 
 == 0x1800011f0 -
 -- decompile
-/* velk pseudo-C: sub_1800011f0 @ 0x1800011f0 */
+/* vlk pseudo-C: sub_1800011f0 @ 0x1800011f0 */
 int64_t sub_1800011f0(int64_t a0, uint64_t a1) {
     return sub_180001070(a1 + 32);
 }
@@ -437,7 +437,7 @@ fn <unnamed> @ 0x1800011f0 (size 32)
 
 == 0x180001210 multiple
 -- decompile
-/* velk pseudo-C: multiple @ 0x180001210 */
+/* vlk pseudo-C: multiple @ 0x180001210 */
 int32_t multiple(int32_t a0) {
     _Alignas(16) uint8_t local_0[0x10]; /* [sp-20] */
     _Alignas(16) uint8_t local_1[0x8]; /* [sp-10] */
@@ -465,7 +465,7 @@ fn multiple @ 0x180001210 (size 48)
 -- decompile
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x1800025a0. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
-/* velk pseudo-C: virtual_base @ 0x180001240 */
+/* vlk pseudo-C: virtual_base @ 0x180001240 */
 int32_t virtual_base(int32_t a0) {
     _Alignas(16) struct __attribute__((packed)) { uint32_t *f_0; uint8_t gap_8[0x20]; int64_t f_28; } local_0; /* [sp-40] */
 
@@ -492,7 +492,7 @@ fn virtual_base @ 0x180001240 (size 78)
 
 == 0x180001290 -
 -- decompile
-/* velk pseudo-C: sub_180001290 @ 0x180001290 */
+/* vlk pseudo-C: sub_180001290 @ 0x180001290 */
 void sub_180001290(int64_t a0, int64_t a1) {
     uint64_t v1;
 
@@ -518,7 +518,7 @@ fn <unnamed> @ 0x180001290 (size 32)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x18000260c. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 0]: catch handler at 0x1800012e0. */
-/* velk pseudo-C: catch_one @ 0x1800012b0 */
+/* vlk pseudo-C: catch_one @ 0x1800012b0 */
 /* ref: 0x180002488 .rdata */
 int32_t catch_one(void) {
     uint32_t local_1; /* [sp-1c] */
@@ -546,7 +546,7 @@ fn catch_one @ 0x1800012b0 (size 36)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x18000260c. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 0]: catch handler at 0x1800012e0. */
-/* velk pseudo-C: catch_one__catch_0 @ 0x1800012e0 */
+/* vlk pseudo-C: catch_one__catch_0 @ 0x1800012e0 */
 int64_t catch_one__catch_0(int64_t a0, struct S3 *a1) {
     a1->f_2c = *(uint32_t *)(a1->f_38);
     return 0x1800012cb;
@@ -576,7 +576,7 @@ fn catch_one__catch_0 @ 0x1800012e0 (size 36)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: catch_many @ 0x180001310 */
+/* vlk pseudo-C: catch_many @ 0x180001310 */
 /* ref: 0x180002488 .rdata */
 int32_t catch_many(void) {
     uint32_t local_1; /* [sp-24] */
@@ -606,7 +606,7 @@ fn catch_many @ 0x180001310 (size 36)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: catch_many__catch_0 @ 0x180001340 */
+/* vlk pseudo-C: catch_many__catch_0 @ 0x180001340 */
 int64_t catch_many__catch_0(int64_t a0, struct S4 *a1) {
     a1->f_24 = *(uint32_t *)(a1->f_38) + 1;
     return 0x18000132b;
@@ -631,7 +631,7 @@ fn catch_many__catch_0 @ 0x180001340 (size 38)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: catch_many__catch_1 @ 0x180001370 */
+/* vlk pseudo-C: catch_many__catch_1 @ 0x180001370 */
 int64_t catch_many__catch_1(int64_t a0, struct S5 *a1) {
     a1->f_24 = a1->f_34 + 2;
     return 0x18000132b;
@@ -656,7 +656,7 @@ fn catch_many__catch_1 @ 0x180001370 (size 36)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: catch_many__catch_2 @ 0x1800013a0 */
+/* vlk pseudo-C: catch_many__catch_2 @ 0x1800013a0 */
 int64_t catch_many__catch_2(int64_t a0, uint32_t *a1) {
     a1[9] = 0xffffffff;
     return 0x18000132b;
@@ -686,7 +686,7 @@ fn catch_many__catch_2 @ 0x1800013a0 (size 34)
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [1, 1]: catch handler at 0x180001430. */
 /* C++ try states [0, 2]: catch handler at 0x180001400. */
-/* velk pseudo-C: catch_nested @ 0x1800013d0 */
+/* vlk pseudo-C: catch_nested @ 0x1800013d0 */
 /* ref: 0x180002488 .rdata */
 int32_t catch_nested(void) {
     uint32_t local_1; /* [sp-24] */
@@ -715,7 +715,7 @@ fn catch_nested @ 0x1800013d0 (size 36)
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [1, 1]: catch handler at 0x180001430. */
 /* C++ try states [0, 2]: catch handler at 0x180001400. */
-/* velk pseudo-C: catch_nested__catch_1 @ 0x180001400 */
+/* vlk pseudo-C: catch_nested__catch_1 @ 0x180001400 */
 int64_t catch_nested__catch_1(int64_t a0, struct S6 *a1) {
     a1->f_24 = *(uint32_t *)(a1->f_30) + 3;
     return 0x1800013eb;
@@ -739,7 +739,7 @@ fn catch_nested__catch_1 @ 0x180001400 (size 39)
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [1, 1]: catch handler at 0x180001430. */
 /* C++ try states [0, 2]: catch handler at 0x180001400. */
-/* velk pseudo-C: catch_nested__catch_0 @ 0x180001430 */
+/* vlk pseudo-C: catch_nested__catch_0 @ 0x180001430 */
 /* ref: 0x180002488 .rdata */
 int64_t catch_nested__catch_0(int64_t a0, struct S7 *a1) {
     a1->f_24 = ((int32_t)(_imported_value__YAHH_Z(a1->f_3c)));
@@ -767,7 +767,7 @@ fn catch_nested__catch_0 @ 0x180001430 (size 39)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x1800028b0. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 1]: catch handler at 0x1800014d0. */
-/* velk pseudo-C: catch_cleanup @ 0x180001460 */
+/* vlk pseudo-C: catch_cleanup @ 0x180001460 */
 /* ref: 0x180002488 .rdata */
 int32_t catch_cleanup(int32_t a0) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x14]; uint32_t f_14; int64_t f_18; } local_0; /* [sp-30] */
@@ -799,7 +799,7 @@ fn catch_cleanup @ 0x180001460 (size 72)
 
 == 0x1800014b0 -
 -- decompile
-/* velk pseudo-C: sub_1800014b0 @ 0x1800014b0 */
+/* vlk pseudo-C: sub_1800014b0 @ 0x1800014b0 */
 int64_t sub_1800014b0(int64_t a0, uint64_t a1) {
     return sub_180001070(a1 + 40);
 }
@@ -820,7 +820,7 @@ fn <unnamed> @ 0x1800014b0 (size 32)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x1800028b0. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 1]: catch handler at 0x1800014d0. */
-/* velk pseudo-C: catch_cleanup__catch_0 @ 0x1800014d0 */
+/* vlk pseudo-C: catch_cleanup__catch_0 @ 0x1800014d0 */
 int64_t catch_cleanup__catch_0(int64_t a0, uint32_t *a1) {
     a1[15] = 0xfffffffe;
     return 0x18000149e;
@@ -839,7 +839,7 @@ fn catch_cleanup__catch_0 @ 0x1800014d0 (size 36)
 
 == 0x180001510 -
 -- decompile
-/* velk pseudo-C: sub_180001510 @ 0x180001510 */
+/* vlk pseudo-C: sub_180001510 @ 0x180001510 */
 void sub_180001510(uint64_t unused_arg_0) {
 }
 -- signature
@@ -886,7 +886,7 @@ fn <unnamed> @ 0x180001510 (size 16)
 == 0x180001520 -
 -- decompile
 /* C++ object initialization or destruction: Other vtable at 0x1800022b8. */
-/* velk pseudo-C: sub_180001520 @ 0x180001520 */
+/* vlk pseudo-C: sub_180001520 @ 0x180001520 */
 /* ref: 0x1800022b8 .rdata */
 void sub_180001520(uint64_t *a0) {
     *a0 = (uintptr_t)(&Other_vtable_0);
@@ -909,7 +909,7 @@ fn <unnamed> @ 0x180001520 (size 16)
 
 == 0x180001530 -
 -- decompile
-/* velk pseudo-C: sub_180001530 @ 0x180001530 */
+/* vlk pseudo-C: sub_180001530 @ 0x180001530 */
 int64_t sub_180001530(uint32_t *a0) {
     return sub_180001170((uint8_t *)a0 + (int32_t)-a0[-1]);
 }
@@ -927,7 +927,7 @@ fn <unnamed> @ 0x180001530 (size 15)
 
 == 0x180001540 -
 -- decompile
-/* velk pseudo-C: sub_180001540 @ 0x180001540 */
+/* vlk pseudo-C: sub_180001540 @ 0x180001540 */
 void sub_180001540(uint64_t unused_arg_0) {
 }
 -- signature
@@ -973,7 +973,7 @@ fn <unnamed> @ 0x180001540 (size 16)
 
 == 0x180001550 -
 -- decompile
-/* velk pseudo-C: sub_180001550 @ 0x180001550 */
+/* vlk pseudo-C: sub_180001550 @ 0x180001550 */
 int64_t sub_180001550(uint64_t a0, int64_t a1) {
     return sub_180001600(a0 - 16, a1);
 }
@@ -991,7 +991,7 @@ fn <unnamed> @ 0x180001550 (size 9)
 
 == 0x180001560 -
 -- decompile
-/* velk pseudo-C: sub_180001560 @ 0x180001560 */
+/* vlk pseudo-C: sub_180001560 @ 0x180001560 */
 int64_t sub_180001560(uint32_t *a0, int64_t a1) {
     return sub_180001630((uint8_t *)a0 + (int32_t)-a0[-1], a1);
 }
@@ -1009,7 +1009,7 @@ fn <unnamed> @ 0x180001560 (size 15)
 
 == 0x180001570 -
 -- decompile
-/* velk pseudo-C: sub_180001570 @ 0x180001570 */
+/* vlk pseudo-C: sub_180001570 @ 0x180001570 */
 int64_t sub_180001570(int64_t a0, int32_t a1) {
     uint64_t v1;
 
@@ -1037,7 +1037,7 @@ fn <unnamed> @ 0x180001570 (size 35)
 
 == 0x1800015a0 -
 -- decompile
-/* velk pseudo-C: sub_1800015a0 @ 0x1800015a0 */
+/* vlk pseudo-C: sub_1800015a0 @ 0x1800015a0 */
 int64_t sub_1800015a0(int64_t a0, int32_t a1) {
     uint64_t v1;
 
@@ -1065,7 +1065,7 @@ fn <unnamed> @ 0x1800015a0 (size 35)
 
 == 0x1800015d0 -
 -- decompile
-/* velk pseudo-C: sub_1800015d0 @ 0x1800015d0 */
+/* vlk pseudo-C: sub_1800015d0 @ 0x1800015d0 */
 int64_t sub_1800015d0(int64_t a0, int32_t a1) {
     int64_t v2 = sub_180001070(a0);
     if ((a1 & 0x1) == 0) {
@@ -1093,7 +1093,7 @@ fn <unnamed> @ 0x1800015d0 (size 45)
 
 == 0x180001600 -
 -- decompile
-/* velk pseudo-C: sub_180001600 @ 0x180001600 */
+/* vlk pseudo-C: sub_180001600 @ 0x180001600 */
 int64_t sub_180001600(int64_t a0, int32_t a1) {
     uint64_t v1;
 
@@ -1121,7 +1121,7 @@ fn <unnamed> @ 0x180001600 (size 35)
 
 == 0x180001630 -
 -- decompile
-/* velk pseudo-C: sub_180001630 @ 0x180001630 */
+/* vlk pseudo-C: sub_180001630 @ 0x180001630 */
 int64_t sub_180001630(uint64_t a0, int32_t a1) {
     uint64_t v2;
 

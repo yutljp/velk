@@ -7,10 +7,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Instant;
 
 use crate::emulation::Options;
-use velk_analysis::ssa::ranges::Fact;
-use velk_ir::ir::{BinOp, Expr};
-use velk_program::program::Program;
-use velk_types::types::{CallKind, Convention};
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_ir::ir::{BinOp, Expr};
+use vlk_program::program::Program;
+use vlk_types::types::{CallKind, Convention};
 
 use super::{Runner, Stop};
 
@@ -244,7 +244,7 @@ impl Runner<'_> {
             } => self.origin(lhs),
             _ => {
                 let mut origin = 0;
-                for child in velk_ir::ir::visit::children(expression) {
+                for child in vlk_ir::ir::visit::children(expression) {
                     origin |= self.origin(child);
                 }
                 if origin & READ != 0 {
@@ -278,7 +278,7 @@ impl Runner<'_> {
         };
         let mut arguments = Vec::new();
         let mut stack_arguments = Vec::new();
-        let width = u64::from(velk_arch::arch::pointer_bytes(self.program.image.isa));
+        let width = u64::from(vlk_arch::arch::pointer_bytes(self.program.image.isa));
         for index in 0..8 {
             let value = self.argument(index, convention, kind).ok();
             if value.is_some()
@@ -472,7 +472,7 @@ impl Runner<'_> {
             if candidate.stack_arguments.iter().any(|address| {
                 *at >= *address
                     && at.saturating_sub(*address)
-                        < u64::from(velk_arch::arch::pointer_bytes(self.program.image.isa))
+                        < u64::from(vlk_arch::arch::pointer_bytes(self.program.image.isa))
             }) {
                 continue;
             }
@@ -580,16 +580,16 @@ fn stored_byte(fact: Fact, offset: u64) -> Fact {
 #[serde(rename_all = "camelCase")]
 pub struct DecodedString {
     /// Address of the output buffer in the emulated address space.
-    #[serde(serialize_with = "velk_base::addr::serialize")]
+    #[serde(serialize_with = "vlk_base::addr::serialize")]
     pub addr: u64,
     /// Function containing the call or inline decoding instructions.
-    #[serde(serialize_with = "velk_base::addr::serialize")]
+    #[serde(serialize_with = "vlk_base::addr::serialize")]
     pub function: u64,
     /// Instruction at the decoder call or the subsequent string use.
-    #[serde(serialize_with = "velk_base::addr::serialize")]
+    #[serde(serialize_with = "vlk_base::addr::serialize")]
     pub site: u64,
     /// Function that produced the bytes; the containing function for inline code.
-    #[serde(serialize_with = "velk_base::addr::serialize")]
+    #[serde(serialize_with = "vlk_base::addr::serialize")]
     pub decoder: u64,
     /// Loaded name of the decoding function, when available.
     pub decoder_name: Option<String>,
@@ -639,7 +639,7 @@ pub(crate) fn decode_text(bytes: &[u8]) -> Option<(&'static str, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     #[test]
     fn text_requires_a_terminator_and_valid_printable_characters() {
@@ -675,22 +675,22 @@ mod tests {
                 let byte = stored_byte(fact, offset);
                 let input = format!(
                     "(and (= (bvand r0 {}) {}) (= (bvand r0 {}) {}))",
-                    velk_smt::smt::constant(fact.ones),
-                    velk_smt::smt::constant(fact.ones),
-                    velk_smt::smt::constant(fact.zeros),
-                    velk_smt::smt::constant(0)
+                    vlk_smt::smt::constant(fact.ones),
+                    vlk_smt::smt::constant(fact.ones),
+                    vlk_smt::smt::constant(fact.zeros),
+                    vlk_smt::smt::constant(0)
                 );
                 let value = format!(
                     "(bvand (bvlshr r0 {}) {})",
-                    velk_smt::smt::constant(offset * 8),
-                    velk_smt::smt::constant(255)
+                    vlk_smt::smt::constant(offset * 8),
+                    vlk_smt::smt::constant(255)
                 );
                 let output = format!(
                     "(and (= (bvand {value} {}) {}) (= (bvand {value} {}) {}))",
-                    velk_smt::smt::constant(byte.ones),
-                    velk_smt::smt::constant(byte.ones),
-                    velk_smt::smt::constant(byte.zeros),
-                    velk_smt::smt::constant(0)
+                    vlk_smt::smt::constant(byte.ones),
+                    vlk_smt::smt::constant(byte.ones),
+                    vlk_smt::smt::constant(byte.zeros),
+                    vlk_smt::smt::constant(0)
                 );
                 proofs.predicate(
                     format!("stored byte {offset} {fact:?}"),

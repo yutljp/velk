@@ -1,11 +1,11 @@
 use super::*;
 
-use velk_base::target::Isa;
-use velk_ir::ir::RegRef;
+use vlk_base::target::Isa;
+use vlk_ir::ir::RegRef;
 
 #[test]
 fn smt_normalized_pointers_preserve_assignments_and_addresses() {
-    use velk_smt::smt::{Proofs, raw_bin};
+    use vlk_smt::smt::{Proofs, raw_bin};
 
     if !Proofs::available() {
         return;
@@ -18,7 +18,7 @@ fn smt_normalized_pointers_preserve_assignments_and_addresses() {
                     let register = VARIABLE_BASE;
                     let before = raw_bin(BinOp::Add, Expr::reg(register, 64), Expr::Const(delta));
                     let mut ir = FunctionIr::single_block(isa, vec![]);
-                    ir.blocks = vec![velk_ir::ir::Block {
+                    ir.blocks = vec![vlk_ir::ir::Block {
                         start: 0,
                         stmts: vec![
                             Stmt::Assign {
@@ -58,7 +58,7 @@ fn smt_normalized_pointers_preserve_assignments_and_addresses() {
                             _ => unreachable!(),
                         };
                         let value =
-                            velk_ir::ir::visit::substitute_values(value.clone(), &substitution);
+                            vlk_ir::ir::visit::substitute_values(value.clone(), &substitution);
                         let mut restored = if assigned {
                             raw_bin(BinOp::Add, value, Expr::Const(phase))
                         } else {
@@ -70,8 +70,8 @@ fn smt_normalized_pointers_preserve_assignments_and_addresses() {
                             _ => unreachable!(),
                         };
                         let renamed = std::collections::HashMap::from([(register, 0), (7, 1)]);
-                        velk_ir::ir::visit::rename_registers(&mut original, &renamed);
-                        velk_ir::ir::visit::rename_registers(&mut restored, &renamed);
+                        vlk_ir::ir::visit::rename_registers(&mut original, &renamed);
+                        vlk_ir::ir::visit::rename_registers(&mut restored, &renamed);
                         proofs.expression(
                             format!(
                                 "{isa:?} size {size} phase {phase} delta {delta} assign {assigned}"
@@ -94,7 +94,7 @@ fn partial_reads_and_writes_keep_the_original_pointer() {
         for partial_write in [false, true] {
             let register = VARIABLE_BASE;
             let mut ir = FunctionIr::single_block(Isa::X86_64, vec![]);
-            ir.blocks = vec![velk_ir::ir::Block {
+            ir.blocks = vec![vlk_ir::ir::Block {
                 start: 0,
                 stmts: vec![
                     Stmt::Assign {

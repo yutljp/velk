@@ -9,8 +9,8 @@ use std::process::Command;
 use flate2::read::GzDecoder;
 use object::{Object, ObjectSymbol};
 use serde_json::json;
-use velk::loader::library::Certainty;
-use velk::service::{Binary, SignatureOptions};
+use vlk::loader::library::Certainty;
+use vlk::service::{Binary, SignatureOptions};
 
 fn fixture(name: &str, directory: &str) -> PathBuf {
     let checked_in = Path::new("tests/library_signatures").join(format!("{name}.gz"));
@@ -441,7 +441,7 @@ fn disabled_defaults_and_user_aliases_do_not_leave_stale_names() {
     let mut binary = Binary::open(&path).unwrap();
     let address = binary.find("XXH32").unwrap().addr;
     let _ = binary.decompile(address, None, None).unwrap();
-    let mut aliases = velk::sigs::bundled().clone();
+    let mut aliases = vlk::sigs::bundled().clone();
     for entry in &mut aliases.entries {
         entry.name = format!("alias_{}", entry.name);
     }
@@ -469,7 +469,7 @@ fn disabled_defaults_and_user_aliases_do_not_leave_stale_names() {
     let named_path = fixture("xxhash.x86_64.O2.elf", "library-options-test");
     let mut named = Binary::open(&named_path).unwrap();
     named
-        .identify(&velk::sigs::Database::new(Vec::new()), None)
+        .identify(&vlk::sigs::Database::new(Vec::new()), None)
         .unwrap();
     assert_eq!(
         named
@@ -486,7 +486,7 @@ fn disabled_defaults_and_user_aliases_do_not_leave_stale_names() {
 #[test]
 fn cli_javascript_and_mcp_show_the_same_evidence_and_options() {
     let path = fixture("xxhash.x86_64.O2.stripped.elf", "library-api-test");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-f")
         .arg(&path)
         .args(["--json", "--limit", "100"])
@@ -503,7 +503,7 @@ fn cli_javascript_and_mcp_show_the_same_evidence_and_options() {
                 function["name"] == "XXH32" && function["library"]["certainty"] == "exact"
             })
     );
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-f")
         .arg(&path)
         .args(["--json", "--no-default-signatures"])
@@ -523,7 +523,7 @@ fn cli_javascript_and_mcp_show_the_same_evidence_and_options() {
     use std::io::Write as _;
     let mut encoder = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
     encoder
-        .write_all(&serde_json::to_vec(&velk::sigs::Database::new(Vec::new())).unwrap())
+        .write_all(&serde_json::to_vec(&vlk::sigs::Database::new(Vec::new())).unwrap())
         .unwrap();
     fs::write(&empty_path, encoder.finish().unwrap()).unwrap();
     let named_path = fixture("xxhash.x86_64.O2.elf", "library-api-test");
@@ -537,13 +537,13 @@ fn cli_javascript_and_mcp_show_the_same_evidence_and_options() {
         function.library.as_ref().unwrap().certainty,
         Certainty::Exact
     );
-    let mut aliases = velk::sigs::bundled().clone();
+    let mut aliases = vlk::sigs::bundled().clone();
     for entry in &mut aliases.entries {
         entry.name = format!("alias_{}", entry.name);
     }
     let alias_path = directory.join("aliases.json");
     fs::write(&alias_path, serde_json::to_vec(&aliases).unwrap()).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-f")
         .arg(&path)
         .args(["--json", "--signatures"])
@@ -564,18 +564,18 @@ fn cli_javascript_and_mcp_show_the_same_evidence_and_options() {
     );
     let code = format!(
         r#"
-const b = velk.open({path});
+const b = vlk.open({path});
 const named = b.getFunction("XXH32");
 if (named.library.certainty !== "exact") throw Error("missing evidence");
 if (!named.decompile().includes("XXH32(")) throw Error("missing C name");
-const disabled = velk.open({path}, {{defaultSignatures:false}});
+const disabled = vlk.open({path}, {{defaultSignatures:false}});
 if (disabled.functions().some(f=>f.library)) throw Error("disabled defaults");
 const unnamed = disabled.getFunction(named.addr);
 if (unnamed.decompile().includes("XXH32(")) throw Error("disabled decompile defaults");
 if (!b.decompile([named])[0].code.includes("XXH32(")) throw Error("missing batch C name");
 if (disabled.decompile([unnamed])[0].code.includes("XXH32(")) throw Error("disabled batch defaults");
 if (b.getFunction("XXH32").library.certainty !== "exact") throw Error("cache options collide");
-const extra = velk.open({path}, {{signatures:[{empty}, {aliases}]}});
+const extra = vlk.open({path}, {{signatures:[{empty}, {aliases}]}});
 if (!extra.functions().some(f=>f.library?.certainty === "ambiguous")) throw Error("user sets missing");
 console.log("library evidence checked");
 "#,
@@ -585,7 +585,7 @@ console.log("library evidence checked");
     );
     let script = path.parent().unwrap().join("check.js");
     fs::write(&script, &code).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-r")
         .arg(script)
         .output()
@@ -597,9 +597,9 @@ console.log("library evidence checked");
     );
     assert!(String::from_utf8_lossy(&output.stdout).contains("library evidence checked"));
     let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
-        "params":{"name":"velk_run_script","arguments":{"code":code}}});
+        "params":{"name":"vlk_run_script","arguments":{"code":code}}});
     // Exercise the actual newline-delimited MCP transport.
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -626,7 +626,7 @@ fn invalid_compressed_databases_report_the_file_and_cause() {
     ] {
         let path = directory.join(name);
         fs::write(&path, bytes).unwrap();
-        let error = velk::sigs::Database::load(&path).unwrap_err().to_string();
+        let error = vlk::sigs::Database::load(&path).unwrap_err().to_string();
         assert!(error.contains(name), "{error}");
     }
 }
@@ -675,7 +675,7 @@ fn scratch_register_match_names_printed_c_and_preserves_reference_results() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
-    let database = velk::sigs::build(&reference, None).unwrap();
+    let database = vlk::sigs::build(&reference, None).unwrap();
     let database_path = directory.join("signatures.json");
     fs::write(&database_path, serde_json::to_vec(&database).unwrap()).unwrap();
     let options = SignatureOptions {

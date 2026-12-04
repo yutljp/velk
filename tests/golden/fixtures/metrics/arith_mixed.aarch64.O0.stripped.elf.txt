@@ -3,15 +3,15 @@
 0x2101c8 96 - unwind,prologue
 0x210228 36 - unwind,prologue
 0x21024c 100 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21019c -
 -- decompile
-/* velk pseudo-C: sub_21019c @ 0x21019c */
+/* vlk pseudo-C: sub_21019c @ 0x21019c */
 int32_t sub_21019c(uint32_t a0, uint32_t a1, uint32_t a2) {
     return a0 + a1 + a2;
 }
@@ -28,7 +28,7 @@ fn <unnamed> @ 0x21019c (size 44)
 
 == 0x2101c8 -
 -- decompile
-/* velk pseudo-C: sub_2101c8 @ 0x2101c8 */
+/* vlk pseudo-C: sub_2101c8 @ 0x2101c8 */
 int32_t sub_2101c8(int32_t a0) {
     int32_t result = 0;
     for (int32_t i = 0; i < a0; i = (uint32_t)i + 1) {
@@ -63,7 +63,7 @@ fn <unnamed> @ 0x2101c8 (size 96)
 
 == 0x210228 -
 -- decompile
-/* velk pseudo-C: sub_210228 @ 0x210228 */
+/* vlk pseudo-C: sub_210228 @ 0x210228 */
 int32_t sub_210228(struct S1 *a0) {
     return a0->f_0 + a0->f_4;
 }
@@ -80,7 +80,7 @@ fn <unnamed> @ 0x210228 (size 36)
 
 == 0x21024c -
 -- decompile
-/* velk pseudo-C: sub_21024c @ 0x21024c */
+/* vlk pseudo-C: sub_21024c @ 0x21024c */
 int32_t sub_21024c(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-10] */
     int32_t i; /* [sp-14] */

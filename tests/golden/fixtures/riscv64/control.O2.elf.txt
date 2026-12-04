@@ -6,15 +6,15 @@
 0x112b8 42 short_circuit symtab,dwarf,unwind
 0x112e2 34 skip_negatives symtab,dwarf,unwind
 0x11304 88 find_pair symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint8_t g_10158[]; /* address: 0x10158 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x11204 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x11204 */
+/* vlk pseudo-C: matrix_trace @ 0x11204 */
 int matrix_trace(int *m, int n) {
     if (0 >= n) {
         return 0;
@@ -76,7 +76,7 @@ fn matrix_trace @ 0x11204 (size 68)
 
 == 0x11248 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x11248 */
+/* vlk pseudo-C: cleanup_on_error @ 0x11248 */
 int cleanup_on_error(int a, int b, int *out) {
     if (((uint64_t)a >> 63 | ((uint64_t)b < 1)) == 0) {
         *out = (int32_t)((int64_t)a / b);
@@ -103,7 +103,7 @@ fn cleanup_on_error @ 0x11248 (size 24)
 
 == 0x11260 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x11260 */
+/* vlk pseudo-C: fallthrough @ 0x11260 */
 /* ref: 0x10158 .rodata */
 int fallthrough(int x) {
     if (3 < (uint64_t)x) {
@@ -128,7 +128,7 @@ fn fallthrough @ 0x11260 (size 26)
 
 == 0x1127a sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x1127a */
+/* vlk pseudo-C: sparse @ 0x1127a */
 int sparse(int x) {
     if (0x3e7 < x) {
         switch (x) {
@@ -181,7 +181,7 @@ fn sparse @ 0x1127a (size 62)
 
 == 0x112b8 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x112b8 */
+/* vlk pseudo-C: short_circuit @ 0x112b8 */
 int short_circuit(int *p, int n) {
     if ((((uintptr_t)p < 1) | (n < 1)) != 0) {
         return 0;
@@ -215,7 +215,7 @@ fn short_circuit @ 0x112b8 (size 42)
 
 == 0x112e2 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x112e2 */
+/* vlk pseudo-C: skip_negatives @ 0x112e2 */
 int skip_negatives(int *p, int n) {
     int32_t result = 0;
     if (0 >= n) {
@@ -252,7 +252,7 @@ fn skip_negatives @ 0x112e2 (size 34)
 
 == 0x11304 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x11304 */
+/* vlk pseudo-C: find_pair @ 0x11304 */
 int find_pair(int *p, int n, int target) {
     int32_t v2 = -1;
     if (0 >= n) {

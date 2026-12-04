@@ -1,11 +1,11 @@
 use super::*;
-use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
 
 #[test]
 fn integer_runtime_results_used_as_pointers_are_typed_once() {
     let result = VARIABLE_BASE;
     let call = |target: u64, args: Vec<Expr>, output: Option<u16>| Stmt::Call {
-        kind: velk::types::CallKind::Invoke,
+        kind: vlk::types::CallKind::Invoke,
         target: Some(target),
         through: None,
         convention: Convention::SysV,
@@ -23,7 +23,7 @@ fn integer_runtime_results_used_as_pointers_are_typed_once() {
                 }]
             })
             .unwrap_or_default(),
-        clobbers: Some(velk::types::Registers(1)),
+        clobbers: Some(vlk::types::Registers(1)),
         via: None,
         at: None,
     };
@@ -40,7 +40,7 @@ fn integer_runtime_results_used_as_pointers_are_typed_once() {
             },
         ],
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [
             (0x1000, "runtime_word".into()),
             (0x2000, "runtime_consume_pointer".into()),
@@ -50,7 +50,7 @@ fn integer_runtime_results_used_as_pointers_are_typed_once() {
         function_returns: [(0x1000, CType::U64), (0x2000, CType::Void)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("runtime_consume_pointer(v"), "{code}");
     assert!(!code.contains("runtime_consume_pointer((void *)"), "{code}");
     assert!(code.contains("(void *)(runtime_word())"), "{code}");
@@ -75,7 +75,7 @@ fn runtime_pointer_return_variables_keep_their_pointer_type() {
             vec![],
             CType::pointer_to(CType::int(1, false)),
             vec![Stmt::Call {
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention,
@@ -114,12 +114,12 @@ fn runtime_pointer_return_variables_keep_their_pointer_type() {
                 at: None,
             }],
         });
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, "runtime_allocate".into())].into(),
             function_returns: [(0x1000, CType::pointer_to(CType::Void))].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(
             code.contains("void *v1") || code.contains("uint8_t *v1"),
             "{code}"
@@ -137,7 +137,7 @@ fn runtime_pointer_return_variables_keep_their_pointer_type() {
 fn go_spilled_pointer_arguments_preserve_full_and_partial_writes() {
     for isa in [Isa::X86_64, Isa::AArch64] {
         for partial in [false, true] {
-            let sp = velk::arch::stack_pointer(isa);
+            let sp = vlk::arch::stack_pointer(isa);
             let slot = Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8));
             let load = Expr::Load {
                 addr: Box::new(slot.clone()),
@@ -160,7 +160,7 @@ fn go_spilled_pointer_arguments_preserve_full_and_partial_writes() {
             }
             for count in [1, 2] {
                 stmts.push(Stmt::Call {
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: if isa == Isa::X86_64 {
@@ -197,14 +197,14 @@ fn go_spilled_pointer_arguments_preserve_full_and_partial_writes() {
             } else {
                 Convention::Aapcs64
             };
-            let symbols = velk::render::Symbols {
+            let symbols = vlk::render::Symbols {
                 functions: [(0x1000, "consume_pointer".into())].into(),
                 function_parameters: [(0x1000, vec![CType::pointer_to(CType::Void), CType::I64])]
                     .into(),
                 function_returns: [(0x1000, CType::Void)].into(),
                 ..Default::default()
             };
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             if !partial {
                 assert!(code.contains("void *local_"), "{code}");
                 assert!(code.contains("consume_pointer(local_"), "{code}");
@@ -241,7 +241,7 @@ fn go_fixture_functions_compile() {
 fn go_interface_conversions_return_full_pointers_and_copy_values() {
     for fixture in ["go_probe", "go_stripped"] {
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
-        let mut prelude = velk::render::Prelude::default();
+        let mut prelude = vlk::render::Prelude::default();
         let mut bodies = String::new();
         for name in ["runtime.convT", "runtime.convTnoptr"] {
             let address = binary.find(name).unwrap().addr;

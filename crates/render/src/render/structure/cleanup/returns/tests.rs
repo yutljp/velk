@@ -1,7 +1,7 @@
 use super::*;
 use crate::render::structure::lower;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Cond, Expr, FunctionIr};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr};
 
 fn guard(then: Vec<Node>, els: Vec<Node>) -> Node {
     Node::If {
@@ -33,7 +33,7 @@ fn increment() -> Node {
 
 #[test]
 fn return_continuations_preserve_values_and_memory_smt() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     let available = Proofs::available();
     let mut proofs = Proofs::default();
@@ -150,7 +150,7 @@ fn return_continuations_keep_the_total_copy_bound() {
 
 #[test]
 fn cleanup_chains_preserve_values_and_memory_smt() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     let available = Proofs::available();
     let mut proofs = Proofs::default();
@@ -249,7 +249,7 @@ fn cleanup_chains_keep_cycles_and_oversized_expansions() {
         }),
         Node::Label(10),
         Node::Stmt(Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 0,
                 width: 64,
             },
@@ -270,7 +270,7 @@ fn cleanup_chains_keep_cycles_and_oversized_expansions() {
 
 #[test]
 fn partial_forward_exits_preserve_values_and_memory_smt() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     let available = Proofs::available();
     let mut proofs = Proofs::default();
@@ -375,7 +375,7 @@ fn partial_forward_exits_keep_labels_and_the_copy_bound() {
 fn printed_return_continuations_execute_the_shared_stores_once() {
     use std::fs;
     use std::process::Command;
-    use velk_types::types::{CType, Param};
+    use vlk_types::types::{CType, Param};
 
     let directory = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("target")
@@ -432,7 +432,7 @@ fn printed_return_continuations_execute_the_shared_stores_once() {
         ir.name = Some(format!("unwind_cleanup_{index}"));
         let call = |target, args| {
             Node::Stmt(Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(target),
                 through: None,
                 convention: ir.convention,
@@ -699,10 +699,10 @@ fn printed_return_continuations_execute_the_shared_stores_once() {
 
 #[test]
 fn nested_label_invalidates_constants_after_the_branch() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let mut nodes = vec![
         Node::Stmt(Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: variable,
                 width: 64,
             },

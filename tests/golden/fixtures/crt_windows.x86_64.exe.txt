@@ -29,7 +29,7 @@
 0x140001148 8 strtol plt
 0x140001150 8 wcscpy_s plt
 0x140001158 8 wcslen plt
-/* velk prelude */
+/* vlk prelude */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -49,11 +49,11 @@ int32_t (strtol)(const char *, char **, int);
 long long (_time64)(long long *);
 size_t (wcslen)(const unsigned short *);
 void *(calloc)(size_t, size_t);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x140001000 crt_stdio
 -- decompile
-/* velk pseudo-C: crt_stdio @ 0x140001000 */
+/* vlk pseudo-C: crt_stdio @ 0x140001000 */
 int crt_stdio(const char *_Str, FILE *_File) {
     return fputs(_Str, _File);
 }
@@ -71,7 +71,7 @@ fn crt_stdio @ 0x140001000 (size 14)
 
 == 0x14000100e crt_alloc
 -- decompile
-/* velk pseudo-C: crt_alloc @ 0x14000100e */
+/* vlk pseudo-C: crt_alloc @ 0x14000100e */
 void *crt_alloc(size_t n, size_t size) {
     return calloc(n, size);
 }
@@ -89,7 +89,7 @@ fn crt_alloc @ 0x14000100e (size 14)
 
 == 0x14000101c crt_number
 -- decompile
-/* velk pseudo-C: crt_number @ 0x14000101c */
+/* vlk pseudo-C: crt_number @ 0x14000101c */
 int32_t crt_number(const char *_Str, char **_EndPtr) {
     return strtol(_Str, _EndPtr, 10);
 }
@@ -107,7 +107,7 @@ fn crt_number @ 0x14000101c (size 20)
 
 == 0x140001030 crt_string
 -- decompile
-/* velk pseudo-C: crt_string @ 0x140001030 */
+/* vlk pseudo-C: crt_string @ 0x140001030 */
 char *crt_string(const char *_Str, int _Val) {
     return strchr(_Str, _Val);
 }
@@ -125,7 +125,7 @@ fn crt_string @ 0x140001030 (size 14)
 
 == 0x14000103e crt_wide
 -- decompile
-/* velk pseudo-C: crt_wide @ 0x14000103e */
+/* vlk pseudo-C: crt_wide @ 0x14000103e */
 size_t crt_wide(const unsigned short *_Str) {
     return wcslen(_Str);
 }
@@ -143,7 +143,7 @@ fn crt_wide @ 0x14000103e (size 14)
 
 == 0x14000104c crt_time
 -- decompile
-/* velk pseudo-C: crt_time @ 0x14000104c */
+/* vlk pseudo-C: crt_time @ 0x14000104c */
 /* ref: 0x140002284 .rdata */
 long long crt_time(long long *a0) {
     return _time64(a0);
@@ -162,7 +162,7 @@ fn crt_time @ 0x14000104c (size 15)
 
 == 0x14000105b crt_math
 -- decompile
-/* velk pseudo-C: crt_math @ 0x14000105b */
+/* vlk pseudo-C: crt_math @ 0x14000105b */
 /* ref: 0x1400022b4 .rdata */
 double crt_math(double _X) {
     double v1 = sin(_X);
@@ -182,7 +182,7 @@ fn crt_math @ 0x14000105b (size 15)
 
 == 0x14000106a crt_secure
 -- decompile
-/* velk pseudo-C: crt_secure @ 0x14000106a */
+/* vlk pseudo-C: crt_secure @ 0x14000106a */
 /* ref: 0x1400022c4 .rdata */
 int crt_secure(char *_Dst, unsigned long long _SizeInBytes, const char *_Src) {
     return strcpy_s(_Dst, _SizeInBytes, _Src);
@@ -201,7 +201,7 @@ fn crt_secure @ 0x14000106a (size 15)
 
 == 0x140001079 crt_wide_secure
 -- decompile
-/* velk pseudo-C: crt_wide_secure @ 0x140001079 */
+/* vlk pseudo-C: crt_wide_secure @ 0x140001079 */
 /* ref: 0x1400022d4 .rdata */
 int crt_wide_secure(unsigned short *_Dst, unsigned long long _SizeInWords, const unsigned short *_Src) {
     return wcscpy_s(_Dst, _SizeInWords, _Src);
@@ -220,7 +220,7 @@ fn crt_wide_secure @ 0x140001079 (size 15)
 
 == 0x140001088 crt_process
 -- decompile
-/* velk pseudo-C: crt_process @ 0x140001088 */
+/* vlk pseudo-C: crt_process @ 0x140001088 */
 /* ref: 0x14000227c .rdata */
 int crt_process(void) {
     return _getpid();
@@ -239,7 +239,7 @@ fn crt_process @ 0x140001088 (size 15)
 
 == 0x140001097 crt_io
 -- decompile
-/* velk pseudo-C: crt_io @ 0x140001097 */
+/* vlk pseudo-C: crt_io @ 0x140001097 */
 /* ref: 0x14000226c .rdata */
 int crt_io(int __fd) {
     return _close(__fd);
@@ -258,7 +258,7 @@ fn crt_io @ 0x140001097 (size 15)
 
 == 0x1400010a6 crt_errno
 -- decompile
-/* velk pseudo-C: crt_errno @ 0x1400010a6 */
+/* vlk pseudo-C: crt_errno @ 0x1400010a6 */
 /* ref: 0x140002274 .rdata */
 int *crt_errno(void) {
     return _errno();
@@ -277,7 +277,7 @@ fn crt_errno @ 0x1400010a6 (size 15)
 
 == 0x1400010b5 crt_locale
 -- decompile
-/* velk pseudo-C: crt_locale @ 0x1400010b5 */
+/* vlk pseudo-C: crt_locale @ 0x1400010b5 */
 char *crt_locale(int _Category, const char *_Locale) {
     return setlocale(_Category, _Locale);
 }
@@ -295,7 +295,7 @@ fn crt_locale @ 0x1400010b5 (size 14)
 
 == 0x1400010c3 crt_ctype
 -- decompile
-/* velk pseudo-C: crt_ctype @ 0x1400010c3 */
+/* vlk pseudo-C: crt_ctype @ 0x1400010c3 */
 /* ref: 0x14000229c .rdata */
 int crt_ctype(int _C) {
     return isalpha(_C);
@@ -314,7 +314,7 @@ fn crt_ctype @ 0x1400010c3 (size 15)
 
 == 0x1400010d2 crt_format
 -- decompile
-/* velk pseudo-C: crt_format @ 0x1400010d2 */
+/* vlk pseudo-C: crt_format @ 0x1400010d2 */
 /* ref: 0x140002000 "%d\n" */
 int crt_format(int a0) {
     return printf("%d\n", a0 & 0xffffffff);
@@ -333,7 +333,7 @@ fn crt_format @ 0x1400010d2 (size 23)
 
 == 0x1400010e9 -
 -- decompile
-/* velk pseudo-C: sub_1400010e9 @ 0x1400010e9 */
+/* vlk pseudo-C: sub_1400010e9 @ 0x1400010e9 */
 void sub_1400010e9(void) {
 }
 -- signature

@@ -1,4 +1,4 @@
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 const X86_NAMES64: [&str; 82] = [
     "rax",
@@ -155,10 +155,10 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
         return format!("t{}", temp_id(index));
     }
     match isa {
-        Isa::AArch64 if index == velk_arch::arch::aarch64::TPIDR_EL0 => "tpidr_el0".to_owned(),
-        Isa::AArch64 if index >= velk_arch::arch::aarch64::V0 => {
-            let number = (index - velk_arch::arch::aarch64::V0) / 2;
-            match ((index - velk_arch::arch::aarch64::V0) % 2, width) {
+        Isa::AArch64 if index == vlk_arch::arch::aarch64::TPIDR_EL0 => "tpidr_el0".to_owned(),
+        Isa::AArch64 if index >= vlk_arch::arch::aarch64::V0 => {
+            let number = (index - vlk_arch::arch::aarch64::V0) / 2;
+            match ((index - vlk_arch::arch::aarch64::V0) % 2, width) {
                 (1, _) => format!("v{number}_hi"),
                 (_, 32) => format!("s{number}"),
                 _ => format!("d{number}"),
@@ -188,24 +188,24 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
             }
         }
         Isa::Arm32 => match index {
-            64..=95 => format!("d{}", index - velk_arch::arch::arm32::D0),
+            64..=95 => format!("d{}", index - vlk_arch::arch::arm32::D0),
             13 => "sp".into(),
             14 => "lr".into(),
             15 => "pc".into(),
             _ => format!("r{index}"),
         },
-        Isa::RiscV64 => match velk_arch::arch::riscv64::NAMES.get(usize::from(index)) {
+        Isa::RiscV64 => match vlk_arch::arch::riscv64::NAMES.get(usize::from(index)) {
             Some(name) => (*name).to_owned(),
-            None if (velk_arch::arch::riscv64::F0..velk_arch::arch::riscv64::F0 + 32)
+            None if (vlk_arch::arch::riscv64::F0..vlk_arch::arch::riscv64::F0 + 32)
                 .contains(&index) =>
             {
-                velk_arch::arch::riscv64::FLOAT_NAMES
-                    [usize::from(index - velk_arch::arch::riscv64::F0)]
+                vlk_arch::arch::riscv64::FLOAT_NAMES
+                    [usize::from(index - vlk_arch::arch::riscv64::F0)]
                 .to_owned()
             }
             None => format!("reg{index}"),
         },
-        Isa::Mips32 => match velk_arch::arch::mips32::NAMES.get(usize::from(index)) {
+        Isa::Mips32 => match vlk_arch::arch::mips32::NAMES.get(usize::from(index)) {
             Some(name) => (*name).to_owned(),
             None => format!("reg{index}"),
         },
@@ -215,7 +215,7 @@ pub fn reg_name(isa: Isa, index: u16, width: u8) -> String {
 
 #[cfg(test)]
 mod tests {
-    use velk_types::types::Registers;
+    use vlk_types::types::Registers;
 
     #[test]
     fn iterates_set_bits_in_order() {

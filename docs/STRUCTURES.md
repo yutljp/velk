@@ -1,16 +1,16 @@
 # Recovered structures
 
-Without debug information, velk infers structure layouts from memory accesses through
+Without debug information, vlk infers structure layouts from memory accesses through
 pointers and prints them as C structures. The CLI's `--card` output and JavaScript's
 `f.card()` include `structureLayouts` when a function has one; MCP exposes the same data
-through `velk_run_script`.
+through `vlk_run_script`.
 
 ```sh
-velk --card tests/fixtures/metrics/struct_arrays.x86_64.O2.stripped.elf 0x201180
+vlk --card tests/fixtures/metrics/struct_arrays.x86_64.O2.stripped.elf 0x201180
 ```
 
 ```js
-const b = velk.open("tests/fixtures/metrics/struct_arrays.x86_64.O2.stripped.elf");
+const b = vlk.open("tests/fixtures/metrics/struct_arrays.x86_64.O2.stripped.elf");
 JSON.stringify(b.getFunction("0x201180").card().structureLayouts)
 ```
 

@@ -1,7 +1,7 @@
 use super::*;
 use crate::smt::raw_bin;
-use velk_ir::ir::{BinOp, Cond, RegRef, Stmt};
-use velk_types::types::Convention;
+use vlk_ir::ir::{BinOp, Cond, RegRef, Stmt};
+use vlk_types::types::Convention;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -52,10 +52,10 @@ fn call() -> Stmt {
 fn call_of(
     convention: Convention,
     args: Option<Vec<Expr>>,
-    abi: Option<std::sync::Arc<velk_types::types::calls::CallAbi>>,
+    abi: Option<std::sync::Arc<vlk_types::types::calls::CallAbi>>,
 ) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
         convention,
@@ -81,7 +81,7 @@ fn application(before: Vec<Block>, after: Vec<Block>) -> Application {
         stack_entries: Default::default(),
         private_frame: None,
         frames: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         entry_alignment: None,
         returned: Some(64),
         narrow_results: BTreeSet::new(),
@@ -118,7 +118,7 @@ fn assuming(
             stack_entries: Default::default(),
             private_frame: None,
             frames: None,
-            convention: velk_types::types::Convention::SysV,
+            convention: vlk_types::types::Convention::SysV,
             entry_alignment: None,
             returned,
             narrow_results,
@@ -135,7 +135,7 @@ fn assuming(
 fn aligned(
     before: Vec<Block>,
     after: Vec<Block>,
-    alignment: Option<velk_types::types::EntryAlignment>,
+    alignment: Option<vlk_types::types::EntryAlignment>,
 ) -> Verdict {
     check(
         &Application {
@@ -149,7 +149,7 @@ fn aligned(
             stack_entries: Default::default(),
             private_frame: None,
             frames: None,
-            convention: velk_types::types::Convention::SysV,
+            convention: vlk_types::types::Convention::SysV,
             entry_alignment: alignment.map(|alignment| (4, alignment)),
             returned: Some(64),
             narrow_results: BTreeSet::new(),
@@ -257,7 +257,7 @@ fn functions_are_compared_across_blocks_and_loops() {
 
     // A register a call changes keeps its value when an output takes
     // the change, and does not when none does.
-    let routed = |outputs: Vec<velk_ir::ir::CallOutput>| {
+    let routed = |outputs: Vec<vlk_ir::ir::CallOutput>| {
         let mut changing = call();
         if let Stmt::Call {
             outputs: taken,
@@ -266,7 +266,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         } = &mut changing
         {
             *taken = outputs;
-            let mut changed = velk_types::types::Registers::default();
+            let mut changed = vlk_types::types::Registers::default();
             changed.insert(0);
             *clobbers = Some(changed);
         }
@@ -279,7 +279,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         )
     };
     assert_eq!(
-        routed(vec![velk_ir::ir::CallOutput {
+        routed(vec![vlk_ir::ir::CallOutput {
             register: 0,
             dest: RegRef {
                 index: 11,
@@ -318,7 +318,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 vec![
                     assign(
                         2,
-                        merged(Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new())),
+                        merged(Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new())),
                     ),
                     returned,
                 ],
@@ -340,7 +340,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 index: 3,
                 width: 64,
             },
-            value: Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new()),
+            value: Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()),
         };
         let tail = block(
             1,
@@ -390,7 +390,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                             index: 3,
                             width: 64,
                         },
-                        value: Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new()),
+                        value: Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()),
                     },
                     br(1),
                 ],
@@ -436,7 +436,7 @@ fn functions_are_compared_across_blocks_and_loops() {
     // arguments on both sides of a renaming, and to others.
     let crc = |second: u16| {
         Expr::apply(
-            velk_ir::ir::Operation::Crc32 {
+            vlk_ir::ir::Operation::Crc32 {
                 castagnoli: true,
                 bits: 32,
             },
@@ -623,10 +623,10 @@ fn functions_are_compared_across_blocks_and_loops() {
         };
         let exchange = Stmt::Machine {
             at: None,
-            instruction: velk_ir::ir::MachineInstruction::Atomic {
-                op: velk_ir::ir::AtomicOp::Exchange,
+            instruction: vlk_ir::ir::MachineInstruction::Atomic {
+                op: vlk_ir::ir::AtomicOp::Exchange,
                 width: 8,
-                ordering: velk_ir::ir::Ordering::SeqCst,
+                ordering: vlk_ir::ir::Ordering::SeqCst,
             },
             inputs: vec![r(1), r(3)],
             outputs: vec![RegRef {
@@ -812,14 +812,14 @@ fn functions_are_compared_across_blocks_and_loops() {
             alignment,
         )
     };
-    let called = velk_types::types::EntryAlignment {
+    let called = vlk_types::types::EntryAlignment {
         residue: 8,
         modulus: 16,
     };
     assert_eq!(rounded(Some(called)), Verdict::Proved);
     assert!(not_proved(&rounded(None)));
     assert!(not_proved(&rounded(Some(
-        velk_types::types::EntryAlignment {
+        vlk_types::types::EntryAlignment {
             residue: 0,
             modulus: 16
         }
@@ -876,7 +876,7 @@ fn functions_are_compared_across_blocks_and_loops() {
     let result = |narrow: BTreeSet<u64>| {
         let mut calling = call();
         if let Stmt::Call { outputs, .. } = &mut calling {
-            *outputs = vec![velk_ir::ir::CallOutput {
+            *outputs = vec![vlk_ir::ir::CallOutput {
                 register: 0,
                 dest: RegRef {
                     index: 10,
@@ -923,7 +923,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 stack_entries: Default::default(),
                 private_frame: None,
                 frames: None,
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,
                 returned: Some(64),
                 narrow_results: BTreeSet::new(),
@@ -964,7 +964,7 @@ fn functions_are_compared_across_blocks_and_loops() {
                 stack_entries: Default::default(),
                 private_frame: None,
                 frames: None,
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 entry_alignment: None,
                 returned: Some(64),
                 narrow_results: BTreeSet::new(),
@@ -1078,7 +1078,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         let lanes = || assign(18, raw_bin(BinOp::Add, r(7), Expr::Const(1)));
         let mut moved = lanes();
         if let Stmt::Assign { dest, .. } = &mut moved {
-            dest.index = velk_ir::ir::VARIABLE_BASE;
+            dest.index = vlk_ir::ir::VARIABLE_BASE;
         }
         let mut application = application(
             vec![block(0, vec![lanes(), call(), ret(Expr::Const(0))])],
@@ -1150,7 +1150,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         };
         let upper = if undefined {
             Expr::Apply {
-                op: velk_ir::ir::Operation::Undefined,
+                op: vlk_ir::ir::Operation::Undefined,
                 args: Vec::new(),
             }
         } else {
@@ -1178,7 +1178,7 @@ fn functions_are_compared_across_blocks_and_loops() {
     // which the rewritten value, saying they are zero, does not leave open.
     let folded = |byte: u64| {
         let undefined = Expr::Apply {
-            op: velk_ir::ir::Operation::Undefined,
+            op: vlk_ir::ir::Operation::Undefined,
             args: Vec::new(),
         };
         let stored = |value: Expr| {
@@ -1216,7 +1216,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         };
         verdict(vec![block(0, stored(old))], vec![block(0, stored(new))])
     };
-    let undefined = || Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new());
+    let undefined = || Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
     assert_eq!(
         masked(
             raw_bin(BinOp::And, undefined(), Expr::Const(1)),
@@ -1259,7 +1259,7 @@ fn functions_are_compared_across_blocks_and_loops() {
         };
         let setting = block(2, vec![assign(1, r(3)), br(1)]);
         let undefined = Expr::Apply {
-            op: velk_ir::ir::Operation::Undefined,
+            op: vlk_ir::ir::Operation::Undefined,
             args: Vec::new(),
         };
         verdict(
@@ -1622,7 +1622,7 @@ fn functions_are_compared_across_blocks_and_loops() {
             stack_entries: Default::default(),
             private_frame: None,
             frames: None,
-            convention: velk_types::types::Convention::SysV,
+            convention: vlk_types::types::Convention::SysV,
             entry_alignment: None,
             returned: Some(64),
             narrow_results: BTreeSet::new(),
@@ -1780,7 +1780,7 @@ fn a_difference_after_an_assignment_suggests_an_equation_over_the_entry_values()
     );
     // Nor is one assigned an operation the solver has no meaning for.
     let divided = Expr::Apply {
-        op: velk_ir::ir::Operation::WideDivide {
+        op: vlk_ir::ir::Operation::WideDivide {
             signed: false,
             remainder: false,
             bits: 16,
@@ -2419,7 +2419,7 @@ fn the_moves_of_the_stack_pointer_may_go_with_the_saves_they_made_room_for() {
 
 /// A call of the `AArch64` procedure call standard, declared when `abi` is
 /// given, that changes no register: the tests' stack pointer is x4 here.
-fn aapcs_call(abi: Option<std::sync::Arc<velk_types::types::calls::CallAbi>>) -> Stmt {
+fn aapcs_call(abi: Option<std::sync::Arc<vlk_types::types::calls::CallAbi>>) -> Stmt {
     let mut call = call_of(Convention::Aapcs64, Some(Vec::new()), abi);
     if let Stmt::Call { clobbers, .. } = &mut call {
         *clobbers = Some(Default::default());
@@ -2432,12 +2432,12 @@ fn aapcs_call(abi: Option<std::sync::Arc<velk_types::types::calls::CallAbi>>) ->
 fn declared(
     dependencies: Vec<u16>,
     deferred_memory: bool,
-) -> std::sync::Arc<velk_types::types::calls::CallAbi> {
+) -> std::sync::Arc<vlk_types::types::calls::CallAbi> {
     use std::sync::Arc;
-    use velk_types::types::calls::{CallAbi, CallDeclaration, CallFallback};
-    use velk_types::types::{AbiIssue, CType, DeclaredSignature};
+    use vlk_types::types::calls::{CallAbi, CallDeclaration, CallFallback};
+    use vlk_types::types::{AbiIssue, CType, DeclaredSignature};
     Arc::new(CallAbi {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         declaration: Arc::new(CallDeclaration {
             signature: DeclaredSignature {
                 params: Vec::new(),
@@ -2562,17 +2562,14 @@ fn concrete_runs_break_only_equations_some_state_breaks() {
 
     // A rewritten side with an undefined value of its own is not run.
     let mut undefined = blocks.clone();
-    undefined[0].stmts[0] = assign(
-        1,
-        Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new()),
-    );
+    undefined[0].stmts[0] = assign(1, Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()));
     let broken = samples::broken(&application(blocks, undefined), &candidates);
     assert!(broken.iter().all(BTreeSet::is_empty));
 }
 
 #[test]
 fn undefined_bits_handed_on_may_be_anything() {
-    let undefined = || Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new());
+    let undefined = || Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
     // A byte written over a register left undefined on one path, defined
     // on the other, and returned through a 32-bit mask in a later block.
     let partial = || {

@@ -37,7 +37,7 @@ miri_checks() {
     cargo +nightly miri test --lib instruction_words -- --test-threads 5 || return 1
     cargo +nightly miri test --lib leb_overflow -- --test-threads 5 || return 1
     cargo +nightly miri test --lib record_readers_bound -- --test-threads 5 || return 1
-    cargo +nightly miri test --bin velk closed_pipe_signal -- --test-threads 5 > target/verification/miri-signal.log 2>&1
+    cargo +nightly miri test --bin vlk closed_pipe_signal -- --test-threads 5 > target/verification/miri-signal.log 2>&1
     result=$?
     cat target/verification/miri-signal.log
     if [ "$result" -ne 0 ]; then

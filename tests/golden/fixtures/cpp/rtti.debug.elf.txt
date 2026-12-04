@@ -43,7 +43,7 @@
 0x201df0 16 imported_value(int) plt
 0x201e00 16 __cxa_begin_catch plt
 0x201e10 16 __cxa_end_catch plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct Root { uint8_t gap_0x0[0x8]; int number; uint8_t gap_0xc[0x4]; };
@@ -72,18 +72,18 @@ uint64_t Virtual__value();
 uint64_t dispatch();
 uint64_t imported_value();
 uint64_t operator_delete_201a5a();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-uint64_t velk_exception_selector(void);
-uint64_t velk_exception_value(void);
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+uint64_t vlk_exception_selector(void);
+uint64_t vlk_exception_value(void);
 void (_Unwind_Resume)(void *);
 void (__cxa_end_catch)(void);
 void *(__cxa_begin_catch)(void *);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201a30 Root::Root(int)
 -- decompile
 /* C++ object initialization or destruction: Root vtable at 0x202e30. */
-/* velk pseudo-C: Root::Root(int) @ 0x201a30 */
+/* vlk pseudo-C: Root::Root(int) @ 0x201a30 */
 /* ref: 0x202e30 .data.rel.ro */
 void Root__Root(struct Root *this, int value) {
     *(uint64_t *)(this) = (uintptr_t)(&Root_vtable_0);
@@ -104,7 +104,7 @@ fn Root::Root(int) @ 0x201a30 (size 14)
 
 == 0x201a40 Root::value() const
 -- decompile
-/* velk pseudo-C: Root::value() const @ 0x201a40 */
+/* vlk pseudo-C: Root::value() const @ 0x201a40 */
 struct Root { uint8_t gap_0x0[0x8]; int number; uint8_t gap_0xc[0x4]; };
 void Root__value(struct Root *this) {
     int32_t v1 = this->number;
@@ -123,7 +123,7 @@ fn Root::value() const @ 0x201a40 (size 4)
 
 == 0x201a44 Root::~Root()
 -- decompile
-/* velk pseudo-C: Root::~Root() @ 0x201a44 */
+/* vlk pseudo-C: Root::~Root() @ 0x201a44 */
 void Root___Root_201a44(struct Root *this) {
 }
 -- signature
@@ -139,7 +139,7 @@ fn Root::~Root() @ 0x201a44 (size 1)
 
 == 0x201a50 Root::~Root()
 -- decompile
-/* velk pseudo-C: Root::~Root() @ 0x201a50 */
+/* vlk pseudo-C: Root::~Root() @ 0x201a50 */
 void Root___Root_201a50(struct Root *this) {
     operator_delete_201a5a();
 }
@@ -157,7 +157,7 @@ fn Root::~Root() @ 0x201a50 (size 10)
 
 == 0x201a5a operator delete(void*, unsigned long)
 -- decompile
-/* velk pseudo-C: operator delete(void*, unsigned long) @ 0x201a5a */
+/* vlk pseudo-C: operator delete(void*, unsigned long) @ 0x201a5a */
 void operator_delete_201a5a(void *a0, unsigned long a1) {
 }
 -- signature
@@ -174,7 +174,7 @@ fn operator delete(void*, unsigned long) @ 0x201a5a (size 1)
 == 0x201a60 Single::Single(int)
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x202e58. */
-/* velk pseudo-C: Single::Single(int) @ 0x201a60 */
+/* vlk pseudo-C: Single::Single(int) @ 0x201a60 */
 /* ref: 0x202e58 .data.rel.ro */
 void Single__Single(struct Single *this, int value) {
     Root__Root(this, value);
@@ -195,7 +195,7 @@ fn Single::Single(int) @ 0x201a60 (size 21)
 
 == 0x201a78 Single::value() const
 -- decompile
-/* velk pseudo-C: Single::value() const @ 0x201a78 */
+/* vlk pseudo-C: Single::value() const @ 0x201a78 */
 void Single__value(struct Single *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this + 0x8);
 }
@@ -214,7 +214,7 @@ fn Single::value() const @ 0x201a78 (size 6)
 == 0x201a80 Single::~Single()
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x202e58. */
-/* velk pseudo-C: Single::~Single() @ 0x201a80 */
+/* vlk pseudo-C: Single::~Single() @ 0x201a80 */
 /* ref: 0x202e58 .data.rel.ro */
 /* ref: 0x204160 .bss */
 void Single___Single_201a80(struct Single *this) {
@@ -237,7 +237,7 @@ fn Single::~Single() @ 0x201a80 (size 17)
 
 == 0x201aa0 Single::~Single()
 -- decompile
-/* velk pseudo-C: Single::~Single() @ 0x201aa0 */
+/* vlk pseudo-C: Single::~Single() @ 0x201aa0 */
 void Single___Single_201aa0(struct Single *this) {
     Single___Single_201a80(this);
     operator_delete_201a5a();
@@ -257,7 +257,7 @@ fn Single::~Single() @ 0x201aa0 (size 23)
 
 == 0x201ab8 Other::other() const
 -- decompile
-/* velk pseudo-C: Other::other() const @ 0x201ab8 */
+/* vlk pseudo-C: Other::other() const @ 0x201ab8 */
 void Other__other(struct Other *this) {
 }
 -- signature
@@ -273,7 +273,7 @@ fn Other::other() const @ 0x201ab8 (size 6)
 
 == 0x201abe Other::~Other()
 -- decompile
-/* velk pseudo-C: Other::~Other() @ 0x201abe */
+/* vlk pseudo-C: Other::~Other() @ 0x201abe */
 void Other___Other_201abe(struct Other *this) {
 }
 -- signature
@@ -289,7 +289,7 @@ fn Other::~Other() @ 0x201abe (size 1)
 
 == 0x201ac0 Other::~Other()
 -- decompile
-/* velk pseudo-C: Other::~Other() @ 0x201ac0 */
+/* vlk pseudo-C: Other::~Other() @ 0x201ac0 */
 void Other___Other_201ac0(struct Other *this) {
     operator_delete_201a5a();
 }
@@ -309,7 +309,7 @@ fn Other::~Other() @ 0x201ac0 (size 10)
 -- decompile
 /* C++ object initialization or destruction: Multiple vtable at 0x202e80. */
 /* C++ object initialization or destruction: Multiple vtable at 0x202eb0. */
-/* velk pseudo-C: Multiple::Multiple(int) @ 0x201ad0 */
+/* vlk pseudo-C: Multiple::Multiple(int) @ 0x201ad0 */
 /* ref: 0x202e80 .data.rel.ro */
 /* ref: 0x202eb0 .data.rel.ro */
 void Multiple__Multiple(struct Multiple *this, int value) {
@@ -337,7 +337,7 @@ fn Multiple::Multiple(int) @ 0x201ad0 (size 41)
 
 == 0x201b00 Multiple::value() const
 -- decompile
-/* velk pseudo-C: Multiple::value() const @ 0x201b00 */
+/* vlk pseudo-C: Multiple::value() const @ 0x201b00 */
 void Multiple__value(struct Multiple *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this + 0x8);
 }
@@ -355,7 +355,7 @@ fn Multiple::value() const @ 0x201b00 (size 7)
 
 == 0x201b08 Multiple::other() const
 -- decompile
-/* velk pseudo-C: Multiple::other() const @ 0x201b08 */
+/* vlk pseudo-C: Multiple::other() const @ 0x201b08 */
 void Multiple__other(struct Multiple *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this + 0x8);
 }
@@ -373,7 +373,7 @@ fn Multiple::other() const @ 0x201b08 (size 7)
 
 == 0x201b10 {virtual override thunk({offset(-16)}, Multiple::other() const)}
 -- decompile
-/* velk pseudo-C: {virtual override thunk({offset(-16)}, Multiple::other() const)} @ 0x201b10 */
+/* vlk pseudo-C: {virtual override thunk({offset(-16)}, Multiple::other() const)} @ 0x201b10 */
 void _virtual_override_thunk__offset__16____Multiple__other___const__(uint64_t a0) {
     Multiple__other(a0 - 16);
 }
@@ -391,7 +391,7 @@ fn {virtual override thunk({offset(-16)}, Multiple::other() const)} @ 0x201b10 (
 
 == 0x201b1a Multiple::~Multiple()
 -- decompile
-/* velk pseudo-C: Multiple::~Multiple() @ 0x201b1a */
+/* vlk pseudo-C: Multiple::~Multiple() @ 0x201b1a */
 void Multiple___Multiple_201b1a(struct Multiple *this) {
 }
 -- signature
@@ -407,7 +407,7 @@ fn Multiple::~Multiple() @ 0x201b1a (size 1)
 
 == 0x201b1c {virtual override thunk({offset(-16)}, Multiple::~Multiple())}
 -- decompile
-/* velk pseudo-C: {virtual override thunk({offset(-16)}, Multiple::~Multiple())} @ 0x201b1c */
+/* vlk pseudo-C: {virtual override thunk({offset(-16)}, Multiple::~Multiple())} @ 0x201b1c */
 void _virtual_override_thunk__offset__16____Multiple___Multiple_____201b1c(void) {
 }
 -- signature
@@ -423,7 +423,7 @@ fn {virtual override thunk({offset(-16)}, Multiple::~Multiple())} @ 0x201b1c (si
 
 == 0x201b20 Multiple::~Multiple()
 -- decompile
-/* velk pseudo-C: Multiple::~Multiple() @ 0x201b20 */
+/* vlk pseudo-C: Multiple::~Multiple() @ 0x201b20 */
 void Multiple___Multiple_201b20(struct Multiple *this) {
     operator_delete_201a5a();
 }
@@ -441,7 +441,7 @@ fn Multiple::~Multiple() @ 0x201b20 (size 10)
 
 == 0x201b30 {virtual override thunk({offset(-16)}, Multiple::~Multiple())}
 -- decompile
-/* velk pseudo-C: {virtual override thunk({offset(-16)}, Multiple::~Multiple())} @ 0x201b30 */
+/* vlk pseudo-C: {virtual override thunk({offset(-16)}, Multiple::~Multiple())} @ 0x201b30 */
 void _virtual_override_thunk__offset__16____Multiple___Multiple_____201b30(void) {
     Multiple___Multiple_201b20();
 }
@@ -459,7 +459,7 @@ fn {virtual override thunk({offset(-16)}, Multiple::~Multiple())} @ 0x201b30 (si
 
 == 0x201b40 Virtual::Virtual(int)
 -- decompile
-/* velk pseudo-C: Virtual::Virtual(int) @ 0x201b40 */
+/* vlk pseudo-C: Virtual::Virtual(int) @ 0x201b40 */
 struct Virtual { uint8_t gap_0x0[0x8]; int extra; uint8_t gap_0xc[0x14]; };
 void Virtual__Virtual_201b40(struct Virtual *this, void **vtt, int value) {
     uint64_t *v1 = *vtt;
@@ -486,7 +486,7 @@ fn Virtual::Virtual(int) @ 0x201b40 (size 26)
 -- decompile
 /* C++ object initialization or destruction: Virtual vtable at 0x202ee0. */
 /* C++ object initialization or destruction: Virtual vtable at 0x202f18. */
-/* velk pseudo-C: Virtual::Virtual(int) @ 0x201b60 */
+/* vlk pseudo-C: Virtual::Virtual(int) @ 0x201b60 */
 /* ref: 0x202ee0 .data.rel.ro */
 /* ref: 0x202f18 .data.rel.ro */
 void Virtual__Virtual_201b60(struct Virtual *this, int value) {
@@ -514,7 +514,7 @@ fn Virtual::Virtual(int) @ 0x201b60 (size 43)
 
 == 0x201b90 Virtual::value() const
 -- decompile
-/* velk pseudo-C: Virtual::value() const @ 0x201b90 */
+/* vlk pseudo-C: Virtual::value() const @ 0x201b90 */
 struct Virtual { uint8_t gap_0x0[0x8]; int extra; uint8_t gap_0xc[0x14]; };
 void Virtual__value(struct Virtual *this) {
     int32_t v1 = this->extra + *(uint32_t *)((uint8_t *)this + *(uint64_t *)(*(uint64_t *)(this) - 0x18) + 0x8);
@@ -533,7 +533,7 @@ fn Virtual::value() const @ 0x201b90 (size 15)
 
 == 0x201ba0 {virtual override thunk({virtual offset(0, -24)}, Virtual::value() const)}
 -- decompile
-/* velk pseudo-C: {virtual override thunk({virtual offset(0, -24)}, Virtual::value() const)} @ 0x201ba0 */
+/* vlk pseudo-C: {virtual override thunk({virtual offset(0, -24)}, Virtual::value() const)} @ 0x201ba0 */
 void _virtual_override_thunk__virtual_offset_0___24____Virtual__value___const__(uint64_t *a0) {
     Virtual__value((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18));
 }
@@ -551,7 +551,7 @@ fn {virtual override thunk({virtual offset(0, -24)}, Virtual::value() const)} @ 
 
 == 0x201bac Virtual::~Virtual()
 -- decompile
-/* velk pseudo-C: Virtual::~Virtual() @ 0x201bac */
+/* vlk pseudo-C: Virtual::~Virtual() @ 0x201bac */
 void Virtual___Virtual_201bac(struct Virtual *this, void **vtt) {
 }
 -- signature
@@ -567,7 +567,7 @@ fn Virtual::~Virtual() @ 0x201bac (size 1)
 
 == 0x201bae Virtual::~Virtual()
 -- decompile
-/* velk pseudo-C: Virtual::~Virtual() @ 0x201bae */
+/* vlk pseudo-C: Virtual::~Virtual() @ 0x201bae */
 void Virtual___Virtual_201bae(struct Virtual *this) {
 }
 -- signature
@@ -583,7 +583,7 @@ fn Virtual::~Virtual() @ 0x201bae (size 1)
 
 == 0x201bb0 {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())}
 -- decompile
-/* velk pseudo-C: {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())} @ 0x201bb0 */
+/* vlk pseudo-C: {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())} @ 0x201bb0 */
 void _virtual_override_thunk__virtual_offset_0___32____Virtual___Virtual_____201bb0(void) {
 }
 -- signature
@@ -599,7 +599,7 @@ fn {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())} @ 0x2
 
 == 0x201bc0 Virtual::~Virtual()
 -- decompile
-/* velk pseudo-C: Virtual::~Virtual() @ 0x201bc0 */
+/* vlk pseudo-C: Virtual::~Virtual() @ 0x201bc0 */
 void Virtual___Virtual_201bc0(struct Virtual *this) {
     operator_delete_201a5a();
 }
@@ -617,7 +617,7 @@ fn Virtual::~Virtual() @ 0x201bc0 (size 10)
 
 == 0x201bd0 {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())}
 -- decompile
-/* velk pseudo-C: {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())} @ 0x201bd0 */
+/* vlk pseudo-C: {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())} @ 0x201bd0 */
 void _virtual_override_thunk__virtual_offset_0___32____Virtual___Virtual_____201bd0(uint64_t *a0) {
     uint32_t v2 = (uintptr_t)((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x20));
     Virtual___Virtual_201bc0();
@@ -637,7 +637,7 @@ fn {virtual override thunk({virtual offset(0, -32)}, Virtual::~Virtual())} @ 0x2
 
 == 0x201be0 dispatch
 -- decompile
-/* velk pseudo-C: dispatch @ 0x201be0 */
+/* vlk pseudo-C: dispatch @ 0x201be0 */
 struct Root_vtable { uint64_t (*value)(); };
 struct Root_2 { struct Root_vtable *vtable; };
 int dispatch(struct Root *object) {
@@ -658,7 +658,7 @@ fn dispatch @ 0x201be0 (size 5)
 
 == 0x201be8 dispatch_multiple
 -- decompile
-/* velk pseudo-C: dispatch_multiple @ 0x201be8 */
+/* vlk pseudo-C: dispatch_multiple @ 0x201be8 */
 struct Multiple_vtable { uint64_t slots[3]; int (*other)(void *); };
 struct Root_base { unsigned char bytes[8]; };
 struct Other_base { unsigned char bytes[8]; };
@@ -681,9 +681,9 @@ fn dispatch_multiple @ 0x201be8 (size 6)
 
 == 0x201bf0 single
 -- decompile
-/* velk pseudo-C: single @ 0x201bf0 */
+/* vlk pseudo-C: single @ 0x201bf0 */
 int single(int value) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     _Alignas(16) uint8_t local_0[0x10]; /* [sp-18] */
 
     Single__Single(local_0, value & 0xffffffff);
@@ -693,7 +693,7 @@ int single(int value) {
 /* landing pad: an exception thrown by a call at 0x201c02-0x201c0a arrives here */
 L_201c1c:
     Single___Single_201a80(rsp);
-    _Unwind_Resume((void *)velk_exception_value());
+    _Unwind_Resume((void *)vlk_exception_value());
 }
 -- signature
 int (int value)
@@ -717,7 +717,7 @@ fn single @ 0x201bf0 (size 63)
 
 == 0x201c30 multiple
 -- decompile
-/* velk pseudo-C: multiple @ 0x201c30 */
+/* vlk pseudo-C: multiple @ 0x201c30 */
 int multiple(int value) {
     _Alignas(16) uint8_t local_0[0x18]; /* [sp-28] */
 
@@ -742,7 +742,7 @@ fn multiple @ 0x201c30 (size 46)
 
 == 0x201c60 virtual_base
 -- decompile
-/* velk pseudo-C: virtual_base @ 0x201c60 */
+/* vlk pseudo-C: virtual_base @ 0x201c60 */
 int virtual_base(int value) {
     _Alignas(16) uint8_t local_0[0x20]; /* [sp-28] */
 
@@ -771,12 +771,12 @@ fn virtual_base @ 0x201c60 (size 40)
 /* try { protected code [0x201c91, 0x201c96) }
    catch (Error) { handler L_201c98; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: catch_one @ 0x201c90 */
+/* vlk pseudo-C: catch_one @ 0x201c90 */
 int catch_one(int value) {
     return imported_value();
 /* landing pad: an exception thrown by a call at 0x201c91-0x201c96 arrives here */
 L_201c98:;
-    uint32_t *v2 = __cxa_begin_catch((void *)velk_exception_value());
+    uint32_t *v2 = __cxa_begin_catch((void *)vlk_exception_value());
     int32_t v3 = *v2;
     __cxa_end_catch();
     return v3;
@@ -806,9 +806,9 @@ fn catch_one @ 0x201c90 (size 27)
    catch (int) { handler L_201cbf; }
    catch (...) { handler L_201cbf; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: catch_many @ 0x201cb0 */
+/* vlk pseudo-C: catch_many @ 0x201cb0 */
 int catch_many(int value) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v5;
     uint64_t v9;
     uint64_t v10;
@@ -827,8 +827,8 @@ L_201cb8:
     return v1;
 /* landing pad: an exception thrown by a call at 0x201cb3-0x201cb8 arrives here */
 L_201cbf:;
-    int32_t v2 = velk_exception_selector();
-    void *v3 = (void *)velk_exception_value();
+    int32_t v2 = vlk_exception_selector();
+    void *v3 = (void *)vlk_exception_value();
     if (v2 != 3) {
         v4 = __cxa_begin_catch(v3);
         if (v2 != 2) {
@@ -892,9 +892,9 @@ fn catch_many @ 0x201cb0 (size 69)
    catch (Error) { handler L_201d30; }
    cleanup { handler L_201d30; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: catch_nested @ 0x201d00 */
+/* vlk pseudo-C: catch_nested @ 0x201d00 */
 int catch_nested(int value) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v5;
     uint64_t v7;
     uint64_t v8;
@@ -911,8 +911,8 @@ L_201d09:
     return v1;
 /* landing pad: an exception thrown by a call at 0x201d04-0x201d09 arrives here */
 L_201d11:;
-    int32_t v2 = velk_exception_selector();
-    void *v3 = (void *)velk_exception_value();
+    int32_t v2 = vlk_exception_selector();
+    void *v3 = (void *)vlk_exception_value();
     if (v2 == 2) {
         uint32_t *v4 = __cxa_begin_catch(v3);
         int32_t v10 = imported_value(*v4);
@@ -921,8 +921,8 @@ L_201d11:;
         return v10;
     /* landing pad: an exception thrown by a call at 0x201d27-0x201d2c arrives here */
     L_201d30:
-        v2 = velk_exception_selector();
-        v3 = (void *)velk_exception_value();
+        v2 = vlk_exception_selector();
+        v3 = (void *)vlk_exception_value();
         __cxa_end_catch();
     }
 L_201d3b:
@@ -983,9 +983,9 @@ fn catch_nested @ 0x201d00 (size 92)
 /* try { protected code [0x201d7a, 0x201d81) }
    catch (...) { handler L_201d93; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: catch_cleanup @ 0x201d60 */
+/* vlk pseudo-C: catch_cleanup @ 0x201d60 */
 int catch_cleanup(int value) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v5;
 
     rsp = rsp - 0x8;
@@ -1002,7 +1002,7 @@ L_201d8b:
 /* landing pad: an exception thrown by a call at 0x201d7a-0x201d81 arrives here */
 L_201d93:
     Single___Single_201a80(rsp);
-    __cxa_begin_catch((void *)velk_exception_value());
+    __cxa_begin_catch((void *)vlk_exception_value());
     __cxa_end_catch();
     return -2;
 }
@@ -1036,7 +1036,7 @@ fn catch_cleanup @ 0x201d60 (size 82)
 
 == 0x201db2 operator delete(void*)
 -- decompile
-/* velk pseudo-C: operator delete(void*) @ 0x201db2 */
+/* vlk pseudo-C: operator delete(void*) @ 0x201db2 */
 void operator_delete_201db2(void *a0) {
 }
 -- signature
@@ -1053,7 +1053,7 @@ fn operator delete(void*) @ 0x201db2 (size 1)
 == 0x201dc0 Other::Other()
 -- decompile
 /* C++ object initialization or destruction: Other vtable at 0x202f78. */
-/* velk pseudo-C: Other::Other() @ 0x201dc0 */
+/* vlk pseudo-C: Other::Other() @ 0x201dc0 */
 /* ref: 0x202f78 .data.rel.ro */
 void Other__Other(struct Other *this) {
     *(uint64_t *)(this) = (uintptr_t)(&Other_vtable_0);

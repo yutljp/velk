@@ -2,9 +2,9 @@ use super::{
     SegmentBase, SegmentBaseRead, Symbols, callee_names, render, render_with_dependencies,
 };
 use std::collections::HashMap;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, Param, Precision};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, Param, Precision};
 
 fn rendered(ir: &FunctionIr) -> String {
     render(ir, &[], &Symbols::default(), &[])
@@ -27,7 +27,7 @@ fn load(addr: Expr, width: u8) -> Expr {
 }
 
 fn object_access_ir(stmts: Vec<Stmt>) -> FunctionIr {
-    use velk_types::types::{
+    use vlk_types::types::{
         AbiLocation, AbiPiece, AbiProfile, DeclaredSignature, Definition, Passing, RegisterClass,
         SignatureAbi, ValueAbi,
     };
@@ -191,7 +191,7 @@ fn object_compare_exchange_patterns_keep_copy_accesses() {
             addr: address,
             width: 8,
             value: Expr::Select {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Box::new(Expr::reg(old, 64)),
                 rhs: Box::new(Expr::Const(5)),
                 then: Box::new(Expr::Const(7)),
@@ -221,7 +221,7 @@ fn scalar_stack_ir(stmts: Vec<Stmt>) -> FunctionIr {
         })
         .collect();
     ir.stack_params = (0..3)
-        .map(|index| velk_types::types::StackParam {
+        .map(|index| vlk_types::types::StackParam {
             offset: 8 * (index + 1),
             size: 8,
             name: format!("a{}", index + 6),
@@ -234,7 +234,7 @@ fn scalar_stack_ir(stmts: Vec<Stmt>) -> FunctionIr {
 
 #[test]
 fn crossing_stack_bytes_share_backing_and_reserve_identifiers() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let at = |offset| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
     let mut ir = scalar_stack_ir(vec![
         Stmt::Store {
@@ -277,7 +277,7 @@ fn crossing_stack_bytes_share_backing_and_reserve_identifiers() {
 
 #[test]
 fn scalar_stack_parameter_parts_use_numeric_reads_or_bounded_byte_copies() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let at = |offset| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
     let ir = scalar_stack_ir(vec![Stmt::Ret {
         value: Expr::bin(
@@ -313,7 +313,7 @@ fn scalar_stack_parameter_parts_use_numeric_reads_or_bounded_byte_copies() {
 
 #[test]
 fn scalar_stack_parameter_parts_reject_unknown_or_incompatible_storage() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     for (offset, width, ty) in [
         (31, 2, CType::U64),
         (24, 8, CType::U32),
@@ -346,7 +346,7 @@ fn scalar_stack_parameter_parts_reject_unknown_or_incompatible_storage() {
 
 #[test]
 fn scalar_stack_parameter_parts_reject_ambiguous_frame_addresses() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let address = Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(31));
     let ir = scalar_stack_ir(vec![
         assign(VARIABLE_BASE, load(address.clone(), 1)),
@@ -368,7 +368,7 @@ fn compared(
     isa: Isa,
     params: &[(u16, CType)],
     copies: &[(u16, Expr)],
-    cond: velk_ir::ir::Cond,
+    cond: vlk_ir::ir::Cond,
     lhs: Expr,
     rhs: Expr,
 ) -> String {
@@ -415,7 +415,7 @@ fn mask(value: Expr, mask: u64) -> Expr {
 
 #[test]
 fn a_signed_comparison_of_a_masked_byte_reads_the_byte_as_signed() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let byte = VARIABLE_BASE;
     let copies = [(byte, load(Expr::reg(7, 64), 1))];
     let text = compared(
@@ -453,7 +453,7 @@ fn a_signed_comparison_of_a_masked_byte_reads_the_byte_as_signed() {
 
 #[test]
 fn an_unsigned_comparison_of_a_signed_parameter_reads_it_unsigned() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     // C compares a signed parameter signed.
     let render_comparison = |cond| {
         compared(
@@ -472,7 +472,7 @@ fn an_unsigned_comparison_of_a_signed_parameter_reads_it_unsigned() {
 
 #[test]
 fn a_signed_comparison_of_unsigned_memory_reads_it_as_signed() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let text = compared(
         Isa::AArch64,
         &[(0, CType::pointer_to(CType::Void))],
@@ -486,7 +486,7 @@ fn a_signed_comparison_of_unsigned_memory_reads_it_as_signed() {
 
 #[test]
 fn both_operands_of_a_signed_32_bit_comparison_are_read_as_signed() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let wide = [(0, CType::U64), (1, CType::U64)];
     let text = compared(
         Isa::AArch64,
@@ -536,7 +536,7 @@ fn both_operands_of_a_signed_32_bit_comparison_are_read_as_signed() {
 
 #[test]
 fn a_narrow_sum_compared_signed_wraps_at_its_width() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let text = compared(
         Isa::X86_64,
         &[(7, CType::pointer_to(CType::Void))],
@@ -560,7 +560,7 @@ fn a_narrow_sum_compared_signed_wraps_at_its_width() {
 
 #[test]
 fn an_unsigned_comparison_of_a_sign_extended_value_reads_all_64_bits() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let text = compared(
         Isa::AArch64,
         &[(0, CType::U64)],
@@ -577,7 +577,7 @@ fn an_unsigned_comparison_of_a_sign_extended_value_reads_all_64_bits() {
 
 #[test]
 fn a_variable_read_narrower_than_declared_is_compared_by_that_part() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let value = VARIABLE_BASE;
     for (cond, expected) in [
         (Cond::Eq, "(uint32_t)v1 == 5"),
@@ -759,7 +759,7 @@ fn signed_wrapping_locals_keep_signed_declarations() {
 
 #[test]
 fn unsigned_wrapping_arithmetic_matches_machine_bits_smt() {
-    use velk_smt::smt::{self, Proofs};
+    use vlk_smt::smt::{self, Proofs};
 
     if !Proofs::available() {
         return;
@@ -845,7 +845,7 @@ fn a_32_bit_value_read_whole_is_a_32_bit_variable_without_a_sign() {
             assign(value, load(Expr::reg(7, 64), 4)),
             Stmt::Ret {
                 value: Expr::Select {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Box::new(Expr::reg(value, 64)),
                     rhs: Box::new(Expr::reg(6, 64)),
                     then: Box::new(Expr::Const(1)),
@@ -1015,7 +1015,7 @@ fn a_local_pointer_with_only_offsets_keeps_its_pointer_type() {
 
 #[test]
 fn a_spilled_address_integer_used_for_an_offset_keeps_its_pointer_type() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let slot = Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8));
     let address = Expr::bin(BinOp::Add, load(slot.clone(), 8), Expr::Const(8));
     let mut ir = FunctionIr::single_block(
@@ -1111,7 +1111,7 @@ fn an_integer_compare_exchange_takes_a_pointer_as_its_address() {
                 addr: Expr::reg(7, 64),
                 width: 8,
                 value: Expr::Select {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Box::new(Expr::reg(old, 64)),
                     rhs: Box::new(Expr::reg(6, 64)),
                     then: Box::new(Expr::Const(1)),
@@ -1143,7 +1143,7 @@ fn an_integer_compare_exchange_takes_a_pointer_as_its_address() {
         "{text}"
     );
     ir.params[0].ty = CType::pointer_to(CType::Named("struct record".to_owned()));
-    ir.members.push(velk_types::types::Member {
+    ir.members.push(vlk_types::types::Member {
         structure: "record".to_owned(),
         offset: 0,
         name: "pointer".to_owned(),
@@ -1251,7 +1251,7 @@ fn compare_exchange_does_not_truncate_a_wider_comparison() {
                     addr: Expr::reg(7, 64),
                     width: 1,
                     value: Expr::Select {
-                        cond: velk_ir::ir::Cond::Eq,
+                        cond: vlk_ir::ir::Cond::Eq,
                         lhs: Box::new(Expr::reg(old, 64)),
                         rhs: Box::new(Expr::Const(0x101)),
                         then: Box::new(Expr::Const(2)),
@@ -1278,14 +1278,14 @@ fn compare_exchange_does_not_truncate_a_wider_comparison() {
 #[test]
 fn a_trap_after_a_call_is_left_out_and_one_alone_is_kept() {
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -1392,12 +1392,12 @@ fn a_pointer_to_scalars_is_indexed_by_elements() {
 fn a_further_result_in_a_parameter_register_is_no_parameter() {
     // v1 = f(a0, a1); v2 = rbx; return results(v1, v2);
     let (first, second) = (VARIABLE_BASE, VARIABLE_BASE + 1);
-    let convention = velk_types::types::Convention::GoAmd64;
+    let convention = vlk_types::types::Convention::GoAmd64;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention,
@@ -1405,7 +1405,7 @@ fn a_further_result_in_a_parameter_register_is_no_parameter() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(convention, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
                 via: None,
                 at: None,
             },
@@ -1430,8 +1430,8 @@ fn a_further_result_in_a_parameter_register_is_no_parameter() {
             ty: CType::I64,
         })
         .collect();
-    velk_analysis::ssa::split_variables(&mut ir, convention.results());
-    velk_analysis::ssa::take_results_directly(&mut ir);
+    vlk_analysis::ssa::split_variables(&mut ir, convention.results());
+    vlk_analysis::ssa::take_results_directly(&mut ir);
     let text = rendered(&ir);
     assert!(
         text.contains("= v15; /* also returned by the call */"),
@@ -1439,18 +1439,18 @@ fn a_further_result_in_a_parameter_register_is_no_parameter() {
     );
     assert!(text.contains("v2 = v15;"), "{text}");
     assert!(
-        text.contains("struct velk_results2 sub_0(int64_t a0, int64_t a1) {")
-            && text.contains("struct velk_results2 { int64_t r0; int64_t r1; };")
-            && text.contains("return (struct velk_results2){ v1, v2 };"),
+        text.contains("struct vlk_results2 sub_0(int64_t a0, int64_t a1) {")
+            && text.contains("struct vlk_results2 { int64_t r0; int64_t r1; };")
+            && text.contains("return (struct vlk_results2){ v1, v2 };"),
         "{text}"
     );
 }
 
 /// `sub_1000()` called under Go's register convention, then `rest`.
 fn after_go_call(rest: Vec<Stmt>) -> FunctionIr {
-    let convention = velk_types::types::Convention::GoAmd64;
+    let convention = vlk_types::types::Convention::GoAmd64;
     let mut stmts = vec![Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention,
@@ -1458,15 +1458,15 @@ fn after_go_call(rest: Vec<Stmt>) -> FunctionIr {
         floats_named: false,
         abi: None,
         clobbers: None,
-        outputs: velk_ir::ir::fallback_call_outputs(convention, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
         via: None,
         at: None,
     }];
     stmts.extend(rest);
     let mut ir = FunctionIr::single_block(Isa::X86_64, stmts);
     ir.convention = convention;
-    velk_analysis::ssa::split_variables(&mut ir, convention.results());
-    velk_analysis::ssa::take_results_directly(&mut ir);
+    vlk_analysis::ssa::split_variables(&mut ir, convention.results());
+    vlk_analysis::ssa::take_results_directly(&mut ir);
     ir
 }
 
@@ -1498,9 +1498,9 @@ fn several_results_of_a_call_are_members_of_what_it_returns() {
     ir.callee_results.insert(0x1000, 3);
     let text = rendered(&ir);
     assert!(
-        text.contains("struct velk_results3 { int64_t r0; int64_t r1; int64_t r2; };")
-            && text.contains("struct velk_results3 sub_1000();")
-            && text.contains("struct velk_results3 results;")
+        text.contains("struct vlk_results3 { int64_t r0; int64_t r1; int64_t r2; };")
+            && text.contains("struct vlk_results3 sub_1000();")
+            && text.contains("struct vlk_results3 results;")
             && text.contains("results = sub_1000();")
             && text.contains("= results.r0;")
             && text.contains("= results.r2;"),
@@ -1555,9 +1555,9 @@ fn a_call_through_a_pointer_returns_as_many_values_as_are_read_after_it() {
     through_pointer(&mut ir);
     let text = rendered(&ir);
     assert!(
-        text.contains("struct velk_results2 { int64_t r0; int64_t r1; };")
-            && text.contains("struct velk_results2 results;")
-            && text.contains("results = ((struct velk_results2 (*)())")
+        text.contains("struct vlk_results2 { int64_t r0; int64_t r1; };")
+            && text.contains("struct vlk_results2 results;")
+            && text.contains("results = ((struct vlk_results2 (*)())")
             && text.contains("= results.r0;")
             && text.contains("= results.r1;"),
         "{text}"
@@ -1567,27 +1567,27 @@ fn a_call_through_a_pointer_returns_as_many_values_as_are_read_after_it() {
     let mut ir = after_go_call(vec![store(0), returned.clone()]);
     through_pointer(&mut ir);
     let text = rendered(&ir);
-    assert!(!text.contains("velk_results"), "{text}");
+    assert!(!text.contains("vlk_results"), "{text}");
     // A register read past one nothing reads is no result: rcx is the
     // third, and the second is not read.
     let mut ir = after_go_call(vec![store(0), store(1), returned]);
     through_pointer(&mut ir);
     let text = rendered(&ir);
     assert!(
-        !text.contains("velk_results") && text.contains("also returned by the call"),
+        !text.contains("vlk_results") && text.contains("also returned by the call"),
         "{text}"
     );
 }
 
 #[test]
 fn a_go_callee_takes_its_float_arguments_as_numbers() {
-    let convention = velk_types::types::Convention::GoAmd64;
+    let convention = vlk_types::types::Convention::GoAmd64;
     let negated = Expr::apply(
-        Operation::FloatNegate(velk_types::types::Precision::Double),
+        Operation::FloatNegate(vlk_types::types::Precision::Double),
         vec![Expr::reg(1, 64)],
     );
     let call = |floats_named| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention,
@@ -1595,7 +1595,7 @@ fn a_go_callee_takes_its_float_arguments_as_numbers() {
         floats_named,
         abi: None,
         clobbers: None,
-        outputs: velk_ir::ir::fallback_call_outputs(convention, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
         via: None,
         at: None,
     };
@@ -1632,48 +1632,48 @@ fn results_passed_on_whole_return_the_call() {
     passed(&mut ir);
     let text = rendered(&ir);
     assert!(
-        text.contains("results = sub_1000();") && text.contains("return (struct velk_results2){"),
+        text.contains("results = sub_1000();") && text.contains("return (struct vlk_results2){"),
         "{text}"
     );
 }
 
 #[test]
 fn returns_of_different_counts_keep_the_further_values_in_a_comment() {
-    let convention = velk_types::types::Convention::GoAmd64;
+    let convention = vlk_types::types::Convention::GoAmd64;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(0, 64),
             rhs: Expr::Const(0),
             target: 0x10,
             at: None,
         }],
     );
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 0x8,
         stmts: vec![results(&[Expr::Const(1), Expr::Const(2)])],
     });
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 0x10,
         stmts: vec![results(&[Expr::Const(1), Expr::Const(2), Expr::Const(3)])],
     });
     ir.convention = convention;
     let text = rendered(&ir);
     assert!(text.contains("/* also returns 2, 3 */"), "{text}");
-    assert!(!text.contains("velk_results"), "{text}");
+    assert!(!text.contains("vlk_results"), "{text}");
     // So does a function of a convention that returns one register.
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![results(&[Expr::Const(1), Expr::Const(2)])],
     );
-    ir.convention = velk_types::types::Convention::Win64;
+    ir.convention = vlk_types::types::Convention::Win64;
     let text = rendered(&ir);
     assert!(text.contains("return 1; /* also returns 2 */"), "{text}");
     ir.convention = convention;
     let text = rendered(&ir);
     assert!(
-        text.contains("return (struct velk_results2){ 1, 2 };"),
+        text.contains("return (struct vlk_results2){ 1, 2 };"),
         "{text}"
     );
 }
@@ -1689,7 +1689,7 @@ fn a_pointer_taken_as_an_integer_is_cast() {
             ),
             Stmt::Ret {
                 value: Expr::Select {
-                    cond: velk_ir::ir::Cond::Ne,
+                    cond: vlk_ir::ir::Cond::Ne,
                     lhs: Box::new(Expr::reg(VARIABLE_BASE, 64)),
                     rhs: Box::new(Expr::Const(0)),
                     then: Box::new(Expr::reg(7, 64)),
@@ -1770,7 +1770,7 @@ fn an_array_of_structures_is_indexed_by_elements() {
             ty: CType::I64,
         },
     ];
-    ir.structures = vec![velk_types::types::Structure {
+    ir.structures = vec![vlk_types::types::Structure {
         name,
         fields: vec![(0, CType::I64), (8, CType::I32)],
         size: Some(0x10),
@@ -1926,8 +1926,8 @@ fn a_register_that_is_no_parameter_is_declared() {
 
 #[test]
 fn segment_reads_have_ordered_providers_and_entry_snapshots() {
-    let fs = velk_arch::arch::x86::FS_BASE;
-    let gs = velk_arch::arch::x86::GS_BASE;
+    let fs = vlk_arch::arch::x86::FS_BASE;
+    let gs = vlk_arch::arch::x86::GS_BASE;
     for registers in [vec![fs], vec![gs], vec![gs, fs, fs]] {
         let value = registers
             .iter()
@@ -1943,7 +1943,7 @@ fn segment_reads_have_ordered_providers_and_entry_snapshots() {
             .filter(|(index, _, _)| registers.contains(index))
             .map(|(_, segment, base)| SegmentBaseRead {
                 segment,
-                provider: format!("velk_x86_{base}_base"),
+                provider: format!("vlk_x86_{base}_base"),
             })
             .collect();
         assert_eq!(rendered.segment_bases, expected);
@@ -1980,14 +1980,14 @@ fn i386_segment_reads_have_a_provider() {
     let ir = FunctionIr::single_block(
         Isa::I386,
         vec![Stmt::Ret {
-            value: load(Expr::reg(velk_arch::arch::x86::GS_BASE, 32), 4),
+            value: load(Expr::reg(vlk_arch::arch::x86::GS_BASE, 32), 4),
             at: None,
         }],
     );
     let rendered = render_with_dependencies(&ir, &[], &Symbols::default(), &[]);
     assert_eq!(rendered.segment_bases.len(), 1, "{}", rendered.code);
     assert!(
-        rendered.code.contains("velk_x86_gs_base()"),
+        rendered.code.contains("vlk_x86_gs_base()"),
         "{}",
         rendered.code
     );
@@ -1995,8 +1995,8 @@ fn i386_segment_reads_have_a_provider() {
 
 #[test]
 fn segment_dependencies_only_supply_unbound_x86_inputs() {
-    let fs = velk_arch::arch::x86::FS_BASE;
-    let gs = velk_arch::arch::x86::GS_BASE;
+    let fs = vlk_arch::arch::x86::FS_BASE;
+    let gs = vlk_arch::arch::x86::GS_BASE;
     for (isa, index) in [(Isa::X86_64, 0), (Isa::AArch64, fs), (Isa::AArch64, gs)] {
         let ir = FunctionIr::single_block(
             isa,
@@ -2007,7 +2007,7 @@ fn segment_dependencies_only_supply_unbound_x86_inputs() {
         );
         let rendered = render_with_dependencies(&ir, &[], &Symbols::default(), &[]);
         assert!(rendered.segment_bases.is_empty());
-        assert!(!rendered.code.contains("velk_x86_"), "{}", rendered.code);
+        assert!(!rendered.code.contains("vlk_x86_"), "{}", rendered.code);
     }
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -2026,7 +2026,7 @@ fn segment_dependencies_only_supply_unbound_x86_inputs() {
         rendered.segment_bases,
         vec![SegmentBaseRead {
             segment: SegmentBase::Gs,
-            provider: "velk_x86_gs_base".to_owned(),
+            provider: "vlk_x86_gs_base".to_owned(),
         }]
     );
     assert!(
@@ -2040,7 +2040,7 @@ fn segment_dependencies_only_supply_unbound_x86_inputs() {
         rendered.code
     );
     assert!(
-        !rendered.code.contains("velk_x86_fs_base"),
+        !rendered.code.contains("vlk_x86_fs_base"),
         "{}",
         rendered.code
     );
@@ -2052,7 +2052,7 @@ fn narrow_segment_reads_truncate_the_full_width_snapshot() {
         let ir = FunctionIr::single_block(
             Isa::X86_64,
             vec![Stmt::Ret {
-                value: Expr::reg(velk_arch::arch::x86::FS_BASE, width),
+                value: Expr::reg(vlk_arch::arch::x86::FS_BASE, width),
                 at: None,
             }],
         );
@@ -2061,7 +2061,7 @@ fn narrow_segment_reads_truncate_the_full_width_snapshot() {
         assert!(
             rendered
                 .code
-                .contains("uint64_t fs_base = velk_x86_fs_base();"),
+                .contains("uint64_t fs_base = vlk_x86_fs_base();"),
             "{}",
             rendered.code
         );
@@ -2080,7 +2080,7 @@ fn segment_dependencies_removed_from_the_body_need_no_provider() {
         vec![
             Stmt::unsupported("fs_base"),
             Stmt::Ret {
-                value: Expr::reg(velk_arch::arch::x86::FS_BASE, 64),
+                value: Expr::reg(vlk_arch::arch::x86::FS_BASE, 64),
                 at: None,
             },
         ],
@@ -2094,7 +2094,7 @@ fn segment_dependencies_removed_from_the_body_need_no_provider() {
     );
     assert!(rendered.segment_bases.is_empty());
     assert!(
-        !rendered.code.contains("velk_x86_fs_base"),
+        !rendered.code.contains("vlk_x86_fs_base"),
         "{}",
         rendered.code
     );
@@ -2139,7 +2139,7 @@ fn a_member_name_does_not_retain_an_unused_segment_snapshot() {
                 at: None,
             },
             Stmt::Ret {
-                value: Expr::reg(velk_arch::arch::x86::FS_BASE, 64),
+                value: Expr::reg(vlk_arch::arch::x86::FS_BASE, 64),
                 at: None,
             },
         ],
@@ -2150,7 +2150,7 @@ fn a_member_name_does_not_retain_an_unused_segment_snapshot() {
         name: "p".to_owned(),
         ty: CType::pointer_to(CType::Named("struct holder".to_owned())),
     }];
-    ir.members.push(velk_types::types::Member {
+    ir.members.push(vlk_types::types::Member {
         structure: "holder".to_owned(),
         offset: 0,
         name: "fs_base".to_owned(),
@@ -2165,7 +2165,7 @@ fn a_member_name_does_not_retain_an_unused_segment_snapshot() {
     );
     assert!(rendered.segment_bases.is_empty());
     assert!(
-        !rendered.code.contains("velk_x86_fs_base"),
+        !rendered.code.contains("vlk_x86_fs_base"),
         "{}",
         rendered.code
     );
@@ -2174,14 +2174,14 @@ fn a_member_name_does_not_retain_an_unused_segment_snapshot() {
 #[test]
 fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
     let call = |target, through| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(target),
         through,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -2196,12 +2196,12 @@ fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
                     BinOp::Add,
                     Expr::bin(
                         BinOp::Add,
-                        Expr::reg(velk_arch::arch::x86::FS_BASE, 64),
+                        Expr::reg(vlk_arch::arch::x86::FS_BASE, 64),
                         Expr::reg(0, 64),
                     ),
                     Expr::bin(
                         BinOp::Add,
-                        Expr::reg(velk_arch::arch::x86::GS_BASE, 64),
+                        Expr::reg(vlk_arch::arch::x86::GS_BASE, 64),
                         load(Expr::Const(0x1000), 8),
                     ),
                 ),
@@ -2217,13 +2217,13 @@ fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
         },
         Param {
             index: 1,
-            name: "velk_x86_fs_base_2".to_owned(),
+            name: "vlk_x86_fs_base_2".to_owned(),
             ty: CType::U64,
         },
     ];
     let symbols = Symbols {
-        functions: HashMap::from([(0x40, "velk_x86_fs_base".to_owned())]),
-        import_slots: HashMap::from([(0x80, "velk_x86_gs_base".to_owned())]),
+        functions: HashMap::from([(0x40, "vlk_x86_fs_base".to_owned())]),
+        import_slots: HashMap::from([(0x80, "vlk_x86_gs_base".to_owned())]),
         data: HashMap::from([(0x1000, "fs_base_2".to_owned())]),
         ..Symbols::default()
     };
@@ -2233,19 +2233,19 @@ fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
         vec![
             SegmentBaseRead {
                 segment: SegmentBase::Fs,
-                provider: "velk_x86_fs_base_3".to_owned()
+                provider: "vlk_x86_fs_base_3".to_owned()
             },
             SegmentBaseRead {
                 segment: SegmentBase::Gs,
-                provider: "velk_x86_gs_base_2".to_owned()
+                provider: "vlk_x86_gs_base_2".to_owned()
             },
         ]
     );
     for text in [
-        "    velk_x86_fs_base();\n",
-        "fs_base = velk_x86_gs_base();",
-        "    uint64_t fs_base_3 = velk_x86_fs_base_3();\n",
-        "    uint64_t gs_base = velk_x86_gs_base_2();\n",
+        "    vlk_x86_fs_base();\n",
+        "fs_base = vlk_x86_gs_base();",
+        "    uint64_t fs_base_3 = vlk_x86_fs_base_3();\n",
+        "    uint64_t gs_base = vlk_x86_gs_base_2();\n",
         "extern uint64_t fs_base_2; /* address: 0x1000 */\n",
         "fs_base_3 + fs_base",
         "gs_base + fs_base_2",
@@ -2258,20 +2258,20 @@ fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
     }
     let body = crate::render::Prelude::default().extract(&rendered.code);
     assert_eq!(
-        body.matches("velk_x86_fs_base();").count(),
+        body.matches("vlk_x86_fs_base();").count(),
         1,
         "{}",
         rendered.code
     );
     assert_eq!(
-        rendered.code.matches("= velk_x86_gs_base();").count(),
+        rendered.code.matches("= vlk_x86_gs_base();").count(),
         1,
         "{}",
         rendered.code
     );
     assert!(!rendered.code.contains("call_values"), "{}", rendered.code);
     assert!(
-        !rendered.code.contains("fs_base = velk_x86_fs_base();"),
+        !rendered.code.contains("fs_base = vlk_x86_fs_base();"),
         "{}",
         rendered.code
     );
@@ -2279,7 +2279,7 @@ fn segment_bindings_keep_real_calls_parameters_and_data_distinct() {
         assert!(
             call.call_outputs()
                 .iter()
-                .any(|output| output.register == velk_arch::arch::x86::XMM0)
+                .any(|output| output.register == vlk_arch::arch::x86::XMM0)
         );
     }
 }
@@ -2289,28 +2289,28 @@ fn segment_providers_do_not_replace_the_functions_own_name() {
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Ret {
-            value: Expr::reg(velk_arch::arch::x86::FS_BASE, 64),
+            value: Expr::reg(vlk_arch::arch::x86::FS_BASE, 64),
             at: None,
         }],
     );
-    ir.name = Some("velk_x86_fs_base".to_owned());
+    ir.name = Some("vlk_x86_fs_base".to_owned());
     let rendered = render_with_dependencies(&ir, &[], &Symbols::default(), &[]);
     assert_eq!(
         rendered.segment_bases,
         vec![SegmentBaseRead {
             segment: SegmentBase::Fs,
-            provider: "velk_x86_fs_base_2".to_owned(),
+            provider: "vlk_x86_fs_base_2".to_owned(),
         }]
     );
     assert!(
-        rendered.code.contains("uint64_t velk_x86_fs_base(void) {"),
+        rendered.code.contains("uint64_t vlk_x86_fs_base(void) {"),
         "{}",
         rendered.code
     );
     assert!(
         rendered
             .code
-            .contains("uint64_t fs_base = velk_x86_fs_base_2();"),
+            .contains("uint64_t fs_base = vlk_x86_fs_base_2();"),
         "{}",
         rendered.code
     );
@@ -2348,7 +2348,7 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
     let mut symbols = symbols;
     symbols.unused_parameters.insert(
         0x40,
-        velk_prototypes::prototypes::Prototype {
+        vlk_prototypes::prototypes::Prototype {
             params: vec![CType::U64],
             parameter_names: Vec::new(),
             ret: CType::I64,
@@ -2365,8 +2365,7 @@ fn a_function_whose_address_is_taken_is_declared_and_read_as_a_number() {
 fn symbol_kinds_keep_names_at_the_same_address() {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/alt.o");
-    let mut program =
-        velk_program::program::Program::new(velk_analysis::lift::load(&path).unwrap());
+    let mut program = vlk_program::program::Program::new(vlk_analysis::lift::load(&path).unwrap());
     program.image.functions.clear();
     for (address, name) in [
         (0x40, "owner::method"),
@@ -2376,13 +2375,13 @@ fn symbol_kinds_keep_names_at_the_same_address() {
     ] {
         program.image.functions.insert(
             address,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: address,
                 size: None,
                 size_estimated: false,
                 name: Some(name.to_owned()),
                 aliases: if address == 0x40 {
-                    vec!["velk_x86_fs_base()".to_owned()]
+                    vec!["vlk_x86_fs_base()".to_owned()]
                 } else {
                     Vec::new()
                 },
@@ -2409,9 +2408,9 @@ fn symbol_kinds_keep_names_at_the_same_address() {
         "owner::method",
         "owner__method",
         "owner__method_40_3",
-        "velk_x86_fs_base()",
-        "velk_x86_fs_base__",
-        "velk_x86_fs_base",
+        "vlk_x86_fs_base()",
+        "vlk_x86_fs_base__",
+        "vlk_x86_fs_base",
         "imported_object",
         "object",
     ] {
@@ -2420,7 +2419,7 @@ fn symbol_kinds_keep_names_at_the_same_address() {
     let ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Ret {
-            value: Expr::reg(velk_arch::arch::x86::FS_BASE, 64),
+            value: Expr::reg(vlk_arch::arch::x86::FS_BASE, 64),
             at: None,
         }],
     );
@@ -2429,7 +2428,7 @@ fn symbol_kinds_keep_names_at_the_same_address() {
         rendered.segment_bases,
         vec![SegmentBaseRead {
             segment: SegmentBase::Fs,
-            provider: "velk_x86_fs_base_2".to_owned(),
+            provider: "vlk_x86_fs_base_2".to_owned(),
         }]
     );
 }
@@ -2437,14 +2436,14 @@ fn symbol_kinds_keep_names_at_the_same_address() {
 #[test]
 fn calls_distinguish_functions_from_import_slots() {
     let call = |through| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x40),
         through,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -2499,10 +2498,10 @@ fn a_round_data_address_argument_stays_hexadecimal() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x40),
                 through: None,
-                convention: velk_types::types::Convention::Aapcs64,
+                convention: vlk_types::types::Convention::Aapcs64,
                 args: Some(vec![Expr::Const(4_295_030_300), Expr::Const(300)]),
                 floats_named: false,
                 outputs: Vec::new(),
@@ -2527,15 +2526,15 @@ fn global_views_do_not_shadow_unnamed_functions() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x40),
                 through: None,
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::SysV,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::SysV,
                     None,
                 ),
                 clobbers: None,
@@ -2607,15 +2606,15 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
             Isa::X86_64,
             vec![
                 Stmt::Call {
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
-                    convention: velk_types::types::Convention::SysV,
+                    convention: vlk_types::types::Convention::SysV,
                     args: Some(vec![argument]),
                     floats_named: true,
                     abi: None,
-                    outputs: velk_ir::ir::fallback_call_outputs(
-                        velk_types::types::Convention::SysV,
+                    outputs: vlk_ir::ir::fallback_call_outputs(
+                        vlk_types::types::Convention::SysV,
                         None,
                     ),
                     clobbers: None,
@@ -2649,11 +2648,11 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
                 (32, false) => u64::from(raw as u32),
                 _ => raw,
             };
-            let outcome = velk_eval::eval::run(
+            let outcome = vlk_eval::eval::run(
                 &ir,
-                &velk_eval::eval::Setup {
+                &vlk_eval::eval::Setup {
                     seed: 1,
-                    convention: velk_eval::eval::Convention {
+                    convention: vlk_eval::eval::Convention {
                         arguments: &[],
                         clobbered: &[],
                     },
@@ -2664,9 +2663,9 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
             );
             assert_eq!(
                 outcome,
-                velk_eval::eval::Outcome::Return {
+                vlk_eval::eval::Outcome::Return {
                     value: 0,
-                    calls: vec![velk_eval::eval::Call {
+                    calls: vec![vlk_eval::eval::Call {
                         target: Some(0x1000),
                         arguments: vec![input & mask]
                     }],
@@ -2681,8 +2680,8 @@ fn physical_call_arguments_keep_zero_extension_without_callee_width_evidence() {
 fn physical_vector_widths_share_one_integer_storage_name() {
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = match isa {
-            Isa::AArch64 => velk_arch::arch::aarch64::V0,
-            _ => velk_arch::arch::x86::XMM0,
+            Isa::AArch64 => vlk_arch::arch::aarch64::V0,
+            _ => vlk_arch::arch::x86::XMM0,
         };
         for width in [16, 32, 64] {
             let ir = FunctionIr::single_block(
@@ -2708,7 +2707,7 @@ fn physical_vector_widths_share_one_integer_storage_name() {
 
 #[test]
 fn physical_vector_storage_preserves_upper_zero_and_name_collisions() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
@@ -2735,7 +2734,7 @@ fn physical_vector_storage_preserves_upper_zero_and_name_collisions() {
 
 #[test]
 fn physical_vector_float_operations_use_representation_conversions() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     let operation = Expr::Apply {
         op: Operation::FloatAdd(Precision::Single),
         args: vec![Expr::reg(low, 64), Expr::reg(low + 2, 64)],
@@ -2769,7 +2768,7 @@ fn physical_vector_float_operations_use_representation_conversions() {
 
 #[test]
 fn physical_float_formals_require_their_actual_entry_bits() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     for (width, ty) in [(32, "float"), (64, "uint64_t")] {
         let mut ir = FunctionIr::single_block(
             Isa::AArch64,
@@ -2808,7 +2807,7 @@ fn physical_float_formals_require_their_actual_entry_bits() {
 
 #[test]
 fn physical_vector_constants_remain_numeric_when_symbols_share_the_bits() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     let ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
@@ -2834,7 +2833,7 @@ fn physical_vector_constants_remain_numeric_when_symbols_share_the_bits() {
 
 #[test]
 fn overwritten_float_formals_use_raw_storage_without_an_entry_capture() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
@@ -2862,13 +2861,13 @@ fn overwritten_float_formals_use_raw_storage_without_an_entry_capture() {
 
 #[test]
 fn floating_entry_is_captured_once_before_a_full_width_overwrite() {
-    let low = velk_arch::arch::aarch64::V0;
-    let saved = velk_ir::ir::VARIABLE_BASE;
+    let low = vlk_arch::arch::aarch64::V0;
+    let saved = vlk_ir::ir::VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: saved,
                     width: 64,
                 },
@@ -2899,9 +2898,9 @@ fn floating_entry_is_captured_once_before_a_full_width_overwrite() {
 fn readonly_floating_formals_use_their_original_operand_names() {
     for isa in [Isa::AArch64, Isa::X86_64] {
         let low = if isa == Isa::AArch64 {
-            velk_arch::arch::aarch64::V0
+            vlk_arch::arch::aarch64::V0
         } else {
-            velk_arch::arch::x86::XMM0
+            vlk_arch::arch::x86::XMM0
         };
         for (precision, ty) in [(Precision::Single, "float"), (Precision::Double, "double")] {
             let mut ir = FunctionIr::single_block(
@@ -2935,7 +2934,7 @@ fn readonly_floating_formals_use_their_original_operand_names() {
 
 #[test]
 fn readonly_floating_views_keep_a_capture_for_raw_integer_reads() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![Stmt::Ret {
@@ -2968,7 +2967,7 @@ fn readonly_floating_views_keep_a_capture_for_raw_integer_reads() {
 
 #[test]
 fn readonly_floating_views_reject_written_and_call_clobbered_formals() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     for clobber in [false, true] {
         let mut stmts = vec![Stmt::Assign {
             dest: RegRef {
@@ -2983,10 +2982,10 @@ fn readonly_floating_views_reject_written_and_call_clobbered_formals() {
         }];
         if clobber {
             stmts.push(Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::Aapcs64,
+                convention: vlk_types::types::Convention::Aapcs64,
                 args: Some(Vec::new()),
                 floats_named: true,
                 abi: None,
@@ -3023,7 +3022,7 @@ fn readonly_floating_views_reject_written_and_call_clobbered_formals() {
 
 #[test]
 fn readonly_floating_views_reject_mismatched_or_volatile_formals() {
-    let low = velk_arch::arch::aarch64::V0;
+    let low = vlk_arch::arch::aarch64::V0;
     for ty in ["double", "volatile float", "_Atomic float"] {
         let mut ir = FunctionIr::single_block(
             Isa::AArch64,
@@ -3050,7 +3049,7 @@ fn readonly_floating_views_reject_mismatched_or_volatile_formals() {
 
 #[test]
 fn go_return_address_and_argument_frame_have_explicit_meanings() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Ret {
@@ -3058,10 +3057,10 @@ fn go_return_address_and_argument_frame_have_explicit_meanings() {
             at: None,
         }],
     );
-    ir.convention = velk_types::types::Convention::GoAmd64;
+    ir.convention = vlk_types::types::Convention::GoAmd64;
     let code = rendered(&ir);
     assert!(
-        code.contains("return *velk_return_address_slot();"),
+        code.contains("return *vlk_return_address_slot();"),
         "{code}"
     );
     assert!(!code.contains("rsp"), "{code}");
@@ -3070,12 +3069,12 @@ fn go_return_address_and_argument_frame_have_explicit_meanings() {
         at: None,
     }];
     let code = rendered(&ir);
-    assert!(code.contains("velk_return_address_slot() + 1"), "{code}");
+    assert!(code.contains("vlk_return_address_slot() + 1"), "{code}");
     assert!(!code.contains("rsp"), "{code}");
     ir.blocks[0].stmts.insert(
         0,
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: sp,
                 width: 64,
             },
@@ -3085,14 +3084,14 @@ fn go_return_address_and_argument_frame_have_explicit_meanings() {
     );
     let code = rendered(&ir);
     assert!(code.contains("rsp"), "{code}");
-    assert!(!code.contains("velk_return_address_slot"), "{code}");
+    assert!(!code.contains("vlk_return_address_slot"), "{code}");
 }
 
 #[test]
 fn debug_stack_names_take_precedence_over_roles() {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/metrics/arith_mixed.x86_64.O0.debug.elf");
-    let mut binary = velk::service::Binary::open(&path).expect("debug fixture");
+    let mut binary = vlk::service::Binary::open(&path).expect("debug fixture");
     let address = binary
         .image()
         .functions
@@ -3109,12 +3108,12 @@ fn debug_stack_names_take_precedence_over_roles() {
 #[test]
 fn an_indexed_sum_from_a_local_address_stays_an_integer() {
     let sp = |offset: i64| Expr::bin(BinOp::Add, Expr::reg(31, 64), Expr::Const(offset as u64));
-    let base = velk_ir::ir::VARIABLE_BASE;
+    let base = vlk_ir::ir::VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: base,
                     width: 64,
                 },
@@ -3142,7 +3141,7 @@ fn an_indexed_sum_from_a_local_address_stays_an_integer() {
         ],
     );
     ir.ret_type = CType::U32;
-    ir.params = vec![velk_types::types::Param {
+    ir.params = vec![vlk_types::types::Param {
         index: 0,
         name: "index".into(),
         ty: CType::I64,
@@ -3196,7 +3195,7 @@ fn a_structure_field_that_only_holds_pointers_is_a_pointer() {
             ty: CType::pointer_to(CType::int(1, false)),
         },
     ];
-    ir.structures = vec![velk_types::types::Structure {
+    ir.structures = vec![vlk_types::types::Structure {
         name,
         fields: vec![(0, CType::I64), (8, CType::I64)],
         size: None,
@@ -3215,7 +3214,7 @@ fn a_structure_field_that_only_holds_pointers_is_a_pointer() {
 #[test]
 fn annotated_local_name_stays_on_its_first_value_after_splitting() {
     for isa in [Isa::I386, Isa::X86_64] {
-        let width = velk_arch::arch::pointer_bytes(isa) * 8;
+        let width = vlk_arch::arch::pointer_bytes(isa) * 8;
         let variable = VARIABLE_BASE;
         let mut ir = FunctionIr::single_block(
             isa,
@@ -3296,10 +3295,10 @@ fn imported_pointer_addends_do_not_become_calls_to_the_unadjusted_symbol() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: None,
                 through: Some(load(Expr::Const(0x1000), 8)),
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
@@ -3328,11 +3327,11 @@ fn imported_pointer_addends_do_not_become_calls_to_the_unadjusted_symbol() {
 
 #[test]
 fn walked_frame_object_offsets_preserve_symbolic_addresses() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     let mut proofs = Proofs::default();
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         let address =
             |slot: i64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(slot as u64));
         let pointer = VARIABLE_BASE;
@@ -3418,13 +3417,13 @@ fn indexed_mentions_preserve_word_boundaries_and_code_context() {
             );
         }
     }
-    assert_eq!(velk_types::types::sanitize("name::π雪.1"), "name_____1");
+    assert_eq!(vlk_types::types::sanitize("name::π雪.1"), "name_____1");
 }
 
 #[test]
 fn runtime_type_names_cannot_start_a_c_identifier_with_a_digit() {
-    let mut program = velk_program::program::Program::new(
-        velk_analysis::lift::load(
+    let mut program = vlk_program::program::Program::new(
+        vlk_analysis::lift::load(
             &std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
                 .join("tests/fixtures/cpp/rtti.stripped.elf"),
         )
@@ -3436,7 +3435,7 @@ fn runtime_type_names_cannot_start_a_c_identifier_with_a_digit() {
         .iter()
         .find(|class| class.name == "Root")
         .unwrap();
-    let name = velk_loader::loader::classes::word(&program.image, root.type_info + 8, 8).unwrap();
+    let name = vlk_loader::loader::classes::word(&program.image, root.type_info + 8, 8).unwrap();
     let table = root.vtables[0].address;
     let offset = program.image.virtual_offset(name).unwrap() as usize;
     program.image.bytes[offset..offset + 3].copy_from_slice(b"11\0");
@@ -3453,9 +3452,9 @@ fn runtime_type_names_cannot_start_a_c_identifier_with_a_digit() {
 /// Functions analysed from code and then printed.
 mod analysed {
     use super::*;
-    use velk_analysis::analysis::analyze;
-    use velk_eval::eval::hash;
-    use velk_loader::loader::{Function, Image};
+    use vlk_analysis::analysis::analyze;
+    use vlk_eval::eval::hash;
+    use vlk_loader::loader::{Function, Image};
 
     /// Random bytes may decode to anything; analysis and rendering must still finish.
     #[test]
@@ -3481,7 +3480,7 @@ mod analysed {
                     library: None,
                     sources: Vec::new(),
                 };
-                let program = velk_program::program::Program::new(Image::from_code(isa, 0, code));
+                let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
                 if let Ok(analysis) = analyze(&program, &function, None) {
                     let _ = super::render(
                         &analysis.ir,

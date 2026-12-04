@@ -10,15 +10,15 @@
 0x1800012a0 73 abi_indirect_make symtab,dwarf,unwind
 0x1800012f0 110 abi_exhaust_five_aligned symtab,dwarf,unwind
 0x180001360 138 abi_exhaust_seven_aligned symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint64_t f_8; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 abi_pair_adjust
 -- decompile
-/* velk pseudo-C: abi_pair_adjust @ 0x180001000 */
+/* vlk pseudo-C: abi_pair_adjust @ 0x180001000 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t */
 struct abi_pair { __attribute__((aligned(8))) unsigned long long low; unsigned long long high; };
 struct abi_pair abi_pair_adjust(struct abi_pair value, unsigned long long tail) {
@@ -44,7 +44,7 @@ fn abi_pair_adjust @ 0x180001000 (size 50)
 
 == 0x180001040 abi_mixed_adjust
 -- decompile
-/* velk pseudo-C: abi_mixed_adjust @ 0x180001040 */
+/* vlk pseudo-C: abi_mixed_adjust @ 0x180001040 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t */
 struct abi_mixed { __attribute__((aligned(8))) double floating; unsigned long long integer; };
 struct abi_mixed abi_mixed_adjust(struct abi_mixed value, unsigned long long delta, double bias) {
@@ -72,7 +72,7 @@ fn abi_mixed_adjust @ 0x180001040 (size 59)
 
 == 0x180001080 abi_hfa1_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa1_adjust @ 0x180001080 */
+/* vlk pseudo-C: abi_hfa1_adjust @ 0x180001080 */
 struct abi_hfa1 { __attribute__((aligned(8))) double a; };
 struct abi_hfa1 abi_hfa1_adjust(struct abi_hfa1 value, double bias) {
     struct abi_hfa1 result = {0};
@@ -99,7 +99,7 @@ fn abi_hfa1_adjust @ 0x180001080 (size 51)
 
 == 0x1800010c0 abi_hfa2_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa2_adjust @ 0x1800010c0 */
+/* vlk pseudo-C: abi_hfa2_adjust @ 0x1800010c0 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t */
 struct abi_hfa2 { __attribute__((aligned(8))) double a; double b; };
 struct abi_hfa2 abi_hfa2_adjust(struct abi_hfa2 value, double bias) {
@@ -130,7 +130,7 @@ fn abi_hfa2_adjust @ 0x1800010c0 (size 57)
 
 == 0x180001100 abi_hfa3_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa3_adjust @ 0x180001100 */
+/* vlk pseudo-C: abi_hfa3_adjust @ 0x180001100 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 struct abi_hfa3 { __attribute__((aligned(8))) double a; double b; double c; };
 struct abi_hfa3 abi_hfa3_adjust(struct abi_hfa3 value, double bias) {
@@ -163,7 +163,7 @@ fn abi_hfa3_adjust @ 0x180001100 (size 65)
 
 == 0x180001150 abi_hfa4_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa4_adjust @ 0x180001150 */
+/* vlk pseudo-C: abi_hfa4_adjust @ 0x180001150 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t */
 struct abi_hfa4 { __attribute__((aligned(8))) double a; double b; double c; double d; };
 struct abi_hfa4 abi_hfa4_adjust(struct abi_hfa4 value, double bias) {
@@ -198,7 +198,7 @@ fn abi_hfa4_adjust @ 0x180001150 (size 73)
 
 == 0x1800011a0 abi_exhaust_five
 -- decompile
-/* velk pseudo-C: abi_exhaust_five @ 0x1800011a0 */
+/* vlk pseudo-C: abi_exhaust_five @ 0x1800011a0 */
 int64_t abi_exhaust_five(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6) {
     struct S1 *v2 = (struct S1 *)a5;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + v2->f_0 * 13 + v2->f_8 * 17 + a6 * 19; /* also returns  */
@@ -217,7 +217,7 @@ fn abi_exhaust_five @ 0x1800011a0 (size 110)
 
 == 0x180001210 abi_exhaust_seven
 -- decompile
-/* velk pseudo-C: abi_exhaust_seven @ 0x180001210 */
+/* vlk pseudo-C: abi_exhaust_seven @ 0x180001210 */
 int64_t abi_exhaust_seven(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7, int64_t a8) {
     struct S1 *v2 = (struct S1 *)a7;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + a5 * 13 + a6 * 17 + v2->f_0 * 19 + v2->f_8 * 23 + a8 * 29; /* also returns  */
@@ -236,7 +236,7 @@ fn abi_exhaust_seven @ 0x180001210 (size 138)
 
 == 0x1800012a0 abi_indirect_make
 -- decompile
-/* velk pseudo-C: abi_indirect_make @ 0x1800012a0 */
+/* vlk pseudo-C: abi_indirect_make @ 0x1800012a0 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 /* struct: delta_bits +0x0:uint64_t, +0x8:uint64_t */
 struct abi_pair { __attribute__((aligned(8))) unsigned long long low; unsigned long long high; };
@@ -274,7 +274,7 @@ fn abi_indirect_make @ 0x1800012a0 (size 73)
 
 == 0x1800012f0 abi_exhaust_five_aligned
 -- decompile
-/* velk pseudo-C: abi_exhaust_five_aligned @ 0x1800012f0 */
+/* vlk pseudo-C: abi_exhaust_five_aligned @ 0x1800012f0 */
 int64_t abi_exhaust_five_aligned(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6) {
     struct S1 *v2 = (struct S1 *)a5;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + v2->f_0 * 13 + v2->f_8 * 17 + a6 * 19; /* also returns  */
@@ -293,7 +293,7 @@ fn abi_exhaust_five_aligned @ 0x1800012f0 (size 110)
 
 == 0x180001360 abi_exhaust_seven_aligned
 -- decompile
-/* velk pseudo-C: abi_exhaust_seven_aligned @ 0x180001360 */
+/* vlk pseudo-C: abi_exhaust_seven_aligned @ 0x180001360 */
 int64_t abi_exhaust_seven_aligned(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7, int64_t a8) {
     struct S1 *v2 = (struct S1 *)a7;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + a5 * 13 + a6 * 17 + v2->f_0 * 19 + v2->f_8 * 23 + a8 * 29; /* also returns  */

@@ -57,7 +57,7 @@ fn elf_segments_include_zero_filled_pages() {
             use std::process::Stdio;
 
             let options = json!({"arguments": [format!("0x{bss_end:x}")]});
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["--emulate", "--json"])
                 .arg(&path)
                 .arg("segment_write")
@@ -69,19 +69,19 @@ fn elf_segments_include_zero_filled_pages() {
             let cli: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_eq!(cli["returnValue"], "0x25");
             let script = format!(
-                "velk.open({}).getFunction('segment_write').emulate({options})",
+                "vlk.open({}).getFunction('segment_write').emulate({options})",
                 json!(path)
             );
-            let result = velk::script::Engine::new().unwrap().run(&script, None);
+            let result = vlk::script::Engine::new().unwrap().run(&script, None);
             assert!(result.error.is_none(), "{:?}", result.error);
             assert_eq!(serde_json::from_str::<Value>(&result.output).unwrap(), cli);
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()
                 .unwrap();
-            let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_emulate", "arguments":{"path":path, "start":"segment_write", "options":options}}});
+            let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_emulate", "arguments":{"path":path, "start":"segment_write", "options":options}}});
             let output = common::mcp_request(child, &request);
             let response: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_eq!(response["result"]["isError"], false, "{response}");

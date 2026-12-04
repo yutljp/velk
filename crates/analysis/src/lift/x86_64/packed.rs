@@ -313,10 +313,10 @@ pub(super) fn lift_packed(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
         // An AES round reads the whole state and key for each half.
         Aesenc | Aesenclast | Aesdec | Aesdeclast => {
             let round = match ins.mnemonic() {
-                Aesenc => velk_ir::ir::AesRound::Encrypt,
-                Aesenclast => velk_ir::ir::AesRound::EncryptLast,
-                Aesdec => velk_ir::ir::AesRound::Decrypt,
-                _ => velk_ir::ir::AesRound::DecryptLast,
+                Aesenc => vlk_ir::ir::AesRound::Encrypt,
+                Aesenclast => vlk_ir::ir::AesRound::EncryptLast,
+                Aesdec => vlk_ir::ir::AesRound::Decrypt,
+                _ => vlk_ir::ir::AesRound::DecryptLast,
             };
             let Some(state) = halves(0) else {
                 return None;

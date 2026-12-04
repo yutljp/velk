@@ -7,10 +7,10 @@ use std::time::Instant;
 use object::{Object, ObjectSection, ObjectSymbol};
 
 use super::{Database, Entry};
-use velk_base::deadline::passed;
-use velk_base::error::{Error, Result};
-use velk_base::target::Isa;
-use velk_loader::loader::{ArmMode, Function, Image, NameSource, isa_of};
+use vlk_base::deadline::passed;
+use vlk_base::error::{Error, Result};
+use vlk_base::target::Isa;
+use vlk_loader::loader::{ArmMode, Function, Image, NameSource, isa_of};
 
 mod constants;
 mod discover;
@@ -132,7 +132,7 @@ pub fn image_entries(image: &Image, deadline: Option<Instant>) -> Result<Vec<Ent
         return Ok(Vec::new());
     }
     let functions: Vec<_> = image.functions.values().collect();
-    let found = velk_base::parallel::map(&functions, |function| {
+    let found = vlk_base::parallel::map(&functions, |function| {
         if let Err(error) = passed(deadline) {
             return Err(error);
         }
@@ -224,7 +224,7 @@ pub fn build(path: &Path, deadline: Option<Instant>) -> Result<Database> {
         }
         sources.push(source);
     } else {
-        let image = match velk_analysis::lift::load(path) {
+        let image = match vlk_analysis::lift::load(path) {
             Ok(image) => image,
             Err(error) => return Err(error),
         };
@@ -445,7 +445,7 @@ fn symbol_entry(
         return None;
     };
     Some(make_entry(
-        velk_loader::loader::demangle_name(name),
+        vlk_loader::loader::demangle_name(name),
         isa,
         body,
         calls,
@@ -542,7 +542,7 @@ fn callee_names(
         let Some(name) = name else {
             return None;
         };
-        names.push(velk_loader::loader::demangle_name(&name));
+        names.push(vlk_loader::loader::demangle_name(&name));
     }
     Some(names)
 }

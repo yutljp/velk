@@ -15,7 +15,7 @@ impl Runner<'_> {
         let mut assignments = 0;
         let mut conversions = 0;
         let mut input_failure = false;
-        let pointer_bytes = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let pointer_bytes = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         while position < format.len() {
             if let Err(error) = self.tick() {
                 return Err(error);
@@ -167,7 +167,7 @@ impl Runner<'_> {
                     pointer_bytes,
                     matches!(
                         self.program.image.format,
-                        velk_base::target::Format::Pe | velk_base::target::Format::Coff
+                        vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
                     ),
                 ) {
                     Ok(value) => value,

@@ -1,7 +1,7 @@
 mod common;
 
-use velk::loader::NameSource;
-use velk::service::Binary;
+use vlk::loader::NameSource;
+use vlk::service::Binary;
 
 #[test]
 fn objc_methods_and_selectors() {
@@ -46,14 +46,14 @@ fn objc_methods_and_selectors() {
                     let address = send_address.unwrap();
                     let code = binary.decompile(address, None, None).unwrap();
                     assert!(code.contains("@selector(add:with:)"), "{fixture}: {code}");
-                    let mut symbols = velk::render::callee_names(binary.program());
-                    let ranges = velk::render::data_ranges(binary.image());
+                    let mut symbols = vlk::render::callee_names(binary.program());
+                    let ranges = vlk::render::data_ranges(binary.image());
                     let analysis = binary.analysis(address, None).unwrap();
                     let annotated =
-                        velk::render::render(&analysis.ir, &analysis.references, &symbols, &ranges);
+                        vlk::render::render(&analysis.ir, &analysis.references, &symbols, &ranges);
                     symbols.objc_selectors.clear();
                     let plain =
-                        velk::render::render(&analysis.ir, &analysis.references, &symbols, &ranges);
+                        vlk::render::render(&analysis.ir, &analysis.references, &symbols, &ranges);
                     assert_eq!(annotated.replace(" /* @selector(add:with:) */", ""), plain);
                     let source =
                         common::root().join(format!("target/objc_{arch}_{level}{suffix}.c"));

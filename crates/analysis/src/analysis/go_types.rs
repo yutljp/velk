@@ -2,23 +2,23 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_loader::loader::Image;
-use velk_types::types::CType;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_types::types::CType;
 
 pub fn runtime(
     image: &Image,
     address: u64,
-) -> Option<&'static velk_prototypes::prototypes::Prototype> {
+) -> Option<&'static vlk_prototypes::prototypes::Prototype> {
     if !image.go
         || !matches!(
             (image.isa, crate::lift::convention_of(image, address)),
             (
-                velk_base::target::Isa::X86_64,
-                velk_types::types::Convention::GoAmd64
+                vlk_base::target::Isa::X86_64,
+                vlk_types::types::Convention::GoAmd64
             ) | (
-                velk_base::target::Isa::AArch64,
-                velk_types::types::Convention::GoArm64
+                vlk_base::target::Isa::AArch64,
+                vlk_types::types::Convention::GoArm64
             )
         )
     {
@@ -44,7 +44,7 @@ pub fn runtime(
     ) {
         return None;
     }
-    velk_prototypes::prototypes::runtime(name)
+    vlk_prototypes::prototypes::runtime(name)
 }
 
 pub(super) fn apply_runtime_signature(ir: &mut FunctionIr, image: &Image) {
@@ -64,12 +64,12 @@ pub(super) fn apply_runtime_signature(ir: &mut FunctionIr, image: &Image) {
             .iter()
             .find(|param| param.index == *register)
             .cloned()
-            .unwrap_or_else(|| velk_types::types::Param {
+            .unwrap_or_else(|| vlk_types::types::Param {
                 index: *register,
                 name: format!("a{position}"),
                 ty: ty.clone(),
             });
-        if !param.ty.is_pointer() || !velk_prototypes::prototypes::void_pointer(ty) {
+        if !param.ty.is_pointer() || !vlk_prototypes::prototypes::void_pointer(ty) {
             param.ty = ty.clone();
         }
         params.push(param);
@@ -84,12 +84,12 @@ pub(super) fn apply(ir: &mut FunctionIr, image: &Image) {
     }
     let types = image
         .go_types
-        .get_or_init(|| velk_loader::loader::go::types::read(image));
+        .get_or_init(|| vlk_loader::loader::go::types::read(image));
     // Only a variable with exactly one definition can keep an allocation's type
     // throughout the function, including across branches and loops.
     let mut writes = HashMap::<u16, usize>::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for index in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for index in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *writes.entry(index).or_default() += 1;
         }
     }
@@ -149,7 +149,7 @@ pub(super) fn apply(ir: &mut FunctionIr, image: &Image) {
             let offset = match addr {
                 Expr::Reg { index, width: 64 } if *index == output.dest.index => 0,
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::Add,
+                    op: vlk_ir::ir::BinOp::Add,
                     lhs,
                     rhs,
                 } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -217,7 +217,7 @@ pub(super) fn apply(ir: &mut FunctionIr, image: &Image) {
         .iter()
         .any(|definition| definition.name.starts_with("struct go_"))
     {
-        for definition in velk_loader::loader::go::types::shapes() {
+        for definition in vlk_loader::loader::go::types::shapes() {
             if !ir
                 .definitions
                 .iter()
@@ -234,7 +234,7 @@ fn shape_access(stmt: &Stmt, register: u16, size: u64) -> bool {
         let offset = match expr {
             Expr::Reg { index, width: 64 } if *index == register => 0,
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Add,
+                op: vlk_ir::ir::BinOp::Add,
                 lhs,
                 rhs,
             } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -256,7 +256,7 @@ fn shape_access(stmt: &Stmt, register: u16, size: u64) -> bool {
         {
             return true;
         }
-        velk_ir::ir::visit::children(expr)
+        vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| loads(child, register, size))
     }

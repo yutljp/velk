@@ -4,10 +4,10 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use velk_base::error::{Error, Result};
-use velk_base::target::{Format, Isa};
-use velk_loader::loader::{Image, Section};
-use velk_program::program::Program;
+use vlk_base::error::{Error, Result};
+use vlk_base::target::{Format, Isa};
+use vlk_loader::loader::{Image, Section};
+use vlk_program::program::Program;
 
 const MAX_STEP_LIMIT: usize = 10_000_000;
 const MAX_MEMORY_LIMIT: usize = 256 << 20;
@@ -127,7 +127,7 @@ pub fn run_image(program: &Program, options: &Options) -> Result<Output> {
         run.reason.as_str(),
         "requested address" | "written code reached"
     );
-    let stop_address = velk_base::addr::parse(&run.address);
+    let stop_address = vlk_base::addr::parse(&run.address);
     // A program mapped into allocated memory is recovered alone.
     let program = match run.mapped_program.filter(|_| windows && unpacked) {
         Some(base) => match pe::mapped(&run.memory, base, options.memory_limit) {
@@ -224,7 +224,7 @@ pub fn run_image(program: &Program, options: &Options) -> Result<Output> {
     let executed_regions = to_regions(merge_ranges(executed));
     let new_entry = unpacked.then(|| run.address.clone());
     let report = Report {
-        entry: velk_base::addr::format(entry),
+        entry: vlk_base::addr::format(entry),
         new_entry,
         steps: run.steps,
         stop_reason: run.reason.clone(),
@@ -314,7 +314,7 @@ fn check_request(image: &Image, regions: &[Section], options: &Options) -> Resul
         ));
     }
     if let Some(stop) = &options.stop_address {
-        let Some(address) = velk_base::addr::parse(stop) else {
+        let Some(address) = vlk_base::addr::parse(stop) else {
             return Err(Error::Emulation(format!("invalid stop address: {stop}")));
         };
         if !image
@@ -342,7 +342,7 @@ fn rebuilt_image(
     extra_segments: &[Section],
     options: &Options,
 ) -> Result<Vec<u8>> {
-    let Some(entry) = velk_base::addr::parse(&run.address) else {
+    let Some(entry) = vlk_base::addr::parse(&run.address) else {
         return Err(Error::Emulation(format!(
             "invalid emulation stop address: {}",
             run.address
@@ -846,7 +846,7 @@ fn apply_changes(
     output: &mut [u8],
 ) -> Result<()> {
     for change in changes {
-        let Some(address) = velk_base::addr::parse(&change.address) else {
+        let Some(address) = vlk_base::addr::parse(&change.address) else {
             return Err(Error::Emulation(format!(
                 "invalid written address in emulator report: {}",
                 change.address
@@ -1364,7 +1364,7 @@ fn to_regions(ranges: Vec<(u64, u64)>) -> Vec<Region> {
     ranges
         .into_iter()
         .map(|(address, size)| Region {
-            address: velk_base::addr::format(address),
+            address: vlk_base::addr::format(address),
             size,
         })
         .collect()

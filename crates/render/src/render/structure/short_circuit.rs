@@ -8,8 +8,8 @@
 use std::collections::HashMap;
 
 use super::Node;
-use velk_ir::ir::cfg::predecessor_counts;
-use velk_ir::ir::{Cond, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::cfg::predecessor_counts;
+use vlk_ir::ir::{Cond, Expr, FunctionIr, Stmt};
 
 /// The most tests one joined condition holds.
 const MAX_TESTS: usize = 4;

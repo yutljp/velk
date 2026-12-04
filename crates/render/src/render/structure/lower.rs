@@ -3,7 +3,7 @@
 //! the joins and exits the structure implies take addresses of their own.
 
 use super::Node;
-use velk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
 
 #[cfg(test)]
 mod tests;
@@ -247,7 +247,7 @@ pub(crate) fn split_variables(ir: &FunctionIr, nodes: &mut Vec<Node>) -> Functio
     let Some((mut lowered, locations)) = split_variables_before_copy_coalescing(ir, nodes) else {
         return ir.clone();
     };
-    let types = velk_analysis::analysis::variables::types(&lowered);
+    let types = vlk_analysis::analysis::variables::types(&lowered);
     coalesce_render_variables(&mut lowered, nodes, &locations, &types);
     lowered
 }
@@ -275,19 +275,19 @@ pub(crate) fn split_variables_before_copy_coalescing(
         .map(|output| output.register)
         .collect();
     let general = match ir.isa {
-        velk_base::target::Isa::AArch64 => 0..31,
-        velk_base::target::Isa::X86_64 => 0..16,
-        velk_base::target::Isa::I386 => 0..8,
-        velk_base::target::Isa::Arm32 => 0..13,
-        velk_base::target::Isa::RiscV64 => 0..27,
-        velk_base::target::Isa::Mips32 => 0..33,
-        velk_base::target::Isa::Unsupported => 0..0,
+        vlk_base::target::Isa::AArch64 => 0..31,
+        vlk_base::target::Isa::X86_64 => 0..16,
+        vlk_base::target::Isa::I386 => 0..8,
+        vlk_base::target::Isa::Arm32 => 0..13,
+        vlk_base::target::Isa::RiscV64 => 0..27,
+        vlk_base::target::Isa::Mips32 => 0..33,
+        vlk_base::target::Isa::Unsupported => 0..0,
     };
     let general: Vec<u16> = general
         .filter(|register| {
             ir.declared_signature.is_none()
-                && *register != velk_arch::arch::stack_pointer(ir.isa)
-                && *register != velk_arch::arch::frame_pointer(ir.isa)
+                && *register != vlk_arch::arch::stack_pointer(ir.isa)
+                && *register != vlk_arch::arch::frame_pointer(ir.isa)
                 && !fixed.contains(register)
         })
         .collect();
@@ -297,7 +297,7 @@ pub(crate) fn split_variables_before_copy_coalescing(
         .copied()
         .chain(general.iter().copied())
         .collect();
-    velk_analysis::ssa::split_render_variables(&mut lowered, &registers);
+    vlk_analysis::ssa::split_render_variables(&mut lowered, &registers);
     let mut statements = locations
         .iter()
         .map(|(block, position)| (lowered.blocks[*block].stmts[*position].clone(), false));
@@ -309,9 +309,9 @@ pub(crate) fn coalesce_render_variables(
     lowered: &mut FunctionIr,
     nodes: &mut Vec<Node>,
     locations: &[(usize, usize)],
-    types: &std::collections::BTreeMap<u16, velk_types::types::CType>,
+    types: &std::collections::BTreeMap<u16, vlk_types::types::CType>,
 ) {
-    let removable = velk_analysis::passes::coalesce::coalesce_render_copies(lowered, types);
+    let removable = vlk_analysis::passes::coalesce::coalesce_render_copies(lowered, types);
     let Some(removable) = removable else {
         return;
     };
@@ -341,7 +341,7 @@ fn drop_empty_paths(ir: &mut FunctionIr, locations: &mut [(usize, usize)]) {
             pending.push(block);
         }
     }
-    let successors = velk_ir::ir::cfg::all_successors(ir);
+    let successors = vlk_ir::ir::cfg::all_successors(ir);
     while let Some(block) = pending.pop() {
         if kept[block] {
             continue;
@@ -381,9 +381,9 @@ fn rewrite(nodes: &mut Vec<Node>, statements: &mut impl Iterator<Item = (Stmt, b
                 for (operand, value) in stmt.operands_mut().into_iter().zip(renamed.operands()) {
                     *operand = value.clone();
                 }
-                for (dest, renamed) in velk_ir::ir::visit::statement_destinations_mut(stmt)
+                for (dest, renamed) in vlk_ir::ir::visit::statement_destinations_mut(stmt)
                     .into_iter()
-                    .zip(velk_ir::ir::visit::statement_destinations_mut(&mut renamed))
+                    .zip(vlk_ir::ir::visit::statement_destinations_mut(&mut renamed))
                 {
                     dest.index = renamed.index;
                 }
@@ -471,7 +471,7 @@ fn exception_edges(original: &FunctionIr, lowered: &mut FunctionIr) {
     let mut sites: std::collections::BTreeMap<u64, Vec<(u64, u64)>> =
         std::collections::BTreeMap::new();
     for (index, block) in original.blocks.iter().enumerate() {
-        let edges = velk_ir::ir::cfg::block_successors_with_exceptions(
+        let edges = vlk_ir::ir::cfg::block_successors_with_exceptions(
             &original.blocks,
             index,
             &original.landing_pads,

@@ -3,13 +3,13 @@
 0x210198 68 helper symtab,dwarf,unwind
 0x2101dc 12 pair_sum symtab,dwarf,unwind
 0x2101e8 140 sum_arr symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -22,8 +22,8 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_sum_lanes32
-#define VELK_sum_lanes32
+#ifndef VLK_sum_lanes32
+#define VLK_sum_lanes32
 static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -32,11 +32,11 @@ static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21018c sum3
 -- decompile
-/* velk pseudo-C: sum3 @ 0x21018c */
+/* vlk pseudo-C: sum3 @ 0x21018c */
 int sum3(int a, int b, int c) {
     return (uint32_t)b + a + c;
 }
@@ -53,7 +53,7 @@ fn sum3 @ 0x21018c (size 12)
 
 == 0x210198 helper
 -- decompile
-/* velk pseudo-C: helper @ 0x210198 */
+/* vlk pseudo-C: helper @ 0x210198 */
 int helper(int x) {
     uint32_t v1 = (uint32_t)x - 1;
     if (x < 1) {
@@ -85,7 +85,7 @@ fn helper @ 0x210198 (size 68)
 
 == 0x2101dc pair_sum
 -- decompile
-/* velk pseudo-C: pair_sum @ 0x2101dc */
+/* vlk pseudo-C: pair_sum @ 0x2101dc */
 struct pair { __attribute__((aligned(4))) int a; int b; };
 int pair_sum(struct pair *p) {
     return (uint32_t)p->b + p->a;
@@ -103,7 +103,7 @@ fn pair_sum @ 0x2101dc (size 12)
 
 == 0x2101e8 sum_arr
 -- decompile
-/* velk pseudo-C: sum_arr @ 0x2101e8 */
+/* vlk pseudo-C: sum_arr @ 0x2101e8 */
 int sum_arr(int *p, int n) {
     uint64_t v2;
     int32_t v3;
@@ -120,8 +120,8 @@ int sum_arr(int *p, int n) {
         v2 = (uint32_t)n & 0x7ffffff8;
         uint64_t v9 = v2;
         do {
-            struct velk_vector vector = { .low.u64 = v8[-2], .high.u64 = v8[-1] };
-            struct velk_vector vector_2 = { .low.u64 = *v8, .high.u64 = v8[1] };
+            struct vlk_vector vector = { .low.u64 = v8[-2], .high.u64 = v8[-1] };
+            struct vlk_vector vector_2 = { .low.u64 = *v8, .high.u64 = v8[1] };
             v9 -= 8;
             v8 += 0x4;
             v4 = add_lanes32(vector.low.u64, v4);

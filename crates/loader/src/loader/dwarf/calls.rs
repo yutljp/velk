@@ -11,9 +11,9 @@ use super::{
     definitions_with_sources, layout, plausible_type, section, source_id, type_name,
 };
 use crate::loader::Image;
-use velk_types::types::abi::TypeLayout;
-use velk_types::types::calls::{CallDeclaration, CallType, FunctionSource, TypeGraph, TypeSource};
-use velk_types::types::{AbiIssue, AbiProfile, CType};
+use vlk_types::types::abi::TypeLayout;
+use vlk_types::types::calls::{CallDeclaration, CallType, FunctionSource, TypeGraph, TypeSource};
+use vlk_types::types::{AbiIssue, AbiProfile, CType};
 
 /// What a call's callee is declared as, or why it cannot be told.
 pub type Answer = Result<Option<Arc<CallDeclaration>>, AbiIssue>;
@@ -414,7 +414,7 @@ fn call_dimensions(
     entry: &gimli::DebuggingInformationEntry<EndianSlice<'_, RunTimeEndian>>,
     source: &TypeLayout,
 ) -> Result<Vec<u64>, AbiIssue> {
-    let velk_types::types::abi::LayoutKind::Array { element, count } = &source.kind else {
+    let vlk_types::types::abi::LayoutKind::Array { element, count } = &source.kind else {
         return Err(AbiIssue::UnknownLayout);
     };
     if !matches!(
@@ -651,7 +651,7 @@ fn unit_functions(
         let Some(id) = source_id(unit, entry.offset()) else {
             continue;
         };
-        let profile = velk_types::types::abi::profile(image.isa, image.format)
+        let profile = vlk_types::types::abi::profile(image.isa, image.format)
             .and_then(|profile| layout::function_profile(unit, entry).map(|()| profile));
         let types = profile.and_then(|profile| call_function_types(dwarf, unit, entry, profile));
         supported |= types.as_ref().is_ok_and(|types| {
@@ -674,7 +674,7 @@ fn type_graph(
     unit: &Unit<EndianSlice<'_, RunTimeEndian>>,
 ) -> Result<TypeGraph, AbiIssue> {
     let mut graph = TypeGraph::default();
-    let profile = velk_types::types::abi::profile(image.isa, image.format).ok();
+    let profile = vlk_types::types::abi::profile(image.isa, image.format).ok();
     for (offset, definition, members) in definitions_with_sources(dwarf, unit, profile) {
         let id = match source_id(unit, offset).ok_or(AbiIssue::UnknownLayout) {
             Ok(value) => value,

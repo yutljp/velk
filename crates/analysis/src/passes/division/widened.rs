@@ -1,8 +1,8 @@
 use crate::passes::division::divisor::magic_divisor_signed64;
 use crate::passes::division::leaf_domain;
 use crate::passes::memory::strip_mask;
-use velk_ir::ir::Expr;
-use velk_ir::ir::visit::assignment;
+use vlk_ir::ir::Expr;
+use vlk_ir::ir::visit::assignment;
 
 /// A constant the widening multiply may have sign-extended.
 fn signed_const(expr: &Expr) -> Option<u64> {
@@ -16,11 +16,11 @@ fn signed_const(expr: &Expr) -> Option<u64> {
     }
 }
 
-fn definition_before(stmts: &[velk_ir::ir::Stmt], before: usize, reg: u16) -> Option<usize> {
+fn definition_before(stmts: &[vlk_ir::ir::Stmt], before: usize, reg: u16) -> Option<usize> {
     (0..before).rev().find(|index| {
         matches!(
             &stmts[*index],
-            velk_ir::ir::Stmt::Assign { dest, .. } if dest.index == reg
+            vlk_ir::ir::Stmt::Assign { dest, .. } if dest.index == reg
         )
     })
 }
@@ -38,7 +38,7 @@ fn inline_shift(expr: &Expr) -> Option<(u16, u64)> {
     let Expr::Bin { op, lhs, rhs } = strip_mask(expr) else {
         return None;
     };
-    if !matches!(op, velk_ir::ir::BinOp::Shr | velk_ir::ir::BinOp::Sar) {
+    if !matches!(op, vlk_ir::ir::BinOp::Shr | vlk_ir::ir::BinOp::Sar) {
         return None;
     }
     let Expr::Const(amount) = rhs.as_ref() else {
@@ -52,13 +52,13 @@ fn inline_shift(expr: &Expr) -> Option<(u16, u64)> {
 
 /// The `(statement, dividend, divisor)` of the widened signed division, if the
 /// block holds one.
-pub(crate) fn widened_signed_site(stmts: &[velk_ir::ir::Stmt]) -> Option<(usize, Expr, u64)> {
+pub(crate) fn widened_signed_site(stmts: &[vlk_ir::ir::Stmt]) -> Option<(usize, Expr, u64)> {
     for probe in 0..stmts.len() {
-        let velk_ir::ir::Stmt::Assign { value, .. } = &stmts[probe] else {
+        let vlk_ir::ir::Stmt::Assign { value, .. } = &stmts[probe] else {
             continue;
         };
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } = value
@@ -145,7 +145,7 @@ pub(crate) fn widened_signed_site(stmts: &[velk_ir::ir::Stmt]) -> Option<(usize,
 
 /// The dividend and divisor of the product the shifts read.
 fn widened_product(
-    stmts: &[velk_ir::ir::Stmt],
+    stmts: &[vlk_ir::ir::Stmt],
     before: usize,
     source: u16,
     shift: u64,
@@ -165,14 +165,14 @@ fn widened_product(
     Some((leaf, divisor))
 }
 
-fn shift_statement(stmt: &velk_ir::ir::Stmt) -> Option<(u16, u64)> {
-    let velk_ir::ir::Stmt::Assign { value, .. } = stmt else {
+fn shift_statement(stmt: &vlk_ir::ir::Stmt) -> Option<(u16, u64)> {
+    let vlk_ir::ir::Stmt::Assign { value, .. } = stmt else {
         return None;
     };
     let Expr::Bin { op, lhs, rhs } = value else {
         return None;
     };
-    if !matches!(op, velk_ir::ir::BinOp::Shr | velk_ir::ir::BinOp::Sar) {
+    if !matches!(op, vlk_ir::ir::BinOp::Shr | vlk_ir::ir::BinOp::Sar) {
         return None;
     }
     let Expr::Const(amount) = rhs.as_ref() else {
@@ -195,7 +195,7 @@ pub(crate) fn magic_product(value: &Expr) -> Option<(Expr, u64, u64)> {
     };
     if !matches!(
         product_op,
-        velk_ir::ir::BinOp::Mul | velk_ir::ir::BinOp::MulHigh | velk_ir::ir::BinOp::MulHighS
+        vlk_ir::ir::BinOp::Mul | vlk_ir::ir::BinOp::MulHigh | vlk_ir::ir::BinOp::MulHighS
     ) {
         return None;
     }
@@ -213,7 +213,7 @@ pub(crate) fn magic_product(value: &Expr) -> Option<(Expr, u64, u64)> {
     };
     let high_part = matches!(
         product_op,
-        velk_ir::ir::BinOp::MulHigh | velk_ir::ir::BinOp::MulHighS
+        vlk_ir::ir::BinOp::MulHigh | vlk_ir::ir::BinOp::MulHighS
     );
     let magic_cap = if high_part { u64::MAX } else { 0xffff_ffff };
     if magic == 0 || magic > magic_cap {
@@ -242,7 +242,7 @@ fn leaf_operand(expr: &Expr) -> Option<Expr> {
         },
         Expr::SignExtend { .. } => Some(expr.clone()),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => {

@@ -2,8 +2,8 @@
 const results = [];
 const originalNames = new Map();
 function check(database, source, target, kind) {
-    const reference = velk.open(`tests/fixtures/${source}`).functions();
-    const binary = velk.open(`tests/fixtures/${target}`);
+    const reference = vlk.open(`tests/fixtures/${source}`).functions();
+    const binary = vlk.open(`tests/fixtures/${target}`);
     const expected = new Map(reference.map(f => [f.addr, [f.name, ...f.aliases]]));
     const before = originalNames.get(target) ?? new Map(binary.functions().map(f => [f.addr, f.name]));
     originalNames.set(target, before);
@@ -35,7 +35,7 @@ for (const [source, target] of [
     ["go_probe_arm64", "go_stripped_arm64"],
 ]) {
     // Go runtime metadata supplies names for the stripped build itself.
-    check(velk.buildSignatures(`tests/fixtures/${source}`).database, target, target, "go-runtime");
+    check(vlk.buildSignatures(`tests/fixtures/${source}`).database, target, target, "go-runtime");
 }
 for (const [source, target] of [
     ["rust_probe", "rust_probe_stripped"],
@@ -47,6 +47,6 @@ for (const [source, target] of [
     ["tail_indirect.o", "tail_indirect_stripped.o"],
     ["cold_gcc", "cold_gcc_stripped"],
 ]) {
-    check(velk.buildSignatures(`tests/fixtures/${source}`).database, source, target, "fixture-control");
+    check(vlk.buildSignatures(`tests/fixtures/${source}`).database, source, target, "fixture-control");
 }
 console.log(JSON.stringify(results, null, 2));

@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 
 /// The bits each variable's values fit in, from what is assigned to it:
 /// the least such widths that hold for every assignment.
 pub fn value_bits(ir: &FunctionIr) -> HashMap<u16, u32> {
-    let variable = |index: u16| (velk_ir::ir::TEMP_BASE..velk_ir::ir::VALUE_BASE).contains(&index);
+    let variable = |index: u16| (vlk_ir::ir::TEMP_BASE..vlk_ir::ir::VALUE_BASE).contains(&index);
     let mut known: HashMap<u16, u32> = HashMap::new();
     let mut assigned = Vec::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -107,7 +107,7 @@ pub fn value_width_in(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
             BinOp::ModU => bits(lhs).min(bits(rhs)),
             // The IR keeps the signed result to the operands' width.
             BinOp::Sar | BinOp::DivS | BinOp::ModS => {
-                velk_ir::ir::semantics::operand_width(lhs, rhs)
+                vlk_ir::ir::semantics::operand_width(lhs, rhs)
             }
             BinOp::Sub | BinOp::MulHigh | BinOp::MulHighS => 64,
         },
@@ -117,7 +117,7 @@ pub fn value_width_in(expr: &Expr, known: &HashMap<u16, u32>) -> u32 {
             | Operation::CountTrailingZeros(_)
             | Operation::PopCount(_)
             | Operation::ReverseBits(_)
-            | Operation::Crc32 { .. } => velk_ir::ir::semantics::width(expr),
+            | Operation::Crc32 { .. } => vlk_ir::ir::semantics::width(expr),
             _ => 64,
         },
     }

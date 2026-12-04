@@ -3,13 +3,13 @@
 0x2015c 100 helper symtab,dwarf
 0x201c0 16 pair_sum symtab,dwarf
 0x201d0 52 sum_arr symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 sum3
 -- decompile
-/* velk pseudo-C: sum3 @ 0x20150 */
+/* vlk pseudo-C: sum3 @ 0x20150 */
 int sum3(int a, int b, int c) {
     return (uint32_t)b + a + c;
 }
@@ -26,7 +26,7 @@ fn sum3 @ 0x20150 (size 12)
 
 == 0x2015c helper
 -- decompile
-/* velk pseudo-C: helper @ 0x2015c */
+/* vlk pseudo-C: helper @ 0x2015c */
 int helper(int x) {
     if (x <= 0) {
         return 0;
@@ -58,7 +58,7 @@ fn helper @ 0x2015c (size 100)
 
 == 0x201c0 pair_sum
 -- decompile
-/* velk pseudo-C: pair_sum @ 0x201c0 */
+/* vlk pseudo-C: pair_sum @ 0x201c0 */
 int pair_sum(struct pair *p) {
     return *(uint32_t *)((uint32_t)(uintptr_t)p + 4) + *(uint32_t *)((uint32_t)(uintptr_t)p);
 }
@@ -75,7 +75,7 @@ fn pair_sum @ 0x201c0 (size 16)
 
 == 0x201d0 sum_arr
 -- decompile
-/* velk pseudo-C: sum_arr @ 0x201d0 */
+/* vlk pseudo-C: sum_arr @ 0x201d0 */
 int sum_arr(int *p, int n) {
     if (n <= 0) {
         return 0;

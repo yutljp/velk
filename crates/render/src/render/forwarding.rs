@@ -1,10 +1,10 @@
 //! Variadic import thunks preserve all arguments through a library counterpart.
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, CallKind};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, CallKind};
 
 use super::{Symbols, declaration};
-use velk_types::types::sanitize;
+use vlk_types::types::sanitize;
 
 pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
     let [block] = ir.blocks.as_slice() else {
@@ -55,7 +55,7 @@ pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
     }
     params.push("...".to_owned());
     let signature = declaration(&prototype.ret, &format!("{name}({})", params.join(", ")));
-    let counterpart = velk_prototypes::prototypes::va_list_counterpart(&target);
+    let counterpart = vlk_prototypes::prototypes::va_list_counterpart(&target);
     let (Some((counterpart, header)), Some(last)) = (counterpart, names.last()) else {
         return Some(format!(
             "{signature}; /* Forwards all arguments to {target}. */\n"
@@ -82,8 +82,8 @@ pub(super) fn render(ir: &FunctionIr, symbols: &Symbols) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Function, Image};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Function, Image};
 
     #[test]
     fn machine_import_tail_jumps_use_the_variadic_prototype_on_each_architecture() {
@@ -107,13 +107,13 @@ mod tests {
                 sources: Vec::new(),
             };
             let mut program =
-                velk_program::program::Program::new(Image::from_code(isa, function.addr, bytes));
+                vlk_program::program::Program::new(Image::from_code(isa, function.addr, bytes));
             program.image.imports.insert(0x2000, "printf".into());
             program
                 .image
                 .functions
                 .insert(function.addr, function.clone());
-            let analysis = velk_analysis::analysis::analyze(&program, &function, None)
+            let analysis = vlk_analysis::analysis::analyze(&program, &function, None)
                 .expect("a variadic import tail jump must be available");
             let code = super::super::render(
                 &analysis.ir,
@@ -127,7 +127,7 @@ mod tests {
             );
             assert!(code.contains("vprintf(format, args)"), "{isa}: {code}");
             program.image.imports.insert(0x2000, "open".into());
-            let analysis = velk_analysis::analysis::analyze(&program, &function, None)
+            let analysis = vlk_analysis::analysis::analyze(&program, &function, None)
                 .expect("an import thunk without a counterpart must be available");
             let code = super::super::render(
                 &analysis.ir,

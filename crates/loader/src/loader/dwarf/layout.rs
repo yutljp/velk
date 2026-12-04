@@ -1,7 +1,7 @@
 use super::{attribute, attribute_string, byte_count, plausible_type, type_name, type_size};
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
-use velk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
-use velk_types::types::{AbiIssue, Precision};
+use vlk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use vlk_types::types::{AbiIssue, Precision};
 
 type Reader<'a> = EndianSlice<'a, RunTimeEndian>;
 
@@ -506,7 +506,7 @@ pub(super) fn generated(
         Ok(value) => value,
         Err(error) => return Err(error),
     };
-    let original = match velk_types::types::abi::canonical(&member_layout) {
+    let original = match vlk_types::types::abi::canonical(&member_layout) {
         Ok(value) => value,
         Err(error) => return Err(error),
     };
@@ -775,7 +775,7 @@ fn generated_aggregate(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_types::types::{AbiProfile, RegisterClass};
+    use vlk_types::types::{AbiProfile, RegisterClass};
 
     #[test]
     fn aggregate_debug_layouts_preserve_fields_and_bit_ranges() {
@@ -823,9 +823,9 @@ mod tests {
                 let flags = types("flags_level");
                 let layout = flags.param_layouts[0].as_ref().expect("flags layout");
                 assert_eq!((layout.size, layout.alignment), (4, None));
-                let canonical = velk_types::types::abi::canonical(layout).expect("canonical flags");
+                let canonical = vlk_types::types::abi::canonical(layout).expect("canonical flags");
                 assert_eq!(canonical.alignment, Some(4));
-                let classified = velk_types::types::abi::classify(profile, &canonical)
+                let classified = vlk_types::types::abi::classify(profile, &canonical)
                     .expect("flags classification");
                 assert_eq!(classified.defined_bits, [(0, 8)]);
                 let definition = flags
@@ -857,10 +857,10 @@ mod tests {
                         LayoutKind::Array { count: 4, .. }
                     ))
                 );
-                let canonical = velk_types::types::abi::canonical(layout).expect("canonical union");
-                let classified = velk_types::types::abi::classify(profile, &canonical)
+                let canonical = vlk_types::types::abi::canonical(layout).expect("canonical union");
+                let classified = vlk_types::types::abi::classify(profile, &canonical)
                     .expect("union classification");
-                let velk_types::types::abi::ValueClass::Registers(pieces) = classified.passing
+                let vlk_types::types::abi::ValueClass::Registers(pieces) = classified.passing
                 else {
                     panic!("union register");
                 };

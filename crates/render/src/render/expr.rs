@@ -23,17 +23,17 @@ pub(crate) use operation::float_operand;
 use operation::operation;
 #[cfg(test)]
 use operation::unmasked_float;
-use velk_types::types::type_of;
+use vlk_types::types::type_of;
 
 use std::collections::HashMap;
 
 use crate::render::int::{
     ALL, Int, Printed, Range, ValueKind, converted, fit, value_width, wrapped,
 };
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Cond, Expr, Operation, reg_name};
-use velk_types::types::sanitize;
-use velk_types::types::{CType, Member, Precision};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Cond, Expr, Operation, reg_name};
+use vlk_types::types::sanitize;
+use vlk_types::types::{CType, Member, Precision};
 
 pub(crate) fn operator(op: BinOp) -> &'static str {
     match op {
@@ -224,7 +224,7 @@ fn shift(op: BinOp, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>, bits: u32) -> Printed
         return integral(lhs, ctx, bits);
     }
     if op == BinOp::Sar {
-        let width = velk_ir::ir::semantics::operand_width(lhs, rhs);
+        let width = vlk_ir::ir::semantics::operand_width(lhs, rhs);
         let mut value = integral(lhs, ctx, width);
         if !value.ty.signed || value.ty.bits > width || value.exact < width {
             value = value.cast(width, true, width);
@@ -509,11 +509,11 @@ fn unfitted(value: &Expr, ctx: &Ctx<'_>, bits: u32, usage: ConstantUse) -> Print
             lhs,
             rhs,
         } => {
-            let width = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let width = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             // A narrower signed value divides as its extension does, but
             // for the quotient of the least value by -1.
             let narrower = matches!(rhs.as_ref(), Expr::Const(divisor)
-                if velk_ir::ir::semantics::sign_extend(*divisor, width) != -1);
+                if vlk_ir::ir::semantics::sign_extend(*divisor, width) != -1);
             let side = |side: &Expr| match side {
                 Expr::Const(value) => signed_constant(*value, width),
                 _ => {
@@ -1117,7 +1117,7 @@ pub(super) fn print_declared_value(
         && integer
         && (declared.signed || declared.bits > 8)
     {
-        let mask = velk_ir::ir::semantics::mask(declared.bits);
+        let mask = vlk_ir::ir::semantics::mask(declared.bits);
         loop {
             value = match value {
                 Expr::SignExtend {
@@ -1156,7 +1156,7 @@ pub(super) fn print_declared_value(
         let printed = printed.address_integer();
         // Some 32-bit address locals are emitted as uintptr_t, which can be wider
         // when the C is compiled on another architecture.
-        let narrow_address = declared.bits <= 32 && velk_arch::arch::pointer_bytes(ctx.isa) == 4;
+        let narrow_address = declared.bits <= 32 && vlk_arch::arch::pointer_bytes(ctx.isa) == 4;
         if (declared.signed || declared.bits > 8) && !narrow_address {
             printed.assigned(declared.bits)
         } else {
@@ -1202,7 +1202,7 @@ fn declared_constant(value: &Expr, printed: Printed, declared: Option<Declared>)
 /// A constant operand of a signed operation `width` bits wide, as the
 /// number of that sign it is.
 fn signed_constant(value: u64, width: u32) -> Printed {
-    let number = velk_ir::ir::semantics::sign_extend(value, width);
+    let number = vlk_ir::ir::semantics::sign_extend(value, width);
     let magnitude = number.unsigned_abs();
     let long = Int {
         bits: 64,
@@ -1264,19 +1264,18 @@ fn masked(lhs: &Expr, mask: u64, ctx: &Ctx<'_>, bits: u32) -> Printed {
 /// True when the value provably fits in `bits` bits.
 pub(crate) fn fits(expr: &Expr, bits: u32, ctx: &Ctx<'_>) -> bool {
     bits >= 64
-        || value_range(expr, ctx)
-            .is_some_and(|range| range.hi <= velk_ir::ir::semantics::mask(bits))
+        || value_range(expr, ctx).is_some_and(|range| range.hi <= vlk_ir::ir::semantics::mask(bits))
 }
 
-fn value_range(expr: &Expr, ctx: &Ctx<'_>) -> Option<velk_analysis::ssa::ranges::Fact> {
-    velk_analysis::ssa::ranges::expression(expr, &|index, width| {
+fn value_range(expr: &Expr, ctx: &Ctx<'_>) -> Option<vlk_analysis::ssa::ranges::Fact> {
+    vlk_analysis::ssa::ranges::expression(expr, &|index, width| {
         let known = ctx.value_bits.get(&index).copied().unwrap_or(64);
         let parameter = ctx
             .declared
             .get(&index)
             .filter(|declared| declared.param && declared.integer && !declared.signed)
             .map_or(64, |declared| declared.bits);
-        Some(velk_analysis::ssa::ranges::Fact::width(
+        Some(vlk_analysis::ssa::ranges::Fact::width(
             width.min(known).min(parameter),
         ))
     })

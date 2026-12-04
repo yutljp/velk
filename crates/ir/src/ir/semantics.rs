@@ -4,7 +4,7 @@
 //! instruction they came from did.
 
 use super::{BinOp, Cond, Expr, LaneOp, Operation, Rounding};
-use velk_types::types::Precision;
+use vlk_types::types::Precision;
 
 pub fn mask(bits: u32) -> u64 {
     if bits >= 64 {
@@ -209,7 +209,7 @@ pub fn scalar(op: BinOp, a: u64, b: u64, bits: u32) -> Option<u64> {
 }
 
 /// `op` on constant arguments, unless the result is a NaN, whose bit pattern
-/// the processor running velk would choose. The undefined value stays
+/// the processor running vlk would choose. The undefined value stays
 /// what it is.
 pub fn fold(op: Operation, args: &[u64]) -> Option<u64> {
     if faults(op, args) || matches!(op, Operation::Undefined | Operation::Results) {

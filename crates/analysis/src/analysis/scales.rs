@@ -1,12 +1,12 @@
 use std::collections::HashMap;
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 pub(crate) fn register_scales(ir: &FunctionIr) -> HashMap<u16, u64> {
     let mut scales = HashMap::new();
     let mut writes = HashMap::<u16, usize>::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *writes.entry(register).or_default() += 1;
         }
         let Stmt::Assign { dest, value, .. } = stmt else {
@@ -77,7 +77,7 @@ pub fn address_register_scales(ir: &FunctionIr) -> HashMap<u16, u64> {
 fn aligned_registers(ir: &FunctionIr, demanded: &HashMap<u16, u64>) -> HashMap<u16, u64> {
     let mut zeros = HashMap::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             if register >= VARIABLE_BASE {
                 zeros.entry(register).or_insert(64u32);
             }
@@ -97,7 +97,7 @@ fn aligned_registers(ir: &FunctionIr, demanded: &HashMap<u16, u64>) -> HashMap<u
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
             let read = |register, _| {
                 let bits = zeros.get(&register).copied().unwrap_or(0);
-                crate::ssa::ranges::Fact::bits(velk_ir::ir::semantics::mask(bits), 0)
+                crate::ssa::ranges::Fact::bits(vlk_ir::ir::semantics::mask(bits), 0)
             };
             let bits = match stmt {
                 Stmt::Assign { dest, value, .. } if dest.width == 64 => {
@@ -106,7 +106,7 @@ fn aligned_registers(ir: &FunctionIr, demanded: &HashMap<u16, u64>) -> HashMap<u
                 }
                 _ => 0,
             };
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 if let Some(known) = zeros.get_mut(&register) {
                     let next = (*known).min(bits);
                     changed |= next != *known;

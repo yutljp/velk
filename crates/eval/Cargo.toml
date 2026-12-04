@@ -1,5 +1,5 @@
 [package]
-name = "velk-eval"
+name = "vlk-eval"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,18 +11,18 @@ libc = "0.2"
 object = { version = "0.40.0", features = ["all"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
-velk-analysis = { path = "../analysis" }
-velk-arch = { path = "../arch" }
-velk-base = { path = "../base" }
-velk-ir = { path = "../ir" }
-velk-loader = { path = "../loader" }
-velk-program = { path = "../program" }
-velk-prototypes = { path = "../prototypes" }
-velk-smt = { path = "../smt" }
-velk-types = { path = "../types" }
+vlk-analysis = { path = "../analysis" }
+vlk-arch = { path = "../arch" }
+vlk-base = { path = "../base" }
+vlk-ir = { path = "../ir" }
+vlk-loader = { path = "../loader" }
+vlk-program = { path = "../program" }
+vlk-prototypes = { path = "../prototypes" }
+vlk-smt = { path = "../smt" }
+vlk-types = { path = "../types" }
 
 [dev-dependencies]
-velk = { path = "../.." }
+vlk = { path = "../.." }
 
 [lints]
 workspace = true

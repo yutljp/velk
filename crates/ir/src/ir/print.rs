@@ -1,8 +1,8 @@
 use super::{
     AesRound, BinOp, CallOutput, Expr, FunctionIr, LaneOp, Operation, Rounding, Stmt, reg_name,
 };
-use velk_base::target::Isa;
-use velk_types::types::Precision;
+use vlk_base::target::Isa;
+use vlk_types::types::Precision;
 
 /// The name of a lane operation.
 pub(crate) fn lane_op_name(op: LaneOp) -> &'static str {
@@ -284,7 +284,7 @@ fn render_call_outputs(isa: Isa, outputs: &[CallOutput]) -> String {
 
 impl Expr {
     #[must_use]
-    pub fn render(&self, isa: velk_base::target::Isa) -> String {
+    pub fn render(&self, isa: vlk_base::target::Isa) -> String {
         match self {
             Expr::Reg { index, width } => reg_name(isa, *index, *width),
             Expr::Const(value) => format!("#0x{value:x}"),

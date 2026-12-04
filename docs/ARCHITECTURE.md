@@ -1,6 +1,6 @@
 # Architecture
 
-This page describes how velk turns a binary into C, stage by stage, and which module is
+This page describes how vlk turns a binary into C, stage by stage, and which module is
 responsible for each stage.
 
 ```
@@ -28,19 +28,19 @@ The repository is a Cargo workspace. Each crate depends only on the crates liste
 
 | Crate | Modules | Contents |
 | --- | --- | --- |
-| `velk-base` | `addr`, `error`, `deadline`, `timing`, `parallel`, `target` | addresses, errors, time limits, instruction sets and file formats |
-| `velk-types` | `types` | C types, calling conventions, ABI layouts |
-| `velk-arch` | `arch` | register numbers and names of each instruction set |
-| `velk-ir` | `ir` | the intermediate representation and its semantics |
-| `velk-loader` | `loader`, `memory`, `tables` | file formats, debug information, the `Image` |
-| `velk-program` | `program` | an `Image` together with the results cached while analysing it |
-| `velk-prototypes` | `prototypes` | prototypes of library functions and system calls |
-| `velk-analysis` | `lift`, `analysis`, `passes`, `ssa` | lifting, analyses and optimization passes |
-| `velk-render` | `render` | structuring and C output |
-| `velk-smt` | `smt` | translation of the IR to bit-vector formulas |
-| `velk-eval` | `eval`, `emulation`, `symbolic`, `unpack` | interpretation, emulation and symbolic evaluation |
-| `velk-sigs` | `sigs` | signatures of library functions |
-| `velk` | `service`, `xrefs`, `script`, `mcp`, `serve`, the command line, … | the public library and the `velk` binary; re-exports the modules above |
+| `vlk-base` | `addr`, `error`, `deadline`, `timing`, `parallel`, `target` | addresses, errors, time limits, instruction sets and file formats |
+| `vlk-types` | `types` | C types, calling conventions, ABI layouts |
+| `vlk-arch` | `arch` | register numbers and names of each instruction set |
+| `vlk-ir` | `ir` | the intermediate representation and its semantics |
+| `vlk-loader` | `loader`, `memory`, `tables` | file formats, debug information, the `Image` |
+| `vlk-program` | `program` | an `Image` together with the results cached while analysing it |
+| `vlk-prototypes` | `prototypes` | prototypes of library functions and system calls |
+| `vlk-analysis` | `lift`, `analysis`, `passes`, `ssa` | lifting, analyses and optimization passes |
+| `vlk-render` | `render` | structuring and C output |
+| `vlk-smt` | `smt` | translation of the IR to bit-vector formulas |
+| `vlk-eval` | `eval`, `emulation`, `symbolic`, `unpack` | interpretation, emulation and symbolic evaluation |
+| `vlk-sigs` | `sigs` | signatures of library functions |
+| `vlk` | `service`, `xrefs`, `script`, `mcp`, `serve`, the command line, … | the public library and the `vlk` binary; re-exports the modules above |
 
 ## Loader ([crates/loader/src/loader/](../crates/loader/src/loader/))
 
@@ -63,7 +63,7 @@ The lifters for x86-32, x86-64, AArch64, ARM32, 64-bit RISC-V and 32-bit MIPS tr
 instruction into IR statements. Supported instructions are translated exactly, including flags,
 partial register writes, vector (SIMD) operations and atomic operations. Instructions that read
 machine state C cannot express (for example `cpuid` or `rdtsc`) are printed as compiler
-intrinsics such as `__rdtsc()`. An instruction velk cannot translate is printed as
+intrinsics such as `__rdtsc()`. An instruction vlk cannot translate is printed as
 `unsupported`. arm64e pointer-authentication instructions are lifted as if authentication
 succeeds: signing and authentication keep the address.
 

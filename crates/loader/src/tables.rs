@@ -7,8 +7,8 @@ use memchr::memmem::Finder;
 use serde::Deserialize;
 
 use crate::loader::Image;
-use velk_base::deadline::passed;
-use velk_base::error::Result;
+use vlk_base::deadline::passed;
+use vlk_base::error::Result;
 
 #[derive(Deserialize)]
 struct Signature {
@@ -99,7 +99,7 @@ pub fn data(image: &Image, deadline: Option<Instant>) -> Result<Vec<DataMatch>> 
             }
         }
     }
-    let found = velk_base::parallel::map(&searches, |&(section, bytes, pattern)| {
+    let found = vlk_base::parallel::map(&searches, |&(section, bytes, pattern)| {
         let mut matches = Vec::new();
         let finder = Finder::new(&pattern.bytes);
         let mut start = 0usize;

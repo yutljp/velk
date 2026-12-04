@@ -1,13 +1,13 @@
 # mips32/alt_names.O2.elf: elf mips32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20150 12 alt_sum3 symtab,dwarf
 0x2015c 100 alt_helper symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 alt_sum3
 -- decompile
-/* velk pseudo-C: alt_sum3 @ 0x20150 */
+/* vlk pseudo-C: alt_sum3 @ 0x20150 */
 int alt_sum3(int a, int b, int c) {
     return (uint32_t)b + a + c;
 }
@@ -24,7 +24,7 @@ fn alt_sum3 @ 0x20150 (size 12)
 
 == 0x2015c alt_helper
 -- decompile
-/* velk pseudo-C: alt_helper @ 0x2015c */
+/* vlk pseudo-C: alt_helper @ 0x2015c */
 int alt_helper(int x) {
     if (x <= 0) {
         return 0;

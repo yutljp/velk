@@ -1,5 +1,5 @@
 use crate::loader::{Image, Section};
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 #[test]
 fn discovers_functions_after_an_unreadable_section() {

@@ -11,11 +11,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, Stmt};
-use velk_program::program::Program;
-use velk_program::program::pairs32::CallEvidence;
-use velk_types::types::Convention;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, Stmt};
+use vlk_program::program::Program;
+use vlk_program::program::pairs32::CallEvidence;
+use vlk_types::types::Convention;
 
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Evidence {
@@ -271,8 +271,8 @@ pub(super) fn evidence(program: &Program, target: u64, depth: u8) -> Evidence {
 /// 64-bit objects the debug information or the declared parameters place
 /// in registers, in the frame or at fixed addresses.
 fn entry_state(
-    image: &velk_loader::loader::Image,
-    function: &velk_loader::loader::Function,
+    image: &vlk_loader::loader::Image,
+    function: &vlk_loader::loader::Function,
 ) -> State {
     let high_first = super::high_first(image);
     let mut entry = State {
@@ -281,8 +281,8 @@ fn entry_state(
     };
     entry
         .registers
-        .insert(velk_arch::arch::stack_pointer(image.isa), Value::Frame(0));
-    if let Some(types) = velk_loader::loader::dwarf::function_types(image, function.addr) {
+        .insert(vlk_arch::arch::stack_pointer(image.isa), Value::Frame(0));
+    if let Some(types) = vlk_loader::loader::dwarf::function_types(image, function.addr) {
         for (address, ty, size) in types.globals {
             if size == 8 && super::wide(&ty) {
                 entry.objects.insert(Address::Absolute(address), 0);
@@ -328,9 +328,9 @@ fn entry_state(
 /// each, and for those that are another call's result the word and that
 /// call.
 fn argument_pairs(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     state: &State,
-    kind: velk_types::types::CallKind,
+    kind: vlk_types::types::CallKind,
     convention: Convention,
 ) -> (u64, Vec<(u16, u64)>) {
     let high_first = state.high_first;
@@ -346,7 +346,7 @@ fn argument_pairs(
             let Some(offset) = kind.stack_offset(image.isa, convention, offset) else {
                 return Value::Unknown;
             };
-            let Value::Frame(stack) = state.register(velk_arch::arch::stack_pointer(image.isa))
+            let Value::Frame(stack) = state.register(vlk_arch::arch::stack_pointer(image.isa))
             else {
                 return Value::Unknown;
             };
@@ -381,7 +381,7 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
     for function in image.functions.values() {
         if function
             .sources
-            .contains(&velk_loader::loader::NameSource::Plt)
+            .contains(&vlk_loader::loader::NameSource::Plt)
         {
             continue;
         }
@@ -391,7 +391,7 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
         };
         let Ok(blocks) =
             super::super::lift_unpaired(program, function.addr, size, &HashSet::new(), &|_| {
-                velk_loader::loader::Summary::default()
+                vlk_loader::loader::Summary::default()
             })
         else {
             complete_image = false;
@@ -503,7 +503,7 @@ fn collect(program: &Program) -> HashMap<u64, CallEvidence> {
                         for operand in other.operands() {
                             state.eval(operand, &mut results);
                         }
-                        for register in velk_ir::ir::visit::statement_registers(other).0 {
+                        for register in vlk_ir::ir::visit::statement_registers(other).0 {
                             state.registers.remove(&register);
                         }
                     }

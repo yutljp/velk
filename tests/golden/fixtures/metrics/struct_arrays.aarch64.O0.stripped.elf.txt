@@ -2,17 +2,17 @@
 0x210184 56 - unwind,prologue
 0x2101bc 76 - unwind,prologue
 0x210208 128 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; int16_t f_c; uint8_t gap_0xe[0x2]; };
 struct S2 { uint32_t f_0; uint8_t gap_0x4[0x4]; uint32_t f_8; };
 struct S3 { uint64_t f_0; uint32_t f_8; uint8_t gap_0xc[0x4]; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210184 -
 -- decompile
-/* velk pseudo-C: sub_210184 @ 0x210184 */
+/* vlk pseudo-C: sub_210184 @ 0x210184 */
 int32_t sub_210184(struct S1 *a0, int32_t a1) {
     return a0[a1].f_c * a0[a1].f_8;
 }
@@ -29,7 +29,7 @@ fn <unnamed> @ 0x210184 (size 56)
 
 == 0x2101bc -
 -- decompile
-/* velk pseudo-C: sub_2101bc @ 0x2101bc */
+/* vlk pseudo-C: sub_2101bc @ 0x2101bc */
 struct S2 *sub_2101bc(struct S2 *a0, int64_t a1, int32_t a2) {
     a0[a1].f_0 = a2;
     a0[a1].f_8 = (uint32_t)a2 + 1;
@@ -53,7 +53,7 @@ fn <unnamed> @ 0x2101bc (size 76)
 
 == 0x210208 -
 -- decompile
-/* velk pseudo-C: sub_210208 @ 0x210208 */
+/* vlk pseudo-C: sub_210208 @ 0x210208 */
 int64_t sub_210208(struct S3 *a0, int32_t a1) {
     int64_t result; /* [sp-18] */
     int32_t i; /* [sp-1c] */

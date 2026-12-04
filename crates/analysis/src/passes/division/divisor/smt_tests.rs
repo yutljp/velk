@@ -1,5 +1,5 @@
 use super::*;
-use velk_smt::smt::Proofs;
+use vlk_smt::smt::Proofs;
 
 #[test]
 fn accepted_reciprocals_are_exact_for_every_dividend() {

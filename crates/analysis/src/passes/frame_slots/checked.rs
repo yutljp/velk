@@ -1,6 +1,6 @@
 //! Checked recognition of simple stack-frame offsets.
 
-use velk_ir::ir::{BinOp, Expr};
+use vlk_ir::ir::{BinOp, Expr};
 
 pub fn checked_frame_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
     let register = |value: &Expr| matches!(value, Expr::Reg { index, width: 64 } if *index == sp);

@@ -3,20 +3,20 @@
 Three operations read the loaded image: search for bytes, text or an integer (`--search`), typed
 reads (`--read-memory`), and detection of standard constant tables and immediate groups
 (`--detect-constants`). All three return JSON in the CLI. The JavaScript methods `b.search`,
-`b.readMemory` and `b.detectConstants` also work through MCP's `velk_run_script` tool. The last
+`b.readMemory` and `b.detectConstants` also work through MCP's `vlk_run_script` tool. The last
 section describes how inlined copy, fill and string code prints as standard function calls.
 
 ## Search
 
 ```sh
-velk --search app '48 8b ?? 24' --section .text
-velk --search app 'hello' --encoding ascii
-velk --search app 'hello' --encoding utf16 --byte-order big
-velk --search app 0x12345678 --encoding integer --width 4 --byte-order little
+vlk --search app '48 8b ?? 24' --section .text
+vlk --search app 'hello' --encoding ascii
+vlk --search app 'hello' --encoding utf16 --byte-order big
+vlk --search app 0x12345678 --encoding integer --width 4 --byte-order little
 ```
 
 ```js
-const b = velk.open("app");
+const b = vlk.open("app");
 b.search("48 8b ?? 24", {section: ".text", start: "0x1000", end: "0x2000"});
 ```
 
@@ -35,9 +35,9 @@ containing `function` address (null outside discovered functions).
 ## Read values
 
 ```sh
-velk --read-memory app 0x1000 --type u32 --count 4
-velk --read-memory app record --type 'struct sample'
-velk --read-memory app 0x2000 --type 'u16[3]'
+vlk --read-memory app 0x1000 --type u32 --count 4
+vlk --read-memory app record --type 'struct sample'
+vlk --read-memory app 0x2000 --type 'u16[3]'
 ```
 
 ```js
@@ -65,7 +65,7 @@ and bit-fields are omitted. Project annotations do not supply memory layouts.
 ## Detect constants
 
 ```sh
-velk --detect-constants app
+vlk --detect-constants app
 ```
 
 ```js
@@ -123,11 +123,11 @@ Unsupported control flow, word-at-a-time scans, vector searches and vector compa
 their original loops.
 
 ```sh
-velk --summary tests/data/inline_functions/aarch64.clang.O2.elf fill13
+vlk --summary tests/data/inline_functions/aarch64.clang.O2.elf fill13
 ```
 
 ```js
-const b = velk.open("tests/data/inline_functions/aarch64.clang.O2.elf");
+const b = vlk.open("tests/data/inline_functions/aarch64.clang.O2.elf");
 b.getFunction("fill13").summary().inlineFunctions;
 ```
 
@@ -139,11 +139,11 @@ Structure assignments and copies through a temporary array are not listed, and a
 does not establish that no standard function was inlined.
 
 ```sh
-velk --summary tests/data/string_functions/aarch64.clang.O2.debug.elf length
+vlk --summary tests/data/string_functions/aarch64.clang.O2.debug.elf length
 ```
 
 ```js
-const b = velk.open("tests/data/string_functions/aarch64.clang.O2.debug.elf");
+const b = vlk.open("tests/data/string_functions/aarch64.clang.O2.debug.elf");
 b.getFunction("length").summary().inlineFunctions;
 ```
 

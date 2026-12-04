@@ -3,8 +3,8 @@ use std::collections::HashMap;
 
 use crate::render::int::Printed;
 use crate::render::naming::Place;
-use velk_ir::ir::Expr;
-use velk_types::types::CType;
+use vlk_ir::ir::Expr;
+use vlk_types::types::CType;
 
 /// What printing an expression gave, kept while a body is rendered.
 ///

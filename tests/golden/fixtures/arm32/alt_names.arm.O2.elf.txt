@@ -1,13 +1,13 @@
 # arm32/alt_names.arm.O2.elf: elf arm32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x200ec 12 alt_sum3 symtab,dwarf
 0x200f8 76 alt_helper symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x200ec alt_sum3
 -- decompile
-/* velk pseudo-C: alt_sum3 @ 0x200ec */
+/* vlk pseudo-C: alt_sum3 @ 0x200ec */
 int alt_sum3(int a, int b, int c) {
     return (uint32_t)b + a + c;
 }
@@ -24,7 +24,7 @@ fn alt_sum3 @ 0x200ec (size 12)
 
 == 0x200f8 alt_helper
 -- decompile
-/* velk pseudo-C: alt_helper @ 0x200f8 */
+/* vlk pseudo-C: alt_helper @ 0x200f8 */
 int alt_helper(int x) {
     int32_t v1 = x;
     int32_t v2 = 1;

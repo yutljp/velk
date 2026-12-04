@@ -4,15 +4,15 @@
 0x1800010d0 13 - unwind,prologue
 0x1800010e0 31 - unwind,prologue
 0x180001100 84 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern double g_180002000; /* address: 0x180002000 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 double sub_180001000(double *a0, int32_t a1) {
     double local_0; /* [sp-18] */
     int32_t i; /* [sp-1c] */
@@ -56,7 +56,7 @@ fn <unnamed> @ 0x180001000 (size 130)
 
 == 0x180001090 -
 -- decompile
-/* velk pseudo-C: sub_180001090 @ 0x180001090 */
+/* vlk pseudo-C: sub_180001090 @ 0x180001090 */
 float sub_180001090(float a0, float a1, float a2) {
     return (a1 - a0) * a2 + a0;
 }
@@ -73,7 +73,7 @@ fn <unnamed> @ 0x180001090 (size 59)
 
 == 0x1800010d0 -
 -- decompile
-/* velk pseudo-C: sub_1800010d0 @ 0x1800010d0 */
+/* vlk pseudo-C: sub_1800010d0 @ 0x1800010d0 */
 int32_t sub_1800010d0(double a0) {
     return (int32_t)a0;
 }
@@ -90,7 +90,7 @@ fn <unnamed> @ 0x1800010d0 (size 13)
 
 == 0x1800010e0 -
 -- decompile
-/* velk pseudo-C: sub_1800010e0 @ 0x1800010e0 */
+/* vlk pseudo-C: sub_1800010e0 @ 0x1800010e0 */
 /* ref: 0x180002000 .rdata */
 double sub_1800010e0(float a0) {
     return a0 * g_180002000;
@@ -108,7 +108,7 @@ fn <unnamed> @ 0x1800010e0 (size 31)
 
 == 0x180001100 -
 -- decompile
-/* velk pseudo-C: sub_180001100 @ 0x180001100 */
+/* vlk pseudo-C: sub_180001100 @ 0x180001100 */
 int32_t sub_180001100(double a0, double a1) {
     if (!(a0 < a1)) {
         return a1 < a0;

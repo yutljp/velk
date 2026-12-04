@@ -1,11 +1,11 @@
 # Function signatures
 
-velk recovers each function's C signature and its calls. Read them with
-`velk --summary BIN FUNCTION`, with `f.signature()` and `f.summary()` in JavaScript, or by
-passing the same script to `velk_run_script` in MCP:
+vlk recovers each function's C signature and its calls. Read them with
+`vlk --summary BIN FUNCTION`, with `f.signature()` and `f.summary()` in JavaScript, or by
+passing the same script to `vlk_run_script` in MCP:
 
 ```js
-const f = velk.open("tests/fixtures/metrics/calls.x86_64.O0.debug.elf").getFunction("sum_varargs");
+const f = vlk.open("tests/fixtures/metrics/calls.x86_64.O0.debug.elf").getFunction("sum_varargs");
 ({signature: f.signature(), summary: f.summary()});
 ```
 
@@ -44,7 +44,7 @@ not determine the arguments of every call to an arbitrary variadic function.
 
 On x86 and ARM32, parameters of calls to internal functions are recovered from the registers
 the callee may change; a register the callee preserves can still hold an argument read after
-the call. When the analysis that tells paths apart at a join runs out of its state budget, velk
+the call. When the analysis that tells paths apart at a join runs out of its state budget, vlk
 keeps the conservative estimate.
 
 For AArch64 and Go, every call counts as writing all registers the convention lets it change,
@@ -55,7 +55,7 @@ parameter nor a call argument.
 ## Several return values
 
 A Go function that returns several values in registers is printed as returning
-`struct velk_resultsN`, with one `int64_t` member per value (`r0`, `r1`, ...). A direct call
+`struct vlk_resultsN`, with one `int64_t` member per value (`r0`, `r1`, ...). A direct call
 reads the members it uses, and a function that returns its callee's results returns the call.
 The summary's `return` is the type of the first value. The number of values is:
 
@@ -72,13 +72,13 @@ A register read past the count is assigned after the call with the comment
 and keep `/* also returns ... */`.
 
 Under System V and AArch64, a two-word value such as a Rust slice comes back in two registers;
-a function without a declared return type is then printed as returning `struct velk_results2`
+a function without a declared return type is then printed as returning `struct vlk_results2`
 when a direct caller reads the second register after the call. A return type from debug
 information or a library prototype is kept.
 
 ## Calls through pointers
 
-velk follows function addresses stored in memory and constant data words of the target's
+vlk follows function addresses stored in memory and constant data words of the target's
 pointer width. A resolved call gets a `target` and is not `indirect`. Overlapping writes
 discard stored values, and unknown pointers or disagreeing paths can prevent resolution.
 

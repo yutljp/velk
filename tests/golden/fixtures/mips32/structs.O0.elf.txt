@@ -7,13 +7,13 @@
 0x20374 52 word_low_byte symtab,dwarf
 0x203a8 148 flags_level symtab,dwarf
 0x2043c 88 flags_set_mode symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 rect_area
 -- decompile
-/* velk pseudo-C: rect_area @ 0x20150 */
+/* vlk pseudo-C: rect_area @ 0x20150 */
 int rect_area(struct rect *r) {
     return (*(uint32_t *)((uint32_t)(uintptr_t)r + 8) - *(uint32_t *)((uint32_t)(uintptr_t)r)) * (*(uint32_t *)((uint32_t)(uintptr_t)r + 12) - *(uint32_t *)((uint32_t)(uintptr_t)r + 4));
 }
@@ -30,7 +30,7 @@ fn rect_area @ 0x20150 (size 88)
 
 == 0x201a8 record_total
 -- decompile
-/* velk pseudo-C: record_total @ 0x201a8 */
+/* vlk pseudo-C: record_total @ 0x201a8 */
 int32_t record_total(struct record *items, int n) {
     uint32_t local_0; /* [sp-c] */
     uint32_t result; /* [sp-14] */
@@ -69,7 +69,7 @@ fn record_total @ 0x201a8 (size 188)
 
 == 0x20264 point_add
 -- decompile
-/* velk pseudo-C: point_add @ 0x20264 */
+/* vlk pseudo-C: point_add @ 0x20264 */
 int32_t point_add(uint32_t a0, uint32_t a1, int32_t a2, uint32_t a3, uint32_t a4) {
     uint32_t local_0; /* [sp-14] */
 
@@ -98,7 +98,7 @@ fn point_add @ 0x20264 (size 92)
 
 == 0x202c0 big_make
 -- decompile
-/* velk pseudo-C: big_make @ 0x202c0 */
+/* vlk pseudo-C: big_make @ 0x202c0 */
 int32_t big_make(uint32_t a0, int32_t a1) {
     *(uint32_t *)(a0) = a1;
     *(uint32_t *)(a0 + 4) = (uint32_t)a1 + 1;
@@ -124,7 +124,7 @@ fn big_make @ 0x202c0 (size 96)
 
 == 0x20320 big_sum
 -- decompile
-/* velk pseudo-C: big_sum @ 0x20320 */
+/* vlk pseudo-C: big_sum @ 0x20320 */
 int32_t big_sum(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3) {
     return a0 + a1 + a2 + a3;
 }
@@ -141,7 +141,7 @@ fn big_sum @ 0x20320 (size 84)
 
 == 0x20374 word_low_byte
 -- decompile
-/* velk pseudo-C: word_low_byte @ 0x20374 */
+/* vlk pseudo-C: word_low_byte @ 0x20374 */
 int32_t word_low_byte(int32_t a0) {
     return a0 & 0xff;
 }
@@ -159,7 +159,7 @@ fn word_low_byte @ 0x20374 (size 52)
 
 == 0x203a8 flags_level
 -- decompile
-/* velk pseudo-C: flags_level @ 0x203a8 */
+/* vlk pseudo-C: flags_level @ 0x203a8 */
 int32_t flags_level(int32_t a0) {
     uint8_t v1 = a0;
     if ((v1 & 0x1) != 0) {
@@ -191,7 +191,7 @@ fn flags_level @ 0x203a8 (size 148)
 
 == 0x2043c flags_set_mode
 -- decompile
-/* velk pseudo-C: flags_set_mode @ 0x2043c */
+/* vlk pseudo-C: flags_set_mode @ 0x2043c */
 void flags_set_mode(struct flags *f, unsigned int mode) {
     uintptr_t v1;
 

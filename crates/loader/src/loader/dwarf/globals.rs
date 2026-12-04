@@ -1,7 +1,7 @@
 use super::{attribute, plausible_type, type_name, type_size};
 use crate::loader::Image;
 use gimli::{AttributeValue, Dwarf, EndianSlice, Operation, RunTimeEndian, Unit};
-use velk_types::types::CType;
+use vlk_types::types::CType;
 
 pub fn read(
     dwarf: &Dwarf<EndianSlice<'_, RunTimeEndian>>,

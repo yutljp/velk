@@ -14,7 +14,7 @@ binary, fixture = sys.argv[1:]
 with tempfile.TemporaryDirectory(dir="target") as directory:
     script = Path(directory) / "all.js"
     script.write_text(
-        f"const binary = velk.open({json.dumps(fixture)});\n"
+        f"const binary = vlk.open({json.dumps(fixture)});\n"
         "const functions = binary.functions();\n"
         "let failed = 0;\n"
         "for (const result of binary.decompile(functions)) {\n"

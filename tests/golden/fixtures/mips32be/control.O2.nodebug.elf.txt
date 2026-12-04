@@ -6,13 +6,13 @@
 0x20284 64 short_circuit symtab
 0x202c4 60 skip_negatives symtab
 0x20300 144 find_pair symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x20150 */
+/* vlk pseudo-C: matrix_trace @ 0x20150 */
 int32_t matrix_trace(uint32_t a0, int32_t a1) {
     uintptr_t v5;
 
@@ -72,7 +72,7 @@ fn matrix_trace @ 0x20150 (size 116)
 
 == 0x201c4 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x201c4 */
+/* vlk pseudo-C: cleanup_on_error @ 0x201c4 */
 int32_t cleanup_on_error(int32_t a0, int32_t a1, int32_t a2) {
     if (a0 < 0 || a1 == 0) {
         return -1;
@@ -101,7 +101,7 @@ fn cleanup_on_error @ 0x201c4 (size 44)
 
 == 0x201f0 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x201f0 */
+/* vlk pseudo-C: fallthrough @ 0x201f0 */
 /* ref: 0x10148 .rodata */
 int32_t fallthrough(uint32_t a0) {
     if (a0 >= 4) {
@@ -128,7 +128,7 @@ fn fallthrough @ 0x201f0 (size 48)
 
 == 0x20220 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x20220 */
+/* vlk pseudo-C: sparse @ 0x20220 */
 int32_t sparse(int32_t a0) {
     if (a0 >= 1000) {
         switch (a0) {
@@ -181,7 +181,7 @@ fn sparse @ 0x20220 (size 100)
 
 == 0x20284 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x20284 */
+/* vlk pseudo-C: short_circuit @ 0x20284 */
 int32_t short_circuit(uint32_t a0, int32_t a1) {
     if (a0 == 0 || a1 <= 0) {
         return 0;
@@ -215,7 +215,7 @@ fn short_circuit @ 0x20284 (size 64)
 
 == 0x202c4 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x202c4 */
+/* vlk pseudo-C: skip_negatives @ 0x202c4 */
 int32_t skip_negatives(uint32_t a0, int32_t a1) {
     if (a1 <= 0) {
         return 0;
@@ -254,7 +254,7 @@ fn skip_negatives @ 0x202c4 (size 60)
 
 == 0x20300 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x20300 */
+/* vlk pseudo-C: find_pair @ 0x20300 */
 int32_t find_pair(uint32_t a0, int32_t a1, int32_t a2) {
     uintptr_t v11;
 

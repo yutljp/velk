@@ -3,7 +3,7 @@
 use object::Object;
 
 use super::{Image, NameSource, unwind, upsert};
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Handler {

@@ -2,8 +2,8 @@
 
 use super::records::{Reader, records};
 use std::collections::BTreeMap;
-use velk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
-use velk_types::types::{AbiProfile, CType, Definition, Member, Precision};
+use vlk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use vlk_types::types::{AbiProfile, CType, Definition, Member, Precision};
 
 #[derive(Debug, Default)]
 pub struct Types(pub BTreeMap<u32, (u16, Vec<u8>)>);
@@ -15,7 +15,7 @@ pub(super) fn valid_identifier(text: &str) -> bool {
             .next()
             .is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
         && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
-        && !velk_types::types::reserved_identifier(text)
+        && !vlk_types::types::reserved_identifier(text)
 }
 
 fn modifier(mut data: Reader<'_>) -> Option<u32> {

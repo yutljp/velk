@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use crate::passes::frame_slots::frame_slot;
-use velk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
-use velk_program::program::Program;
+use vlk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
+use vlk_program::program::Program;
 
 struct StoredConstant {
     offset: i64,
@@ -36,7 +36,7 @@ pub(super) fn forward(ir: &mut FunctionIr, program: &Program) {
     }) {
         return;
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let frames = crate::passes::frame_slots::block_entry_frame_offsets(ir, sp);
     let mut call_frames = Vec::new();
     for (block, mut frame) in ir.blocks.iter().zip(frames) {
@@ -61,11 +61,7 @@ pub(super) fn forward(ir: &mut FunctionIr, program: &Program) {
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
-        .any(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
-                .0
-                .contains(&sp)
-        })
+        .any(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp))
     {
         return;
     }
@@ -85,7 +81,7 @@ pub(super) fn forward(ir: &mut FunctionIr, program: &Program) {
                 preserved.then_some(calls.len())
             };
             if let Stmt::Brif { cond, lhs, rhs, .. } = stmt {
-                let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+                let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
                 let original = (lhs.clone(), rhs.clone());
                 let replaced = replace(lhs, sp, &mut pending, &mut preserved)
                     | replace(rhs, sp, &mut pending, &mut preserved);
@@ -135,7 +131,7 @@ pub(super) fn forward(ir: &mut FunctionIr, program: &Program) {
                 }
                 Stmt::Call {
                     target: Some(target),
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     ..
                 } => {
                     // Prove preservation only if a later load needs a stored value.
@@ -173,15 +169,12 @@ fn replace(
             op: BinOp::Sar | BinOp::DivS | BinOp::ModS,
             lhs,
             rhs,
-        } => Some((
-            velk_ir::ir::semantics::operand_width(lhs, rhs),
-            expr.clone(),
-        )),
+        } => Some((vlk_ir::ir::semantics::operand_width(lhs, rhs), expr.clone())),
         _ => None,
     };
 
     let mut changed = false;
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         changed |= replace(child, sp, pending, preserved);
     }
     if let Some((bits, original)) = guarded {
@@ -189,7 +182,7 @@ fn replace(
             Expr::Select { cond, lhs, rhs, .. } => {
                 crate::passes::copies::comparison_preserved(*cond, bits, lhs, rhs)
             }
-            Expr::Bin { lhs, rhs, .. } => bits == velk_ir::ir::semantics::operand_width(lhs, rhs),
+            Expr::Bin { lhs, rhs, .. } => bits == vlk_ir::ir::semantics::operand_width(lhs, rhs),
             _ => unreachable!("replacing children keeps the expression's operation"),
         };
         if !preserved {
@@ -214,9 +207,9 @@ fn replace(
         let stored = &mut pending[position];
         stored.first_call = first_call;
         let bits = u32::from(*width).saturating_mul(8);
-        let value = stored.value & velk_ir::ir::semantics::mask(bits);
+        let value = stored.value & vlk_ir::ir::semantics::mask(bits);
         *expr = Expr::Const(if *signed {
-            velk_ir::ir::semantics::sign_extend(value, bits) as u64
+            vlk_ir::ir::semantics::sign_extend(value, bits) as u64
         } else {
             value
         });
@@ -237,7 +230,7 @@ fn writes_only_frame(program: &Program, address: u64) -> bool {
         Ok(lifted) => lifted.ir,
         Err(_) => return false,
     };
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     crate::passes::frame_slots::settle(&mut ir);
     if !closed_control_flow(&ir.blocks) {
         return false;
@@ -299,9 +292,9 @@ mod tests {
 
     #[test]
     fn constant_loads_keep_signed_operation_and_selection_widths() {
-        use velk_ir::ir::Cond;
+        use vlk_ir::ir::Cond;
 
-        let sp = velk_arch::arch::stack_pointer(velk_base::target::Isa::X86_64);
+        let sp = vlk_arch::arch::stack_pointer(vlk_base::target::Isa::X86_64);
         for width in [1, 2, 4] {
             let load = Expr::Load {
                 addr: Box::new(Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8))),
@@ -311,7 +304,7 @@ mod tests {
             let mut pending = vec![StoredConstant {
                 offset: -8,
                 width,
-                value: velk_ir::ir::semantics::mask(u32::from(width) * 8),
+                value: vlk_ir::ir::semantics::mask(u32::from(width) * 8),
                 first_call: 0,
             }];
             for op in [BinOp::Sar, BinOp::DivS, BinOp::ModS] {
@@ -354,7 +347,7 @@ mod tests {
         });
         assert!(closed_control_flow(&blocks));
         blocks[1].stmts = vec![Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::Const(0),
             rhs: Expr::Const(0),
             target: 16,

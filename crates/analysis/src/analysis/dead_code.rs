@@ -2,13 +2,13 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 /// Drops the blocks no path from the entry reaches, unless an indirect jump
 /// may reach any of them.
-pub(super) fn drop_unreached(blocks: &mut Vec<velk_ir::ir::Block>) {
-    use velk_ir::ir::Stmt;
+pub(super) fn drop_unreached(blocks: &mut Vec<vlk_ir::ir::Block>) {
+    use vlk_ir::ir::Stmt;
     if blocks.iter().any(|block| {
         matches!(
             block.stmts.last(),
@@ -28,11 +28,11 @@ pub(super) fn drop_unreached(blocks: &mut Vec<velk_ir::ir::Block>) {
         if at >= blocks.len() || std::mem::replace(&mut seen[at], true) {
             continue;
         }
-        pending.extend(velk_ir::ir::cfg::normal_successors(
+        pending.extend(vlk_ir::ir::cfg::normal_successors(
             blocks[at].stmts.last(),
             (at + 1 < blocks.len()).then_some(at + 1),
             |address| index.get(&address).copied(),
-            velk_ir::ir::cfg::UnknownBranch::Fallthrough,
+            vlk_ir::ir::cfg::UnknownBranch::Fallthrough,
         ));
     }
     let mut position = 0;
@@ -54,7 +54,7 @@ pub(super) fn drop_folded_away(ir: &mut FunctionIr, reached: &HashSet<u64>) {
     {
         return;
     }
-    let now = velk_ir::ir::cfg::reached(ir);
+    let now = vlk_ir::ir::cfg::reached(ir);
     ir.blocks
         .retain(|block| now.contains(&block.start) || !reached.contains(&block.start));
 }
@@ -64,7 +64,7 @@ pub(super) fn drop_folded_away(ir: &mut FunctionIr, reached: &HashSet<u64>) {
 /// code, or constant data, at addresses that may take an index read from
 /// the function's own frame. Other loads may touch a device and stay.
 pub(super) fn drop_dead_constant_reads(ir: &mut FunctionIr, image: &Image) {
-    use velk_ir::ir::Expr;
+    use vlk_ir::ir::Expr;
     let constant = |address: u64| {
         image.section_at(address).is_some_and(|section| {
             section.executable
@@ -76,7 +76,7 @@ pub(super) fn drop_dead_constant_reads(ir: &mut FunctionIr, image: &Image) {
     };
     // Every load reads at a constant base inside such memory, plus offsets,
     // or in the function's own frame, as an index spilled there.
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     fn constant_loads(expr: &Expr, constant: &dyn Fn(u64) -> bool, sp: u16) -> bool {
         match expr {
             Expr::Load { addr, .. } => {
@@ -87,7 +87,7 @@ pub(super) fn drop_dead_constant_reads(ir: &mut FunctionIr, image: &Image) {
                 while let Some(term) = terms.pop() {
                     match term {
                         Expr::Bin {
-                            op: velk_ir::ir::BinOp::Add,
+                            op: vlk_ir::ir::BinOp::Add,
                             lhs,
                             rhs,
                         } => terms.extend([lhs.as_ref(), rhs.as_ref()]),
@@ -104,17 +104,17 @@ pub(super) fn drop_dead_constant_reads(ir: &mut FunctionIr, image: &Image) {
                     (false, base) => base.is_some_and(constant),
                 }
             }
-            other => velk_ir::ir::visit::children(other)
+            other => vlk_ir::ir::visit::children(other)
                 .into_iter()
                 .all(|child| constant_loads(child, constant, sp)),
         }
     }
-    let live_in = velk_ir::ir::cfg::live_in(ir);
+    let live_in = vlk_ir::ir::cfg::live_in(ir);
     for index in 0..ir.blocks.len() {
-        let mut live = velk_ir::ir::cfg::live_out(ir, &live_in, index);
+        let mut live = vlk_ir::ir::cfg::live_out(ir, &live_in, index);
         let mut keep = vec![true; ir.blocks[index].stmts.len()];
         for (position, stmt) in ir.blocks[index].stmts.iter().enumerate().rev() {
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
             if let Stmt::Assign { dest, value, .. } = stmt
                 && !live.contains(&dest.index)
                 && constant_loads(value, &constant, sp)

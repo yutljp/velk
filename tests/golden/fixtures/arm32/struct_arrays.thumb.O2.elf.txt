@@ -2,13 +2,13 @@
 0x200f4 18 item_weight symtab,dwarf
 0x20108 18 cell_set symtab,dwarf
 0x2011c 160 item_last_key symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x200f4 item_weight
 -- decompile
-/* velk pseudo-C: item_weight @ 0x200f4 */
+/* vlk pseudo-C: item_weight @ 0x200f4 */
 int item_weight(struct item *items, int i) {
     uintptr_t v1;
 
@@ -29,7 +29,7 @@ fn item_weight @ 0x200f4 (size 18)
 
 == 0x20108 cell_set
 -- decompile
-/* velk pseudo-C: cell_set @ 0x20108 */
+/* vlk pseudo-C: cell_set @ 0x20108 */
 void cell_set(struct cell *cells, int32_t i, int v) {
     uint32_t v1 = (uint32_t)i * 3;
     *(uint32_t *)((uint32_t)(uintptr_t)cells + (v1 << 2)) = v;
@@ -51,7 +51,7 @@ fn cell_set @ 0x20108 (size 18)
 
 == 0x2011c item_last_key
 -- decompile
-/* velk pseudo-C: item_last_key @ 0x2011c */
+/* vlk pseudo-C: item_last_key @ 0x2011c */
 int32_t item_last_key(struct item *items, int n) {
     uint32_t v5;
     int32_t v6;

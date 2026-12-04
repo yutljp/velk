@@ -1,6 +1,6 @@
 mod common;
 
-use velk::{loader, service::Session};
+use vlk::{loader, service::Session};
 
 #[test]
 fn printed_seh_regions_and_discovered_functions() {

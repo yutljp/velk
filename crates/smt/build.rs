@@ -45,5 +45,5 @@ fn main() {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    println!("cargo::rustc-env=VELK_CHECK_SOURCE={hex}");
+    println!("cargo::rustc-env=VLK_CHECK_SOURCE={hex}");
 }

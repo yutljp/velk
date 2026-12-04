@@ -1,7 +1,7 @@
 use super::{apply_chains, chain_is_available, equality_chain, recover_chains};
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
 
 /// `if (n <op> k) goto target; ...` over one 32-bit value, falling
 /// through to a return of the block address.
@@ -117,7 +117,7 @@ fn equality_only(ir: &FunctionIr) -> Option<super::ChainSwitch> {
         .enumerate()
         .map(|(position, block)| (block.start, position))
         .collect();
-    equality_chain(ir, 0, &positions, &velk_ir::ir::cfg::predecessor_counts(ir))
+    equality_chain(ir, 0, &positions, &vlk_ir::ir::cfg::predecessor_counts(ir))
 }
 
 fn compare_dispatch(ir: &FunctionIr, values: &[u64], width: u8, inputs: &[u64]) {
@@ -216,7 +216,7 @@ fn sparse_equality_dispatch_keeps_gaps_and_narrow_input_bits() {
     for block in &mut masked.blocks {
         if let Some(Stmt::Brif { lhs, .. }) = block.stmts.last_mut() {
             *lhs = Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 Expr::reg(0, 64),
                 Expr::Const(0xffff_ffff),
             );
@@ -264,18 +264,18 @@ fn sparse_dispatch_preserves_all_head_effects() {
     ir.blocks[0].stmts.insert(
         0,
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x123),
             through: None,
-            convention: velk_types::types::Convention::Aapcs64,
+            convention: vlk_types::types::Convention::Aapcs64,
             args: Some(vec![Expr::reg(1, 64)]),
             floats_named: false,
             abi: None,
-            outputs: velk_ir::ir::fallback_call_outputs(
-                velk_types::types::Convention::Aapcs64,
-                Some(velk_types::types::Registers(0)),
+            outputs: vlk_ir::ir::fallback_call_outputs(
+                vlk_types::types::Convention::Aapcs64,
+                Some(vlk_types::types::Registers(0)),
             ),
-            clobbers: Some(velk_types::types::Registers(0)),
+            clobbers: Some(vlk_types::types::Registers(0)),
             via: None,
             at: None,
         },
@@ -377,7 +377,7 @@ fn sparse_dispatch_does_not_remove_effectful_or_shared_continuations() {
             at: None,
         },
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 0,
                 width: 64,
             },
@@ -385,17 +385,14 @@ fn sparse_dispatch_does_not_remove_effectful_or_shared_continuations() {
             at: None,
         },
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x123),
             through: None,
-            convention: velk_types::types::Convention::Aapcs64,
+            convention: vlk_types::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: false,
             abi: None,
-            outputs: velk_ir::ir::fallback_call_outputs(
-                velk_types::types::Convention::Aapcs64,
-                None,
-            ),
+            outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::Aapcs64, None),
             clobbers: None,
             via: None,
             at: None,
@@ -507,7 +504,7 @@ fn dispatch_recovery_keeps_the_implicit_entry_before_effectful_reentry() {
             addr: Expr::Const(0x1000),
             width: 8,
             value: Expr::bin(
-                velk_ir::ir::BinOp::Add,
+                vlk_ir::ir::BinOp::Add,
                 Expr::Load {
                     addr: Box::new(Expr::Const(0x1000)),
                     width: 8,
@@ -519,7 +516,7 @@ fn dispatch_recovery_keeps_the_implicit_entry_before_effectful_reentry() {
         }];
         if terminate_default {
             effect.push(Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: 0,
                     width: 64,
                 },
@@ -553,7 +550,7 @@ fn dispatch_recovery_keeps_the_implicit_entry_before_effectful_reentry() {
             finish(0x50, 11),
             finish(0x60, 12),
         ];
-        assert_eq!(velk_ir::ir::cfg::predecessor_counts(&ir).get(&0), Some(&1));
+        assert_eq!(vlk_ir::ir::cfg::predecessor_counts(&ir).get(&0), Some(&1));
         let chains = recover_chains(&ir);
         assert_eq!(chains.len(), 1);
         assert_eq!(chains[0].blocks, [0, 0x10]);

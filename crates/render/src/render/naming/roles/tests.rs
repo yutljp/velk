@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, CallOutput, RegRef, VARIABLE_BASE};
-use velk_types::types::{AbiIssue, CType, CallKind, DeclaredSignature, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, CallOutput, RegRef, VARIABLE_BASE};
+use vlk_types::types::{AbiIssue, CType, CallKind, DeclaredSignature, Param};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -116,7 +116,7 @@ fn declared_and_library_prototypes_supply_parameter_names() {
     symbols.functions.insert(43, "ReadBuffer".into());
     symbols.library_prototypes.insert(
         "ReadBuffer".into(),
-        velk_prototypes::prototypes::Prototype {
+        vlk_prototypes::prototypes::Prototype {
             params: vec![CType::U64],
             parameter_names: vec!["buffer".into()],
             ret: CType::U64,
@@ -161,7 +161,7 @@ fn cpp_unused_and_bundled_prototypes_supply_parameter_names() {
     symbols.cpp_signatures.insert(42, signature("cppCount"));
     symbols.unused_parameters.insert(
         43,
-        velk_prototypes::prototypes::Prototype {
+        vlk_prototypes::prototypes::Prototype {
             params: vec![CType::U64],
             parameter_names: vec!["unusedPath".into()],
             ret: CType::U64,
@@ -281,7 +281,7 @@ fn repeated_return_assignments_use_result() {
 }
 #[test]
 fn counted_register_and_stack_loops_use_i_in_printed_c() {
-    use velk_ir::ir::{Block, Cond};
+    use vlk_ir::ir::{Block, Cond};
     for stack in [false, true] {
         let index = VARIABLE_BASE;
         let addr = Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const((-8i64) as u64));
@@ -360,7 +360,7 @@ fn counted_register_and_stack_loops_use_i_in_printed_c() {
 
 #[test]
 fn a_parameter_is_named_from_a_loop_only_where_a_statement_steps_it() {
-    use velk_ir::ir::{Block, Cond};
+    use vlk_ir::ir::{Block, Cond};
 
     let index = 7;
     let counting = |step: Expr| {
@@ -438,7 +438,7 @@ fn pointer_loop_values_do_not_receive_counter_names() {
     );
     let looped = Node::While {
         prefix: Vec::new(),
-        cond: velk_ir::ir::Cond::Cc,
+        cond: vlk_ir::ir::Cond::Cc,
         lhs: Expr::reg(index, 64),
         rhs: Expr::Const(10),
         body: vec![Node::Stmt(step.clone())],
@@ -482,7 +482,7 @@ fn pointer_loop_values_do_not_receive_counter_names() {
     };
     let looped = Node::While {
         prefix: Vec::new(),
-        cond: velk_ir::ir::Cond::Cc,
+        cond: vlk_ir::ir::Cond::Cc,
         lhs: load(),
         rhs: Expr::Const(10),
         body: vec![Node::Stmt(step.clone())],
@@ -513,7 +513,7 @@ fn counter_names_keep_unknown_integer_steps() {
     );
     let looped = Node::While {
         prefix: Vec::new(),
-        cond: velk_ir::ir::Cond::Cc,
+        cond: vlk_ir::ir::Cond::Cc,
         lhs: Expr::reg(index, 64),
         rhs: Expr::Const(10),
         body: vec![Node::Stmt(step.clone())],
@@ -544,7 +544,7 @@ fn bit_shifts_and_binary_search_spans_are_not_counter_names() {
         let step = assign(index, value);
         let looped = Node::While {
             prefix: Vec::new(),
-            cond: velk_ir::ir::Cond::Cc,
+            cond: vlk_ir::ir::Cond::Cc,
             lhs: Expr::reg(index, 64),
             rhs: Expr::Const(10),
             body: vec![Node::Stmt(step.clone())],
@@ -587,7 +587,7 @@ fn counter_names_accept_masked_constant_steps() {
     let step = assign(index, stepped);
     let looped = Node::While {
         prefix: Vec::new(),
-        cond: velk_ir::ir::Cond::Cc,
+        cond: vlk_ir::ir::Cond::Cc,
         lhs: Expr::reg(index, 64),
         rhs: Expr::Const(10),
         body: vec![Node::Stmt(step.clone())],

@@ -1,7 +1,7 @@
 use super::*;
 use object::Endianness;
 use std::path::Path;
-use velk_base::target::{Format, Isa};
+use vlk_base::target::{Format, Isa};
 
 #[test]
 fn pointer_and_word_decoding() {
@@ -32,7 +32,7 @@ fn parsed_elf(byte_order: Endianness) -> Image {
     let bytes = object.write().expect("ELF object");
     let sequence = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let path = std::env::temp_dir().join(format!(
-        "velk-byte-order-{}-{sequence}.o",
+        "vlk-byte-order-{}-{sequence}.o",
         std::process::id()
     ));
     std::fs::write(&path, bytes).expect("scratch object");

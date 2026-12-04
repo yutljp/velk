@@ -1,4 +1,4 @@
-use velk_ir::ir::{FunctionIr, Stmt};
+use vlk_ir::ir::{FunctionIr, Stmt};
 
 /// Reorders blocks depth-first, preferring the fall-through edge, and repairs
 /// the fall-through edges the new order broke.
@@ -65,7 +65,7 @@ pub fn normalize_layout(ir: &mut FunctionIr) {
             .filter(|(_, seen)| !**seen)
             .map(|(index, _)| index),
     );
-    let mut blocks: Vec<velk_ir::ir::Block> = Vec::with_capacity(ir.blocks.len());
+    let mut blocks: Vec<vlk_ir::ir::Block> = Vec::with_capacity(ir.blocks.len());
     for index in order {
         blocks.push(ir.blocks[index].clone());
     }
@@ -103,8 +103,8 @@ pub fn normalize_layout(ir: &mut FunctionIr) {
 #[cfg(test)]
 mod tests {
     use super::normalize_layout;
-    use velk_base::target::Isa;
-    use velk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{Block, Cond, Expr, FunctionIr, Stmt};
 
     #[test]
     fn a_block_moved_last_still_reaches_its_fall_through() {

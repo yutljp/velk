@@ -15,13 +15,13 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::{Duration, Instant};
 
 use crate::emulation::{HEAP_SIZE, Memory, Options, Report, invalid};
-use velk_analysis::ssa::ranges::Fact;
-use velk_base::error::Result;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, CallOutput, Expr, RegRef, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_types::types::{CallKind, Convention};
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_base::error::Result;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, CallOutput, Expr, RegRef, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_types::types::{CallKind, Convention};
 
 use super::Machine;
 
@@ -200,7 +200,7 @@ fn run_with_recovery(
         Ok(stack) => stack,
         Err(error) => return Err(error),
     };
-    let width = velk_arch::arch::pointer_bytes(image.isa);
+    let width = vlk_arch::arch::pointer_bytes(image.isa);
     if let Err(error) = initialize_arguments(&mut machine, image, start, options, stack, width) {
         return Err(error);
     }
@@ -278,7 +278,7 @@ fn run_with_recovery(
             unpack
                 .stop_address
                 .as_deref()
-                .and_then(velk_base::addr::parse)
+                .and_then(vlk_base::addr::parse)
         }),
         stop_on_write: unpack.is_some_and(|unpack| unpack.stop_address.is_none()),
         executed_addresses: BTreeSet::new(),
@@ -302,13 +302,13 @@ fn run_with_recovery(
             .clear_writes();
     }
     if runner.recovery.is_some() {
-        let sp = velk_arch::arch::stack_pointer(image.isa);
+        let sp = vlk_arch::arch::stack_pointer(image.isa);
         for &register in &physical {
             if register != sp {
                 runner.facts.insert(register, Fact::TOP);
             }
         }
-        if let Some(index) = velk_arch::arch::link_register(image.isa) {
+        if let Some(index) = vlk_arch::arch::link_register(image.isa) {
             runner.assign_fact(
                 RegRef {
                     index,
@@ -359,7 +359,7 @@ fn reserved_heap_end(machine: &Machine<'_>, options: &Options, heap_base: u64) -
 /// is not a Windows one.
 fn process_files(image: &Image, options: &Options) -> BTreeMap<String, Vec<u8>> {
     let mut files = options.files.clone();
-    if image.format != velk_base::target::Format::Pe {
+    if image.format != vlk_base::target::Format::Pe {
         let tracer_process_id = if options.anti_analysis.debugger_present {
             options.anti_analysis.tracer_process_id
         } else {
@@ -392,12 +392,12 @@ fn initialize_registers(
         // The C calling conventions enter with the direction flag clear.
         machine
             .registers
-            .insert(velk_analysis::lift::execution::DIRECTION, 0);
+            .insert(vlk_analysis::lift::execution::DIRECTION, 0);
     }
-    let sp = velk_arch::arch::stack_pointer(image.isa);
-    let width = velk_arch::arch::pointer_bytes(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
+    let width = vlk_arch::arch::pointer_bytes(image.isa);
     let stack = super::stack_top(image.isa)
-        - velk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
+        - vlk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
             as u64;
     machine.registers.insert(sp, stack);
     let memory = machine
@@ -415,7 +415,7 @@ fn initialize_registers(
     for (name, word) in &options.registers {
         let found = physical
             .iter()
-            .find(|&&index| velk_ir::ir::reg_name(image.isa, index, 64) == *name);
+            .find(|&&index| vlk_ir::ir::reg_name(image.isa, index, 64) == *name);
         let Some(&index) = found else {
             return Err(invalid(format!("unknown full register name: {name}")));
         };
@@ -442,7 +442,7 @@ fn initialize_arguments(
     stack: u64,
     width: u8,
 ) -> Result<()> {
-    let abi = velk_analysis::lift::convention_of(image, start);
+    let abi = vlk_analysis::lift::convention_of(image, start);
     if image.go && !options.arguments.is_empty() {
         return Err(invalid(
             "Go arguments require explicit registers and memory",
@@ -594,7 +594,7 @@ impl Runner<'_> {
             return Ok(blocks.clone());
         }
         let blocks =
-            match velk_analysis::lift::lift_written_for_execution(self.program, address, &bytes) {
+            match vlk_analysis::lift::lift_written_for_execution(self.program, address, &bytes) {
                 Ok(blocks) => blocks,
                 Err(error) => return Err(Stop::Error(error.to_string())),
             };
@@ -681,8 +681,8 @@ impl Runner<'_> {
                 .ok()
                 .and_then(Fact::singleton);
             registers.insert(
-                velk_ir::ir::reg_name(self.program.image.isa, register, 64),
-                value.map_or_else(|| "unknown".to_owned(), velk_base::addr::format),
+                vlk_ir::ir::reg_name(self.program.image.isa, register, 64),
+                value.map_or_else(|| "unknown".to_owned(), vlk_base::addr::format),
             );
         }
         let memory = self
@@ -710,7 +710,7 @@ impl Runner<'_> {
             }
         };
         let mut files = self.files.committed.clone();
-        if self.program.image.format != velk_base::target::Format::Pe {
+        if self.program.image.format != vlk_base::target::Format::Pe {
             for path in ["/proc/self/status", "/proc/self/maps"] {
                 if !self.options.files.contains_key(path) {
                     files.remove(path);
@@ -726,19 +726,19 @@ impl Runner<'_> {
             reads,
             registers,
             return_value: self
-                .register_fact(velk_arch::arch::RETURN, 64)
+                .register_fact(vlk_arch::arch::RETURN, 64)
                 .ok()
                 .and_then(Fact::singleton)
-                .map_or_else(|| "unknown".to_owned(), velk_base::addr::format),
+                .map_or_else(|| "unknown".to_owned(), vlk_base::addr::format),
             memory,
             steps: self.steps,
             reason: reason.to_owned(),
-            address: velk_base::addr::format(self.address),
+            address: vlk_base::addr::format(self.address),
             error,
             trace: self.trace,
-            heap_base: velk_base::addr::format(self.heap_base),
+            heap_base: vlk_base::addr::format(self.heap_base),
             heap_size: HEAP_SIZE,
-            stack_pointer: velk_base::addr::format(stack),
+            stack_pointer: vlk_base::addr::format(stack),
             anti_analysis: self.anti_analysis,
             api_calls: self.api_calls,
             written_regions,
@@ -853,7 +853,7 @@ impl Runner<'_> {
         let mut targets = self.ends.clone();
         targets.retain(|target| *target >= address && *target < address.saturating_add(size));
         let mut blocks =
-            match velk_analysis::lift::lift_for_execution(self.program, address, size, &targets) {
+            match vlk_analysis::lift::lift_for_execution(self.program, address, size, &targets) {
                 Ok(blocks) => blocks,
                 Err(error) => return Err(Stop::Error(error.to_string())),
             };
@@ -876,7 +876,7 @@ impl Runner<'_> {
     fn execute(&mut self, address: u64, depth: usize) -> Stop {
         let stack = self
             .machine
-            .register(velk_arch::arch::stack_pointer(self.program.image.isa));
+            .register(vlk_arch::arch::stack_pointer(self.program.image.isa));
         let mut target = address;
         loop {
             let stopped = self.execute_code(target, depth);
@@ -891,7 +891,7 @@ impl Runner<'_> {
                 Stop::Resume(address)
                     if self
                         .machine
-                        .register(velk_arch::arch::stack_pointer(self.program.image.isa))
+                        .register(vlk_arch::arch::stack_pointer(self.program.image.isa))
                         <= stack =>
                 {
                     target = address;
@@ -953,7 +953,7 @@ impl Runner<'_> {
                     value: Expr::Const(address),
                     ..
                 } = statement
-                    && dest.index == velk_analysis::lift::execution::ADDRESS
+                    && dest.index == vlk_analysis::lift::execution::ADDRESS
                 {
                     self.instructions = self.instructions.saturating_add(1);
                     self.address = *address;
@@ -974,7 +974,7 @@ impl Runner<'_> {
                         return Stop::Steps;
                     }
                     if self.options.trace {
-                        self.trace.push(velk_base::addr::format(*address));
+                        self.trace.push(vlk_base::addr::format(*address));
                     }
                     continue;
                 }
@@ -995,8 +995,8 @@ impl Runner<'_> {
                                 return stop;
                             }
                             let value = Expr::reg(
-                                velk_arch::arch::RETURN,
-                                velk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
+                                vlk_arch::arch::RETURN,
+                                vlk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
                             );
                             return match self.return_statement(&value, depth) {
                                 Err(stop) => stop,
@@ -1013,7 +1013,7 @@ impl Runner<'_> {
                             {
                                 return match self.call(
                                     imported,
-                                    velk_analysis::lift::convention_of(&self.program.image, target),
+                                    vlk_analysis::lift::convention_of(&self.program.image, target),
                                     CallKind::Tail,
                                     depth,
                                 ) {
@@ -1043,7 +1043,7 @@ impl Runner<'_> {
     fn x86_instruction(&self) -> std::result::Result<iced_x86::Instruction, Stop> {
         if self.written(self.address) && self.passing_code(self.address) {
             let bytes = self.written_bytes(self.address, 15);
-            let bits = velk_arch::arch::x86::bits(self.program.image.isa);
+            let bits = vlk_arch::arch::x86::bits(self.program.image.isa);
             let instruction = iced_x86::Decoder::with_ip(
                 bits,
                 &bytes,
@@ -1199,14 +1199,14 @@ impl Runner<'_> {
                     }));
                 }
                 let handler = self.signal_handlers.get(&5).copied();
-                let breakpoint = self.program.image.format == velk_base::target::Format::Elf
+                let breakpoint = self.program.image.format == vlk_base::target::Format::Elf
                     && self.program.image.isa == Isa::X86_64
                     && self.x86_instruction().is_ok_and(|instruction| {
                         instruction.mnemonic() == iced_x86::Mnemonic::Int3
                     });
                 if let Some(handler) = handler.filter(|_| breakpoint) {
                     let convention =
-                        velk_analysis::lift::convention_of(&self.program.image, handler);
+                        vlk_analysis::lift::convention_of(&self.program.image, handler);
                     let Some(&argument) = convention.arguments().first() else {
                         return Err(Stop::Error(
                             "SIGTRAP handler has no argument register".to_owned(),
@@ -1230,8 +1230,7 @@ impl Runner<'_> {
                 if text.starts_with("undecodable") {
                     for word in text.split_whitespace() {
                         if word.starts_with("0x")
-                            && let Some(address) =
-                                velk_base::addr::parse(word.trim_end_matches(':'))
+                            && let Some(address) = vlk_base::addr::parse(word.trim_end_matches(':'))
                         {
                             self.address = address;
                             break;
@@ -1249,7 +1248,7 @@ impl Runner<'_> {
                 return Err(Stop::Error("branch target is unknown".to_owned()));
             }
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::ArmLoadAcquire { width },
+                instruction: vlk_ir::ir::MachineInstruction::ArmLoadAcquire { width },
                 inputs,
                 outputs,
                 ..
@@ -1270,7 +1269,7 @@ impl Runner<'_> {
                 }
             }
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Atomic { op, width, .. },
+                instruction: vlk_ir::ir::MachineInstruction::Atomic { op, width, .. },
                 inputs,
                 outputs,
                 ..
@@ -1281,7 +1280,7 @@ impl Runner<'_> {
             }
             Stmt::Machine {
                 instruction:
-                    velk_ir::ir::MachineInstruction::ArmSystem {
+                    vlk_ir::ir::MachineInstruction::ArmSystem {
                         register: 0x5e82,
                         write,
                     },
@@ -1289,7 +1288,7 @@ impl Runner<'_> {
                 outputs,
                 ..
             } if self.program.image.isa == Isa::AArch64 => {
-                let register = velk_arch::arch::aarch64::TPIDR_EL0;
+                let register = vlk_arch::arch::aarch64::TPIDR_EL0;
                 if *write {
                     let value = match self.eval(&inputs[0]) {
                         Ok(value) => value,
@@ -1312,7 +1311,7 @@ impl Runner<'_> {
             }
             Stmt::Machine {
                 instruction:
-                    velk_ir::ir::MachineInstruction::ArmSystem {
+                    vlk_ir::ir::MachineInstruction::ArmSystem {
                         register: 0xdf02,
                         write: false,
                     },
@@ -1324,12 +1323,12 @@ impl Runner<'_> {
                 self.anti_analysis.push("cntvct_el0".to_owned());
             }
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Rdtsc,
+                instruction: vlk_ir::ir::MachineInstruction::Rdtsc,
                 outputs,
                 ..
             }
             | Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Rdtscp,
+                instruction: vlk_ir::ir::MachineInstruction::Rdtscp,
                 outputs,
                 ..
             } if self.program.image.isa == Isa::X86_64 || self.program.image.isa == Isa::I386 => {
@@ -1357,12 +1356,12 @@ impl Runner<'_> {
     /// compare-and-exchange or read-modify-write.
     fn atomic(
         &mut self,
-        op: velk_ir::ir::AtomicOp,
+        op: vlk_ir::ir::AtomicOp,
         width: u8,
         inputs: &[Expr],
         outputs: &[RegRef],
     ) -> std::result::Result<(), Stop> {
-        use velk_ir::ir::AtomicOp;
+        use vlk_ir::ir::AtomicOp;
 
         let mut args = Vec::with_capacity(inputs.len());
         for input in inputs {
@@ -1423,8 +1422,7 @@ impl Runner<'_> {
         depth: usize,
     ) -> std::result::Result<(), Stop> {
         if kind == CallKind::Syscall {
-            if self.program.image.format != velk_base::target::Format::Elf
-                || self.recovery.is_some()
+            if self.program.image.format != vlk_base::target::Format::Elf || self.recovery.is_some()
             {
                 return Err(Stop::Error(
                     "Linux syscalls require explicit ELF emulation".into(),
@@ -1576,8 +1574,8 @@ impl Runner<'_> {
                 Ok(instruction) => instruction,
                 Err(stop) => return Err(stop),
             };
-            let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
-            let sp = velk_arch::arch::stack_pointer(self.program.image.isa);
+            let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
+            let sp = vlk_arch::arch::stack_pointer(self.program.image.isa);
             let address = match self.eval(&Expr::reg(sp, width * 8)) {
                 Ok(value) => value,
                 Err(stop) => return Err(stop),
@@ -1613,7 +1611,7 @@ impl Runner<'_> {
         }
         self.assign_fact(
             RegRef {
-                index: velk_arch::arch::RETURN,
+                index: vlk_arch::arch::RETURN,
                 width: 64,
             },
             value,
@@ -1633,7 +1631,7 @@ impl Runner<'_> {
             && let Some(function) = self.program.image.functions.get(&target)
             && function
                 .sources
-                .contains(&velk_loader::loader::NameSource::Plt)
+                .contains(&vlk_loader::loader::NameSource::Plt)
             && let Some(name) = &function.name
         {
             let name = super::cxx::imported_name(&self.program.image, name).unwrap_or(name);
@@ -1652,7 +1650,7 @@ impl Runner<'_> {
         let Some(slot) = slot else {
             return Ok(target);
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let value = if self.recovery.is_some() {
             match self.recovery_load(slot, width, false) {
                 Ok(fact) => match fact.singleton() {
@@ -1686,7 +1684,7 @@ impl Runner<'_> {
             for &register in convention.clobbered() {
                 recovery.registers.remove(&register);
             }
-            recovery.registers.remove(&velk_arch::arch::RETURN);
+            recovery.registers.remove(&vlk_arch::arch::RETURN);
         }
         for &register in convention.clobbered() {
             self.assign_fact(
@@ -1700,7 +1698,7 @@ impl Runner<'_> {
         if let Some(value) = value {
             self.assign_fact(
                 RegRef {
-                    index: velk_arch::arch::RETURN,
+                    index: vlk_arch::arch::RETURN,
                     width: 64,
                 },
                 Fact::constant(value),
@@ -1752,10 +1750,10 @@ impl Runner<'_> {
                 "callbacks are unavailable during string recovery".to_owned(),
             ));
         }
-        let convention = velk_analysis::lift::convention_of(&self.program.image, target);
+        let convention = vlk_analysis::lift::convention_of(&self.program.image, target);
         let registers = convention.arguments();
         let stack_count = arguments.len().saturating_sub(registers.len());
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let stack_size = match (stack_count as u64)
             .checked_mul(u64::from(width))
             .and_then(|size| size.checked_add(256))
@@ -1764,7 +1762,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let stack_register = velk_arch::arch::stack_pointer(self.program.image.isa);
+        let stack_register = vlk_arch::arch::stack_pointer(self.program.image.isa);
         let old_stack = match self.eval(&Expr::reg(stack_register, width * 8)) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -1838,7 +1836,7 @@ impl Runner<'_> {
         if let Err(error) = result {
             return Err(error);
         }
-        self.eval(&Expr::reg(velk_arch::arch::RETURN, 32))
+        self.eval(&Expr::reg(vlk_arch::arch::RETURN, 32))
     }
 
     fn call(
@@ -1857,7 +1855,7 @@ impl Runner<'_> {
             .map(String::as_str)
             .or_else(|| self.cxx_locale.and_then(|locale| locale.method(target)))
             .or_else(|| super::cxx::local_name(&self.program.image, target));
-        let key = velk_base::addr::format(target);
+        let key = vlk_base::addr::format(target);
         if let Some(value) = name
             .and_then(|name| self.options.call_returns.get(name))
             .or_else(|| self.options.call_returns.get(&key))
@@ -1902,7 +1900,7 @@ impl Runner<'_> {
                             match self.program.image.isa {
                                 Isa::I386 => self.assign_fact(
                                     RegRef {
-                                        index: velk_arch::arch::x86::RDX,
+                                        index: vlk_arch::arch::x86::RDX,
                                         width: 32,
                                     },
                                     Fact::constant(value >> 32),
@@ -1947,10 +1945,10 @@ impl Runner<'_> {
                 return Ok(());
             }
         }
-        let sp = velk_arch::arch::stack_pointer(self.program.image.isa);
+        let sp = vlk_arch::arch::stack_pointer(self.program.image.isa);
         let old_sp = match self.eval(&Expr::reg(
             sp,
-            velk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
+            vlk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
         )) {
             Ok(value) => value,
             Err(stop) => return Err(stop),
@@ -1987,25 +1985,25 @@ impl Runner<'_> {
             .registers
             .iter()
             .filter(|(index, _)| {
-                **index >= velk_ir::ir::TEMP_BASE
-                    && **index != velk_analysis::lift::execution::DIRECTION
+                **index >= vlk_ir::ir::TEMP_BASE
+                    && **index != vlk_analysis::lift::execution::DIRECTION
             })
             .map(|(&index, &value)| (index, value))
             .collect();
         self.machine.registers.retain(|index, _| {
-            *index < velk_ir::ir::TEMP_BASE || *index == velk_analysis::lift::execution::DIRECTION
+            *index < vlk_ir::ir::TEMP_BASE || *index == vlk_analysis::lift::execution::DIRECTION
         });
         let mut temporary_facts = HashMap::new();
         for (&register, &fact) in &self.facts {
-            if register >= velk_ir::ir::TEMP_BASE
-                && register != velk_analysis::lift::execution::DIRECTION
+            if register >= vlk_ir::ir::TEMP_BASE
+                && register != vlk_analysis::lift::execution::DIRECTION
             {
                 temporary_facts.insert(register, fact);
             }
         }
         self.facts.retain(|register, _| {
-            *register < velk_ir::ir::TEMP_BASE
-                || *register == velk_analysis::lift::execution::DIRECTION
+            *register < vlk_ir::ir::TEMP_BASE
+                || *register == vlk_analysis::lift::execution::DIRECTION
         });
         let caller = self.address;
         let temporary_origins: HashMap<_, _> =
@@ -2015,7 +2013,7 @@ impl Runner<'_> {
                     recovery
                         .registers
                         .iter()
-                        .filter(|(index, _)| **index >= velk_ir::ir::TEMP_BASE)
+                        .filter(|(index, _)| **index >= vlk_ir::ir::TEMP_BASE)
                         .map(|(&index, &origin)| (index, origin))
                         .collect()
                 });
@@ -2029,18 +2027,18 @@ impl Runner<'_> {
         }
         self.finish_candidate(candidate, target, caller, callee_sp);
         self.machine.registers.retain(|index, _| {
-            *index < velk_ir::ir::TEMP_BASE || *index == velk_analysis::lift::execution::DIRECTION
+            *index < vlk_ir::ir::TEMP_BASE || *index == vlk_analysis::lift::execution::DIRECTION
         });
         self.machine.registers.extend(temporaries);
         self.facts.retain(|register, _| {
-            *register < velk_ir::ir::TEMP_BASE
-                || *register == velk_analysis::lift::execution::DIRECTION
+            *register < vlk_ir::ir::TEMP_BASE
+                || *register == vlk_analysis::lift::execution::DIRECTION
         });
         self.facts.extend(temporary_facts);
         if let Some(recovery) = &mut self.recovery {
             recovery
                 .registers
-                .retain(|index, _| *index < velk_ir::ir::TEMP_BASE);
+                .retain(|index, _| *index < vlk_ir::ir::TEMP_BASE);
             recovery.registers.extend(temporary_origins);
         }
         self.machine.registers.insert(sp, old_sp);
@@ -2059,7 +2057,7 @@ pub(crate) fn x86_instruction_at(
     let Some(bytes) = image.read_vaddr(address, available) else {
         return Err(format!("missing instruction bytes at 0x{address:x}"));
     };
-    let bits = velk_arch::arch::x86::bits(image.isa);
+    let bits = vlk_arch::arch::x86::bits(image.isa);
     let instruction =
         iced_x86::Decoder::with_ip(bits, bytes, address, iced_x86::DecoderOptions::NONE).decode();
     if instruction.is_invalid() {

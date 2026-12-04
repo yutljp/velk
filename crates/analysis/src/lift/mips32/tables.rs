@@ -3,8 +3,8 @@
 
 use std::collections::HashSet;
 
-use velk_arch::arch::mips32::{FP, SP};
-use velk_ir::ir::{BinOp, Expr, Stmt};
+use vlk_arch::arch::mips32::{FP, SP};
+use vlk_ir::ir::{BinOp, Expr, Stmt};
 
 /// Reads the address of a jump table from the frame slot it is kept in:
 /// optimized code that runs out of registers stores the address once and
@@ -23,8 +23,8 @@ use velk_ir::ir::{BinOp, Expr, Stmt};
 /// read, the block each ends and where it goes. Returns whether a slot
 /// was read.
 pub(crate) fn fold_table_slots(
-    image: &velk_loader::loader::Image,
-    blocks: &mut [velk_ir::ir::Block],
+    image: &vlk_loader::loader::Image,
+    blocks: &mut [vlk_ir::ir::Block],
     cases: &HashSet<u64>,
     tables: &[(u64, Vec<u64>)],
 ) -> bool {
@@ -104,7 +104,7 @@ pub(crate) fn fold_table_slots(
         return false;
     };
     let successors: Vec<Vec<usize>> = (0..blocks.len())
-        .map(|index| velk_ir::ir::cfg::block_successors(blocks, index))
+        .map(|index| vlk_ir::ir::cfg::block_successors(blocks, index))
         .collect();
     // Where a jump through a register may go besides where it is known
     // to: the cases of the tables read so far, and every block no path
@@ -200,7 +200,7 @@ pub(crate) fn fold_table_slots(
             } => constant(set, known).map(|value| (dest.index, value)),
             _ => None,
         };
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             known.remove(&register);
         }
         known.extend(set);
@@ -278,7 +278,7 @@ pub(crate) fn fold_table_slots(
             return true;
         }
         let mut folded = false;
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             folded |= fold(child, read);
         }
         folded
@@ -319,11 +319,11 @@ pub(crate) fn fold_table_slots(
 /// Reads of the global offset table's fixed entries, once the passes have
 /// worked out their addresses, as the addresses the entries hold.
 pub(crate) fn fold_fixed_entries(
-    ir: &mut velk_ir::ir::FunctionIr,
-    image: &velk_loader::loader::Image,
+    ir: &mut vlk_ir::ir::FunctionIr,
+    image: &vlk_loader::loader::Image,
 ) {
-    fn fold(expr: &mut Expr, image: &velk_loader::loader::Image) {
-        for child in velk_ir::ir::visit::children_mut(expr) {
+    fn fold(expr: &mut Expr, image: &vlk_loader::loader::Image) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             fold(child, image);
         }
         if let Expr::Load { addr, width: 4, .. } = expr

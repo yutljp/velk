@@ -311,7 +311,7 @@ const EXPIRED: &str = "time limit";
 const MEGABYTES: u32 = 1024;
 
 /// What z3 is asked to print after each request, marking the end of its reply.
-const END: &str = "velk-end";
+const END: &str = "vlk-end";
 
 impl Drop for Solver {
     fn drop(&mut self) {

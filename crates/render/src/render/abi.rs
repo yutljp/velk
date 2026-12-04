@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_types::types::{AbiLocation, AbiPiece, CType, Param, Passing, RegisterClass, ValueAbi};
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_types::types::{AbiLocation, AbiPiece, CType, Param, Passing, RegisterClass, ValueAbi};
 
 use super::{Symbols, abi_objects, declaration, vacant_name};
-use velk_types::types::sanitize;
+use vlk_types::types::sanitize;
 
 mod fields;
 
@@ -15,7 +15,7 @@ pub(super) struct Capture {
     pub piece: AbiPiece,
     parameter: usize,
     field: Option<String>,
-    parts: Vec<velk_types::types::Member>,
+    parts: Vec<vlk_types::types::Member>,
     pub direct: Option<String>,
 }
 
@@ -25,7 +25,7 @@ pub(super) struct ResultObject {
     pub pieces: Vec<(AbiPiece, String)>,
     pub indirect: bool,
     pub fields: Vec<String>,
-    pub parts: Vec<Vec<velk_types::types::Member>>,
+    pub parts: Vec<Vec<vlk_types::types::Member>>,
 }
 
 pub(super) struct Plan {
@@ -119,7 +119,7 @@ fn logical_type(ty: &CType, value: &ValueAbi, returned: bool) -> Option<CType> {
 }
 
 struct ValidatedAbi<'ir> {
-    signature: &'ir velk_types::types::DeclaredSignature,
+    signature: &'ir vlk_types::types::DeclaredSignature,
     params: Vec<(String, CType)>,
     ret: CType,
     demanded: std::collections::HashMap<u16, u64>,
@@ -197,7 +197,7 @@ fn validate(ir: &FunctionIr) -> Option<ValidatedAbi<'_>> {
         }
         _ => vec![0],
     };
-    let Some(demanded) = velk_analysis::ssa::entry_demands(ir, &return_masks) else {
+    let Some(demanded) = vlk_analysis::ssa::entry_demands(ir, &return_masks) else {
         return None;
     };
     let mut captured = HashSet::new();
@@ -255,7 +255,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     );
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign { dest, .. } = stmt {
-            reserved.insert(velk_ir::ir::reg_name(ir.isa, dest.index, 64));
+            reserved.insert(vlk_ir::ir::reg_name(ir.isa, dest.index, 64));
         }
     }
     let Some(mut storage) = parameter_storage(&params, &abi.arguments, &mut reserved) else {
@@ -466,7 +466,7 @@ fn mark_direct_captures(rewritten: &FunctionIr, plan: &mut Plan) {
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
-        .flat_map(|stmt| velk_ir::ir::visit::statement_registers(stmt).0)
+        .flat_map(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0)
         .collect();
     for capture in &mut plan.captures {
         if writes.contains(&capture.register) || capture.field.is_some() || capture.piece.bytes != 8
@@ -528,7 +528,7 @@ impl Plan {
                 rename.push(position);
                 continue;
             }
-            if !reserved.insert(name.clone()) || velk_types::types::reserved_identifier(name) {
+            if !reserved.insert(name.clone()) || vlk_types::types::reserved_identifier(name) {
                 rename.push(position);
             }
         }
@@ -618,7 +618,7 @@ impl Plan {
                 let value = if signed && bits < 64 {
                     format!(
                         "({}){}",
-                        velk_types::types::type_of((bits / 8) as u8, false),
+                        vlk_types::types::type_of((bits / 8) as u8, false),
                         capture.object
                     )
                 } else {
@@ -633,7 +633,7 @@ impl Plan {
                     .iter()
                     .map(|member| {
                         let access = format!("{}.{}", capture.object, member.name);
-                        let unsigned = velk_types::types::type_of(member.width as u8, false);
+                        let unsigned = vlk_types::types::type_of(member.width as u8, false);
                         let value = if member.width != 8
                             && member.ty.integer().is_some_and(|(_, signed)| signed)
                         {

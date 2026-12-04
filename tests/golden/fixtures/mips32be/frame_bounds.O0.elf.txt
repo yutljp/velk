@@ -1,16 +1,16 @@
 # mips32be/frame_bounds.O0.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20150 328 frame_bounds symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-/* end velk prelude */
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+/* end vlk prelude */
 
 == 0x20150 frame_bounds
 -- decompile
-/* velk pseudo-C: frame_bounds @ 0x20150 */
+/* vlk pseudo-C: frame_bounds @ 0x20150 */
 unsigned long long frame_bounds(unsigned long long seed) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v7;
     uintptr_t v2;
     uintptr_t v16;

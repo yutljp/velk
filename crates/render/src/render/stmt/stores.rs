@@ -6,7 +6,7 @@ use super::{
 use crate::render::{
     Ctx, expr, globals, member_access, naming, render_at, render_expr, slot_access, type_of,
 };
-use velk_ir::ir::{BinOp, Expr};
+use vlk_ir::ir::{BinOp, Expr};
 
 pub(super) fn render(addr: &Expr, value: &Expr, width: &u8, ctx: &Ctx<'_>) -> String {
     let stored_bits = u32::from(*width) * 8;

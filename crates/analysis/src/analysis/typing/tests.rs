@@ -1,20 +1,20 @@
 use super::{apply_partial_return, apply_void_return, apply_width_types};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 fn call_width_case() -> FunctionIr {
     let mut outputs =
-        velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::Aapcs64, None);
-    outputs[0].dest.index = velk_ir::ir::VARIABLE_BASE;
+        vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::Aapcs64, None);
+    outputs[0].dest.index = vlk_ir::ir::VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::Aapcs64,
+                convention: vlk_types::types::Convention::Aapcs64,
                 args: Some(vec![Expr::bin(
                     BinOp::And,
                     Expr::reg(1, 64),
@@ -30,14 +30,14 @@ fn call_width_case() -> FunctionIr {
             Stmt::Ret {
                 value: Expr::bin(
                     BinOp::And,
-                    Expr::reg(velk_ir::ir::VARIABLE_BASE, 64),
+                    Expr::reg(vlk_ir::ir::VARIABLE_BASE, 64),
                     Expr::Const(0xffff_ffff),
                 ),
                 at: None,
             },
         ],
     );
-    ir.params = vec![velk_types::types::Param {
+    ir.params = vec![vlk_types::types::Param {
         index: 1,
         name: "a1".to_owned(),
         ty: CType::U64,
@@ -46,7 +46,7 @@ fn call_width_case() -> FunctionIr {
 }
 
 fn check_call_width(mut ir: FunctionIr, expected: CType) -> FunctionIr {
-    use velk_eval::eval::{self, Setup};
+    use vlk_eval::eval::{self, Setup};
     let original = ir.clone();
     let blocks = format!("{:?}", ir.blocks);
     apply_width_types(&mut ir, &Default::default());
@@ -75,7 +75,7 @@ fn check_call_width(mut ir: FunctionIr, expected: CType) -> FunctionIr {
 fn call_output_width_ignores_only_unused_secondary_writes() {
     let ir = call_width_case();
     let live = super::live_call_outputs(&ir).unwrap();
-    assert!(live.contains(&(0, 0, velk_ir::ir::VARIABLE_BASE)));
+    assert!(live.contains(&(0, 0, vlk_ir::ir::VARIABLE_BASE)));
     assert!(!live.contains(&(0, 0, 1)));
     let outputs = ir.blocks[0].stmts[0].call_outputs().to_vec();
     let narrowed = check_call_width(ir, CType::I32);
@@ -84,7 +84,7 @@ fn call_output_width_ignores_only_unused_secondary_writes() {
 
 #[test]
 fn call_output_width_keeps_a_live_wide_store_and_unnamed_argument() {
-    use velk_eval::eval::{self, Outcome, Setup};
+    use vlk_eval::eval::{self, Outcome, Setup};
     let mut stored = call_width_case();
     stored.blocks[0].stmts.insert(
         1,
@@ -100,10 +100,10 @@ fn call_output_width_keeps_a_live_wide_store_and_unnamed_argument() {
     unnamed.blocks[0].stmts.insert(
         1,
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
-            convention: velk_types::types::Convention::Aapcs64,
+            convention: vlk_types::types::Convention::Aapcs64,
             args: None,
             floats_named: true,
             abi: None,
@@ -145,11 +145,11 @@ fn call_output_width_keeps_a_live_wide_store_and_unnamed_argument() {
 
 #[test]
 fn call_output_width_handles_successor_joins_and_loop_uses() {
-    use velk_ir::ir::Block;
+    use vlk_ir::ir::Block;
     let mut joined = call_width_case();
     let returned = joined.blocks[0].stmts.pop().unwrap();
     joined.blocks[0].stmts.push(Stmt::Brif {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: Expr::reg(2, 64),
         rhs: Expr::Const(0),
         target: 20,
@@ -206,7 +206,7 @@ fn call_output_width_handles_successor_joins_and_loop_uses() {
                     at: None,
                 },
                 Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: 2,
                         width: 64,
                     },
@@ -214,7 +214,7 @@ fn call_output_width_handles_successor_joins_and_loop_uses() {
                     at: None,
                 },
                 Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Expr::reg(2, 64),
                     rhs: Expr::Const(0),
                     target: 10,
@@ -241,7 +241,7 @@ fn call_output_width_distinguishes_overwrites_and_pre_call_sources() {
     overwritten.blocks[0].stmts.insert(
         1,
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 1,
                 width: 32,
             },
@@ -307,7 +307,7 @@ fn call_output_width_retains_entry_high_bits_before_a_later_narrow_write() {
     ir.blocks[0].stmts.insert(
         2,
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 1,
                 width: 32,
             },
@@ -340,10 +340,10 @@ fn call_output_width_entry_proof_includes_unnamed_bare_and_preserved_call_reads(
         ir.blocks[0].stmts.insert(
             0,
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
-                convention: velk_types::types::Convention::Aapcs64,
+                convention: vlk_types::types::Convention::Aapcs64,
                 args,
                 floats_named: true,
                 abi: None,
@@ -356,7 +356,7 @@ fn call_output_width_entry_proof_includes_unnamed_bare_and_preserved_call_reads(
         ir.blocks[0].stmts.insert(
             2,
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: 1,
                     width: 32,
                 },
@@ -371,21 +371,21 @@ fn call_output_width_entry_proof_includes_unnamed_bare_and_preserved_call_reads(
         );
         check_call_width(ir, CType::I64);
     }
-    let saved = velk_ir::ir::VARIABLE_BASE + 1;
+    let saved = vlk_ir::ir::VARIABLE_BASE + 1;
     let mut ir = call_width_case();
     ir.blocks[0].stmts.insert(
         0,
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x2000),
             through: None,
-            convention: velk_types::types::Convention::Aapcs64,
+            convention: vlk_types::types::Convention::Aapcs64,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,
-            outputs: vec![velk_ir::ir::CallOutput {
+            outputs: vec![vlk_ir::ir::CallOutput {
                 register: 1,
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: saved,
                     width: 64,
                 },
@@ -398,7 +398,7 @@ fn call_output_width_entry_proof_includes_unnamed_bare_and_preserved_call_reads(
     ir.blocks[0].stmts.insert(
         2,
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 1,
                 width: 32,
             },
@@ -429,7 +429,7 @@ fn call_output_width_avoids_entry_solves_without_dead_wide_outputs() {
         Isa::AArch64,
         vec![
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: 1,
                     width: 32,
                 },
@@ -448,7 +448,7 @@ fn call_output_width_avoids_entry_solves_without_dead_wide_outputs() {
             },
         ],
     );
-    ordinary.params = vec![velk_types::types::Param {
+    ordinary.params = vec![vlk_types::types::Param {
         index: 1,
         name: "a1".to_owned(),
         ty: CType::U64,
@@ -472,7 +472,7 @@ fn call_output_width_avoids_entry_solves_without_dead_wide_outputs() {
 
 #[test]
 fn call_output_width_uses_all_live_fallback_for_unresolved_control() {
-    use velk_ir::ir::Block;
+    use vlk_ir::ir::Block;
     let mut controls = Vec::new();
     let mut opaque = call_width_case();
     opaque.blocks[0].stmts.insert(
@@ -554,7 +554,7 @@ fn call_output_width_shares_live_output_facts_with_return_widths() {
     narrow.blocks[0].stmts.insert(
         1,
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 1,
                 width: 32,
             },
@@ -577,7 +577,7 @@ fn call_output_width_shares_live_output_facts_with_return_widths() {
 fn call_output_width_restores_narrow_inputs_in_the_actual_call_fixture() {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/calls_a64.o");
-    let program = velk_program::program::Program::new(crate::lift::load(&path).unwrap());
+    let program = vlk_program::program::Program::new(crate::lift::load(&path).unwrap());
     for name in ["apply_table", "apply_pointer"] {
         let function = program
             .image
@@ -612,22 +612,22 @@ fn pointer_case(stmts: Vec<Stmt>) -> FunctionIr {
     let mut ir = FunctionIr::single_block(Isa::AArch64, stmts);
     ir.ret_type = CType::I64;
     ir.params = vec![
-        velk_types::types::Param {
+        vlk_types::types::Param {
             index: 0,
             name: "dst".to_owned(),
             ty: CType::pointer_to(CType::Void),
         },
-        velk_types::types::Param {
+        vlk_types::types::Param {
             index: 1,
             name: "src".to_owned(),
             ty: CType::pointer_to(CType::Void),
         },
-        velk_types::types::Param {
+        vlk_types::types::Param {
             index: 2,
             name: "n".to_owned(),
             ty: CType::U64,
         },
-        velk_types::types::Param {
+        vlk_types::types::Param {
             index: 3,
             name: "count".to_owned(),
             ty: CType::pointer_to(CType::U64),
@@ -638,7 +638,7 @@ fn pointer_case(stmts: Vec<Stmt>) -> FunctionIr {
 
 fn pointer_copy(dest: u16, index: u16) -> Stmt {
     Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: dest,
             width: 64,
         },
@@ -649,20 +649,20 @@ fn pointer_copy(dest: u16, index: u16) -> Stmt {
 
 fn pointer_import(dest: u16) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: None,
         through: Some(Expr::Load {
             addr: Box::new(Expr::Const(0x1000)),
             width: 8,
             signed: false,
         }),
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(vec![Expr::reg(0, 64), Expr::reg(1, 64), Expr::reg(2, 64)]),
         floats_named: true,
         abi: None,
-        outputs: vec![velk_ir::ir::CallOutput {
+        outputs: vec![vlk_ir::ir::CallOutput {
             register: 0,
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: dest,
                 width: 64,
             },
@@ -674,12 +674,12 @@ fn pointer_import(dest: u16) -> Stmt {
 }
 
 fn check_pointer_return(mut ir: FunctionIr, expected: CType) -> FunctionIr {
-    use velk_eval::eval::{self, Setup};
-    let mut image = velk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
+    use vlk_eval::eval::{self, Setup};
+    let mut image = vlk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     image.imports.insert(0x1000, "memcpy".to_owned());
     let before = ir.clone();
     super::apply_pointer_return_with(&mut ir, &|stmt| {
-        velk_prototypes::prototypes::called(&image, stmt)
+        vlk_prototypes::prototypes::called(&image, stmt)
     });
     assert_eq!(ir.ret_type, expected);
     let mut restored = ir.clone();
@@ -708,7 +708,7 @@ fn check_pointer_return(mut ir: FunctionIr, expected: CType) -> FunctionIr {
 
 #[test]
 fn pointer_returns_follow_parameter_copies_and_same_type_selects() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let ir = pointer_case(vec![
         pointer_copy(variable, 0),
         Stmt::Store {
@@ -725,7 +725,7 @@ fn pointer_returns_follow_parameter_copies_and_same_type_selects() {
     let inferred = check_pointer_return(ir, CType::pointer_to(CType::Void));
     assert!(inferred.value_types.is_empty());
     let selected = Expr::Select {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: Box::new(Expr::reg(2, 64)),
         rhs: Box::new(Expr::Const(0)),
         then: Box::new(Expr::reg(0, 64)),
@@ -742,7 +742,7 @@ fn pointer_returns_follow_parameter_copies_and_same_type_selects() {
 
 #[test]
 fn renderer_pointer_inference_keeps_its_existing_bare_parameter_scope() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let mut copied = pointer_case(vec![
         pointer_copy(variable, 0),
         Stmt::Ret {
@@ -761,8 +761,8 @@ fn renderer_pointer_inference_keeps_its_existing_bare_parameter_scope() {
 }
 
 fn pointer_join(second: CType) -> FunctionIr {
-    use velk_ir::ir::Block;
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    use vlk_ir::ir::Block;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let mut ir = pointer_case(Vec::new());
     ir.params[0].ty = CType::pointer_to(CType::I32);
     ir.params[1].ty = second;
@@ -770,7 +770,7 @@ fn pointer_join(second: CType) -> FunctionIr {
         Block {
             start: 0,
             stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(2, 64),
                 rhs: Expr::Const(0),
                 target: 20,
@@ -821,7 +821,7 @@ fn pointer_return_phis_require_every_incoming_type_to_match() {
 
 #[test]
 fn pointer_returns_follow_an_import_result_across_a_store_and_another_call() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let saved = variable + 1;
     let mut other = pointer_import(variable + 2);
     let Stmt::Call {
@@ -859,9 +859,9 @@ fn pointer_returns_follow_an_import_result_across_a_store_and_another_call() {
 
 #[test]
 fn pointer_return_inference_does_not_reuse_an_overwritten_type() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let constant = |index| Stmt::Assign {
-        dest: velk_ir::ir::RegRef { index, width: 64 },
+        dest: vlk_ir::ir::RegRef { index, width: 64 },
         value: Expr::Const(7),
         at: None,
     };
@@ -909,12 +909,12 @@ fn pointer_return_inference_does_not_reuse_an_overwritten_type() {
 
 #[test]
 fn pointer_return_inference_rejects_truncation_arithmetic_and_missing_outputs() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     for (dest_width, read_width) in [(32, 64), (64, 32)] {
         check_pointer_return(
             pointer_case(vec![
                 Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: variable,
                         width: dest_width,
                     },
@@ -963,11 +963,11 @@ fn pointer_return_inference_respects_declarations_and_pointee_identity() {
         at: None,
     };
     let mut declared = pointer_case(vec![returned.clone()]);
-    declared.declared_signature = Some(velk_types::types::DeclaredSignature {
+    declared.declared_signature = Some(vlk_types::types::DeclaredSignature {
         params: Vec::new(),
         ret: CType::U64,
         variadic: false,
-        abi: Err(velk_types::types::AbiIssue::UnknownLayout),
+        abi: Err(vlk_types::types::AbiIssue::UnknownLayout),
     });
     check_pointer_return(declared, CType::I64);
     let mut typed = pointer_case(vec![returned.clone()]);
@@ -988,7 +988,7 @@ fn pointer_return_inference_respects_declarations_and_pointee_identity() {
 
 #[test]
 fn pointer_return_inference_refuses_unknown_exceptional_and_cyclic_edges() {
-    use velk_ir::ir::Block;
+    use vlk_ir::ir::Block;
     let returned = Stmt::Ret {
         value: Expr::reg(0, 64),
         at: None,
@@ -1000,7 +1000,7 @@ fn pointer_return_inference_refuses_unknown_exceptional_and_cyclic_edges() {
     check_pointer_return(
         pointer_case(vec![
             Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(2, 64),
                 rhs: Expr::Const(0),
                 target: 0xffff,
@@ -1011,7 +1011,7 @@ fn pointer_return_inference_refuses_unknown_exceptional_and_cyclic_edges() {
         CType::I64,
     );
     let mut exceptional = pointer_case(vec![
-        pointer_import(velk_ir::ir::VARIABLE_BASE),
+        pointer_import(vlk_ir::ir::VARIABLE_BASE),
         returned.clone(),
     ]);
     exceptional.landing_pads.push((10, vec![(0, 1)]));
@@ -1025,7 +1025,7 @@ fn pointer_return_inference_refuses_unknown_exceptional_and_cyclic_edges() {
         Block {
             start: 0,
             stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(2, 64),
                 rhs: Expr::Const(0),
                 target: 20,
@@ -1049,7 +1049,7 @@ fn pointer_return_inference_refuses_unknown_exceptional_and_cyclic_edges() {
 
 #[test]
 fn inferred_pointer_returns_keep_local_pointer_types_in_generated_c() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let saved = variable + 1;
     let mut ir = pointer_case(vec![
         pointer_import(variable),
@@ -1067,12 +1067,12 @@ fn inferred_pointer_returns_keep_local_pointer_types_in_generated_c() {
     ]);
     ir.name = Some("copy_and_note".to_owned());
     let ir = check_pointer_return(ir, CType::pointer_to(CType::Void));
-    let mut symbols = velk_render::render::Symbols::default();
+    let mut symbols = vlk_render::render::Symbols::default();
     symbols.import_slots.insert(0x1000, "memcpy".to_owned());
     symbols
         .import_returns
         .insert(0x1000, CType::pointer_to(CType::Void));
-    let rendered = velk_render::render::render(&ir, &[], &symbols, &[]);
+    let rendered = vlk_render::render::render(&ir, &[], &symbols, &[]);
     assert!(rendered.contains("void *copy_and_note("), "{rendered}");
     assert!(
         rendered.lines().any(|line| line.trim() == "return v1;"),
@@ -1091,7 +1091,7 @@ fn parameter_through(op: BinOp) -> CType {
             at: None,
         }],
     );
-    ir.params = vec![velk_types::types::Param {
+    ir.params = vec![vlk_types::types::Param {
         index: 7,
         name: "a0".to_owned(),
         ty: CType::U32,
@@ -1124,7 +1124,7 @@ fn returns_register(isa: Isa) -> CType {
 fn a_return_of_only_the_low_byte_is_a_byte() {
     // sete al; ret: the rest of rax is whatever the caller left.
     let flag = Expr::Select {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: Box::new(Expr::reg(7, 32)),
         rhs: Box::new(Expr::Const(4)),
         then: Box::new(Expr::Const(1)),
@@ -1166,7 +1166,7 @@ fn returns_r15(whole: bool) -> FunctionIr {
         Isa::X86_64,
         vec![
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: R15,
                     width: 64,
                 },
@@ -1174,7 +1174,7 @@ fn returns_r15(whole: bool) -> FunctionIr {
                 at: None,
             },
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: 0,
                     width: 64,
                 },
@@ -1216,22 +1216,22 @@ fn a_return_register_that_carries_the_first_argument_may_return_it() {
 
 #[test]
 fn scalar_float_prototypes_type_only_the_matching_fp_output() {
-    use velk_ir::ir::VARIABLE_BASE;
-    use velk_types::types::Convention;
+    use vlk_ir::ir::VARIABLE_BASE;
+    use vlk_types::types::Convention;
     for (isa, convention, output_register) in [
-        (Isa::X86_64, Convention::SysV, velk_arch::arch::x86::XMM0),
-        (Isa::X86_64, Convention::Win64, velk_arch::arch::x86::XMM0),
+        (Isa::X86_64, Convention::SysV, vlk_arch::arch::x86::XMM0),
+        (Isa::X86_64, Convention::Win64, vlk_arch::arch::x86::XMM0),
         (
             Isa::AArch64,
             Convention::Aapcs64,
-            velk_arch::arch::aarch64::V0,
+            vlk_arch::arch::aarch64::V0,
         ),
     ] {
         for (name, ret) in [("strtof", "float"), ("strtod", "double")] {
             for present in [false, true] {
-                let mut image = velk_loader::loader::Image::from_code(isa, 0, Vec::new());
+                let mut image = vlk_loader::loader::Image::from_code(isa, 0, Vec::new());
                 image.imports.insert(0x1000, name.to_owned());
-                let mut outputs = velk_ir::ir::fallback_call_outputs(convention, None);
+                let mut outputs = vlk_ir::ir::fallback_call_outputs(convention, None);
                 outputs.retain(|output| present || output.register != output_register);
                 outputs.reverse();
                 for output in &mut outputs {
@@ -1240,7 +1240,7 @@ fn scalar_float_prototypes_type_only_the_matching_fp_output() {
                 let mut ir = FunctionIr::single_block(
                     isa,
                     vec![Stmt::Call {
-                        kind: velk_types::types::CallKind::Invoke,
+                        kind: vlk_types::types::CallKind::Invoke,
                         target: None,
                         through: Some(Expr::Load {
                             addr: Box::new(Expr::Const(0x1000)),
@@ -1275,15 +1275,15 @@ fn a_defined_call_output_keeps_an_integer_return_nonvoid() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: true,
                 abi: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::SysV,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::SysV,
                     Some([0].into_iter().collect()),
                 ),
                 clobbers: Some([0].into_iter().collect()),
@@ -1303,7 +1303,7 @@ fn a_defined_call_output_keeps_an_integer_return_nonvoid() {
 
 #[test]
 fn a_register_reads_as_signed_unless_more_unsigned_operations_read_it() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let compare = |cond: Cond| Stmt::Brif {
         cond,
         lhs: Expr::reg(7, 64),
@@ -1325,7 +1325,7 @@ fn a_register_reads_as_signed_unless_more_unsigned_operations_read_it() {
 
 #[test]
 fn wrapping_parameters_use_unsigned_types_without_signed_evidence() {
-    use velk_ir::ir::{RegRef, VARIABLE_BASE};
+    use vlk_ir::ir::{RegRef, VARIABLE_BASE};
 
     for (isa, width) in [(Isa::I386, 32), (Isa::X86_64, 64)] {
         let ty = CType::int((width / 8) as u8, true);
@@ -1346,7 +1346,7 @@ fn wrapping_parameters_use_unsigned_types_without_signed_evidence() {
                 },
             ],
         );
-        ir.params.push(velk_types::types::Param {
+        ir.params.push(vlk_types::types::Param {
             index: 7,
             name: "input".to_owned(),
             ty: ty.clone(),
@@ -1361,7 +1361,7 @@ fn wrapping_parameters_use_unsigned_types_without_signed_evidence() {
 
 #[test]
 fn wrapping_parameters_keep_signed_types_when_signed_operations_read_them() {
-    use velk_ir::ir::{RegRef, VARIABLE_BASE};
+    use vlk_ir::ir::{RegRef, VARIABLE_BASE};
 
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -1380,7 +1380,7 @@ fn wrapping_parameters_keep_signed_types_when_signed_operations_read_them() {
             },
         ],
     );
-    ir.params.push(velk_types::types::Param {
+    ir.params.push(vlk_types::types::Param {
         index: 7,
         name: "input".to_owned(),
         ty: CType::I64,
@@ -1415,7 +1415,7 @@ fn wrapping_parameters_keep_signed_types_when_signed_operations_read_them() {
 
 #[test]
 fn unsigned_parameter_arithmetic_matches_machine_bits_smt() {
-    use velk_smt::smt::{self, Proofs};
+    use vlk_smt::smt::{self, Proofs};
 
     if !Proofs::available() {
         return;
@@ -1453,13 +1453,13 @@ fn unsigned_parameter_arithmetic_matches_machine_bits_smt() {
 
 #[test]
 fn declared_calls_do_not_offer_positional_library_argument_types() {
-    use velk_ir::ir::VARIABLE_BASE;
-    use velk_types::types::Convention;
-    let mut image = velk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
+    use vlk_ir::ir::VARIABLE_BASE;
+    use vlk_types::types::Convention;
+    let mut image = vlk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     image.imports.insert(0x1000, "free".to_owned());
     for attached in [false, true] {
         let mut call = crate::lift::call_through(
-            velk_types::types::CallKind::Invoke,
+            vlk_types::types::CallKind::Invoke,
             &image,
             Expr::Load {
                 addr: Box::new(Expr::Const(0x1000)),
@@ -1486,11 +1486,11 @@ fn declared_calls_do_not_offer_positional_library_argument_types() {
 
 #[test]
 fn format_argument_written_by_body_is_mutable() {
-    let mut image = velk_loader::loader::Image::from_code(Isa::X86_64, 0x2000, b"%s\0".to_vec());
+    let mut image = vlk_loader::loader::Image::from_code(Isa::X86_64, 0x2000, b"%s\0".to_vec());
     image.imports.insert(0x1000, "printf".into());
     for writes in [false, true] {
         let mut call = crate::lift::call_through(
-            velk_types::types::CallKind::Invoke,
+            vlk_types::types::CallKind::Invoke,
             &image,
             Expr::Load {
                 addr: Box::new(Expr::Const(0x1000)),
@@ -1511,7 +1511,7 @@ fn format_argument_written_by_body_is_mutable() {
             });
         }
         let mut ir = FunctionIr::single_block(Isa::X86_64, statements);
-        ir.params.push(velk_types::types::Param {
+        ir.params.push(vlk_types::types::Param {
             index: 7,
             name: "a0".into(),
             ty: CType::U64,
@@ -1522,7 +1522,7 @@ fn format_argument_written_by_body_is_mutable() {
             ir.params[0].ty,
             CType::pointer_to(CType::Named(expected.into()))
         );
-        let text = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+        let text = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
         assert!(text.contains(&format!("{expected} *a0")), "{text}");
     }
 }

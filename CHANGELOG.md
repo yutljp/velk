@@ -131,7 +131,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 #### Execution
 
-- Function execution through the IR interpreter (`--emulate`, `b.emulate`, `velk_emulate`),
+- Function execution through the IR interpreter (`--emulate`, `b.emulate`, `vlk_emulate`),
   with arguments, memory, standard input, `argv`, captured output and step, time and memory limits.
 - Emulation models for C library calls, C file streams, file descriptors, sockets, callbacks,
   `rand`, `time` and `alarm`, C++ standard streams and strings for both libstdc++ ABIs,
@@ -141,7 +141,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Windows PE emulation with a minimal process environment: strings, files, the registry,
   C runtime shutdown, SEH and threads.
 - Symbolic execution with a reach search and a state API (`--explore`, `b.explore`, `b.symbolic`,
-  `velk_explore`), return conditions (`--solve`, `b.solve`) and branch feasibility (`--opaque`,
+  `vlk_explore`), return conditions (`--solve`, `b.solve`) and branch feasibility (`--opaque`,
   `b.branchFeasibility`), using an external Z3 or Bitwuzla process.
 
 #### Input
@@ -178,9 +178,9 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 #### Interfaces
 
-- Saved analysis next to the input (`<binary>.velk-cache`, `--cache`, `VELK_CACHE`).
-- `velk --serve` for newline-delimited JSON requests, keeping one script context per process.
-- `velk --api-docs` prints the embedded API topics.
+- Saved analysis next to the input (`<binary>.vlk-cache`, `--cache`, `VLK_CACHE`).
+- `vlk --serve` for newline-delimited JSON requests, keeping one script context per process.
+- `vlk --api-docs` prints the embedded API topics.
 
 #### Verification
 
@@ -273,8 +273,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - CLI disassembly, IR, cross-reference, string and summary output through `--disasm`,
   `--ir`, `--xrefs`, `--strings` and `--summary`.
 - JavaScript analysis API available from scripts through `--run`.
-- Stdio MCP server through `--mcp`, with `velk_read_api` documentation and
-  `velk_run_script` for JavaScript queries.
+- Stdio MCP server through `--mcp`, with `vlk_read_api` documentation and
+  `vlk_run_script` for JavaScript queries.
 - Size-limited MCP replies and script execution timeouts.
 
 #### Project files

@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn page_ranges_match_wide_arithmetic_and_symbolic_alignment() {
-        use velk_smt::smt::Proofs;
+        use vlk_smt::smt::Proofs;
 
         for address in [0, 1, 0xfff, 0x1000, 0xffff_ffff, u64::MAX - 0xfff, u64::MAX] {
             for size in [0, 1, 2, 0xfff, 0x1000, 0x1001, u64::MAX] {
@@ -445,9 +445,9 @@ mod tests {
             return;
         }
         let mut proofs = Proofs::default();
-        let mask = velk_smt::smt::constant(!0xfff);
-        let page = velk_smt::smt::constant(0x1000);
-        let adjustment = velk_smt::smt::constant(0xfff);
+        let mask = vlk_smt::smt::constant(!0xfff);
+        let page = vlk_smt::smt::constant(0x1000);
+        let adjustment = vlk_smt::smt::constant(0xfff);
         let end = format!("(bvadd (bvadd r0 r1) {adjustment})");
         proofs.predicate(
             "page start rounds down",

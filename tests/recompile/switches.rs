@@ -1,10 +1,10 @@
 use super::*;
-use velk::ir::RegRef;
+use vlk::ir::RegRef;
 
 #[test]
 fn printed_switch_shared_targets_fallthrough_and_exit() {
     let argument = Convention::SysV.arguments()[0];
-    let result = velk::ir::VARIABLE_BASE;
+    let result = vlk::ir::VARIABLE_BASE;
     let assign = |value| Stmt::Assign {
         dest: RegRef {
             index: result,
@@ -176,7 +176,7 @@ fn printed_switch_default_traps() {
             stmts: vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x200),
                     through: None,
                     convention: Convention::SysV,
@@ -209,7 +209,7 @@ fn printed_switch_default_traps() {
 #[test]
 fn printed_nested_switch_in_loop_continues_the_loop() {
     let argument = Convention::SysV.arguments()[0];
-    let counter = velk::ir::VARIABLE_BASE;
+    let counter = vlk::ir::VARIABLE_BASE;
     let result = counter + 1;
     let assign = |index, value| Stmt::Assign {
         dest: RegRef { index, width: 64 },
@@ -311,7 +311,7 @@ fn printed_nested_switch_in_loop_continues_the_loop() {
 #[test]
 fn printed_switch_cases_skip_a_tiny_continuation_to_the_shared_exit() {
     let argument = Convention::SysV.arguments()[0];
-    let result = velk::ir::VARIABLE_BASE;
+    let result = vlk::ir::VARIABLE_BASE;
     let assign = |value| Stmt::Assign {
         dest: RegRef {
             index: result,
@@ -734,7 +734,7 @@ fn printed_inline_jump_table_bytes_do_not_become_stack_operations() {
     let address = binary.find("inline_switch").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(!code.contains("unsupported"), "{code}");
-    assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+    assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
     syntax::run_printed(
         &code,
         "",
@@ -877,7 +877,7 @@ fn printed_nested_cases_preserve_call_arguments_and_effects() {
                 start: start + 20,
                 stmts: vec![
                     Stmt::Call {
-                        kind: velk::types::CallKind::Invoke,
+                        kind: vlk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,
@@ -906,11 +906,11 @@ fn printed_nested_cases_preserve_call_arguments_and_effects() {
         if exceptions {
             ir.landing_pads.push((70, vec![(10, 40)]));
         }
-        let mut symbols = velk::render::Symbols::default();
+        let mut symbols = vlk::render::Symbols::default();
         symbols.functions.insert(0x1000, "effect".into());
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert_eq!(
-            velk::render::Prelude::default()
+            vlk::render::Prelude::default()
                 .extract(&code)
                 .matches("effect(")
                 .count(),

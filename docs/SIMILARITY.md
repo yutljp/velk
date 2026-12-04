@@ -5,17 +5,17 @@ one function, in the same binary or in another one. Scores measure feature overl
 probability of a match or equivalent behavior.
 
 ```sh
-velk --similar pair_sum tests/fixtures/arm64.o --in tests/fixtures/arm64_macho.o --limit 5 --json
-velk --similar pair_sum tests/fixtures/arm64.o --limit 3
+vlk --similar pair_sum tests/fixtures/arm64.o --in tests/fixtures/arm64_macho.o --limit 5 --json
+vlk --similar pair_sum tests/fixtures/arm64.o --limit 3
 ```
 
 ```js
-const b = velk.open("tests/fixtures/arm64.o", {cache: false});
-const other = velk.open("tests/fixtures/arm64_macho.o", {cache: false});
+const b = vlk.open("tests/fixtures/arm64.o", {cache: false});
+const other = vlk.open("tests/fixtures/arm64_macho.o", {cache: false});
 b.getFunction("pair_sum").similar({in: other, limit: 5});
 ```
 
-MCP's `velk_run_script` accepts the same JavaScript. Without `in` / `--in`, the source binary is
+MCP's `vlk_run_script` accepts the same JavaScript. Without `in` / `--in`, the source binary is
 searched and the query function itself is excluded; naming the source binary explicitly includes
 it. The default limit is 10. JSON and JavaScript return `{matches, failures}`, where each match
 contains the candidate `function`, its `score`, and six `evidence` entries; text output prints

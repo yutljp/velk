@@ -33,9 +33,9 @@ use yaxpeax_arm::armv8::a64::{self, Instruction, Operand, SizeCode};
 use super::calls::bare;
 use super::flags::{Flags, Test};
 use super::{Decoded, Machine, Write, flags, reverse_bytes, rotate};
-use velk_arch::arch::aarch64::LR;
-use velk_ir::ir::{BinOp, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
-use velk_types::types::{CallKind, Precision};
+use vlk_arch::arch::aarch64::LR;
+use vlk_ir::ir::{BinOp, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
+use vlk_types::types::{CallKind, Precision};
 
 #[derive(Clone, Copy)]
 pub(super) enum LaneParity {
@@ -69,19 +69,19 @@ pub(super) enum Signedness {
 
 pub(super) struct Lifter<'a> {
     out: super::Emitter,
-    image: &'a velk_loader::loader::Image,
+    image: &'a vlk_loader::loader::Image,
     /// The convention of a call through a register: the procedure call
     /// standard's in Go's assembly, which calls C code such as the vDSO
     /// that way and keeps values in the registers C preserves.
-    indirect: velk_types::types::Convention,
+    indirect: vlk_types::types::Convention,
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(image: &'a velk_loader::loader::Image, addr: u64) -> Self {
+    pub(super) fn new(image: &'a vlk_loader::loader::Image, addr: u64) -> Self {
         let indirect = if crate::lift::convention_of(image, addr).go_assembly() {
-            velk_types::types::Convention::Aapcs64
+            vlk_types::types::Convention::Aapcs64
         } else {
-            velk_types::types::Convention::of(image.isa, image.format, image.go)
+            vlk_types::types::Convention::of(image.isa, image.format, image.go)
         };
         Self {
             out: super::Emitter::default(),
@@ -100,7 +100,7 @@ impl<'a> Lifter<'a> {
 
     /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
-        self.out.test(cond, velk_base::target::Isa::AArch64)
+        self.out.test(cond, vlk_base::target::Isa::AArch64)
     }
 
     /// Copies `value` into a register of its own and reads it from there.
@@ -148,7 +148,7 @@ impl<'a> Lifter<'a> {
     fn write_vector(&mut self, (slot, full, _): (u16, bool, u8), low: Expr, high: Expr) {
         let high = if full {
             let mut read = std::collections::HashSet::new();
-            velk_ir::ir::visit::collect_reads(&high, &mut read);
+            vlk_ir::ir::visit::collect_reads(&high, &mut read);
             if read.contains(&slot) {
                 self.hold(high)
             } else {
@@ -313,7 +313,7 @@ fn sets_flags(opcode: a64::Opcode) -> bool {
 /// register it names, and a base it writes back.
 fn possibly_written_registers(instruction: &Instruction) -> Vec<u16> {
     let vector = |number: u16| {
-        let slot = velk_arch::arch::aarch64::V0 + 2 * number;
+        let slot = vlk_arch::arch::aarch64::V0 + 2 * number;
         [slot, slot + 1]
     };
     let mut out = Vec::new();
@@ -584,7 +584,7 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
                 lifter.out.stmts.extend([
                     bare(CallKind::Tail, lifter.image, None),
                     Stmt::Ret {
-                        value: Expr::reg(velk_arch::arch::RETURN, 64),
+                        value: Expr::reg(vlk_arch::arch::RETURN, 64),
                         at: None,
                     },
                 ]);
@@ -739,14 +739,14 @@ fn lift_instruction(lifter: &mut Lifter, instruction: &Instruction, pc: u64) -> 
                 kind: CallKind::Syscall,
                 target: None,
                 through: None,
-                convention: velk_types::types::Convention::SyscallArm,
+                convention: vlk_types::types::Convention::SyscallArm,
                 args: None,
                 // The kernel reads no floating-point register.
                 floats_named: true,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::SyscallArm,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::SyscallArm,
                     None,
                 ),
                 via: None,
@@ -771,7 +771,7 @@ const OUTLINED_LIMIT: usize = 32;
 /// and calls them with whatever registers and flags they need. Only a
 /// sequence named as one, with no branch or call in it, is taken.
 fn outlined_body(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     address: u64,
 ) -> Option<Vec<Decoded<Instruction>>> {
     use a64::Opcode as O;

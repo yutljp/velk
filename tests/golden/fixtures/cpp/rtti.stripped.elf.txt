@@ -43,7 +43,7 @@
 0x201df0 16 imported_value(int) plt
 0x201e00 16 __cxa_begin_catch plt
 0x201e10 16 __cxa_end_catch plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint32_t f_8; uint8_t gap_0xc[0x4]; uint64_t f_10; };
@@ -71,21 +71,21 @@ uint64_t sub_201b60();
 uint64_t sub_201b90();
 uint64_t sub_201be0();
 uint64_t sub_201dc0();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-uint64_t velk_exception_selector(void);
-uint64_t velk_exception_value(void);
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+uint64_t vlk_exception_selector(void);
+uint64_t vlk_exception_value(void);
 void (_Unwind_Resume)(void *);
 void (__cxa_end_catch)(void);
 void *(__cxa_begin_catch)(void *);
 void sub_201a5a();
 void sub_201b20();
 void sub_201bc0();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201a30 -
 -- decompile
 /* C++ object initialization or destruction: Root vtable at 0x202e30. */
-/* velk pseudo-C: sub_201a30 @ 0x201a30 */
+/* vlk pseudo-C: sub_201a30 @ 0x201a30 */
 /* ref: 0x202e30 .data.rel.ro */
 int32_t sub_201a30(struct S1 *a0, int32_t a1) {
     a0->f_0 = (uintptr_t)(&Root_vtable_0);
@@ -107,7 +107,7 @@ fn <unnamed> @ 0x201a30 (size 14)
 
 == 0x201a40 -
 -- decompile
-/* velk pseudo-C: sub_201a40 @ 0x201a40 */
+/* vlk pseudo-C: sub_201a40 @ 0x201a40 */
 int32_t sub_201a40(uint32_t *a0) {
     return a0[2];
 }
@@ -124,7 +124,7 @@ fn <unnamed> @ 0x201a40 (size 4)
 
 == 0x201a44 -
 -- decompile
-/* velk pseudo-C: sub_201a44 @ 0x201a44 */
+/* vlk pseudo-C: sub_201a44 @ 0x201a44 */
 void sub_201a44(void) {
 }
 -- signature
@@ -140,7 +140,7 @@ fn <unnamed> @ 0x201a44 (size 1)
 
 == 0x201a50 -
 -- decompile
-/* velk pseudo-C: sub_201a50 @ 0x201a50 */
+/* vlk pseudo-C: sub_201a50 @ 0x201a50 */
 void sub_201a50(void) {
     sub_201a5a();
 }
@@ -158,7 +158,7 @@ fn <unnamed> @ 0x201a50 (size 10)
 
 == 0x201a5a -
 -- decompile
-/* velk pseudo-C: sub_201a5a @ 0x201a5a */
+/* vlk pseudo-C: sub_201a5a @ 0x201a5a */
 void sub_201a5a(void) {
 }
 -- signature
@@ -175,7 +175,7 @@ fn <unnamed> @ 0x201a5a (size 1)
 == 0x201a60 -
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x202e58. */
-/* velk pseudo-C: sub_201a60 @ 0x201a60 */
+/* vlk pseudo-C: sub_201a60 @ 0x201a60 */
 /* ref: 0x202e58 .data.rel.ro */
 int32_t sub_201a60(struct S2 *a0, int64_t a1) {
     sub_201a30(a0, a1);
@@ -197,7 +197,7 @@ fn <unnamed> @ 0x201a60 (size 21)
 
 == 0x201a78 -
 -- decompile
-/* velk pseudo-C: sub_201a78 @ 0x201a78 */
+/* vlk pseudo-C: sub_201a78 @ 0x201a78 */
 int32_t sub_201a78(uint32_t *a0) {
     return a0[2] + 1;
 }
@@ -215,7 +215,7 @@ fn <unnamed> @ 0x201a78 (size 6)
 == 0x201a80 -
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x202e58. */
-/* velk pseudo-C: sub_201a80 @ 0x201a80 */
+/* vlk pseudo-C: sub_201a80 @ 0x201a80 */
 /* ref: 0x202e58 .data.rel.ro */
 /* ref: 0x204160 .bss */
 int32_t sub_201a80(uint64_t *a0) {
@@ -239,7 +239,7 @@ fn <unnamed> @ 0x201a80 (size 17)
 
 == 0x201aa0 -
 -- decompile
-/* velk pseudo-C: sub_201aa0 @ 0x201aa0 */
+/* vlk pseudo-C: sub_201aa0 @ 0x201aa0 */
 int32_t sub_201aa0(int64_t a0) {
     int32_t v1 = sub_201a80(a0);
     sub_201a5a();
@@ -260,7 +260,7 @@ fn <unnamed> @ 0x201aa0 (size 23)
 
 == 0x201ab8 -
 -- decompile
-/* velk pseudo-C: sub_201ab8 @ 0x201ab8 */
+/* vlk pseudo-C: sub_201ab8 @ 0x201ab8 */
 int32_t sub_201ab8(void) {
     return 7;
 }
@@ -277,7 +277,7 @@ fn <unnamed> @ 0x201ab8 (size 6)
 
 == 0x201abe -
 -- decompile
-/* velk pseudo-C: sub_201abe @ 0x201abe */
+/* vlk pseudo-C: sub_201abe @ 0x201abe */
 void sub_201abe(void) {
 }
 -- signature
@@ -293,7 +293,7 @@ fn <unnamed> @ 0x201abe (size 1)
 
 == 0x201ac0 -
 -- decompile
-/* velk pseudo-C: sub_201ac0 @ 0x201ac0 */
+/* vlk pseudo-C: sub_201ac0 @ 0x201ac0 */
 void sub_201ac0(void) {
     sub_201a5a();
 }
@@ -313,7 +313,7 @@ fn <unnamed> @ 0x201ac0 (size 10)
 -- decompile
 /* C++ object initialization or destruction: Multiple vtable at 0x202e80. */
 /* C++ object initialization or destruction: Multiple vtable at 0x202eb0. */
-/* velk pseudo-C: sub_201ad0 @ 0x201ad0 */
+/* vlk pseudo-C: sub_201ad0 @ 0x201ad0 */
 /* ref: 0x202e80 .data.rel.ro */
 /* ref: 0x202eb0 .data.rel.ro */
 int32_t sub_201ad0(struct S1 *a0, int64_t a1) {
@@ -342,7 +342,7 @@ fn <unnamed> @ 0x201ad0 (size 41)
 
 == 0x201b00 -
 -- decompile
-/* velk pseudo-C: sub_201b00 @ 0x201b00 */
+/* vlk pseudo-C: sub_201b00 @ 0x201b00 */
 int32_t sub_201b00(uint32_t *a0) {
     return a0[2] + 2;
 }
@@ -359,7 +359,7 @@ fn <unnamed> @ 0x201b00 (size 7)
 
 == 0x201b08 -
 -- decompile
-/* velk pseudo-C: sub_201b08 @ 0x201b08 */
+/* vlk pseudo-C: sub_201b08 @ 0x201b08 */
 int32_t sub_201b08(uint32_t *a0) {
     return a0[2] + 3;
 }
@@ -376,7 +376,7 @@ fn <unnamed> @ 0x201b08 (size 7)
 
 == 0x201b10 -
 -- decompile
-/* velk pseudo-C: sub_201b10 @ 0x201b10 */
+/* vlk pseudo-C: sub_201b10 @ 0x201b10 */
 int32_t sub_201b10(uint64_t a0) {
     return sub_201b08(a0 - 16);
 }
@@ -394,7 +394,7 @@ fn <unnamed> @ 0x201b10 (size 9)
 
 == 0x201b1a -
 -- decompile
-/* velk pseudo-C: sub_201b1a @ 0x201b1a */
+/* vlk pseudo-C: sub_201b1a @ 0x201b1a */
 void sub_201b1a(void) {
 }
 -- signature
@@ -410,7 +410,7 @@ fn <unnamed> @ 0x201b1a (size 1)
 
 == 0x201b1c -
 -- decompile
-/* velk pseudo-C: sub_201b1c @ 0x201b1c */
+/* vlk pseudo-C: sub_201b1c @ 0x201b1c */
 void sub_201b1c(void) {
 }
 -- signature
@@ -426,7 +426,7 @@ fn <unnamed> @ 0x201b1c (size 1)
 
 == 0x201b20 -
 -- decompile
-/* velk pseudo-C: sub_201b20 @ 0x201b20 */
+/* vlk pseudo-C: sub_201b20 @ 0x201b20 */
 void sub_201b20(void) {
     sub_201a5a();
 }
@@ -444,7 +444,7 @@ fn <unnamed> @ 0x201b20 (size 10)
 
 == 0x201b30 -
 -- decompile
-/* velk pseudo-C: sub_201b30 @ 0x201b30 */
+/* vlk pseudo-C: sub_201b30 @ 0x201b30 */
 void sub_201b30(void) {
     sub_201b20();
 }
@@ -462,7 +462,7 @@ fn <unnamed> @ 0x201b30 (size 9)
 
 == 0x201b40 -
 -- decompile
-/* velk pseudo-C: sub_201b40 @ 0x201b40 */
+/* vlk pseudo-C: sub_201b40 @ 0x201b40 */
 int64_t sub_201b40(uint64_t *a0, struct S3 *a1) {
     uint64_t *v1 = a1->f_0;
     *a0 = (uintptr_t)v1;
@@ -491,7 +491,7 @@ fn <unnamed> @ 0x201b40 (size 26)
 -- decompile
 /* C++ object initialization or destruction: Virtual vtable at 0x202ee0. */
 /* C++ object initialization or destruction: Virtual vtable at 0x202f18. */
-/* velk pseudo-C: sub_201b60 @ 0x201b60 */
+/* vlk pseudo-C: sub_201b60 @ 0x201b60 */
 /* ref: 0x202ee0 .data.rel.ro */
 /* ref: 0x202f18 .data.rel.ro */
 int32_t sub_201b60(struct S4 *a0, int64_t a1) {
@@ -520,7 +520,7 @@ fn <unnamed> @ 0x201b60 (size 43)
 
 == 0x201b90 -
 -- decompile
-/* velk pseudo-C: sub_201b90 @ 0x201b90 */
+/* vlk pseudo-C: sub_201b90 @ 0x201b90 */
 int32_t sub_201b90(uint64_t *a0) {
     return *(uint32_t *)(a0 + 0x1) + *(uint32_t *)((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18) + 0x8);
 }
@@ -537,7 +537,7 @@ fn <unnamed> @ 0x201b90 (size 15)
 
 == 0x201ba0 -
 -- decompile
-/* velk pseudo-C: sub_201ba0 @ 0x201ba0 */
+/* vlk pseudo-C: sub_201ba0 @ 0x201ba0 */
 int32_t sub_201ba0(uint64_t *a0) {
     return sub_201b90((uint8_t *)a0 + *(uint64_t *)(*a0 - 0x18));
 }
@@ -555,7 +555,7 @@ fn <unnamed> @ 0x201ba0 (size 12)
 
 == 0x201bac -
 -- decompile
-/* velk pseudo-C: sub_201bac @ 0x201bac */
+/* vlk pseudo-C: sub_201bac @ 0x201bac */
 void sub_201bac(void) {
 }
 -- signature
@@ -571,7 +571,7 @@ fn <unnamed> @ 0x201bac (size 1)
 
 == 0x201bae -
 -- decompile
-/* velk pseudo-C: sub_201bae @ 0x201bae */
+/* vlk pseudo-C: sub_201bae @ 0x201bae */
 void sub_201bae(void) {
 }
 -- signature
@@ -587,7 +587,7 @@ fn <unnamed> @ 0x201bae (size 1)
 
 == 0x201bb0 -
 -- decompile
-/* velk pseudo-C: sub_201bb0 @ 0x201bb0 */
+/* vlk pseudo-C: sub_201bb0 @ 0x201bb0 */
 void sub_201bb0(void) {
 }
 -- signature
@@ -603,7 +603,7 @@ fn <unnamed> @ 0x201bb0 (size 1)
 
 == 0x201bc0 -
 -- decompile
-/* velk pseudo-C: sub_201bc0 @ 0x201bc0 */
+/* vlk pseudo-C: sub_201bc0 @ 0x201bc0 */
 void sub_201bc0(void) {
     sub_201a5a();
 }
@@ -621,7 +621,7 @@ fn <unnamed> @ 0x201bc0 (size 10)
 
 == 0x201bd0 -
 -- decompile
-/* velk pseudo-C: sub_201bd0 @ 0x201bd0 */
+/* vlk pseudo-C: sub_201bd0 @ 0x201bd0 */
 int32_t sub_201bd0(uint64_t *a0) {
     uint64_t *v1 = (uint64_t *)*a0;
     uint32_t v2 = (uintptr_t)((uint8_t *)a0 + v1[-4]);
@@ -644,7 +644,7 @@ fn <unnamed> @ 0x201bd0 (size 12)
 
 == 0x201be0 -
 -- decompile
-/* velk pseudo-C: sub_201be0 @ 0x201be0 */
+/* vlk pseudo-C: sub_201be0 @ 0x201be0 */
 int32_t sub_201be0(uint64_t *a0) {
     uint64_t *v1 = (uint64_t *)*a0;
     return ((uint64_t (*)())*v1)(); /* vtable slot 0 */
@@ -664,7 +664,7 @@ fn <unnamed> @ 0x201be0 (size 5)
 
 == 0x201be8 -
 -- decompile
-/* velk pseudo-C: sub_201be8 @ 0x201be8 */
+/* vlk pseudo-C: sub_201be8 @ 0x201be8 */
 struct Multiple_vtable { uint64_t slots[3]; uint64_t (*method_3)(); };
 struct Root_base { unsigned char bytes[8]; };
 struct Other_base { unsigned char bytes[8]; };
@@ -687,9 +687,9 @@ fn <unnamed> @ 0x201be8 (size 6)
 
 == 0x201bf0 -
 -- decompile
-/* velk pseudo-C: sub_201bf0 @ 0x201bf0 */
+/* vlk pseudo-C: sub_201bf0 @ 0x201bf0 */
 int32_t sub_201bf0(int32_t a0) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     _Alignas(16) uint8_t local_0[0x10]; /* [sp-18] */
 
     sub_201a60(local_0, a0 & 0xffffffff);
@@ -699,7 +699,7 @@ int32_t sub_201bf0(int32_t a0) {
 /* landing pad: an exception thrown by a call at 0x201c02-0x201c0a arrives here */
 L_201c1c:
     sub_201a80(rsp);
-    _Unwind_Resume((void *)velk_exception_value());
+    _Unwind_Resume((void *)vlk_exception_value());
 }
 -- signature
 int32_t (int32_t a0)
@@ -723,7 +723,7 @@ fn <unnamed> @ 0x201bf0 (size 63)
 
 == 0x201c30 -
 -- decompile
-/* velk pseudo-C: sub_201c30 @ 0x201c30 */
+/* vlk pseudo-C: sub_201c30 @ 0x201c30 */
 int32_t sub_201c30(int32_t a0) {
     _Alignas(16) uint8_t local_0[0x18]; /* [sp-28] */
 
@@ -748,7 +748,7 @@ fn <unnamed> @ 0x201c30 (size 46)
 
 == 0x201c60 -
 -- decompile
-/* velk pseudo-C: sub_201c60 @ 0x201c60 */
+/* vlk pseudo-C: sub_201c60 @ 0x201c60 */
 int32_t sub_201c60(int32_t a0) {
     _Alignas(16) uint8_t local_0[0x20]; /* [sp-28] */
 
@@ -777,12 +777,12 @@ fn <unnamed> @ 0x201c60 (size 40)
 /* try { protected code [0x201c91, 0x201c96) }
    catch (Error) { handler L_201c98; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: sub_201c90 @ 0x201c90 */
+/* vlk pseudo-C: sub_201c90 @ 0x201c90 */
 int32_t sub_201c90(void) {
     return imported_value();
 /* landing pad: an exception thrown by a call at 0x201c91-0x201c96 arrives here */
 L_201c98:;
-    uint32_t *v2 = __cxa_begin_catch((void *)velk_exception_value());
+    uint32_t *v2 = __cxa_begin_catch((void *)vlk_exception_value());
     int32_t v3 = *v2;
     __cxa_end_catch();
     return v3;
@@ -812,9 +812,9 @@ fn <unnamed> @ 0x201c90 (size 27)
    catch (int) { handler L_201cbf; }
    catch (...) { handler L_201cbf; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: sub_201cb0 @ 0x201cb0 */
+/* vlk pseudo-C: sub_201cb0 @ 0x201cb0 */
 int32_t sub_201cb0(void) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v5;
     uint64_t v9;
     uint64_t v10;
@@ -833,8 +833,8 @@ L_201cb8:
     return v1;
 /* landing pad: an exception thrown by a call at 0x201cb3-0x201cb8 arrives here */
 L_201cbf:;
-    int32_t v2 = velk_exception_selector();
-    void *v3 = (void *)velk_exception_value();
+    int32_t v2 = vlk_exception_selector();
+    void *v3 = (void *)vlk_exception_value();
     if (v2 != 3) {
         v4 = __cxa_begin_catch(v3);
         if (v2 != 2) {
@@ -898,9 +898,9 @@ fn <unnamed> @ 0x201cb0 (size 69)
    catch (Error) { handler L_201d30; }
    cleanup { handler L_201d30; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: sub_201d00 @ 0x201d00 */
+/* vlk pseudo-C: sub_201d00 @ 0x201d00 */
 int32_t sub_201d00(void) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v5;
     uint64_t v7;
     uint64_t v8;
@@ -917,8 +917,8 @@ L_201d09:
     return v1;
 /* landing pad: an exception thrown by a call at 0x201d04-0x201d09 arrives here */
 L_201d11:;
-    int32_t v2 = velk_exception_selector();
-    void *v3 = (void *)velk_exception_value();
+    int32_t v2 = vlk_exception_selector();
+    void *v3 = (void *)vlk_exception_value();
     if (v2 == 2) {
         uint32_t *v4 = __cxa_begin_catch(v3);
         int32_t v10 = imported_value(*v4);
@@ -927,8 +927,8 @@ L_201d11:;
         return v10;
     /* landing pad: an exception thrown by a call at 0x201d27-0x201d2c arrives here */
     L_201d30:
-        v2 = velk_exception_selector();
-        v3 = (void *)velk_exception_value();
+        v2 = vlk_exception_selector();
+        v3 = (void *)vlk_exception_value();
         __cxa_end_catch();
     }
 L_201d3b:
@@ -989,9 +989,9 @@ fn <unnamed> @ 0x201d00 (size 92)
 /* try { protected code [0x201d7a, 0x201d81) }
    catch (...) { handler L_201d93; }
    Exception dispatch is described by unwind metadata. */
-/* velk pseudo-C: sub_201d60 @ 0x201d60 */
+/* vlk pseudo-C: sub_201d60 @ 0x201d60 */
 int32_t sub_201d60(int32_t a0) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v5;
 
     rsp = rsp - 0x8;
@@ -1008,7 +1008,7 @@ L_201d8b:
 /* landing pad: an exception thrown by a call at 0x201d7a-0x201d81 arrives here */
 L_201d93:
     sub_201a80(rsp);
-    __cxa_begin_catch((void *)velk_exception_value());
+    __cxa_begin_catch((void *)vlk_exception_value());
     __cxa_end_catch();
     return -2;
 }
@@ -1042,7 +1042,7 @@ fn <unnamed> @ 0x201d60 (size 82)
 
 == 0x201db2 -
 -- decompile
-/* velk pseudo-C: sub_201db2 @ 0x201db2 */
+/* vlk pseudo-C: sub_201db2 @ 0x201db2 */
 void sub_201db2(void) {
 }
 -- signature
@@ -1059,7 +1059,7 @@ fn <unnamed> @ 0x201db2 (size 1)
 == 0x201dc0 -
 -- decompile
 /* C++ object initialization or destruction: Other vtable at 0x202f78. */
-/* velk pseudo-C: sub_201dc0 @ 0x201dc0 */
+/* vlk pseudo-C: sub_201dc0 @ 0x201dc0 */
 /* ref: 0x202f78 .data.rel.ro */
 int32_t sub_201dc0(uint64_t *a0) {
     *a0 = (uintptr_t)(&Other_vtable_0);

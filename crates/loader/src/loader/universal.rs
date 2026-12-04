@@ -3,7 +3,7 @@
 use object::read::macho::{FatArch, MachOFatFile32, MachOFatFile64};
 use serde::{Deserialize, Serialize};
 
-use velk_base::error::{Error, Result};
+use vlk_base::error::{Error, Result};
 
 /// Architecture requested when opening a Mach-O file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deserialize, Serialize, clap::ValueEnum)]

@@ -2,8 +2,8 @@
 
 use super::{AttributeValue, CType, Kind, Slice, common, kind_of, truth, type_kind};
 use std::fmt::Write as _;
-use velk::service::Binary;
-use velk::types::Structure;
+use vlk::service::Binary;
+use vlk::types::Structure;
 
 pub(super) struct TruthLayout {
     size: u64,
@@ -230,7 +230,7 @@ fn stripped_structure_layouts_match_debug_information() {
                 };
                 compare(expected, layout, &mut scores);
                 if let Some(layout) = layout {
-                    let card_layout = velk::card::StructureLayout::from(layout);
+                    let card_layout = vlk::card::StructureLayout::from(layout);
                     assert!(
                         card_layout.source_fields.is_none() && card_layout.source_size.is_none()
                     );

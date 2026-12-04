@@ -1,7 +1,7 @@
 use super::{build, entry_demands, lower, verify};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
-use velk_types::types::Precision;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
+use vlk_types::types::Precision;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -13,16 +13,16 @@ fn assign(index: u16, value: Expr) -> Stmt {
 
 fn output_call(output_registers: &[u16], changed: &[u16]) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
         outputs: output_registers
             .iter()
-            .map(|register| velk_ir::ir::CallOutput {
+            .map(|register| vlk_ir::ir::CallOutput {
                 register: *register,
                 dest: RegRef {
                     index: *register,
@@ -38,7 +38,7 @@ fn output_call(output_registers: &[u16], changed: &[u16]) -> Stmt {
 
 #[test]
 fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
-    use velk_eval::eval::{self, Setup};
+    use vlk_eval::eval::{self, Setup};
     for output_registers in [&[32, 34, 36, 38][..], &[0, 32], &[0, 1]] {
         let sum =
             output_registers
@@ -65,7 +65,7 @@ fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
                 },
             ],
         );
-        ir.convention = velk_types::types::Convention::Aapcs64;
+        ir.convention = vlk_types::types::Convention::Aapcs64;
         for seed in [0, 1, u64::MAX] {
             let setup = Setup {
                 seed,
@@ -129,7 +129,7 @@ fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
                 .zip(output_registers)
             {
                 assert_eq!(output.register, *register);
-                assert!(output.dest.index >= velk_ir::ir::VARIABLE_BASE);
+                assert!(output.dest.index >= vlk_ir::ir::VARIABLE_BASE);
                 assert!(
                     !rebuilt
                         .implicit_writes
@@ -148,8 +148,8 @@ fn all_call_outputs_keep_provenance_through_ssa_and_splitting() {
 
 #[test]
 fn canonical_call_aliases_preserve_both_readers_and_unnamed_inputs() {
-    use velk_eval::eval::{self, Setup};
-    let named = velk_ir::ir::VARIABLE_BASE + 100;
+    use vlk_eval::eval::{self, Setup};
+    let named = vlk_ir::ir::VARIABLE_BASE + 100;
     let observe = 0x4000_0080_0000;
     for changed in [false, true] {
         for unnamed in [false, true] {
@@ -166,7 +166,7 @@ fn canonical_call_aliases_preserve_both_readers_and_unnamed_inputs() {
                             assign(named, Expr::reg(0, 64)),
                         ],
                     );
-                    ir.convention = velk_types::types::Convention::Aapcs64;
+                    ir.convention = vlk_types::types::Convention::Aapcs64;
                     if unnamed {
                         let mut call = output_call(&[], &[]);
                         let Stmt::Call {
@@ -311,7 +311,7 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
     for width in [32, 64] {
         let mut call = output_call(&[32, 38], &[]);
         for output in call.call_outputs_mut() {
-            output.dest.index = velk_ir::ir::VARIABLE_BASE + output.register;
+            output.dest.index = vlk_ir::ir::VARIABLE_BASE + output.register;
         }
         let needed = if width == 32 { 0xffff_ffff } else { u64::MAX };
         let mut ir = FunctionIr::single_block(
@@ -319,12 +319,12 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
             vec![
                 call,
                 Stmt::Ret {
-                    value: Expr::reg(velk_ir::ir::VARIABLE_BASE + 38, width),
+                    value: Expr::reg(vlk_ir::ir::VARIABLE_BASE + 38, width),
                     at: None,
                 },
             ],
         );
-        ir.convention = velk_types::types::Convention::Aapcs64;
+        ir.convention = vlk_types::types::Convention::Aapcs64;
         let demand = entry_demands(&ir, &[u64::MAX]).unwrap();
         assert_eq!(demand[&38], needed);
         assert_eq!(demand[&32], 0);
@@ -343,7 +343,7 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
     }
     let mut call = output_call(&[38], &[]);
     call.call_outputs_mut()[0].dest = RegRef {
-        index: velk_ir::ir::VARIABLE_BASE,
+        index: vlk_ir::ir::VARIABLE_BASE,
         width: 32,
     };
     let mut ir = FunctionIr::single_block(
@@ -351,18 +351,18 @@ fn preserved_call_outputs_transfer_only_demanded_bits_to_the_prevalue() {
         vec![
             call,
             Stmt::Ret {
-                value: Expr::reg(velk_ir::ir::VARIABLE_BASE, 64),
+                value: Expr::reg(vlk_ir::ir::VARIABLE_BASE, 64),
                 at: None,
             },
         ],
     );
-    ir.convention = velk_types::types::Convention::Aapcs64;
+    ir.convention = vlk_types::types::Convention::Aapcs64;
     assert_eq!(entry_demands(&ir, &[u64::MAX]).unwrap()[&38], 0xffff_ffff);
 }
 
 #[test]
 fn preserved_call_output_keeps_its_producer_and_snapshots_crossed_destinations() {
-    use velk_eval::eval::{self, Setup};
+    use vlk_eval::eval::{self, Setup};
     let mut call = output_call(&[0, 1], &[]);
     call.call_outputs_mut()[0].dest.index = 1;
     call.call_outputs_mut()[1].dest.index = 0;
@@ -378,7 +378,7 @@ fn preserved_call_output_keeps_its_producer_and_snapshots_crossed_destinations()
             },
         ],
     );
-    ir.convention = velk_types::types::Convention::Aapcs64;
+    ir.convention = vlk_types::types::Convention::Aapcs64;
     let setup = Setup {
         seed: 1,
         convention: eval::Convention {
@@ -402,7 +402,7 @@ fn preserved_call_output_keeps_its_producer_and_snapshots_crossed_destinations()
 
 #[test]
 fn forwarding_one_output_cannot_overwrite_an_intervening_old_value_read() {
-    let named = velk_ir::ir::VARIABLE_BASE;
+    let named = vlk_ir::ir::VARIABLE_BASE;
     let saved = named + 1;
     let ir = FunctionIr::single_block(
         Isa::AArch64,
@@ -424,8 +424,8 @@ fn forwarding_one_output_cannot_overwrite_an_intervening_old_value_read() {
 
 #[test]
 fn forwarding_a_call_output_cannot_widen_its_definition() {
-    use velk_eval::eval::{self, Setup};
-    let first = velk_ir::ir::VARIABLE_BASE;
+    use vlk_eval::eval::{self, Setup};
+    let first = vlk_ir::ir::VARIABLE_BASE;
     let second = first + 1;
     let mut call = output_call(&[0], &[0]);
     call.call_outputs_mut()[0].dest = RegRef {
@@ -568,11 +568,11 @@ fn entry_demands_follow_values_across_a_narrow_overwrite() {
     );
     assert_eq!(entry_demands(&ir, &[u64::MAX]).unwrap()[&0], 0xff);
     let run = |value| {
-        velk_eval::eval::run(
+        vlk_eval::eval::run(
             &ir,
-            &velk_eval::eval::Setup {
+            &vlk_eval::eval::Setup {
                 seed: 0,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -583,7 +583,7 @@ fn entry_demands_follow_values_across_a_narrow_overwrite() {
         )
     };
     let original = run(0x12);
-    let velk_eval::eval::Outcome::Return {
+    let vlk_eval::eval::Outcome::Return {
         value,
         calls,
         memory,
@@ -890,7 +890,7 @@ fn entry_demands_keep_load_addresses_observable_in_unread_private_stores() {
 
 #[test]
 fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
-    let span = velk_arch::arch::STACK_SPAN as i64;
+    let span = vlk_arch::arch::STACK_SPAN as i64;
     for (offset, width, expected) in [
         (-span, 4, 0xff),
         (-span - 4, 4, 0xffff_ffff),
@@ -931,11 +931,11 @@ fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
     );
     assert_eq!(entry_demands(&ir, &[0xff]).unwrap()[&7], u64::MAX);
     let run = |value| {
-        velk_eval::eval::run(
+        vlk_eval::eval::run(
             &ir,
-            &velk_eval::eval::Setup {
+            &vlk_eval::eval::Setup {
                 seed: 0,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -948,12 +948,12 @@ fn entry_demands_keep_stores_outside_private_stack_memory_observable() {
     let first = run(0x12);
     let second = run(0xffff_ffff_ffff_ff12);
     let (
-        velk_eval::eval::Outcome::Return {
+        vlk_eval::eval::Outcome::Return {
             value: left,
             memory: before,
             ..
         },
-        velk_eval::eval::Outcome::Return {
+        vlk_eval::eval::Outcome::Return {
             value: right,
             memory: after,
             ..
@@ -972,14 +972,14 @@ fn entry_demands_keep_private_spills_whole_across_calls() {
     ir.blocks[0].stmts.insert(
         1,
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(1),
             through: None,
-            convention: velk_types::types::Convention::SysV,
+            convention: vlk_types::types::Convention::SysV,
             args: Some(Vec::new()),
             floats_named: true,
             abi: None,
-            outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+            outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
             clobbers: None,
             via: None,
             at: None,
@@ -990,21 +990,21 @@ fn entry_demands_keep_private_spills_whole_across_calls() {
 
 /// `call; mov cl, 1; mov eax, ecx; ret` with the callee changing what
 /// `clobbers` says.
-fn byte_after_call(clobbers: Option<velk_types::types::Registers>) -> FunctionIr {
+fn byte_after_call(clobbers: Option<vlk_types::types::Registers>) -> FunctionIr {
     const RCX: u16 = 1;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::SysV,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::SysV,
                     clobbers,
                 ),
                 clobbers,
@@ -1044,12 +1044,12 @@ fn a_partial_write_over_a_register_a_call_destroyed_is_the_new_bits() {
 
 #[test]
 fn a_register_the_callee_keeps_holds_its_earlier_value() {
-    let ir = byte_after_call(Some(velk_types::types::Registers::default()));
+    let ir = byte_after_call(Some(vlk_types::types::Registers::default()));
     let Stmt::Assign { value, .. } = &ir.blocks[0].stmts[1] else {
         panic!("an assignment");
     };
     let mut read = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(value, &mut read);
+    vlk_ir::ir::visit::collect_reads(value, &mut read);
     assert!(read.contains(&1));
 }
 
@@ -1079,21 +1079,21 @@ fn counting_loop() -> FunctionIr {
 
 #[test]
 fn a_result_only_moved_on_goes_to_its_variable() {
-    let (first, second) = (velk_ir::ir::VARIABLE_BASE, velk_ir::ir::VARIABLE_BASE + 1);
+    let (first, second) = (vlk_ir::ir::VARIABLE_BASE, vlk_ir::ir::VARIABLE_BASE + 1);
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::GoAbi0,
+                convention: vlk_types::types::Convention::GoAbi0,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::GoAbi0,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::GoAbi0,
                     None,
                 ),
                 via: None,
@@ -1123,21 +1123,21 @@ fn a_result_only_moved_on_goes_to_its_variable() {
 fn further_results_moved_on_go_to_their_variables() {
     // v1 = f(); v3 = rbx; v2 = v1; v4 = v3; return v2 + v4;
     let [first, second, third, fourth] =
-        [0, 1, 2, 3].map(|offset| velk_ir::ir::VARIABLE_BASE + offset);
+        [0, 1, 2, 3].map(|offset| vlk_ir::ir::VARIABLE_BASE + offset);
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::GoAmd64,
+                convention: vlk_types::types::Convention::GoAmd64,
                 args: Some(Vec::new()),
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::GoAmd64,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::GoAmd64,
                     None,
                 ),
                 via: None,
@@ -1302,10 +1302,10 @@ fn lowering_gives_every_value_its_register_back() {
 #[test]
 fn variadic_stack_arguments_follow_the_call_kind() {
     let mut image =
-        velk_loader::loader::Image::from_code(Isa::X86_64, 0x4000, b"%d%d%d%d%d%d\0".to_vec());
+        vlk_loader::loader::Image::from_code(Isa::X86_64, 0x4000, b"%d%d%d%d%d%d\0".to_vec());
     image.functions.insert(
         0x1000,
-        velk_loader::loader::Function {
+        vlk_loader::loader::Function {
             addr: 0x1000,
             size: None,
             size_estimated: false,
@@ -1319,8 +1319,8 @@ fn variadic_stack_arguments_follow_the_call_kind() {
     // lies just above the stack pointer; at a jump, past the return
     // address the caller pushed.
     for (kind, expected) in [
-        (velk_types::types::CallKind::Invoke, 0),
-        (velk_types::types::CallKind::Tail, 8),
+        (vlk_types::types::CallKind::Invoke, 0),
+        (vlk_types::types::CallKind::Tail, 8),
     ] {
         let mut ir = FunctionIr::single_block(
             Isa::X86_64,
@@ -1330,13 +1330,13 @@ fn variadic_stack_arguments_follow_the_call_kind() {
                     kind,
                     target: Some(0x1000),
                     through: None,
-                    convention: velk_types::types::Convention::SysV,
+                    convention: vlk_types::types::Convention::SysV,
                     args: None,
                     floats_named: false,
                     abi: None,
                     clobbers: None,
-                    outputs: velk_ir::ir::fallback_call_outputs(
-                        velk_types::types::Convention::SysV,
+                    outputs: vlk_ir::ir::fallback_call_outputs(
+                        vlk_types::types::Convention::SysV,
                         None,
                     ),
                     via: None,
@@ -1389,7 +1389,7 @@ fn declared_inputs_are_strong_roots_without_new_operands() {
     assert_eq!(call.declared_call_reads(), &[31, 38]);
     assert!(call.operands().is_empty());
     assert!(!call.unnamed_call_reads().contains(&38));
-    let (_, reads) = velk_ir::ir::visit::statement_registers(&call);
+    let (_, reads) = vlk_ir::ir::visit::statement_registers(&call);
     assert!(reads.contains(&31) && reads.contains(&38));
     let ir = FunctionIr::single_block(
         Isa::AArch64,
@@ -1484,9 +1484,9 @@ fn declared_vector_and_extra_inputs_keep_their_physical_storage() {
             },
         ],
     );
-    let setup = velk_eval::eval::Setup {
+    let setup = vlk_eval::eval::Setup {
         seed: 1,
-        convention: velk_eval::eval::Convention {
+        convention: vlk_eval::eval::Convention {
             arguments: &[],
             clobbered: &[],
         },
@@ -1497,7 +1497,7 @@ fn declared_vector_and_extra_inputs_keep_their_physical_storage() {
         ],
         step_limit: 100,
     };
-    let before = velk_eval::eval::run(&ir, &setup);
+    let before = vlk_eval::eval::run(&ir, &setup);
     super::split_variables(&mut ir, &[8, 36, 37]);
     for register in [8, 36] {
         assert!(
@@ -1513,7 +1513,7 @@ fn declared_vector_and_extra_inputs_keep_their_physical_storage() {
         .find(|stmt| stmt.has_declared_call())
         .unwrap();
     assert_eq!(call.declared_call_reads(), &[8, 36]);
-    assert_eq!(velk_eval::eval::run(&ir, &setup), before);
+    assert_eq!(vlk_eval::eval::run(&ir, &setup), before);
 }
 
 #[test]
@@ -1578,9 +1578,9 @@ fn declared_inputs_keep_all_phi_predecessors_in_the_required_register() {
         );
     }
     for selected in [0, 1] {
-        let setup = velk_eval::eval::Setup {
+        let setup = vlk_eval::eval::Setup {
             seed: 2,
-            convention: velk_eval::eval::Convention {
+            convention: vlk_eval::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -1589,8 +1589,8 @@ fn declared_inputs_keep_all_phi_predecessors_in_the_required_register() {
             step_limit: 100,
         };
         assert_eq!(
-            velk_eval::eval::run(&ir, &setup),
-            velk_eval::eval::run(&before, &setup)
+            vlk_eval::eval::run(&ir, &setup),
+            vlk_eval::eval::run(&before, &setup)
         );
     }
 }
@@ -1632,9 +1632,9 @@ fn declared_input_load_producers_survive_dce_without_fallback_evaluation() {
             },
         ],
     );
-    let setup = velk_eval::eval::Setup {
+    let setup = vlk_eval::eval::Setup {
         seed: 3,
-        convention: velk_eval::eval::Convention {
+        convention: vlk_eval::eval::Convention {
             arguments: &[],
             clobbered: &[],
         },
@@ -1642,9 +1642,9 @@ fn declared_input_load_producers_survive_dce_without_fallback_evaluation() {
         memory: &[(0x4000, 0x8123_4567_89ab_cdef)],
         step_limit: 100,
     };
-    let expected = velk_eval::eval::Outcome::Return {
+    let expected = vlk_eval::eval::Outcome::Return {
         value: 7,
-        calls: vec![velk_eval::eval::Call {
+        calls: vec![vlk_eval::eval::Call {
             target: Some(0x1000),
             arguments: Vec::new(),
         }],
@@ -1652,22 +1652,22 @@ fn declared_input_load_producers_survive_dce_without_fallback_evaluation() {
             .zip(0x8123_4567_89ab_cdefu64.to_le_bytes())
             .collect(),
     };
-    assert_eq!(velk_eval::eval::run(&fallback, &setup), expected);
-    assert_eq!(velk_eval::eval::run(&ir, &setup), expected);
+    assert_eq!(vlk_eval::eval::run(&fallback, &setup), expected);
+    assert_eq!(vlk_eval::eval::run(&ir, &setup), expected);
     crate::passes::dce::dce_flow(&mut ir);
     assert!(
         matches!(&ir.blocks[0].stmts[0], Stmt::Assign { dest, value: Expr::Load { width: 8, .. }, .. } if dest.index == 38)
     );
     assert!(ir.blocks[0].stmts[1].operands().is_empty());
-    assert_eq!(velk_eval::eval::run(&ir, &setup), expected);
+    assert_eq!(vlk_eval::eval::run(&ir, &setup), expected);
 }
 
 #[test]
 fn declared_calls_do_not_reconstruct_variadic_fallback_arguments() {
-    let mut image = velk_loader::loader::Image::from_code(Isa::AArch64, 0x4000, b"%d\0".to_vec());
+    let mut image = vlk_loader::loader::Image::from_code(Isa::AArch64, 0x4000, b"%d\0".to_vec());
     image.functions.insert(
         0x1000,
-        velk_loader::loader::Function {
+        vlk_loader::loader::Function {
             addr: 0x1000,
             size: None,
             size_estimated: false,
@@ -1711,10 +1711,10 @@ fn scratch_call_reads_name_vector_data_in_a_float_argument_register() {
     // arguments is made: the call passes it by as scratch, as no float
     // argument is vector data.
     let call = || Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
@@ -1742,7 +1742,7 @@ fn scratch_call_reads_name_vector_data_in_a_float_argument_register() {
         )
     };
     let lanes = block(Expr::Apply {
-        op: Operation::Lanes(velk_ir::ir::LaneOp::Equal, 8),
+        op: Operation::Lanes(vlk_ir::ir::LaneOp::Equal, 8),
         args: vec![load(0), load(8)],
     });
     assert_eq!(
@@ -1755,10 +1755,10 @@ fn scratch_call_reads_name_vector_data_in_a_float_argument_register() {
 
 /// A function that returns `rax` and `rdx`, having written the low byte of
 /// `rdx` alone; `rdx` is a parameter when `taken`.
-fn byte_in_a_second_result(taken: bool, convention: velk_types::types::Convention) -> FunctionIr {
+fn byte_in_a_second_result(taken: bool, convention: vlk_types::types::Convention) -> FunctionIr {
     const RDX: u16 = 2;
     let mut ir = FunctionIr::single_block(
-        velk_base::target::Isa::X86_64,
+        vlk_base::target::Isa::X86_64,
         vec![
             assign(
                 RDX,
@@ -1770,7 +1770,7 @@ fn byte_in_a_second_result(taken: bool, convention: velk_types::types::Conventio
             ),
             Stmt::Ret {
                 value: Expr::apply(
-                    velk_ir::ir::Operation::Results,
+                    vlk_ir::ir::Operation::Results,
                     vec![Expr::reg(0, 64), Expr::reg(RDX, 64)],
                 ),
                 at: None,
@@ -1779,10 +1779,10 @@ fn byte_in_a_second_result(taken: bool, convention: velk_types::types::Conventio
     );
     ir.convention = convention;
     if taken {
-        ir.params.push(velk_types::types::Param {
+        ir.params.push(vlk_types::types::Param {
             index: RDX,
             name: "a2".to_owned(),
-            ty: velk_types::types::CType::U64,
+            ty: vlk_types::types::CType::U64,
         });
     }
     super::undefine_clobbered_reads(&mut ir);
@@ -1792,7 +1792,7 @@ fn byte_in_a_second_result(taken: bool, convention: velk_types::types::Conventio
 
 #[test]
 fn a_partial_write_of_a_second_result_that_is_no_parameter_is_the_new_bits() {
-    let ir = byte_in_a_second_result(false, velk_types::types::Convention::SysV);
+    let ir = byte_in_a_second_result(false, vlk_types::types::Convention::SysV);
     assert!(matches!(
         &ir.blocks[0].stmts[0],
         Stmt::Assign {
@@ -1803,14 +1803,14 @@ fn a_partial_write_of_a_second_result_that_is_no_parameter_is_the_new_bits() {
     // A parameter holds what the caller passed, and Go returns in the
     // registers of its arguments: both keep the read.
     for ir in [
-        byte_in_a_second_result(true, velk_types::types::Convention::SysV),
-        byte_in_a_second_result(false, velk_types::types::Convention::GoAmd64),
+        byte_in_a_second_result(true, vlk_types::types::Convention::SysV),
+        byte_in_a_second_result(false, vlk_types::types::Convention::GoAmd64),
     ] {
         let Stmt::Assign { value, .. } = &ir.blocks[0].stmts[0] else {
             panic!("an assignment");
         };
         let mut read = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(value, &mut read);
+        vlk_ir::ir::visit::collect_reads(value, &mut read);
         assert!(read.contains(&2));
     }
 }

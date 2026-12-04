@@ -1,15 +1,15 @@
 use std::collections::HashSet;
 use std::process::Command;
 
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Outcome};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, MachineInstruction, Stmt};
-use velk_loader::loader::Image;
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Outcome};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, MachineInstruction, Stmt};
+use vlk_loader::loader::Image;
+use vlk_types::types::{CType, Param};
 
 fn lift(code: &[u8], result: Expr) -> FunctionIr {
     let program =
-        velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code.to_vec()));
+        vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code.to_vec()));
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![]);
     ir.blocks = crate::lift::lift(&program, 0, code.len() as u64, &HashSet::new()).unwrap();
     for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
@@ -42,7 +42,7 @@ fn direction_is_clear_at_entry_and_after_a_returning_call() {
     ] {
         let mut ir = lift(&code, Expr::reg(7, 64));
         crate::passes::optimize(&mut ir, false);
-        let code = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
         assert!(!code.contains(" ? "), "{code}");
         assert!(!code.contains("-0x8"), "{code}");
         assert!(code.contains("+ 8") || code.contains("+ 0x8"), "{code}");
@@ -286,7 +286,7 @@ fn printed_intrinsics_compile_and_cpuid_matches_hardware() {
             .collect();
         crate::passes::optimize(&mut ir, false);
         crate::passes::frame_slots::settle(&mut ir);
-        code.push_str(&velk_render::render::render(
+        code.push_str(&vlk_render::render::render(
             &ir,
             &[],
             &Default::default(),
@@ -311,7 +311,7 @@ int main(void) {
     if (vendor_b(0, 0, 0, 0) != b || vendor_c(0, 0, 0, 0) != c || vendor_d(0, 0, 0, 0) != d) return 1;
     __cpuid_count(1, 0, a, b, c, d);
     if (vendor_b(1, 0, 0, 0) != b || vendor_c(1, 0, 0, 0) != c || vendor_d(1, 0, 0, 0) != d) return 4;
-#ifdef VELK_MACHINE_TEST_VALUES
+#ifdef VLK_MACHINE_TEST_VALUES
     if (clock_whole(0, 0, 0, 0) != 0x98765432fedcba98ULL) return 5;
     if (state_whole(0, 0, 0, 0) != 0x98765432fedcba98ULL) return 6;
     if (clock_aux(0, 0, 0, 0) != 0x81234567ULL) return 7;
@@ -330,7 +330,7 @@ int main(void) {
         let printed = if mocked {
             format!(
                 "{}{}",
-                "#include <stdint.h>\n#define VELK_MACHINE_TEST_VALUES\nstatic uint64_t test_rdtsc(void) { return 0x98765432fedcba98ULL; }\nstatic uint64_t test_xgetbv(unsigned int n) { (void)n; return 0x98765432fedcba98ULL; }\nstatic uint64_t test_rdtscp(unsigned int *aux) { *aux = 0x81234567U; return 0x98765432fedcba98ULL; }\n",
+                "#include <stdint.h>\n#define VLK_MACHINE_TEST_VALUES\nstatic uint64_t test_rdtsc(void) { return 0x98765432fedcba98ULL; }\nstatic uint64_t test_xgetbv(unsigned int n) { (void)n; return 0x98765432fedcba98ULL; }\nstatic uint64_t test_rdtscp(unsigned int *aux) { *aux = 0x81234567U; return 0x98765432fedcba98ULL; }\n",
                 code.replace("__rdtsc()", "test_rdtsc()")
                     .replace("_xgetbv(", "test_xgetbv(")
                     .replace("__rdtscp(&aux)", "test_rdtscp(&aux)")

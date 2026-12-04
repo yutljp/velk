@@ -4,7 +4,7 @@
 0x201a4 20 truncate_to_int symtab,dwarf
 0x201b8 28 widen symtab,dwarf
 0x201d4 64 compare_doubles symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_20136();
@@ -18,14 +18,14 @@ uint64_t sub_201c4();
 uint64_t sub_201d0();
 uint64_t sub_201ec();
 uint64_t sub_20204();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-/* end velk prelude */
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+/* end vlk prelude */
 
 == 0x20104 average
 -- decompile
-/* velk pseudo-C: average @ 0x20104 */
+/* vlk pseudo-C: average @ 0x20104 */
 double average(int32_t a0, int32_t a1) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v2;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
@@ -106,9 +106,9 @@ fn average @ 0x20104 (size 122)
 
 == 0x20180 lerp
 -- decompile
-/* velk pseudo-C: lerp @ 0x20180 */
+/* vlk pseudo-C: lerp @ 0x20180 */
 float lerp(int32_t a0, int32_t a1, int32_t a2) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v6;
     uint32_t v1;
     uint32_t v3;
@@ -157,9 +157,9 @@ fn lerp @ 0x20180 (size 36)
 
 == 0x201a4 truncate_to_int
 -- decompile
-/* velk pseudo-C: truncate_to_int @ 0x201a4 */
+/* vlk pseudo-C: truncate_to_int @ 0x201a4 */
 int32_t truncate_to_int(int32_t a0, int32_t a1, int64_t a2) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v7;
     uint32_t v1;
     uint32_t v3;
@@ -198,9 +198,9 @@ fn truncate_to_int @ 0x201a4 (size 20)
 
 == 0x201b8 widen
 -- decompile
-/* velk pseudo-C: widen @ 0x201b8 */
+/* vlk pseudo-C: widen @ 0x201b8 */
 double widen(int32_t a0, int32_t a1, int64_t a2) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v12;
     uint32_t v1;
     uint32_t v2;
@@ -242,9 +242,9 @@ fn widen @ 0x201b8 (size 28)
 
 == 0x201d4 compare_doubles
 -- decompile
-/* velk pseudo-C: compare_doubles @ 0x201d4 */
+/* vlk pseudo-C: compare_doubles @ 0x201d4 */
 int32_t compare_doubles(int32_t a0, int32_t a1, int32_t a2, int32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v3;
     int32_t v6;
 

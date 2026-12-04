@@ -7,15 +7,15 @@
 0x2103bc 40 - unwind,prologue
 0x2103e4 52 - unwind,prologue
 0x210418 60 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_220454[]; /* address: 0x220454 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210234 -
 -- decompile
-/* velk pseudo-C: sub_210234 @ 0x210234 */
+/* vlk pseudo-C: sub_210234 @ 0x210234 */
 int64_t sub_210234(uint8_t *a0, uint8_t *a1, int64_t a2) {
     uint64_t i; /* [sp-20] */
 
@@ -53,7 +53,7 @@ fn <unnamed> @ 0x210234 (size 104)
 
 == 0x21029c -
 -- decompile
-/* velk pseudo-C: sub_21029c @ 0x21029c */
+/* vlk pseudo-C: sub_21029c @ 0x21029c */
 int64_t sub_21029c(uint8_t *a0, int32_t a1, int64_t a2) {
     uint8_t local_0; /* [sp-9] */
     uint64_t i; /* [sp-20] */
@@ -93,7 +93,7 @@ fn <unnamed> @ 0x21029c (size 92)
 
 == 0x2102f8 -
 -- decompile
-/* velk pseudo-C: sub_2102f8 @ 0x2102f8 */
+/* vlk pseudo-C: sub_2102f8 @ 0x2102f8 */
 int64_t sub_2102f8(uint8_t *a0) {
     int64_t i; /* [sp-10] */
 
@@ -124,7 +124,7 @@ fn <unnamed> @ 0x2102f8 (size 68)
 
 == 0x21033c -
 -- decompile
-/* velk pseudo-C: sub_21033c @ 0x21033c */
+/* vlk pseudo-C: sub_21033c @ 0x21033c */
 /* ref: 0x220454 .bss */
 int32_t sub_21033c(int32_t a0, int32_t a1) {
     return g_220454[(a0 & 0x3) * 8 + (a1 & 0x7)];
@@ -142,7 +142,7 @@ fn <unnamed> @ 0x21033c (size 60)
 
 == 0x210378 -
 -- decompile
-/* velk pseudo-C: sub_210378 @ 0x210378 */
+/* vlk pseudo-C: sub_210378 @ 0x210378 */
 /* ref: 0x220454 .bss */
 int64_t sub_210378(int64_t a0, int32_t a1, int32_t a2) {
     int32_t local_0; /* [sp-4] */
@@ -168,7 +168,7 @@ fn <unnamed> @ 0x210378 (size 68)
 
 == 0x2103bc -
 -- decompile
-/* velk pseudo-C: sub_2103bc @ 0x2103bc */
+/* vlk pseudo-C: sub_2103bc @ 0x2103bc */
 int64_t sub_2103bc(int64_t a0, int64_t a1) {
     return (int64_t)((uint64_t)a1 - a0) / 4;
 }
@@ -185,7 +185,7 @@ fn <unnamed> @ 0x2103bc (size 40)
 
 == 0x2103e4 -
 -- decompile
-/* velk pseudo-C: sub_2103e4 @ 0x2103e4 */
+/* vlk pseudo-C: sub_2103e4 @ 0x2103e4 */
 int32_t sub_2103e4(uint32_t *a0) {
     uint32_t local_0; /* [sp-c] */
 
@@ -206,7 +206,7 @@ fn <unnamed> @ 0x2103e4 (size 52)
 
 == 0x210418 -
 -- decompile
-/* velk pseudo-C: sub_210418 @ 0x210418 */
+/* vlk pseudo-C: sub_210418 @ 0x210418 */
 uint32_t *sub_210418(uint32_t *a0, uint32_t *a1) {
     uint32_t local_0; /* [sp-14] */
 

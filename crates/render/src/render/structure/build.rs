@@ -5,10 +5,10 @@ use crate::render::structure::cleanup::fold_exit_branches;
 use crate::render::structure::cleanup::fold_header;
 use crate::render::structure::cleanup::fold_label_branches;
 use crate::render::structure::cleanup::rewrite_loop_exits;
-use velk_ir::ir::{Cond, Expr, Stmt};
+use vlk_ir::ir::{Cond, Expr, Stmt};
 
 pub(crate) struct Structurer<'a> {
-    pub(super) blocks: &'a [velk_ir::ir::Block],
+    pub(super) blocks: &'a [vlk_ir::ir::Block],
     pub(super) index: HashMap<u64, usize>,
     pub(super) targeted: std::collections::HashSet<u64>,
     /// Enables the shapes only the reordered layout produces, such as a
@@ -413,7 +413,7 @@ impl Structurer<'_> {
                         .enumerate()
                         .filter(|(other, _)| *other != index)
                         .flat_map(|(_, other)| other.stmts.iter())
-                        .flat_map(velk_ir::ir::visit::statement_reads)
+                        .flat_map(vlk_ir::ir::visit::statement_reads)
                         .collect();
                     let (prefix, lhs, rhs) = fold_header(prefix, lhs, rhs, &body, &other_reads);
                     rewrite_loop_exits(
@@ -729,7 +729,7 @@ impl Structurer<'_> {
 }
 
 /// The direct branch targets of a block's statements.
-pub(super) fn branch_targets(block: &velk_ir::ir::Block) -> impl Iterator<Item = u64> + '_ {
+pub(super) fn branch_targets(block: &vlk_ir::ir::Block) -> impl Iterator<Item = u64> + '_ {
     block.stmts.iter().flat_map(|stmt| match stmt {
         Stmt::Br {
             target: Some(target),

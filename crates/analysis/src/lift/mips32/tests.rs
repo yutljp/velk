@@ -1,9 +1,9 @@
 use std::collections::HashSet;
 
 use super::{HELD, decode, function_starts, text};
-use velk_base::target::Isa;
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 const NOP: u32 = 0;
 /// jr $ra
@@ -15,7 +15,7 @@ fn code(words: &[u32]) -> Vec<u8> {
 
 fn lifted(bytes: Vec<u8>) -> FunctionIr {
     let size = bytes.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
     let mut ir = FunctionIr::single_block(Isa::Mips32, Vec::new());
     ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
     ir
@@ -228,7 +228,7 @@ fn a_jump_through_t9_is_a_call_that_does_not_return() {
         matches!(
             stmts[stmts.len() - 2],
             Stmt::Call {
-                kind: velk_types::types::CallKind::Tail,
+                kind: vlk_types::types::CallKind::Tail,
                 ..
             }
         ),
@@ -244,7 +244,7 @@ fn a_jump_through_t9_is_a_call_that_does_not_return() {
         matches!(
             stmts[stmts.len() - 2],
             Stmt::Call {
-                kind: velk_types::types::CallKind::Tail,
+                kind: vlk_types::types::CallKind::Tail,
                 target: Some(0x4046a4),
                 ..
             }
@@ -311,14 +311,11 @@ fn an_argument_the_callee_does_not_read_keeps_its_place() {
     // jal 0x1010; nop; jr $ra; nop; 0x1010: jr $ra; nop
     let words = [0x0c00_0404, NOP, RETURN, NOP, RETURN, NOP];
     let arguments = |floats: usize| {
-        let mut program = velk_program::program::Program::new(Image::from_code(
-            Isa::Mips32,
-            0x1000,
-            code(&words),
-        ));
+        let mut program =
+            vlk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(&words)));
         program.image.functions.insert(
             0x1010,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1010,
                 size: None,
                 size_estimated: false,
@@ -330,7 +327,7 @@ fn an_argument_the_callee_does_not_read_keeps_its_place() {
         );
         // The callee reads a0 and a3 of its four registers.
         let blocks =
-            crate::lift::lift_shared(&program, 0x1000, 0x10, &|_| velk_loader::loader::Summary {
+            crate::lift::lift_shared(&program, 0x1000, 0x10, &|_| vlk_loader::loader::Summary {
                 arity: Some(4),
                 floats: Some(floats),
                 inputs: Some([2u16, 5].into_iter().collect()),
@@ -353,14 +350,14 @@ fn an_argument_the_callee_does_not_read_keeps_its_place() {
     // The two it does not read are passed as zero, in their places.
     let plain = arguments(0);
     assert_eq!(plain.len(), 4, "{plain:?}");
-    assert!(matches!(plain[1], velk_ir::ir::Expr::Const(0)));
-    assert!(matches!(plain[2], velk_ir::ir::Expr::Const(0)));
+    assert!(matches!(plain[1], vlk_ir::ir::Expr::Const(0)));
+    assert!(matches!(plain[2], vlk_ir::ir::Expr::Const(0)));
     // Where float arguments take the place of general registers, the
     // call passes only what is read.
     assert_eq!(
         arguments(1)
             .iter()
-            .filter(|arg| matches!(arg, velk_ir::ir::Expr::Reg { index: 2..=5, .. }))
+            .filter(|arg| matches!(arg, vlk_ir::ir::Expr::Reg { index: 2..=5, .. }))
             .count(),
         2
     );
@@ -381,10 +378,10 @@ fn a_format_set_across_a_block_start_counts_the_arguments() {
     words[16] = RETURN;
     let arguments = |words: &[u32]| {
         let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(words)));
+            vlk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(words)));
         program.image.functions.insert(
             0x1040,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1040,
                 size: None,
                 size_estimated: false,
@@ -396,7 +393,7 @@ fn a_format_set_across_a_block_start_counts_the_arguments() {
         );
         // The callee names one argument and takes further ones.
         let blocks =
-            crate::lift::lift_shared(&program, 0x1000, 0x24, &|_| velk_loader::loader::Summary {
+            crate::lift::lift_shared(&program, 0x1000, 0x24, &|_| vlk_loader::loader::Summary {
                 arity: Some(4),
                 further_from: 1,
                 ..Default::default()
@@ -440,10 +437,10 @@ fn a_call_whose_address_is_set_across_a_block_start_names_its_callee() {
         let bytes = code(words);
         let size = bytes.len() as u64;
         let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
+            vlk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, bytes));
         program.image.functions.insert(
             0x1028,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1028,
                 size: None,
                 size_estimated: false,
@@ -454,7 +451,7 @@ fn a_call_whose_address_is_set_across_a_block_start_names_its_callee() {
             },
         );
         let blocks =
-            crate::lift::lift_shared(&program, 0x1000, size, &|_| velk_loader::loader::Summary {
+            crate::lift::lift_shared(&program, 0x1000, size, &|_| vlk_loader::loader::Summary {
                 noreturn,
                 ..Default::default()
             })
@@ -501,10 +498,10 @@ fn a_call_whose_address_is_set_across_a_block_start_names_its_callee() {
 
 #[test]
 fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
-    use velk_arch::arch::mips32::SP;
-    use velk_ir::ir::{BinOp, Block, Cond, Expr};
+    use vlk_arch::arch::mips32::SP;
+    use vlk_ir::ir::{BinOp, Block, Cond, Expr};
     let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
-    image.sections.push(velk_loader::loader::Section {
+    image.sections.push(vlk_loader::loader::Section {
         name: ".rodata".to_owned(),
         vaddr: 0x2000,
         size: 0x100,
@@ -516,7 +513,7 @@ fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
     });
     let slot = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(offset));
     let assign = |register: u16, value: Expr| Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: register,
             width: 64,
         },
@@ -621,16 +618,16 @@ fn a_table_address_kept_in_a_frame_slot_is_read_where_the_jump_is() {
     )));
     assert!(!folded(&function(
         0x2000,
-        vec![assign(velk_arch::arch::mips32::FP, Expr::reg(SP, 64))]
+        vec![assign(vlk_arch::arch::mips32::FP, Expr::reg(SP, 64))]
     )));
 }
 
 #[test]
 fn a_table_address_set_across_a_block_start_is_still_one_stored() {
-    use velk_arch::arch::mips32::SP;
-    use velk_ir::ir::{BinOp, Block, Cond, Expr};
+    use vlk_arch::arch::mips32::SP;
+    use vlk_ir::ir::{BinOp, Block, Cond, Expr};
     let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
-    image.sections.push(velk_loader::loader::Section {
+    image.sections.push(vlk_loader::loader::Section {
         name: ".rodata".to_owned(),
         vaddr: 0x2000,
         size: 0x100,
@@ -642,7 +639,7 @@ fn a_table_address_set_across_a_block_start_is_still_one_stored() {
     });
     let slot = Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x20));
     let assign = |register: u16, value: Expr| Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: register,
             width: 64,
         },
@@ -716,10 +713,10 @@ fn a_table_address_set_across_a_block_start_is_still_one_stored() {
 
 #[test]
 fn another_jump_through_a_register_may_go_round_the_store() {
-    use velk_arch::arch::mips32::SP;
-    use velk_ir::ir::{BinOp, Block, Expr};
+    use vlk_arch::arch::mips32::SP;
+    use vlk_ir::ir::{BinOp, Block, Expr};
     let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
-    image.sections.push(velk_loader::loader::Section {
+    image.sections.push(vlk_loader::loader::Section {
         name: ".rodata".to_owned(),
         vaddr: 0x2000,
         size: 0x100,
@@ -746,7 +743,7 @@ fn another_jump_through_a_register_may_go_round_the_store() {
                 start: 0x1000,
                 stmts: vec![
                     Stmt::Assign {
-                        dest: velk_ir::ir::RegRef {
+                        dest: vlk_ir::ir::RegRef {
                             index: SP,
                             width: 64,
                         },
@@ -803,10 +800,10 @@ fn another_jump_through_a_register_may_go_round_the_store() {
 
 #[test]
 fn a_frame_closed_before_a_block_that_only_returns_is_closed_there() {
-    use velk_arch::arch::mips32::SP;
-    use velk_ir::ir::{BinOp, Block, Expr};
+    use vlk_arch::arch::mips32::SP;
+    use vlk_ir::ir::{BinOp, Block, Expr};
     let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
-    image.sections.push(velk_loader::loader::Section {
+    image.sections.push(vlk_loader::loader::Section {
         name: ".rodata".to_owned(),
         vaddr: 0x2000,
         size: 0x100,
@@ -818,7 +815,7 @@ fn a_frame_closed_before_a_block_that_only_returns_is_closed_there() {
     });
     let slot = Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x20));
     let moved = |op: BinOp| Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: SP,
             width: 64,
         },
@@ -870,7 +867,7 @@ fn a_frame_closed_before_a_block_that_only_returns_is_closed_there() {
     // A block that does more than return may read the frame.
     assert!(!folded(vec![
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 0,
                 width: 64
             },
@@ -883,10 +880,10 @@ fn a_frame_closed_before_a_block_that_only_returns_is_closed_there() {
 
 #[test]
 fn a_store_on_one_path_only_does_not_give_the_slot_its_value() {
-    use velk_arch::arch::mips32::SP;
-    use velk_ir::ir::{BinOp, Block, Cond, Expr};
+    use vlk_arch::arch::mips32::SP;
+    use vlk_ir::ir::{BinOp, Block, Cond, Expr};
     let mut image = Image::from_code(Isa::Mips32, 0x1000, vec![0; 0x40]);
-    image.sections.push(velk_loader::loader::Section {
+    image.sections.push(vlk_loader::loader::Section {
         name: ".rodata".to_owned(),
         vaddr: 0x2000,
         size: 0x100,
@@ -898,7 +895,7 @@ fn a_store_on_one_path_only_does_not_give_the_slot_its_value() {
     });
     let slot = Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(0x20));
     let open = Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: SP,
             width: 64,
         },
@@ -1139,10 +1136,10 @@ fn a_jump_to_a_function_that_takes_a_format_counts_its_arguments() {
     words[16] = RETURN;
     let arguments = |words: &[u32]| {
         let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(words)));
+            vlk_program::program::Program::new(Image::from_code(Isa::Mips32, 0x1000, code(words)));
         program.image.functions.insert(
             0x1040,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1040,
                 size: None,
                 size_estimated: false,
@@ -1153,7 +1150,7 @@ fn a_jump_to_a_function_that_takes_a_format_counts_its_arguments() {
             },
         );
         let blocks =
-            crate::lift::lift_shared(&program, 0x1000, 0x10, &|_| velk_loader::loader::Summary {
+            crate::lift::lift_shared(&program, 0x1000, 0x10, &|_| vlk_loader::loader::Summary {
                 arity: Some(4),
                 further_from: 1,
                 ..Default::default()
@@ -1164,7 +1161,7 @@ fn a_jump_to_a_function_that_takes_a_format_counts_its_arguments() {
             .flat_map(|block| &block.stmts)
             .find_map(|stmt| match stmt {
                 Stmt::Call {
-                    kind: velk_types::types::CallKind::Tail,
+                    kind: vlk_types::types::CallKind::Tail,
                     target: Some(0x1040),
                     args: Some(args),
                     ..
@@ -1225,7 +1222,7 @@ fn a_float_branch_reads_its_flag_before_a_comparison_in_its_slot() {
     assert!(matches!(
         first.last(),
         Some(Stmt::Brif {
-            lhs: velk_ir::ir::Expr::Reg { index, .. },
+            lhs: vlk_ir::ir::Expr::Reg { index, .. },
             target: 0x1010,
             ..
         }) if *index == HELD[0]

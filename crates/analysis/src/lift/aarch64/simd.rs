@@ -34,11 +34,11 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
             let source = halves(source);
             let (round, state) = if ins.opcode == O::AESE {
                 (
-                    velk_ir::ir::AesRound::EncryptLast,
+                    vlk_ir::ir::AesRound::EncryptLast,
                     by_halves(halves(dest), source, |a, b| Expr::bin(BinOp::Xor, a, b)),
                 )
             } else {
-                (velk_ir::ir::AesRound::MixColumns, source)
+                (vlk_ir::ir::AesRound::MixColumns, source)
             };
             let result = |high| {
                 Expr::apply(
@@ -78,7 +78,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
                     for part in (0..u16::from(count) * 2).rev() {
                         let number = (first + part / 2) % 32;
                         let table =
-                            Expr::reg(velk_arch::arch::aarch64::V0 + number * 2 + part % 2, 64);
+                            Expr::reg(vlk_arch::arch::aarch64::V0 + number * 2 + part % 2, 64);
                         let selected = Expr::bin(
                             BinOp::And,
                             Expr::bin(

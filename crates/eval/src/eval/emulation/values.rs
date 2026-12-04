@@ -1,15 +1,14 @@
 //! Preserves known register bits across partial writes after modeled calls.
 
-use velk_analysis::ssa::ranges;
-use velk_analysis::ssa::ranges::Fact;
-use velk_ir::ir::{BinOp, Expr, RegRef};
+use vlk_analysis::ssa::ranges;
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_ir::ir::{BinOp, Expr, RegRef};
 
 use super::{Runner, Stop};
 
 impl Runner<'_> {
     pub(super) fn register_fact(&self, register: u16, bits: u32) -> Result<Fact, Stop> {
-        let bits = if velk_arch::arch::narrow_registers(self.program.image.isa).contains(&register)
-        {
+        let bits = if vlk_arch::arch::narrow_registers(self.program.image.isa).contains(&register) {
             bits.min(32)
         } else {
             bits
@@ -120,7 +119,7 @@ impl Runner<'_> {
                     rhs: Box::new(Expr::reg(1, bits)),
                 };
                 if let (Some(left), Some(right)) = (left.singleton(), right.singleton()) {
-                    return match velk_ir::ir::semantics::evaluate(&operation, &|index| {
+                    return match vlk_ir::ir::semantics::evaluate(&operation, &|index| {
                         Some(if index == 0 { left } else { right })
                     }) {
                         Some(value) => Ok(Fact::constant(value)),

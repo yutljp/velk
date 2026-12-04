@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use velk_loader::loader::Image;
+use vlk_loader::loader::Image;
 
 use super::MemoryChange;
 
@@ -80,10 +80,10 @@ impl<'a> Memory<'a> {
         allow_protected_writes: bool,
         write_limit: Option<usize>,
     ) -> Result<Self, String> {
-        let tls_size = if image.format == velk_base::target::Format::Pe
+        let tls_size = if image.format == vlk_base::target::Format::Pe
             && matches!(
                 image.isa,
-                velk_base::target::Isa::X86_64 | velk_base::target::Isa::I386
+                vlk_base::target::Isa::X86_64 | vlk_base::target::Isa::I386
             ) {
             0x2000
         } else {
@@ -109,7 +109,7 @@ impl<'a> Memory<'a> {
         }
         ranges.sort_unstable();
         let mut heap_base = DEFAULT_HEAP_BASE;
-        let limit = if velk_arch::arch::pointer_bytes(image.isa) == 4 {
+        let limit = if vlk_arch::arch::pointer_bytes(image.isa) == 4 {
             1u64 << 32
         } else {
             stack_start
@@ -171,7 +171,7 @@ impl<'a> Memory<'a> {
     }
 
     pub(crate) fn map(&mut self, address: u64, size: u64, read_only: bool) -> Result<(), String> {
-        let limit = if velk_arch::arch::pointer_bytes(self.image.isa) == 4 {
+        let limit = if vlk_arch::arch::pointer_bytes(self.image.isa) == 4 {
             1u64 << 32
         } else {
             self.stack_start
@@ -292,7 +292,7 @@ impl<'a> Memory<'a> {
             || (self.stack_start..self.stack_end).contains(&address)
     }
 
-    fn mappings(image: &Image) -> &[velk_loader::loader::Section] {
+    fn mappings(image: &Image) -> &[vlk_loader::loader::Section] {
         if image.load_segments.is_empty() {
             &image.sections
         } else {
@@ -300,7 +300,7 @@ impl<'a> Memory<'a> {
         }
     }
 
-    fn mapping_at(&self, address: u64) -> Option<&velk_loader::loader::Section> {
+    fn mapping_at(&self, address: u64) -> Option<&vlk_loader::loader::Section> {
         Self::mappings(self.image).iter().rev().find(|section| {
             section.loaded && address >= section.vaddr && address - section.vaddr < section.size
         })
@@ -562,7 +562,7 @@ impl<'a> Memory<'a> {
         let mut regions: Vec<MemoryChange> = Vec::new();
         for (address, byte) in changed {
             if let Some(last) = regions.last_mut()
-                && velk_base::addr::parse(&last.address)
+                && vlk_base::addr::parse(&last.address)
                     .and_then(|start| start.checked_add(last.bytes.len() as u64))
                     == Some(address)
             {
@@ -571,7 +571,7 @@ impl<'a> Memory<'a> {
                 continue;
             }
             regions.push(MemoryChange {
-                address: velk_base::addr::format(address),
+                address: vlk_base::addr::format(address),
                 bytes: vec![byte],
                 hex: format!("{byte:02x}"),
             });
@@ -587,7 +587,7 @@ mod tests {
     #[test]
     fn section_bytes_after_file_data_are_zero_filled() {
         let mut image = Image::from_code(
-            velk_base::target::Isa::X86_64,
+            vlk_base::target::Isa::X86_64,
             0x1000,
             vec![1, 2, 3, 4, 99, 88],
         );
@@ -604,7 +604,7 @@ mod tests {
 
     #[test]
     fn rejected_store_does_not_add_addresses_to_the_written_set() {
-        let image = Image::from_code(velk_base::target::Isa::X86_64, 0x1000, vec![0xc3; 8]);
+        let image = Image::from_code(vlk_base::target::Isa::X86_64, 0x1000, vec![0xc3; 8]);
         let memory = Memory::for_unpack(&image, None, 2).expect("mapped image");
         assert!(memory.record_write(0x1000, 2));
         assert!(!memory.record_write(0x1001, 2));
@@ -621,7 +621,7 @@ mod tests {
     #[test]
     fn heap_avoids_images_at_the_default_heap_address() {
         let address = DEFAULT_HEAP_BASE + 0x1000;
-        let image = Image::from_code(velk_base::target::Isa::I386, address, vec![0xc3]);
+        let image = Image::from_code(vlk_base::target::Isa::I386, address, vec![0xc3]);
         let memory = Memory::new(&image).expect("a free range follows the image");
         assert!(memory.heap_base > address);
         assert_eq!(memory.byte(address), 0xc3);
@@ -632,7 +632,7 @@ mod tests {
 
     #[test]
     fn page_protections_check_every_page_and_unmap_the_reservation() {
-        let image = Image::from_code(velk_base::target::Isa::I386, 0x1000, vec![0xc3]);
+        let image = Image::from_code(vlk_base::target::Isa::I386, 0x1000, vec![0xc3]);
         let mut memory = Memory::new(&image).expect("image outside stack and heap");
         let base = memory
             .map_zeroed(0x3000, false)
@@ -669,9 +669,9 @@ mod tls_tests {
     #[test]
     fn thread_local_storage_avoids_sections_and_checks_both_boundaries() {
         for isa in [
-            velk_base::target::Isa::X86_64,
-            velk_base::target::Isa::I386,
-            velk_base::target::Isa::AArch64,
+            vlk_base::target::Isa::X86_64,
+            vlk_base::target::Isa::I386,
+            vlk_base::target::Isa::AArch64,
         ] {
             let image = Image::from_code(isa, 0x2000_0000, vec![0xc3]);
             let memory = Memory::new(&image).expect("TLS follows the section");
@@ -683,7 +683,7 @@ mod tls_tests {
             assert!(Memory::with_tls(&image, Some(DEFAULT_HEAP_BASE)).is_err());
             assert!(Memory::with_tls(&image, Some(crate::eval::stack_top(isa))).is_err());
             assert!(Memory::with_tls(&image, Some(u64::MAX)).is_err());
-            if isa == velk_base::target::Isa::I386 {
+            if isa == vlk_base::target::Isa::I386 {
                 assert!(Memory::with_tls(&image, Some((1u64 << 32) - TLS_SIZE + 1)).is_err());
             }
         }

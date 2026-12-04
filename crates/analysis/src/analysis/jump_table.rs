@@ -1,7 +1,7 @@
-use velk_ir::ir::semantics::mask;
-use velk_ir::ir::{BinOp, Block, Expr, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
+use vlk_ir::ir::semantics::mask;
+use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
 
 #[derive(Debug, Clone)]
 pub struct Recovered {
@@ -68,7 +68,7 @@ fn recover_once(
     let held = held_constants(
         blocks,
         known,
-        (image.isa == velk_base::target::Isa::Mips32).then_some(&read_only),
+        (image.isa == vlk_base::target::Isa::Mips32).then_some(&read_only),
     );
     let mut recovered = Vec::new();
     for (index, block) in blocks.iter().enumerate() {
@@ -122,30 +122,31 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
     // below the limit and branches away when it is zero: `x < limit ? 1 :
     // 0`, compared with zero, is the check `x >= limit`.
     let flagless = match (cond, limit_of(rhs)) {
-        (velk_ir::ir::Cond::Eq, Some(0)) => match strip_constant_masks(&resolve(lhs, &environment))
-        {
-            Expr::Select {
-                cond: velk_ir::ir::Cond::Cc,
-                lhs: value,
-                rhs: limit,
-                then,
-                els,
-            } if constant(then) == Some(1) && constant(els) == Some(0) => {
-                constant(limit).map(|limit| ((**value).clone(), limit))
+        (vlk_ir::ir::Cond::Eq, Some(0)) => {
+            match strip_constant_masks(&resolve(lhs, &environment)) {
+                Expr::Select {
+                    cond: vlk_ir::ir::Cond::Cc,
+                    lhs: value,
+                    rhs: limit,
+                    then,
+                    els,
+                } if constant(then) == Some(1) && constant(els) == Some(0) => {
+                    constant(limit).map(|limit| ((**value).clone(), limit))
+                }
+                _ => None,
             }
-            _ => None,
-        },
+        }
         _ => None,
     };
     let (cond, resolved, limit) = match flagless {
-        Some((value, limit)) => (velk_ir::ir::Cond::Cs, value, limit),
+        Some((value, limit)) => (vlk_ir::ir::Cond::Cs, value, limit),
         None => {
             let (cond, lhs, limit) = match (cond, limit_of(rhs), limit_of(lhs)) {
-                (velk_ir::ir::Cond::Hi | velk_ir::ir::Cond::Cs, Some(limit), _) => {
+                (vlk_ir::ir::Cond::Hi | vlk_ir::ir::Cond::Cs, Some(limit), _) => {
                     (*cond, lhs, limit)
                 }
-                (velk_ir::ir::Cond::Cc, None, Some(limit)) => (velk_ir::ir::Cond::Hi, rhs, limit),
-                (velk_ir::ir::Cond::Ls, None, Some(limit)) => (velk_ir::ir::Cond::Cs, rhs, limit),
+                (vlk_ir::ir::Cond::Cc, None, Some(limit)) => (vlk_ir::ir::Cond::Hi, rhs, limit),
+                (vlk_ir::ir::Cond::Ls, None, Some(limit)) => (vlk_ir::ir::Cond::Cs, rhs, limit),
                 _ => return Option::None,
             };
             (cond, resolve(lhs, &environment), limit)
@@ -157,7 +158,7 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
     // lets the switch read `x` with the source's own case values.
     let resolved = cancel(resolved);
     let checked = unwrap_mask(&resolved);
-    let bits = match velk_ir::ir::semantics::width(&resolved) {
+    let bits = match vlk_ir::ir::semantics::width(&resolved) {
         0 => 64,
         bits => bits.min(64),
     };
@@ -182,7 +183,7 @@ pub(crate) fn bound(block: &Block) -> Option<Bound> {
     };
     // A count that does not fit stays a recognized check with no cases, so
     // the table is rejected rather than sized by scanning.
-    let inclusive = *cond == velk_ir::ir::Cond::Hi;
+    let inclusive = *cond == vlk_ir::ir::Cond::Hi;
     let count = case_count(inclusive, *limit & mask(bits)).unwrap_or(0);
     Option::Some(Bound {
         count,
@@ -291,9 +292,9 @@ pub fn apply(blocks: &mut [Block], recovered: &[Recovered]) {
         // The index reads the registers as the block receives them; one the
         // block writes first is read into a register of its own up front.
         let mut read = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(&entry.index, &mut read);
+        vlk_ir::ir::visit::collect_reads(&entry.index, &mut read);
         let overwritten = block.stmts.iter().any(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
+            vlk_ir::ir::visit::statement_registers(stmt)
                 .0
                 .iter()
                 .any(|written| read.contains(written))
@@ -302,15 +303,15 @@ pub fn apply(blocks: &mut [Block], recovered: &[Recovered]) {
             block.stmts.insert(
                 0,
                 Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
-                        index: velk_ir::ir::SWITCH_INDEX,
+                    dest: vlk_ir::ir::RegRef {
+                        index: vlk_ir::ir::SWITCH_INDEX,
                         width: 64,
                     },
                     value: entry.index.clone(),
                     at: None,
                 },
             );
-            Expr::reg(velk_ir::ir::SWITCH_INDEX, 64)
+            Expr::reg(vlk_ir::ir::SWITCH_INDEX, 64)
         } else {
             entry.index.clone()
         };
@@ -339,7 +340,7 @@ pub(super) fn drop_data(
         if index >= blocks.len() || std::mem::replace(&mut seen[index], true) {
             continue;
         }
-        let edges = velk_ir::ir::cfg::block_successors_with_exceptions(blocks, index, landing_pads);
+        let edges = vlk_ir::ir::cfg::block_successors_with_exceptions(blocks, index, landing_pads);
         if edges.unknown_normal || edges.unknown_exceptional {
             return;
         }
@@ -364,7 +365,7 @@ fn register_holding_index(block: &Block, index: &Expr) -> Option<u16> {
     let mut found = None;
     for stmt in &block.stmts {
         let Stmt::Assign { dest, value, .. } = stmt else {
-            if !velk_ir::ir::visit::statement_registers(stmt).0.is_empty() {
+            if !vlk_ir::ir::visit::statement_registers(stmt).0.is_empty() {
                 found = None;
             }
             continue;
@@ -403,7 +404,7 @@ type Held = std::collections::HashMap<u16, Expr>;
 /// Whether `expr` reads `register`.
 fn reads(expr: &Expr, register: u16) -> bool {
     let mut read = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(expr, &mut read);
+    vlk_ir::ir::visit::collect_reads(expr, &mut read);
     read.contains(&register)
 }
 
@@ -422,7 +423,7 @@ fn computed(expr: &Expr, table: &dyn Fn(u64) -> bool, budget: &mut u32, named: &
             *named |= table(*value);
             true
         }
-        other => velk_ir::ir::visit::children(other)
+        other => vlk_ir::ir::visit::children(other)
             .into_iter()
             .all(|child| computed(child, table, budget, named)),
     }
@@ -490,7 +491,7 @@ fn held_after(block: &Block, mut held: Held, table: Option<&dyn Fn(u64) -> bool>
                 }
             }
             other => {
-                for register in velk_ir::ir::visit::statement_registers(other).0 {
+                for register in vlk_ir::ir::visit::statement_registers(other).0 {
                     if table.is_some() {
                         write_out(&mut held, &local, register);
                     }
@@ -594,7 +595,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
             continue;
         };
         match image.isa {
-            velk_base::target::Isa::X86_64 => {
+            vlk_base::target::Isa::X86_64 => {
                 for (at, window) in bytes.windows(7).enumerate() {
                     if let Some(address) =
                         rip_relative_lea(window, section.vaddr.wrapping_add(at as u64))
@@ -603,7 +604,7 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
                     }
                 }
             }
-            velk_base::target::Isa::AArch64 => {
+            vlk_base::target::Isa::AArch64 => {
                 let words = bytes.as_chunks::<4>().0;
                 for (index, pair) in words.windows(2).enumerate() {
                     let (adrp, add) = (u32::from_le_bytes(pair[0]), u32::from_le_bytes(pair[1]));
@@ -613,11 +614,11 @@ pub(crate) fn referenced_addresses(image: &Image) -> std::collections::HashSet<u
                     }
                 }
             }
-            velk_base::target::Isa::Arm32
-            | velk_base::target::Isa::I386
-            | velk_base::target::Isa::RiscV64
-            | velk_base::target::Isa::Mips32
-            | velk_base::target::Isa::Unsupported => {}
+            vlk_base::target::Isa::Arm32
+            | vlk_base::target::Isa::I386
+            | vlk_base::target::Isa::RiscV64
+            | vlk_base::target::Isa::Mips32
+            | vlk_base::target::Isa::Unsupported => {}
         }
     }
     out
@@ -851,13 +852,13 @@ fn recognize(
         return None;
     }
     let mut read = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(&switch_base, &mut read);
+    vlk_ir::ir::visit::collect_reads(&switch_base, &mut read);
     let base_still_held = !checked_block
         .into_iter()
         .chain(std::iter::once(block))
         .flat_map(|block| &block.stmts)
         .any(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
+            vlk_ir::ir::visit::statement_registers(stmt)
                 .0
                 .iter()
                 .any(|written| read.contains(written))
@@ -1487,9 +1488,9 @@ mod proofs {
         let subtract: bool = kani::any();
         let inclusive: bool = kani::any();
         let cond = if inclusive {
-            velk_ir::ir::Cond::Hi
+            vlk_ir::ir::Cond::Hi
         } else {
-            velk_ir::ir::Cond::Cs
+            vlk_ir::ir::Cond::Cs
         };
         let (adjustment, checked) = if subtract {
             (Adjustment::Sub(offset), value.wrapping_sub(offset))
@@ -1505,7 +1506,7 @@ mod proofs {
             );
             return;
         };
-        let passes = !velk_ir::ir::semantics::holds(cond, checked, limit, bits);
+        let passes = !vlk_ir::ir::semantics::holds(cond, checked, limit, bits);
         assert_eq!(passes, (checked as i64) < count && checked < 1 << 63);
         if passes {
             let case = case_value(minimum, checked as i64) as u64;
@@ -1521,7 +1522,7 @@ mod proofs {
         }
         let position: u64 = kani::any();
         if (position as i64) < count && position < 1 << 63 {
-            assert!(!velk_ir::ir::semantics::holds(cond, position, limit, bits));
+            assert!(!vlk_ir::ir::semantics::holds(cond, position, limit, bits));
         }
     }
 

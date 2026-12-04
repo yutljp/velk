@@ -1,5 +1,5 @@
 [package]
-name = "velk-ir"
+name = "vlk-ir"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,9 +7,9 @@ publish = false
 
 [dependencies]
 rustc-hash = "2"
-velk-arch = { path = "../arch" }
-velk-base = { path = "../base" }
-velk-types = { path = "../types" }
+vlk-arch = { path = "../arch" }
+vlk-base = { path = "../base" }
+vlk-types = { path = "../types" }
 
 [lints]
 workspace = true

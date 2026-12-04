@@ -9,9 +9,9 @@ use std::process::Command;
 use std::time::Instant;
 
 use serde_json::Value;
-use velk::service::OpenOptions;
-use velk::service::{Binary, CacheLocation};
-use velk::similar::{self, Features};
+use vlk::service::OpenOptions;
+use vlk::service::{Binary, CacheLocation};
+use vlk::similar::{self, Features};
 
 fn normalized(value: Value) -> Value {
     match value {
@@ -210,7 +210,7 @@ fn cli_javascript_and_mcp_match_library() {
         )
         .unwrap(),
     );
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--similar", "pair_sum"])
         .arg(&path)
         .arg("--in")
@@ -228,9 +228,9 @@ fn cli_javascript_and_mcp_match_library() {
         expected
     );
     let code = format!(
-        "const b=velk.open({path:?},{{cache:false}}); const other=velk.open({other:?},{{cache:false}}); JSON.stringify(b.getFunction('pair_sum').similar({{in:other,limit:3}}))"
+        "const b=vlk.open({path:?},{{cache:false}}); const other=vlk.open({other:?},{{cache:false}}); JSON.stringify(b.getFunction('pair_sum').similar({{in:other,limit:3}}))"
     );
-    let engine = velk::script::Engine::new().unwrap();
+    let engine = vlk::script::Engine::new().unwrap();
     let output = engine.run(&code, None);
     assert!(output.error.is_none(), "{:?}", output.error);
     assert_eq!(
@@ -239,14 +239,14 @@ fn cli_javascript_and_mcp_match_library() {
     );
     use std::io::Write;
     use std::process::Stdio;
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
     let request = serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call", "params":{
-        "name":"velk_run_script","arguments":{"code":code,"max_output_chars":20000}}});
+        "name":"vlk_run_script","arguments":{"code":code,"max_output_chars":20000}}});
     writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success());
@@ -334,7 +334,7 @@ fn javascript_local_search_and_invalid_options() {
     let path = common::fixtures_dir().join("arm64.o");
     let code = format!(
         r#"
-        const b = velk.open({path:?}, {{cache:false}});
+        const b = vlk.open({path:?}, {{cache:false}});
         const f = b.getFunction("pair_sum");
         const before = f.decompile();
         const local = f.similar();
@@ -350,7 +350,7 @@ fn javascript_local_search_and_invalid_options() {
         true
     "#
     );
-    let outcome = velk::script::Engine::new().unwrap().run(&code, None);
+    let outcome = vlk::script::Engine::new().unwrap().run(&code, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
     assert_eq!(outcome.output, "true");
 }

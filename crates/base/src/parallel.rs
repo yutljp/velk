@@ -9,7 +9,7 @@ pub fn pool() -> Option<&'static ThreadPool> {
     POOL.get_or_init(|| {
         crate::timing::scope!("parallel::pool");
         let cores = std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-        let threads = std::env::var("VELK_THREADS")
+        let threads = std::env::var("VLK_THREADS")
             .ok()
             .and_then(|value| value.parse::<std::num::NonZeroUsize>().ok())
             .map_or(cores, |limit| limit.get().min(cores));

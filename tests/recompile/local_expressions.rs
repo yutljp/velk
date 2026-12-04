@@ -1,6 +1,6 @@
 use super::*;
-use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-use velk::types::CallKind;
+use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk::types::CallKind;
 
 #[test]
 fn renderer_coalesces_copy_values() {
@@ -164,7 +164,7 @@ fn adjacent_call_arguments_keep_output_dependencies() {
         (unused_result, CType::U64),
     ]
     .into();
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     syntax::run_printed(
         &format!("uint64_t sub_1000(uint64_t);\n{code}"),
         "static unsigned calls; uint64_t sub_1000(uint64_t value) { ++calls; return value + 3; }",
@@ -797,8 +797,8 @@ fn printed_masked_load_returns_do_not_need_integer_temporaries() {
                     ],
                 );
                 let mut folded = ir.clone();
-                velk::passes::read_once::fold_values_read_once(&mut folded);
-                let code = velk::render::render(&folded, &[], &Default::default(), &[]);
+                vlk::passes::read_once::fold_values_read_once(&mut folded);
+                let code = vlk::render::render(&folded, &[], &Default::default(), &[]);
                 if mask <= byte_mask(bytes) {
                     assert!(!code.contains(" v1"), "{code}");
                 }

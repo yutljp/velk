@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::run::observable;
 use super::{Application, Candidate};
 use crate::smt::validate::{expressions, registers_read, shape, unmodeled};
-use velk_ir::ir::{Block, Expr, Stmt};
+use vlk_ir::ir::{Block, Expr, Stmt};
 
 /// Every register equal on the two sides, and an equation for each pair of
 /// differing subexpressions at one place of statements paired the way the
@@ -222,7 +222,7 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
                     Expr::Reg { index, .. } => copies.push((dest.index, *index)),
                     // A mask of the low bits copies a value that fits in them.
                     Expr::Bin {
-                        op: velk_ir::ir::BinOp::And,
+                        op: vlk_ir::ir::BinOp::And,
                         lhs,
                         rhs,
                     } if let (Expr::Reg { index, .. }, Expr::Const(mask)) =
@@ -299,7 +299,7 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
             };
             let mask = match value {
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::And,
+                    op: vlk_ir::ir::BinOp::And,
                     rhs,
                     ..
                 } => match rhs.as_ref() {
@@ -347,7 +347,7 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
         })
         .collect();
     let masked = |register: u16, mask: u64| Expr::Bin {
-        op: velk_ir::ir::BinOp::And,
+        op: vlk_ir::ir::BinOp::And,
         lhs: Box::new(Expr::reg(register, 64)),
         rhs: Box::new(Expr::Const(mask)),
     };
@@ -375,7 +375,7 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
     // or below it unsigned, at or below it signed, or at or above it
     // signed, as either way of a branch leaves it, and whether the branch
     // compares the register's low 32 bits.
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let mut bounded: BTreeSet<(u16, u8, u64, bool)> = BTreeSet::new();
     const UNSIGNED_AT_MOST: u8 = 0;
     const AT_MOST: u8 = 1;
@@ -391,7 +391,7 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
             && let Some((index, low)) = match lhs {
                 Expr::Reg { index, width: 64 } => Some((index, false)),
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::And,
+                    op: vlk_ir::ir::BinOp::And,
                     lhs,
                     rhs,
                 } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => match lhs.as_ref() {
@@ -489,7 +489,7 @@ pub(super) fn candidates(application: &Application) -> Vec<Candidate> {
             },
             lhs: Box::new(if low {
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::And,
+                    op: vlk_ir::ir::BinOp::And,
                     lhs: Box::new(Expr::reg(register, 64)),
                     rhs: Box::new(Expr::Const(0xffff_ffff)),
                 }
@@ -516,7 +516,7 @@ pub(super) fn register_widths(expr: &Expr, widths: &mut BTreeMap<u16, BTreeSet<u
         }
         // A mask of the low bits reads those bits alone.
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => {
@@ -530,7 +530,7 @@ pub(super) fn register_widths(expr: &Expr, widths: &mut BTreeMap<u16, BTreeSet<u
         }
         _ => {}
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         register_widths(child, widths);
     }
 }
@@ -539,7 +539,7 @@ pub(super) fn register_widths(expr: &Expr, widths: &mut BTreeMap<u16, BTreeSet<u
 /// whose low `bits` alone decide them: through the operations whose low
 /// bits depend on the low bits of their operands alone.
 pub(super) fn demand(expr: &Expr, bits: u8, widths: &mut BTreeMap<u16, BTreeSet<u8>>) {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     match expr {
         Expr::Reg { index, width } if bits < *width => {
             widths.entry(*index).or_default().insert(bits);
@@ -567,7 +567,7 @@ pub(super) fn kept(value: Expr, width: u8) -> Expr {
         return value;
     }
     Expr::Bin {
-        op: velk_ir::ir::BinOp::And,
+        op: vlk_ir::ir::BinOp::And,
         lhs: Box::new(value),
         rhs: Box::new(Expr::Const((1u64 << width) - 1)),
     }
@@ -590,7 +590,7 @@ pub(super) struct Written {
 const ENTRY_NODES: usize = 64;
 
 fn nodes(expr: &Expr) -> usize {
-    1 + velk_ir::ir::visit::children(expr)
+    1 + vlk_ir::ir::visit::children(expr)
         .into_iter()
         .map(nodes)
         .sum::<usize>()
@@ -598,7 +598,7 @@ fn nodes(expr: &Expr) -> usize {
 
 fn reads_part(expr: &Expr, registers: &BTreeSet<u16>) -> bool {
     matches!(expr, Expr::Reg { index, width } if *width < 64 && registers.contains(index))
-        || velk_ir::ir::visit::children(expr)
+        || vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| reads_part(child, registers))
 }
@@ -654,7 +654,7 @@ impl Written {
         {
             return None;
         }
-        let held = velk_ir::ir::visit::substitute_values(expr.clone(), &self.values);
+        let held = vlk_ir::ir::visit::substitute_values(expr.clone(), &self.values);
         if nodes(&held) > ENTRY_NODES || !self.loads_kept(&held) {
             return None;
         }
@@ -669,7 +669,7 @@ impl Written {
                 && self
                     .stores
                     .iter()
-                    .all(|(addr, width)| velk_ir::ir::memory::loads_avoid(expr, addr, *width)))
+                    .all(|(addr, width)| vlk_ir::ir::memory::loads_avoid(expr, addr, *width)))
     }
 
     /// Whether `expr` still has the value it had at the block's entry: it
@@ -701,8 +701,8 @@ pub(super) fn differences(
         found((old, new));
     }
     let (old_children, new_children) = (
-        velk_ir::ir::visit::children(old),
-        velk_ir::ir::visit::children(new),
+        vlk_ir::ir::visit::children(old),
+        vlk_ir::ir::visit::children(new),
     );
     if std::mem::discriminant(old) == std::mem::discriminant(new)
         && old_children.len() == new_children.len()
@@ -714,5 +714,5 @@ pub(super) fn differences(
 }
 
 pub(super) fn loads(expr: &Expr) -> bool {
-    matches!(expr, Expr::Load { .. }) || velk_ir::ir::visit::children(expr).into_iter().any(loads)
+    matches!(expr, Expr::Load { .. }) || vlk_ir::ir::visit::children(expr).into_iter().any(loads)
 }

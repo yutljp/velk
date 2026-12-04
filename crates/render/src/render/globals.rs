@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use velk_types::types::{CType, Precision};
+use vlk_types::types::{CType, Precision};
 
 mod combined;
 
@@ -30,7 +30,7 @@ impl View {
 
     pub(super) fn ty(self) -> &'static str {
         match self {
-            Self::Unsigned(width) => velk_types::types::type_of(width, false),
+            Self::Unsigned(width) => vlk_types::types::type_of(width, false),
             Self::Float(Precision::Single) => "float",
             Self::Float(Precision::Double) => "double",
         }
@@ -149,7 +149,7 @@ impl Base {
                     symbols
                         .import_slots
                         .get(slot)
-                        .map(|name| (*slot, (velk_types::types::sanitize(name), *addend)))
+                        .map(|name| (*slot, (vlk_types::types::sanitize(name), *addend)))
                 })
                 .collect(),
         }
@@ -259,7 +259,7 @@ impl<'shared> Globals<'shared> {
 
     pub(super) fn add_types(
         &mut self,
-        ir: &velk_ir::ir::FunctionIr,
+        ir: &vlk_ir::ir::FunctionIr,
         layouts: &HashMap<String, super::naming::Layout>,
     ) {
         for (address, ty, size) in &ir.debug_globals {
@@ -325,7 +325,7 @@ impl<'shared> Globals<'shared> {
         );
     }
 
-    pub(super) fn add_guids(&mut self, references: &[velk_analysis::analysis::refs::Reference]) {
+    pub(super) fn add_guids(&mut self, references: &[vlk_analysis::analysis::refs::Reference]) {
         for reference in references {
             let Some(guid) = &reference.guid else {
                 continue;
@@ -621,10 +621,10 @@ fn replace_expressions(code: &str, replacements: &HashMap<String, String>) -> St
 }
 
 pub(super) fn identifier(name: &str) -> String {
-    let name = velk_types::types::sanitize(name);
+    let name = vlk_types::types::sanitize(name);
     if name.is_empty()
         || name.starts_with(|c: char| c.is_ascii_digit())
-        || velk_types::types::reserved_identifier(&name)
+        || vlk_types::types::reserved_identifier(&name)
     {
         format!("data_{name}")
     } else {

@@ -1,10 +1,10 @@
 use super::*;
-use velk::ir::{RegRef, VALUE_BASE, VARIABLE_BASE};
+use vlk::ir::{RegRef, VALUE_BASE, VARIABLE_BASE};
 
 #[test]
 fn word_pointer_assignments_to_byte_pointers_preserve_offsets() {
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments()[0];
         let mut ir = synthetic_ir(
             "byte_view",
@@ -41,7 +41,7 @@ fn word_pointer_assignments_to_byte_pointers_preserve_offsets() {
         ir.convention = convention;
         ir.value_types
             .insert(VARIABLE_BASE, CType::pointer_to(CType::int(1, false)));
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(code.contains("(uint8_t *)words"), "{code}");
         syntax::run_printed(
             &code,
@@ -55,10 +55,10 @@ fn word_pointer_assignments_to_byte_pointers_preserve_offsets() {
 fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
     let scratch = scratch_dir("pointer-arguments");
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments()[0];
         for known in 0..2 {
-            let symbols = velk::render::Symbols {
+            let symbols = vlk::render::Symbols {
                 functions: [(0x1000, "read_byte".into())].into(),
                 ..Default::default()
             };
@@ -73,13 +73,13 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::types::CallKind::Invoke,
+                        kind: vlk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
                         args: Some(vec![Expr::reg(argument, 64)]),
                         floats_named: false,
-                        outputs: velk::ir::fallback_call_outputs(convention, None),
+                        outputs: vlk::ir::fallback_call_outputs(convention, None),
                         clobbers: None,
                         via: None,
                         at: None,
@@ -99,12 +99,12 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
                         params: vec![("bytes".into(), CType::pointer_to(CType::int(1, false)))],
                         ret: CType::U64,
                         variadic: false,
-                        abi: Err(velk::types::AbiIssue::UnknownLayout),
+                        abi: Err(vlk::types::AbiIssue::UnknownLayout),
                     },
                 );
             }
-            let caller = velk::render::render(&ir, &[], &symbols, &[]);
-            let code = velk::render::combine(&format!(
+            let caller = vlk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::combine(&format!(
                 "{caller}\nuint64_t read_byte(uint8_t *bytes) {{\n    return bytes[3];\n}}\n"
             ));
             let call = if known == 1 {
@@ -161,7 +161,7 @@ fn word_buffer_arguments_compile_with_separately_printed_byte_parameters() {
 #[test]
 fn compatible_pointer_arguments_keep_their_types() {
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments()[0];
         for name in [None, Some("record"), Some("S1")] {
             let target = if let Some(name) = name {
@@ -170,7 +170,7 @@ fn compatible_pointer_arguments_keep_their_types() {
                 CType::int(1, false)
             };
             let pointer = CType::pointer_to(target);
-            let symbols = velk::render::Symbols {
+            let symbols = vlk::render::Symbols {
                 functions: [(0x1000, "read_value".into())].into(),
                 ..Default::default()
             };
@@ -185,13 +185,13 @@ fn compatible_pointer_arguments_keep_their_types() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::types::CallKind::Invoke,
+                        kind: vlk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
                         args: Some(vec![Expr::reg(argument, 64)]),
                         floats_named: false,
-                        outputs: velk::ir::fallback_call_outputs(convention, None),
+                        outputs: vlk::ir::fallback_call_outputs(convention, None),
                         clobbers: None,
                         via: None,
                         at: None,
@@ -205,21 +205,21 @@ fn compatible_pointer_arguments_keep_their_types() {
             ir.isa = isa;
             ir.convention = convention;
             if let Some(name) = name {
-                ir.structures.push(velk::types::Structure {
+                ir.structures.push(vlk::types::Structure {
                     name: name.into(),
                     fields: vec![(0, CType::int(1, false))],
                     size: Some(1),
                     elements: vec![],
                 });
             }
-            let caller = velk::render::render(&ir, &[], &symbols, &[]);
+            let caller = vlk::render::render(&ir, &[], &symbols, &[]);
             assert!(caller.contains("read_value(buffer)"), "{caller}");
             let parameter = if let Some(name) = name {
                 format!("struct {name} *")
             } else {
                 "uint8_t *".to_owned()
             };
-            let code = velk::render::combine(&format!(
+            let code = vlk::render::combine(&format!(
                 "{caller}\nuint64_t read_value({parameter}value) {{ return *(uint8_t *)value; }}\n"
             ));
             let value = if let Some(name) = name {
@@ -239,9 +239,9 @@ fn compatible_pointer_arguments_keep_their_types() {
 #[test]
 fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments().first().copied().unwrap_or(7);
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, "read_value".into())].into(),
             ..Default::default()
         };
@@ -256,13 +256,13 @@ fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention,
                     args: Some(vec![Expr::reg(argument, 64)]),
                     floats_named: false,
-                    outputs: velk::ir::fallback_call_outputs(convention, None),
+                    outputs: vlk::ir::fallback_call_outputs(convention, None),
                     clobbers: None,
                     via: None,
                     at: None,
@@ -275,10 +275,10 @@ fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
         );
         ir.isa = isa;
         ir.convention = convention;
-        let caller = velk::render::render(&ir, &[], &symbols, &[]);
+        let caller = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(caller.contains("uint64_t read_value();"), "{caller}");
         assert!(caller.contains("read_value(address)"), "{caller}");
-        let code = velk::render::combine(&format!(
+        let code = vlk::render::combine(&format!(
             "struct record {{ uint8_t f_0; }};\n{caller}\nuint64_t read_value(struct record *value) {{\n    return value->f_0;\n}}\n"
         ));
         syntax::run_printed(
@@ -292,9 +292,9 @@ fn integer_addresses_passed_to_recovered_structures_keep_their_values() {
 #[test]
 fn pointer_arguments_to_recovered_integer_parameters_keep_their_values() {
     for isa in [Isa::I386, Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let convention = Convention::of(isa, velk::target::Format::Elf, false);
+        let convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let argument = convention.arguments().first().copied().unwrap_or(7);
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, "read_address_value".into())].into(),
             ..Default::default()
         };
@@ -309,13 +309,13 @@ fn pointer_arguments_to_recovered_integer_parameters_keep_their_values() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention,
                     args: Some(vec![Expr::reg(argument, 64)]),
                     floats_named: false,
-                    outputs: velk::ir::fallback_call_outputs(convention, None),
+                    outputs: vlk::ir::fallback_call_outputs(convention, None),
                     clobbers: None,
                     via: None,
                     at: None,
@@ -328,9 +328,9 @@ fn pointer_arguments_to_recovered_integer_parameters_keep_their_values() {
         );
         ir.isa = isa;
         ir.convention = convention;
-        let caller = velk::render::render(&ir, &[], &symbols, &[]);
+        let caller = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(caller.contains("read_address_value(buffer)"), "{caller}");
-        let code = velk::render::combine(&format!(
+        let code = vlk::render::combine(&format!(
             "{caller}\nuint64_t read_address_value(uint64_t value) {{\n    return value;\n}}\n"
         ));
         assert!(
@@ -595,7 +595,7 @@ fn printed_global_offsets_keep_the_data_address_separate() {
                 },
             ],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[(BASE, 512)]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[(BASE, 512)]);
         assert!(code.contains("/* address: 0x100002000 */"), "{code}");
         if width != 1 {
             assert!(

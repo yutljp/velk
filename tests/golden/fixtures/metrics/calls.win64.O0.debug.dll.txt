@@ -10,7 +10,7 @@
 0x180001160 81 sum9 symtab,dwarf,unwind
 0x1800011c0 80 call_sum9 symtab,dwarf,unwind
 0x180001210 104 sum_varargs symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint64_t table[]; /* address: 0x180002000 */
@@ -20,12 +20,12 @@ int is_odd(int);
 int square(int);
 int twice(int);
 int32_t sum9(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t);
-uint64_t *velk_return_address_slot(void); /* target frame's return-address slot */
-/* end velk prelude */
+uint64_t *vlk_return_address_slot(void); /* target frame's return-address slot */
+/* end vlk prelude */
 
 == 0x180001000 twice
 -- decompile
-/* velk pseudo-C: twice @ 0x180001000 */
+/* vlk pseudo-C: twice @ 0x180001000 */
 int twice(int x) {
     return (uint64_t)x << 1;
 }
@@ -42,7 +42,7 @@ fn twice @ 0x180001000 (size 13)
 
 == 0x180001010 square
 -- decompile
-/* velk pseudo-C: square @ 0x180001010 */
+/* vlk pseudo-C: square @ 0x180001010 */
 int square(int x) {
     return (uint32_t)x * x;
 }
@@ -59,7 +59,7 @@ fn square @ 0x180001010 (size 16)
 
 == 0x180001020 pick_op
 -- decompile
-/* velk pseudo-C: pick_op @ 0x180001020 */
+/* vlk pseudo-C: pick_op @ 0x180001020 */
 void *pick_op(int which) {
     return (void *)(which != 0 ? square : twice);
 }
@@ -76,7 +76,7 @@ fn pick_op @ 0x180001020 (size 32)
 
 == 0x180001040 apply_table
 -- decompile
-/* velk pseudo-C: apply_table @ 0x180001040 */
+/* vlk pseudo-C: apply_table @ 0x180001040 */
 /* ref: 0x180002000 .rdata */
 int apply_table(unsigned int index, int x) {
     uint32_t v1 = index % 3;
@@ -99,7 +99,7 @@ fn apply_table @ 0x180001040 (size 52)
 
 == 0x180001080 apply_pointer
 -- decompile
-/* velk pseudo-C: apply_pointer @ 0x180001080 */
+/* vlk pseudo-C: apply_pointer @ 0x180001080 */
 int apply_pointer(void *f, int x) {
     return ((uint32_t)(((uint64_t (*)())f)(x & 0xffffffff))) + 1;
 }
@@ -117,7 +117,7 @@ fn apply_pointer @ 0x180001080 (size 32)
 
 == 0x1800010a0 factorial
 -- decompile
-/* velk pseudo-C: factorial @ 0x1800010a0 */
+/* vlk pseudo-C: factorial @ 0x1800010a0 */
 int factorial(int n) {
     if (n > 1) {
         return n * ((uint32_t)(factorial((uint32_t)n - 1)));
@@ -146,7 +146,7 @@ fn factorial @ 0x1800010a0 (size 68)
 
 == 0x1800010f0 is_odd
 -- decompile
-/* velk pseudo-C: is_odd @ 0x1800010f0 */
+/* vlk pseudo-C: is_odd @ 0x1800010f0 */
 int is_odd(int n) {
     if (n != 0) {
         return is_even((uint32_t)n - 1);
@@ -174,7 +174,7 @@ fn is_odd @ 0x1800010f0 (size 48)
 
 == 0x180001120 is_even
 -- decompile
-/* velk pseudo-C: is_even @ 0x180001120 */
+/* vlk pseudo-C: is_even @ 0x180001120 */
 int is_even(int n) {
     if (n != 0) {
         return is_odd((uint32_t)n - 1);
@@ -202,7 +202,7 @@ fn is_even @ 0x180001120 (size 51)
 
 == 0x180001160 sum9
 -- decompile
-/* velk pseudo-C: sum9 @ 0x180001160 */
+/* vlk pseudo-C: sum9 @ 0x180001160 */
 int32_t sum9(int32_t a, int32_t b, int32_t c, int32_t d, int32_t e, int32_t f, int32_t g, int32_t h, int32_t i) {
     return (uint32_t)a + b + c + d + e + f + g + h + i;
 }
@@ -219,7 +219,7 @@ fn sum9 @ 0x180001160 (size 81)
 
 == 0x1800011c0 call_sum9
 -- decompile
-/* velk pseudo-C: call_sum9 @ 0x1800011c0 */
+/* vlk pseudo-C: call_sum9 @ 0x1800011c0 */
 int32_t call_sum9(int32_t x) {
     int64_t e; /* [sp-38] */
     int64_t f; /* [sp-30] */
@@ -253,7 +253,7 @@ fn call_sum9 @ 0x1800011c0 (size 80)
 
 == 0x180001210 sum_varargs
 -- decompile
-/* velk pseudo-C: sum_varargs @ 0x180001210 */
+/* vlk pseudo-C: sum_varargs @ 0x180001210 */
 int sum_varargs(int count, ...) {
     uint64_t v2;
     uint64_t v3;
@@ -263,11 +263,11 @@ int sum_varargs(int count, ...) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
 
-    *(uint64_t *)((uint8_t *)velk_return_address_slot() + 0x20) = v4;
-    *(uint64_t *)((uint8_t *)velk_return_address_slot() + 0x18) = v3;
-    *(uint64_t *)((uint8_t *)velk_return_address_slot() + 0x10) = v2;
+    *(uint64_t *)((uint8_t *)vlk_return_address_slot() + 0x20) = v4;
+    *(uint64_t *)((uint8_t *)vlk_return_address_slot() + 0x18) = v3;
+    *(uint64_t *)((uint8_t *)vlk_return_address_slot() + 0x10) = v2;
     local_3 = count;
-    local_4 = (uint32_t *)(((uint8_t *)velk_return_address_slot() + 0x10));
+    local_4 = (uint32_t *)(((uint8_t *)vlk_return_address_slot() + 0x10));
     result = 0;
     for (i = 0; i < local_3; i++) {
         uint32_t *v1 = local_4;

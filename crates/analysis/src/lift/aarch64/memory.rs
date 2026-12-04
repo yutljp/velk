@@ -285,7 +285,7 @@ pub(super) fn lift_pair(lifter: &mut Lifter, ops: [Operand; 4], store: MemoryAcc
             Some(first)
                 if {
                     let mut read = std::collections::HashSet::new();
-                    velk_ir::ir::visit::collect_reads(&b, &mut read);
+                    vlk_ir::ir::visit::collect_reads(&b, &mut read);
                     read.contains(&first.index)
                 } =>
             {

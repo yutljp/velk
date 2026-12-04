@@ -3,7 +3,7 @@
 use std::process::Command;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
+use vlk::service::Binary;
 
 use super::matrix::{self, Interfaces};
 
@@ -223,7 +223,7 @@ fn io_errors_and_reads() {
     std::fs::write(&file, "flag{input}\n").expect("stdin file");
     let report = interfaces.check(&path, &binary, "check_flag", json!({"stdin":{"file":file}}));
     assert_eq!(report["stdout"], "Correct\n");
-    let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--emulate")
         .arg(&path)
         .arg("check_flag")
@@ -438,7 +438,7 @@ fn input_and_read_bounds() {
         json!({"stdin":{"file":"does-not-exist"}}),
     ] {
         let parsed = serde_json::from_value(options).expect("options schema");
-        assert!(velk::emulation::run(&binary, "main", &parsed, None).is_err());
+        assert!(vlk::emulation::run(&binary, "main", &parsed, None).is_err());
     }
 }
 
@@ -514,7 +514,7 @@ fn automatic_string_recovery_does_not_assume_stdin_is_empty() {
             );
             let options = serde_json::from_value(json!({"reads":[read("decoded")]}))
                 .expect("explicit execution options");
-            let report = velk::emulation::run(&binary, "input_decode", &options, None)
+            let report = vlk::emulation::run(&binary, "input_decode", &options, None)
                 .expect("explicit emulation");
             assert_eq!(
                 report.reason, "return",
@@ -531,8 +531,8 @@ fn windows_arm64_long_uses_four_bytes() {
     let binary = Binary::open(&path).expect("Windows ARM64 format fixture");
     let mut interfaces = Interfaces::new();
     for (function, imported) in [("print_long", "printf"), ("scan_long", "sscanf")] {
-        let options = velk::emulation::Options::default();
-        let report = velk::emulation::run(&binary, function, &options, None).expect("PE execution");
+        let options = vlk::emulation::Options::default();
+        let report = vlk::emulation::run(&binary, function, &options, None).expect("PE execution");
         // The PE import thunk has not resolved its target. Keep the compiled
         // argument state and invoke the hook through an explicit import slot.
         assert_eq!(report.reason, "error");
@@ -551,7 +551,7 @@ fn windows_arm64_long_uses_four_bytes() {
             .map(|(&address, _)| address)
             .expect("import slot");
         let mut registers = report.registers;
-        registers.insert("x16".into(), velk::addr::format(slot));
+        registers.insert("x16".into(), vlk::addr::format(slot));
         let memory: Vec<Value> = report
             .memory
             .iter()
@@ -641,7 +641,7 @@ fn integer_flags_widths_and_precisions_match_native_libc() {
         for (format, value, signed, expected) in &cases {
             let bytes: Vec<u8> = format.bytes().chain([0]).collect();
             let options = serde_json::from_value(json!({"arguments":["0x10000000",value],"memory":[{"address":"0x10000000","bytes":bytes}]})).expect("format options");
-            let report = velk::emulation::run(
+            let report = vlk::emulation::run(
                 &binary,
                 if *signed {
                     "format_signed"
@@ -702,7 +702,7 @@ fn scanf_integer_widths_and_prefixes_match_native_libc() {
             let input_bytes: Vec<u8> = input.bytes().chain([0]).collect();
             let options = serde_json::from_value(json!({"arguments":["0x10000000","0x10000100"],"memory":[{"address":"0x10000000","bytes":format_bytes},{"address":"0x10000100","bytes":input_bytes}],"reads":[read("decoded")]})).expect("scanf options");
             let report =
-                velk::emulation::run(&binary, function, &options, None).expect("scanf execution");
+                vlk::emulation::run(&binary, function, &options, None).expect("scanf execution");
             assert_eq!(
                 report.reason, "return",
                 "{architecture} {format} {input:?} {report:?}"
@@ -712,7 +712,7 @@ fn scanf_integer_widths_and_prefixes_match_native_libc() {
                 "{architecture} {format} {input:?}"
             );
             assert_eq!(
-                velk::addr::parse(&report.return_value),
+                vlk::addr::parse(&report.return_value),
                 Some(u64::from(*count)),
                 "{architecture} {format} {input:?}"
             );

@@ -3,8 +3,8 @@ use super::{
     Write, load_at,
 };
 
-pub(in crate::lift) const STRING_FLAGS: u16 = velk_ir::ir::TEMP_BASE + 0x4e;
-pub(in crate::lift) const STRING_OVERFLOW: u16 = velk_ir::ir::TEMP_BASE + 0x4f;
+pub(in crate::lift) const STRING_FLAGS: u16 = vlk_ir::ir::TEMP_BASE + 0x4e;
+pub(in crate::lift) const STRING_OVERFLOW: u16 = vlk_ir::ir::TEMP_BASE + 0x4f;
 
 /// The element size of a string instruction with 32- or 64-bit addresses.
 pub(super) fn string_size(ins: &Instruction) -> Option<u8> {
@@ -38,9 +38,9 @@ fn stored_flags() -> Flags {
     )
 }
 
-fn save_flags(flags: Option<&Flags>, isa: velk_base::target::Isa) -> Vec<Stmt> {
+fn save_flags(flags: Option<&Flags>, isa: vlk_base::target::Isa) -> Vec<Stmt> {
     let mut byte = Expr::constant(2);
-    let unknown = || Expr::reg(velk_ir::ir::TEMP_BASE + 0x50, 64);
+    let unknown = || Expr::reg(vlk_ir::ir::TEMP_BASE + 0x50, 64);
     if let Some(flags) = flags {
         for (test, bit) in flags.byte_tests(isa) {
             let value = test.select(Expr::constant(1 << bit), Expr::constant(0));
@@ -96,12 +96,12 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
     let source = match ins.segment_prefix() {
         super::Register::FS => Expr::bin(
             BinOp::Add,
-            Expr::reg(velk_arch::arch::x86::FS_BASE, 64),
+            Expr::reg(vlk_arch::arch::x86::FS_BASE, 64),
             read(6),
         ),
         super::Register::GS => Expr::bin(
             BinOp::Add,
-            Expr::reg(velk_arch::arch::x86::GS_BASE, 64),
+            Expr::reg(vlk_arch::arch::x86::GS_BASE, 64),
             read(6),
         ),
         _ => read(6),
@@ -263,8 +263,8 @@ pub(super) fn lift_string(lifter: &mut Lifter, ins: &Instruction) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_smt::smt::{CONDITIONS, Proofs};
+    use vlk_base::target::Isa;
+    use vlk_smt::smt::{CONDITIONS, Proofs};
 
     #[test]
     fn smt_saved_string_comparison_flags_preserve_conditions() {

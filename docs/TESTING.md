@@ -19,18 +19,18 @@ cargo build --release
 cargo test --workspace
 cargo fmt -- --check
 cargo clippy --release --workspace --all-targets -- -D warnings
-BIN=target/release/velk bash tests/scripts/smoke.sh
-BIN=target/release/velk bash tests/scripts/ladder.sh
+BIN=target/release/vlk bash tests/scripts/smoke.sh
+BIN=target/release/vlk bash tests/scripts/ladder.sh
 ```
 
-- `cargo test --workspace` tests the `velk` package and every crate under `crates/`; without
-  `--workspace`, only the `velk` package is tested. The `test` profile checks integer overflow and
+- `cargo test --workspace` tests the `vlk` package and every crate under `crates/`; without
+  `--workspace`, only the `vlk` package is tested. The `test` profile checks integer overflow and
   debug assertions that a release build leaves out. `cargo test --test mips32` runs one test file,
-  and `cargo test -p velk-analysis lift::mips32` the unit tests of one module.
+  and `cargo test -p vlk-analysis lift::mips32` the unit tests of one module.
 - [tests/scripts/smoke.sh](../tests/scripts/smoke.sh) runs the command line and the MCP server end to end.
 - [tests/scripts/ladder.sh](../tests/scripts/ladder.sh) checks expected results on functions of
   increasing difficulty. Entries marked `known_*` are known gaps.
-- The tests and these scripts run with the analysis cache off (`VELK_CACHE=off`, set in
+- The tests and these scripts run with the analysis cache off (`VLK_CACHE=off`, set in
   [.cargo/config.toml](../.cargo/config.toml) and the scripts), so no run reads a cache an earlier
   one left beside a fixture.
 
@@ -53,13 +53,13 @@ BIN=target/release/velk bash tests/scripts/ladder.sh
 - **Golden output.** `tests/golden/` holds the expected output for each test binary and
   readability metrics (lines, variables, casts, gotos). Review every change to these files.
 
-`VELK_TEST_CC` chooses the compiler for the C checks (default `clang`). When a newer clang is
+`VLK_TEST_CC` chooses the compiler for the C checks (default `clang`). When a newer clang is
 installed, a subset of the checks also runs with it, because newer compilers reject some
 conversions older ones accept. Compilation results are cached in `target/recompile-cache/` and
 reused when their inputs are unchanged.
 
 Checks that need an SMT solver print a skip line and pass when none is installed. Set
-`VELK_REQUIRE_SOLVER=1` to make them fail instead, for example before a release. The SMT checks are
+`VLK_REQUIRE_SOLVER=1` to make them fail instead, for example before a release. The SMT checks are
 described in [SMT_RULES.md](SMT_RULES.md).
 
 ## Updating golden files
@@ -67,7 +67,7 @@ described in [SMT_RULES.md](SMT_RULES.md).
 When an output change is intended, regenerate the golden files and review the diff:
 
 ```bash
-VELK_BLESS=1 cargo test --release --workspace -- --test-threads 3
+VLK_BLESS=1 cargo test --release --workspace -- --test-threads 3
 git diff tests/golden
 ```
 
@@ -112,10 +112,10 @@ are in [windows.LICENSE](../crates/prototypes/src/prototypes/windows.LICENSE).
 
 The script API returns these layouts as data, including method parameters, result types and
 calling conventions. This example also runs through the CLI's `-r` option and MCP's
-`velk_run_script` tool:
+`vlk_run_script` tool:
 
 ```js
-const b = velk.open("tests/fixtures/type_library_windows.win64.exe");
+const b = vlk.open("tests/fixtures/type_library_windows.win64.exe");
 b.libraryType("struct IUnknownVtbl");
 ```
 
@@ -124,7 +124,7 @@ b.libraryType("struct IUnknownVtbl");
 To compare whole-binary throughput:
 
 ```bash
-uv run tests/scripts/throughput.py target/release/velk tests/fixtures/go_probe
+uv run tests/scripts/throughput.py target/release/vlk tests/fixtures/go_probe
 ```
 
 ## Optional bounded verification, fuzzing and Miri

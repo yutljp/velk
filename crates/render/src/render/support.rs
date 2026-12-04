@@ -33,18 +33,18 @@ pub(super) fn definitions(code: &str) -> String {
         definitions.push_str("#include <stdio.h>\n\n");
     }
     for (name, definition) in [
-        ("DIR", "typedef struct velk_directory DIR;"),
+        ("DIR", "typedef struct vlk_directory DIR;"),
         (
             "pthread_mutex_t",
-            "typedef struct velk_mutex pthread_mutex_t;",
+            "typedef struct vlk_mutex pthread_mutex_t;",
         ),
         (
             "pthread_mutexattr_t",
-            "typedef struct velk_mutex_attributes pthread_mutexattr_t;",
+            "typedef struct vlk_mutex_attributes pthread_mutexattr_t;",
         ),
         (
             "pthread_attr_t",
-            "typedef struct velk_thread_attributes pthread_attr_t;",
+            "typedef struct vlk_thread_attributes pthread_attr_t;",
         ),
         ("pthread_t", "typedef uintptr_t pthread_t;"),
         ("pthread_key_t", "typedef uint32_t pthread_key_t;"),
@@ -61,15 +61,15 @@ pub(super) fn definitions(code: &str) -> String {
 
 pub(super) fn prototype(
     name: &str,
-    prototype: &velk_prototypes::prototypes::Prototype,
-    format: Option<velk_base::target::Format>,
+    prototype: &vlk_prototypes::prototypes::Prototype,
+    format: Option<vlk_base::target::Format>,
 ) -> String {
     if let Some(header) = declaration_header(name, format) {
         return format!("#include <{header}>\n");
     }
     let mut records = Vec::new();
     for ty in prototype.params.iter().chain([&prototype.ret]) {
-        if let Some(record) = velk_prototypes::prototypes::record_name(ty) {
+        if let Some(record) = vlk_prototypes::prototypes::record_name(ty) {
             records.push(format!("{record}; "));
         }
     }
@@ -93,14 +93,14 @@ pub(super) fn prototype(
 
 pub(super) fn declaration_header(
     name: &str,
-    format: Option<velk_base::target::Format>,
+    format: Option<vlk_base::target::Format>,
 ) -> Option<&'static str> {
-    if name == "malloc_type_malloc" && format == Some(velk_base::target::Format::MachO) {
+    if name == "malloc_type_malloc" && format == Some(vlk_base::target::Format::MachO) {
         return Some("malloc/malloc.h");
     }
     if matches!(
         format,
-        Some(velk_base::target::Format::Pe | velk_base::target::Format::Coff)
+        Some(vlk_base::target::Format::Pe | vlk_base::target::Format::Coff)
     ) {
         return None;
     }

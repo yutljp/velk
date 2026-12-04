@@ -1,6 +1,6 @@
 use super::{Object, Source, prepare};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
 
 fn object(source: Source) -> Object {
     Object {
@@ -62,7 +62,7 @@ fn indirect_addresses_use_the_copied_object_after_register_reuse() {
 
 #[test]
 fn stack_object_aliases_keep_entry_offsets_across_stack_adjustments() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let alias = VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -139,7 +139,7 @@ fn differing_pointer_origins_at_a_join_are_rejected_when_read() {
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(1, 64),
             rhs: Expr::Const(0),
             target: 0x20,
@@ -227,7 +227,7 @@ fn only_an_output_objects_unmodified_address_may_be_a_return_echo() {
 
 #[test]
 fn overlapping_stack_objects_and_cross_boundary_accesses_are_rejected() {
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Ret {
@@ -323,7 +323,7 @@ fn object_accesses_require_supported_scalar_widths() {
     for source in [Source::Register(0), Source::Stack(8)] {
         let address = match source {
             Source::Register(index) => Expr::reg(index, 64),
-            Source::Stack(offset) => at(velk_arch::arch::stack_pointer(Isa::AArch64), offset),
+            Source::Stack(offset) => at(vlk_arch::arch::stack_pointer(Isa::AArch64), offset),
         };
         for width in [1, 2, 3, 4, 5, 6, 7, 8, 9, 16] {
             let supported = matches!(width, 1 | 2 | 4 | 8);
@@ -378,7 +378,7 @@ fn output_initialization_intersects_both_sides_of_a_diamond() {
         let mut ir = FunctionIr::single_block(
             Isa::AArch64,
             vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(1, 64),
                 rhs: Expr::Const(0),
                 target: 0x20,

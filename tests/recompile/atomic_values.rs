@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{AtomicOp, MachineInstruction, Ordering, RegRef, VARIABLE_BASE};
+use vlk::ir::{AtomicOp, MachineInstruction, Ordering, RegRef, VARIABLE_BASE};
 
 fn atomic_add(ordering: Ordering) -> Stmt {
     Stmt::Machine {
@@ -49,7 +49,7 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
     .into_iter()
     .enumerate()
     {
-        let sp = velk::arch::stack_pointer(Isa::X86_64);
+        let sp = vlk::arch::stack_pointer(Isa::X86_64);
         let slot = Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const((-8i64) as u64));
         let load = |addr: Expr| Expr::Load {
             addr: Box::new(addr),
@@ -77,13 +77,13 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
                 ],
             );
             if promotion {
-                velk::passes::memory::promote_frame_slots(&mut ir);
+                vlk::passes::memory::promote_frame_slots(&mut ir);
             } else {
-                velk::passes::memory::forward_stored_values(&mut ir);
+                vlk::passes::memory::forward_stored_values(&mut ir);
             }
-            velk::passes::copies::copy_propagate_guarded(&mut ir);
-            velk::passes::dce::dce(&mut ir);
-            let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            vlk::passes::copies::copy_propagate_guarded(&mut ir);
+            vlk::passes::dce::dce(&mut ir);
+            let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             assert!(!code.contains("/* [sp"), "{code}");
             assert!(code.contains("__atomic_fetch_add(p,"), "{code}");
             assert!(code.contains("return a;"), "{code}");
@@ -113,9 +113,9 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
                 },
             ],
         );
-        velk::passes::copies::inline_local_copies(&mut ir);
-        velk::passes::copies::copy_propagate_guarded(&mut ir);
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        vlk::passes::copies::inline_local_copies(&mut ir);
+        vlk::passes::copies::copy_propagate_guarded(&mut ir);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         let read = code.find("*p").expect("shared read");
         let barrier = code.find("__atomic_fetch_add").expect("atomic");
         assert!(read < barrier, "{code}");
@@ -144,13 +144,13 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
                 },
             ],
         );
-        velk::passes::copies::inline_local_copies(&mut ir);
-        velk::passes::copies::copy_propagate_guarded(&mut ir);
-        let symbols = velk::render::Symbols {
+        vlk::passes::copies::inline_local_copies(&mut ir);
+        vlk::passes::copies::copy_propagate_guarded(&mut ir);
+        let symbols = vlk::render::Symbols {
             data: [(0x3000_0000_0000, "shared".into())].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         let read = code
             .find("= *(uint64_t *)(0x300000000000)")
             .unwrap_or_else(|| panic!("global read: {code}"));
@@ -189,9 +189,9 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
             },
         ],
     );
-    velk::passes::memory::forward_stored_values(&mut saved);
-    velk::passes::memory::forward_spilled_variables(&mut saved);
-    let code = velk::render::render(&saved, &[], &Default::default(), &[]);
+    vlk::passes::memory::forward_stored_values(&mut saved);
+    vlk::passes::memory::forward_spilled_variables(&mut saved);
+    let code = vlk::render::render(&saved, &[], &Default::default(), &[]);
     assert!(!code.contains("return a;"), "{code}");
     text.push_str(&code);
     checks
@@ -222,7 +222,7 @@ fn printed_private_values_cross_atomics_without_moving_shared_loads() {
             },
         ],
     );
-    let code = velk::render::render(&pointer_value, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&pointer_value, &[], &Default::default(), &[]);
     assert!(
         code.contains("__atomic_exchange_n(p, (uintptr_t)a,"),
         "{code}"
@@ -278,10 +278,10 @@ fn incoming_and_atomic_frame_slots_are_not_forwarded() {
                 },
             ],
         );
-        velk::passes::memory::forward_stored_values(&mut ir);
-        velk::passes::memory::forward_spilled_variables(&mut ir);
-        velk::passes::memory::promote_frame_slots(&mut ir);
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        vlk::passes::memory::forward_stored_values(&mut ir);
+        vlk::passes::memory::forward_spilled_variables(&mut ir);
+        vlk::passes::memory::promote_frame_slots(&mut ir);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(!code.contains("return a;"), "{}\n{code}", ir.render());
         assert!(code.contains("__atomic_fetch_add"), "{code}");
     }
@@ -345,7 +345,7 @@ fn printed_compare_exchange_uses_implicit_integer_conversions() {
                     },
                 ],
             );
-            let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             assert!(!code.contains(&format!("(uint{}_t)(", width * 8)), "{code}");
             if pointers {
                 assert!(code.contains("(uintptr_t)expected"), "{code}");

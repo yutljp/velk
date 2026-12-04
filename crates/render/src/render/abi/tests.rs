@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{Expr, Operation};
-use velk_types::types::{AbiProfile, DeclaredSignature, Definition, RegisterClass, SignatureAbi};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Expr, Operation};
+use vlk_types::types::{AbiProfile, DeclaredSignature, Definition, RegisterClass, SignatureAbi};
 
 fn value(size: u64, register: u16, aggregate: bool) -> ValueAbi {
     ValueAbi {
@@ -13,7 +13,7 @@ fn value(size: u64, register: u16, aggregate: bool) -> ValueAbi {
             location: AbiLocation::Register(register),
             object_offset: 0,
             bytes: size,
-            class: Some(velk_types::types::RegisterClass::Integer),
+            class: Some(vlk_types::types::RegisterClass::Integer),
         }]),
     }
 }
@@ -57,7 +57,7 @@ fn function(size: u64, returned: Expr) -> FunctionIr {
 fn partial_entry_capture_requires_only_defined_bits() {
     let mut ir = function(
         1,
-        Expr::bin(velk_ir::ir::BinOp::And, Expr::reg(7, 64), Expr::Const(0xff)),
+        Expr::bin(vlk_ir::ir::BinOp::And, Expr::reg(7, 64), Expr::Const(0xff)),
     );
     let plan = prepare(&mut ir, &Symbols::default()).unwrap();
     assert_eq!(ir.params[0].ty, CType::U64);
@@ -148,8 +148,8 @@ fn aggregate_result_keeps_every_piece() {
 
 #[test]
 fn a_partial_float_register_read_reinterprets_only_the_read_bits() {
-    use velk_ir::ir::{RegRef, VARIABLE_BASE};
-    use velk_types::types::Precision;
+    use vlk_ir::ir::{RegRef, VARIABLE_BASE};
+    use vlk_types::types::Precision;
     let pattern = 0x3ff0_0000_3ff0_0001;
     let low = 0x3ff0_0001;
     for (floating_consumer, masked) in [(false, false), (true, false), (true, true)] {
@@ -157,7 +157,7 @@ fn a_partial_float_register_read_reinterprets_only_the_read_bits() {
         let second = first + 1;
         let read = if masked {
             Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 Expr::reg(first, 64),
                 Expr::Const(0xffff_ffff),
             )
@@ -199,11 +199,11 @@ fn a_partial_float_register_read_reinterprets_only_the_read_bits() {
                 at: None,
             };
         }
-        let observed = velk_eval::eval::run(
+        let observed = vlk_eval::eval::run(
             &ir,
-            &velk_eval::eval::Setup {
+            &vlk_eval::eval::Setup {
                 seed: 1,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -213,7 +213,7 @@ fn a_partial_float_register_read_reinterprets_only_the_read_bits() {
             },
         );
         assert!(
-            matches!(observed, velk_eval::eval::Outcome::Return { value, .. } if value == low),
+            matches!(observed, vlk_eval::eval::Outcome::Return { value, .. } if value == low),
             "{observed:?}"
         );
         let output = super::super::render(&ir, &[], &Symbols::default(), &[]);
@@ -278,7 +278,7 @@ fn logical_names_reserve_real_locals_and_keep_struct_tags_available() {
 fn sanitized_names_keep_each_capture_bound_to_its_parameter() {
     let mut ir = function(
         8,
-        Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(7, 64), Expr::reg(6, 64)),
+        Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(7, 64), Expr::reg(6, 64)),
     );
     ir.params.push(Param {
         index: 6,

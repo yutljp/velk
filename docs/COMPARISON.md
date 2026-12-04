@@ -3,9 +3,9 @@
 Compare two binaries of the same program:
 
 ```sh
-velk --compare first.elf second.elf
-velk --compare first.elf second.elf --carry-annotations
-velk --compare first.elf second.elf --project first.json --other-project second.json
+vlk --compare first.elf second.elf
+vlk --compare first.elf second.elf --carry-annotations
+vlk --compare first.elf second.elf --project first.json --other-project second.json
 ```
 
 The result is JSON with `changed`, `identical`, `onlyFirst`, `onlySecond`, `failures` and
@@ -53,13 +53,13 @@ rejected.
 ## JavaScript and MCP
 
 ```js
-const first = velk.open("first.elf", { project: "first.json" });
-const second = velk.open("second.elf", { project: "second.json" });
+const first = vlk.open("first.elf", { project: "first.json" });
+const second = vlk.open("second.elf", { project: "second.json" });
 const result = first.compare(second, { carryAnnotations: true });
 result.changed.map(pair => ({ name: pair.first.name, rule: pair.rule, diff: pair.cDiff }));
 ```
 
-Pass that script to `velk_run_script` over MCP. Comparison analyzes every discovered function, so
+Pass that script to `vlk_run_script` over MCP. Comparison analyzes every discovered function, so
 allow a suitable `timeout_ms` and return a slice of the result to stay within
 `max_output_chars`. A project write already in progress finishes atomically even if the time
 budget expires.

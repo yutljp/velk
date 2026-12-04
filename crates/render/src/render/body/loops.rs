@@ -2,7 +2,7 @@
 
 use super::{indent, render_nodes};
 use crate::render::{Ctx, Node, condition, expr, render_expr, render_stmt};
-use velk_ir::ir::{BinOp, Expr, Stmt};
+use vlk_ir::ir::{BinOp, Expr, Stmt};
 
 /// `init; while (cond) { body; step; }` as `for (init; cond; step) { body }`,
 /// when `init` and `step` write the one register or local the condition
@@ -61,8 +61,8 @@ pub(super) fn for_loop(
                 return None;
             }
             let values = [(dest.index, initial.clone())];
-            let first_lhs = velk_ir::ir::visit::substitute_values(lhs.clone(), &values);
-            let first_rhs = velk_ir::ir::visit::substitute_values(rhs.clone(), &values);
+            let first_lhs = vlk_ir::ir::visit::substitute_values(lhs.clone(), &values);
+            let first_rhs = vlk_ir::ir::visit::substitute_values(rhs.clone(), &values);
             if !same_test_width(*cond, lhs, rhs, &first_lhs, &first_rhs, ctx)
                 || !test_operand(a)
                 || !test_operand(b)
@@ -147,7 +147,7 @@ pub(super) fn for_loop(
 // assignments backwards so copied bounds still name the guarded value.
 fn first_test(
     init: &Stmt,
-    cond: velk_ir::ir::Cond,
+    cond: vlk_ir::ir::Cond,
     lhs: &Expr,
     rhs: &Expr,
     preceding: &[Node],
@@ -164,7 +164,7 @@ fn first_test(
     if dest.width != 64 || !test_operand(initial) {
         return false;
     }
-    if cond == velk_ir::ir::Cond::Ne
+    if cond == vlk_ir::ir::Cond::Ne
         && *lhs == Expr::reg(dest.index, 64)
         && *rhs == Expr::Const(0)
         && matches!(initial, Expr::Const(value) if *value != 0)
@@ -198,8 +198,8 @@ fn first_test(
                         return false;
                     }
                     let values = [(dest.index, value.clone())];
-                    lhs = velk_ir::ir::visit::substitute_values(lhs, &values);
-                    rhs = velk_ir::ir::visit::substitute_values(rhs, &values);
+                    lhs = vlk_ir::ir::visit::substitute_values(lhs, &values);
+                    rhs = vlk_ir::ir::visit::substitute_values(rhs, &values);
                 }
                 if !same_test_width(cond, original_lhs, original_rhs, &lhs, &rhs, ctx)
                     || !test_operand(&lhs)
@@ -214,13 +214,13 @@ fn first_test(
                     return true;
                 }
                 // A positive bound is nonzero, with either signedness.
-                if cond == velk_ir::ir::Cond::Ne {
+                if cond == vlk_ir::ir::Cond::Ne {
                     let ((Expr::Const(0), bound) | (bound, Expr::Const(0))) = (&lhs, &rhs) else {
                         return false;
                     };
                     return matches!(
                         inverted,
-                        velk_ir::ir::Cond::Gt | velk_ir::ir::Cond::Hi | velk_ir::ir::Cond::Ne
+                        vlk_ir::ir::Cond::Gt | vlk_ir::ir::Cond::Hi | vlk_ir::ir::Cond::Ne
                     ) && *b == Expr::Const(0)
                         && render_expr(bound, ctx) == render_expr(a, ctx);
                 }
@@ -233,10 +233,10 @@ fn first_test(
 }
 
 fn same_test(
-    cond: velk_ir::ir::Cond,
+    cond: vlk_ir::ir::Cond,
     lhs: &Expr,
     rhs: &Expr,
-    guard: velk_ir::ir::Cond,
+    guard: vlk_ir::ir::Cond,
     a: &Expr,
     b: &Expr,
     ctx: &Ctx<'_>,
@@ -245,31 +245,31 @@ fn same_test(
         return true;
     }
     let swapped = match cond {
-        velk_ir::ir::Cond::Eq | velk_ir::ir::Cond::Ne => Some(cond),
-        velk_ir::ir::Cond::Lt => Some(velk_ir::ir::Cond::Gt),
-        velk_ir::ir::Cond::Gt => Some(velk_ir::ir::Cond::Lt),
-        velk_ir::ir::Cond::Le => Some(velk_ir::ir::Cond::Ge),
-        velk_ir::ir::Cond::Ge => Some(velk_ir::ir::Cond::Le),
-        velk_ir::ir::Cond::Hi => Some(velk_ir::ir::Cond::Cc),
-        velk_ir::ir::Cond::Cc => Some(velk_ir::ir::Cond::Hi),
-        velk_ir::ir::Cond::Cs => Some(velk_ir::ir::Cond::Ls),
-        velk_ir::ir::Cond::Ls => Some(velk_ir::ir::Cond::Cs),
+        vlk_ir::ir::Cond::Eq | vlk_ir::ir::Cond::Ne => Some(cond),
+        vlk_ir::ir::Cond::Lt => Some(vlk_ir::ir::Cond::Gt),
+        vlk_ir::ir::Cond::Gt => Some(vlk_ir::ir::Cond::Lt),
+        vlk_ir::ir::Cond::Le => Some(vlk_ir::ir::Cond::Ge),
+        vlk_ir::ir::Cond::Ge => Some(vlk_ir::ir::Cond::Le),
+        vlk_ir::ir::Cond::Hi => Some(vlk_ir::ir::Cond::Cc),
+        vlk_ir::ir::Cond::Cc => Some(vlk_ir::ir::Cond::Hi),
+        vlk_ir::ir::Cond::Cs => Some(vlk_ir::ir::Cond::Ls),
+        vlk_ir::ir::Cond::Ls => Some(vlk_ir::ir::Cond::Cs),
         _ => None,
     };
     swapped.is_some_and(|cond| condition(cond, rhs, lhs, ctx) == condition(guard, a, b, ctx))
 }
 
 fn same_test_width(
-    cond: velk_ir::ir::Cond,
+    cond: vlk_ir::ir::Cond,
     lhs: &Expr,
     rhs: &Expr,
     first_lhs: &Expr,
     first_rhs: &Expr,
     ctx: &Ctx<'_>,
 ) -> bool {
-    let bits = velk_ir::ir::semantics::operand_width(first_lhs, first_rhs);
-    bits == velk_ir::ir::semantics::operand_width(lhs, rhs)
-        || (matches!(cond, velk_ir::ir::Cond::Eq | velk_ir::ir::Cond::Ne)
+    let bits = vlk_ir::ir::semantics::operand_width(first_lhs, first_rhs);
+    bits == vlk_ir::ir::semantics::operand_width(lhs, rhs)
+        || (matches!(cond, vlk_ir::ir::Cond::Eq | vlk_ir::ir::Cond::Ne)
             && expr::fits(first_lhs, bits, ctx)
             && expr::fits(first_rhs, bits, ctx))
 }
@@ -280,7 +280,7 @@ fn full_reads(expr: &Expr, register: u16) -> bool {
     {
         return *width == 64;
     }
-    velk_ir::ir::visit::children(expr)
+    vlk_ir::ir::visit::children(expr)
         .into_iter()
         .all(|child| full_reads(child, register))
 }

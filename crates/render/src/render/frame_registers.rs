@@ -11,8 +11,8 @@ mod objects;
 use std::collections::HashSet;
 
 use super::stack_bytes::{Origins, origin, origins, transfer};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::Convention;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::Convention;
 
 /// Rewrites each value that a register holding the address of a local, plus
 /// or minus constants, computes into the stack pointer plus an offset.
@@ -30,7 +30,7 @@ pub(super) fn rebase(ir: &mut FunctionIr) -> Vec<(i64, i64)> {
     {
         return Vec::new();
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     unspill(ir, sp);
     let Some(entries) = origins(ir, &Origins::from([(sp, Some(0))])) else {
         return Vec::new();
@@ -96,10 +96,10 @@ fn drop_unread_frame_addresses(ir: &mut FunctionIr, sp: u16) {
         return;
     }
     let read: HashSet<u16> = statements()
-        .flat_map(|stmt| velk_ir::ir::visit::statement_registers(stmt).1)
+        .flat_map(|stmt| vlk_ir::ir::visit::statement_registers(stmt).1)
         .collect();
     let unread = |register: u16| {
-        velk_ir::ir::is_temp(register)
+        vlk_ir::ir::is_temp(register)
             && !read.contains(&register)
             && !ir
                 .variable_registers
@@ -161,7 +161,7 @@ fn rebase_value(expr: &mut Expr, state: &Origins, sp: u16, frame: i64, pointer: 
             rebase_value(rhs, state, sp, frame, pointer);
         }
         other => {
-            for child in velk_ir::ir::visit::children_mut(other) {
+            for child in vlk_ir::ir::visit::children_mut(other) {
                 rebase_value(child, state, sp, frame, false);
             }
         }
@@ -307,7 +307,7 @@ fn frame_uses(
     }
     let constant_offset = matches!(expr, Expr::Bin { op: BinOp::Add, lhs, rhs }
         if matches!(lhs.as_ref(), Expr::Const(_)) || matches!(rhs.as_ref(), Expr::Const(_)));
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         frame_uses(
             child,
             state,
@@ -349,7 +349,7 @@ fn reload(
         }
         _ => false,
     };
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         reload(child, state, spills, sp, frame, pointer);
     }
 }

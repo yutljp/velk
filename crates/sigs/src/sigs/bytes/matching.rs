@@ -5,10 +5,10 @@ use std::time::Instant;
 
 use super::{DirectCall, MAX_BYTES, MIN_BYTES, constants, normalize, registers};
 use crate::sigs::{Database, Entry};
-use velk_base::deadline::passed;
-use velk_base::error::Result;
-use velk_loader::loader::library::{Candidate, Certainty, Evidence};
-use velk_loader::loader::{Function, Image};
+use vlk_base::deadline::passed;
+use vlk_base::error::Result;
+use vlk_loader::loader::library::{Candidate, Certainty, Evidence};
+use vlk_loader::loader::{Function, Image};
 
 pub enum MatchScope {
     Unnamed,
@@ -29,7 +29,7 @@ struct EntryIndex<'database> {
 }
 
 impl<'database> EntryIndex<'database> {
-    fn new(database: &'database Database, isa: velk_base::target::Isa) -> Self {
+    fn new(database: &'database Database, isa: vlk_base::target::Isa) -> Self {
         let mut by_bytes: HashMap<&[u8], Vec<&Entry>> = HashMap::new();
         let mut sizes = HashSet::new();
         for entry in &database.entries {
@@ -53,7 +53,7 @@ pub fn identify(
     }
     let index = EntryIndex::new(database, image.isa);
     let functions: Vec<_> = image.functions.values().collect();
-    let found = velk_base::parallel::map(&functions, |function| {
+    let found = vlk_base::parallel::map(&functions, |function| {
         if let Err(error) = passed(deadline) {
             return Err(error);
         }
@@ -242,7 +242,7 @@ fn addresses_by_name<'database>(
     for function in image.functions.values() {
         if !function
             .sources
-            .contains(&velk_loader::loader::NameSource::Signature)
+            .contains(&vlk_loader::loader::NameSource::Signature)
             && let Some(name) = &function.name
             && let Some(known) = addresses.get_mut(name.as_str())
         {
@@ -308,7 +308,7 @@ fn known_name(image: &Image, target: u64, expected: &str) -> bool {
     image.functions.get(&target).is_some_and(|function| {
         (!function
             .sources
-            .contains(&velk_loader::loader::NameSource::Signature)
+            .contains(&vlk_loader::loader::NameSource::Signature)
             && function.name.as_deref() == Some(expected))
             || function.aliases.iter().any(|alias| alias == expected)
     })

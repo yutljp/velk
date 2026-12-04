@@ -6,11 +6,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
-use velk::ir::Stmt;
-use velk::service::Binary;
+use vlk::ir::Stmt;
+use vlk::service::Binary;
 
 fn interfaces(path: &Path, name: &str, expected: &str) {
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--cache", "off", "-D"])
         .arg(path)
         .arg(name)
@@ -23,20 +23,20 @@ fn interfaces(path: &Path, name: &str, expected: &str) {
             .trim(),
         expected.trim()
     );
-    let code = format!("velk.open({path:?}).getFunction({name:?}).decompile()");
-    let output = velk::script::Engine::new()
+    let code = format!("vlk.open({path:?}).getFunction({name:?}).decompile()");
+    let output = vlk::script::Engine::new()
         .expect("the script engine starts")
         .run(&code, None);
     assert!(output.error.is_none(), "{:?}", output.error);
     assert_eq!(output.output.trim(), expected.trim());
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("the MCP server starts");
     let request = serde_json::json!({"jsonrpc":"2.0", "id":1, "method":"tools/call",
-        "params":{"name":"velk_run_script","arguments":{"code":code,"max_output_chars":20000}}});
+        "params":{"name":"vlk_run_script","arguments":{"code":code,"max_output_chars":20000}}});
     let output = common::mcp_request(child, &request);
     assert!(output.status.success());
     let response: serde_json::Value =
@@ -111,7 +111,7 @@ fn executable_section_stores_compile_and_match_native_memory() {
         let caller = binary.decompile(address, None, None).unwrap();
         assert!(caller.contains("hidden_stores("), "{arch}: {caller}");
         code.push_str(&caller);
-        let mut code = velk::render::combine(&code);
+        let mut code = vlk::render::combine(&code);
         for name in [
             "text_stores",
             "init_stores",
@@ -212,7 +212,7 @@ fn caller_memory_stores_use_named_stack_arguments() {
         assert_eq!(stores, 4, "{name}: {}", ir.render());
         let code = binary.decompile(address, None, None).unwrap();
         interfaces(&fixtures().join("stack.elf"), name, &code);
-        assert!(!code.contains("velk_entry_stack_pointer"), "{name}: {code}");
+        assert!(!code.contains("vlk_entry_stack_pointer"), "{name}: {code}");
         assert!(!code.contains("rsp"), "{name}: {code}");
         assert!(code.contains("arg_8"), "{name}: {code}");
         let source = fixtures().join(format!("{name}.c"));
@@ -264,8 +264,8 @@ fn caller_memory_stores_use_named_stack_arguments() {
 
 #[test]
 fn abi_spills_and_stack_outputs_compile_and_match_memory() {
-    use velk::ir::{BinOp, Block, Expr};
-    use velk::types::{CType, Convention, Param};
+    use vlk::ir::{BinOp, Block, Expr};
+    use vlk::types::{CType, Convention, Param};
 
     for (architecture, convention, spills, spill, output) in [
         ("x86_64", Convention::Win64, None, 8_i64, 40_i64),
@@ -279,7 +279,7 @@ fn abi_spills_and_stack_outputs_compile_and_match_memory() {
         let mut binary = Binary::open(&fixtures().join(format!("{architecture}.elf"))).unwrap();
         let address = binary.find("read_executable").unwrap().addr;
         let template = binary.analysis(address, None).unwrap().ir.clone();
-        let sp = velk::arch::stack_pointer(template.isa);
+        let sp = vlk::arch::stack_pointer(template.isa);
         let register = convention.arguments().first().copied().unwrap_or(0);
         let at = |offset: i64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64));
         let mut source =
@@ -329,11 +329,11 @@ fn abi_spills_and_stack_outputs_compile_and_match_memory() {
                         },
                     ],
                 }];
-                velk::passes::frame::drop_dead_frame_stores(&mut ir);
+                vlk::passes::frame::drop_dead_frame_stores(&mut ir);
                 assert_eq!(ir.blocks[0].stmts.len(), if read { 3 } else { 2 });
-                let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                 assert!(
-                    !code.contains("velk_entry_stack_pointer"),
+                    !code.contains("vlk_entry_stack_pointer"),
                     "{convention:?}: {code}"
                 );
                 assert!(
@@ -395,7 +395,7 @@ fn go_register_spills_disappear_from_every_interface() {
         let mut binary = Binary::open(&path).unwrap();
         let code = binary.decompile(address, None, None).unwrap();
         assert!(
-            !code.contains("velk_entry_stack_pointer"),
+            !code.contains("vlk_entry_stack_pointer"),
             "{fixture}: {code}"
         );
         assert!(
@@ -454,7 +454,7 @@ fn executable_memory_loads_and_stores_remain() {
             interfaces(&path, name, &rendered);
             code.push_str(&rendered);
         }
-        code = velk::render::combine(&code);
+        code = vlk::render::combine(&code);
         code.insert_str(0, "#define _GNU_SOURCE\n#include <sys/mman.h>\n");
         code.push_str("\nint main(void) {\n\
           uint32_t *memory = mmap((void *)0x810000,4096,PROT_READ|PROT_WRITE|PROT_EXEC,MAP_PRIVATE|MAP_ANONYMOUS|MAP_FIXED,-1,0);\n\
@@ -489,8 +489,8 @@ fn executable_memory_loads_and_stores_remain() {
 
 #[test]
 fn stores_crossing_the_frame_boundary_keep_caller_bytes() {
-    use velk::ir::{BinOp, Block, Expr};
-    use velk::types::{CType, Param};
+    use vlk::ir::{BinOp, Block, Expr};
+    use vlk::types::{CType, Param};
 
     let mut code = String::new();
     let mut checks = String::new();
@@ -498,7 +498,7 @@ fn stores_crossing_the_frame_boundary_keep_caller_bytes() {
         let mut binary = Binary::open(&fixtures().join(format!("{arch}.elf"))).unwrap();
         let address = binary.find("read_executable").unwrap().addr;
         let template = binary.analysis(address, None).unwrap().ir.clone();
-        let sp = velk::arch::stack_pointer(template.isa);
+        let sp = vlk::arch::stack_pointer(template.isa);
         for width in [1, 2, 4, 8] {
             let name = format!("crossing_{architecture}_{width}");
             let mut ir = template.clone();
@@ -524,17 +524,17 @@ fn stores_crossing_the_frame_boundary_keep_caller_bytes() {
                 ],
             }];
             ir.name = Some(name.clone());
-            velk::passes::frame::drop_dead_frame_stores(&mut ir);
-            let rendered = velk::render::render(&ir, &[], &Default::default(), &[]);
-            assert!(!rendered.contains("velk_entry_stack_pointer"), "{rendered}");
+            vlk::passes::frame::drop_dead_frame_stores(&mut ir);
+            let rendered = vlk::render::render(&ir, &[], &Default::default(), &[]);
+            assert!(!rendered.contains("vlk_entry_stack_pointer"), "{rendered}");
             code.push_str(&format!("\nuint8_t *{name}_{address:x}_arg_0;\n"));
             code.push_str(&rendered);
             let destination = if width == 1 { 16 } else { 15 };
             checks.push_str(&format!("memset(memory,0xa5,64); memset(expected,0xa5,64); memcpy(expected+{destination},&value,{width}); {name}_{address:x}_arg_0 = (uint8_t *)memory + 16; {name}(value); if (memcmp(memory,expected,64)) return 1;\n"));
         }
     }
-    code = velk::render::combine(&code);
-    code.push_str(&format!("\n#include <string.h>\nstatic uint64_t memory[8];\nuint64_t velk_entry_stack_pointer(void) {{ return (uintptr_t)memory+16; }}\nint main(void) {{ unsigned char expected[64]; uint64_t value=0x8123456789abcdef; {checks} return 0; }}\n"));
+    code = vlk::render::combine(&code);
+    code.push_str(&format!("\n#include <string.h>\nstatic uint64_t memory[8];\nuint64_t vlk_entry_stack_pointer(void) {{ return (uintptr_t)memory+16; }}\nint main(void) {{ unsigned char expected[64]; uint64_t value=0x8123456789abcdef; {checks} return 0; }}\n"));
     let source = fixtures().join("crossing.c");
     let executable = fixtures().join("crossing");
     std::fs::write(&source, &code).unwrap();

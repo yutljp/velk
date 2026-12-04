@@ -1,8 +1,8 @@
 # Command-line guide
 
 Every command names one operation, then the input file, then the operation's arguments:
-`velk <OPERATION> [OPTIONS] INPUT [FUNCTION]`. A function is a name or a virtual address.
-`velk --help` lists every option.
+`vlk <OPERATION> [OPTIONS] INPUT [FUNCTION]`. A function is a name or a virtual address.
+`vlk --help` lists every option.
 
 ## Operations
 
@@ -34,7 +34,7 @@ Every command names one operation, then the input file, then the operation's arg
 ## Output
 
 Disassembly comments name recognized string literals, function and import targets,
-data symbols and decoded strings. `velk --disasm --json` prints instruction records with
+data symbols and decoded strings. `vlk --disasm --json` prints instruction records with
 `addr`, `instruction` and `comment` fields; `f.disasm()` in scripts returns the same records.
 
 `-D --addresses` appends instruction addresses to statements, and `-D --json` prints
@@ -42,7 +42,7 @@ pseudo-C with a line-to-address map. See [instruction addresses](INSTRUCTION_ADD
 
 ## Threads
 
-Whole-binary work uses the available CPU cores. Set `VELK_THREADS=1` to run with one
+Whole-binary work uses the available CPU cores. Set `VLK_THREADS=1` to run with one
 worker, or another positive integer to limit workers. Results remain in function order.
 
 ## Input selection
@@ -55,19 +55,19 @@ Headerless code and packed executables are described in [input](INPUT.md).
 
 ## Saved analysis and annotations
 
-Opening a binary saves analysis in `<binary>.velk-cache`. Move it with `--cache PATH` or
-`VELK_CACHE`, or disable it with `--cache off` (`VELK_CACHE=off`). See
+Opening a binary saves analysis in `<binary>.vlk-cache`. Move it with `--cache PATH` or
+`VLK_CACHE`, or disable it with `--cache off` (`VLK_CACHE=off`). See
 [saved analysis](ANALYSIS_CACHE.md).
 
 Names, types and comments set with `--annotate` are stored in a project file,
-`<binary>.velk.json` by default; `--project PATH` selects another file. The
-`binary` topic of `velk --api-docs` describes the annotation targets.
+`<binary>.vlk.json` by default; `--project PATH` selects another file. The
+`binary` topic of `vlk --api-docs` describes the annotation targets.
 
 ## Scripts and the JSON server
 
-`velk --run script.js` runs a JavaScript file against the [script API](../src/script/api/index.md).
+`vlk --run script.js` runs a JavaScript file against the [script API](../src/script/api/index.md).
 
-`velk --serve` reads newline-delimited JSON requests. Each request contains `id`, `code`,
+`vlk --serve` reads newline-delimited JSON requests. Each request contains `id`, `code`,
 and optionally `timeout_ms`; each reply contains the same `id`, a JSON `result` or an
 `error` with `message` and `stack`, and a `log` array. Results are not truncated.
 JavaScript globals, opened binaries and symbolic states persist for the life of the
@@ -75,7 +75,7 @@ process; dispose symbolic states when they are no longer needed. Each log contai
 that request's output, and an error or timeout does not end the session.
 
 ```sh
-printf '%s\n' '{"id":1,"code":"console.log(\"hello\"); ({answer:42})"}' | velk --serve
+printf '%s\n' '{"id":1,"code":"console.log(\"hello\"); ({answer:42})"}' | vlk --serve
 ```
 
-`velk --api-docs` lists the embedded API topics, and `velk --api-docs emulation` prints one.
+`vlk --api-docs` lists the embedded API topics, and `vlk --api-docs emulation` prints one.

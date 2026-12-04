@@ -1,8 +1,8 @@
 //! A32 entry addresses recorded in the ARM exception index.
 
 use std::time::Instant;
-use velk_base::error::Result;
-use velk_loader::loader::{ArmMode, Image};
+use vlk_base::error::Result;
+use vlk_loader::loader::{ArmMode, Image};
 
 pub(super) fn arm_starts(image: &Image, deadline: Option<Instant>) -> Result<Vec<u64>> {
     let mut starts = Vec::new();
@@ -18,7 +18,7 @@ pub(super) fn arm_starts(image: &Image, deadline: Option<Instant>) -> Result<Vec
         }
         let mut previous = None;
         for (index, entry) in bytes.as_chunks::<8>().0.iter().enumerate() {
-            if let Err(error) = velk_base::deadline::passed(deadline) {
+            if let Err(error) = vlk_base::deadline::passed(deadline) {
                 return Err(error);
             }
             let word =

@@ -9,15 +9,15 @@
 0x140001070 16 reg_div dynamic
 0x140001080 16 reg_mod dynamic
 0x140001090 30 - entry
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint64_t g_140003000; /* address: 0x140003000 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x140001000 reg_add
 -- decompile
-/* velk pseudo-C: reg_add @ 0x140001000 */
+/* vlk pseudo-C: reg_add @ 0x140001000 */
 int32_t reg_add(uint32_t a0, uint32_t a1) {
     return a0 + a1;
 }
@@ -34,7 +34,7 @@ fn reg_add @ 0x140001000 (size 16)
 
 == 0x140001010 reg_mul
 -- decompile
-/* velk pseudo-C: reg_mul @ 0x140001010 */
+/* vlk pseudo-C: reg_mul @ 0x140001010 */
 int32_t reg_mul(uint32_t a0, uint32_t a1) {
     return a0 * a1;
 }
@@ -51,7 +51,7 @@ fn reg_mul @ 0x140001010 (size 16)
 
 == 0x140001020 reg_sign
 -- decompile
-/* velk pseudo-C: reg_sign @ 0x140001020 */
+/* vlk pseudo-C: reg_sign @ 0x140001020 */
 int32_t reg_sign(int32_t a0, int32_t a1) {
     return (int16_t)a1 + (int8_t)a0;
 }
@@ -68,7 +68,7 @@ fn reg_sign @ 0x140001020 (size 16)
 
 == 0x140001030 reg_max
 -- decompile
-/* velk pseudo-C: reg_max @ 0x140001030 */
+/* vlk pseudo-C: reg_max @ 0x140001030 */
 int32_t reg_max(int32_t a0, int32_t a1) {
     return (a0 > a1 ? a0 : a1);
 }
@@ -85,7 +85,7 @@ fn reg_max @ 0x140001030 (size 16)
 
 == 0x140001040 reg_negative
 -- decompile
-/* velk pseudo-C: reg_negative @ 0x140001040 */
+/* vlk pseudo-C: reg_negative @ 0x140001040 */
 int32_t reg_negative(int32_t a0) {
     return (uint32_t)a0 >> 31;
 }
@@ -102,7 +102,7 @@ fn reg_negative @ 0x140001040 (size 16)
 
 == 0x140001050 reg_abs
 -- decompile
-/* velk pseudo-C: reg_abs @ 0x140001050 */
+/* vlk pseudo-C: reg_abs @ 0x140001050 */
 int32_t reg_abs(int32_t a0) {
     return ((int32_t)-(uint32_t)a0 < 0 ? a0 : -(uint32_t)a0);
 }
@@ -119,25 +119,25 @@ fn reg_abs @ 0x140001050 (size 16)
 
 == 0x140001060 msg_first
 -- decompile
-/* velk pseudo-C: msg_first @ 0x140001060 */
-/* ref: 0x140003000 -> 0x140002000 "velk-ref-string" */
+/* vlk pseudo-C: msg_first @ 0x140001060 */
+/* ref: 0x140003000 -> 0x140002000 "test-ref-string" */
 int32_t msg_first(void) {
     return *(int8_t *)(g_140003000 + 0x1);
 }
 -- signature
 int32_t ()
 -- references
-0x140003000 -> 0x140002000 "velk-ref-string"
+0x140003000 -> 0x140002000 "test-ref-string"
 -- ir
 fn msg_first @ 0x140001060 (size 16)
   blk0 @ 0x140001060:
     ret (sext8(load8((load64(#0x140003000) + #0x1))) & #0xffffffff)
 -- card
-{"addr":"0x140001060","approxTokens":114,"blocks":1,"hardReasons":[],"name":"msg_first","nameHints":["velk_ref_string"],"nameSources":["dynamic"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"sizeEstimated":true,"strings":["velk-ref-string"],"unsupported":0}
+{"addr":"0x140001060","approxTokens":114,"blocks":1,"hardReasons":[],"name":"msg_first","nameHints":["test_ref_string"],"nameSources":["dynamic"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"sizeEstimated":true,"strings":["test-ref-string"],"unsupported":0}
 
 == 0x140001070 reg_div
 -- decompile
-/* velk pseudo-C: reg_div @ 0x140001070 */
+/* vlk pseudo-C: reg_div @ 0x140001070 */
 int32_t reg_div(int32_t a0, int32_t a1) {
     return (int64_t)a0 / a1;
 }
@@ -154,7 +154,7 @@ fn reg_div @ 0x140001070 (size 16)
 
 == 0x140001080 reg_mod
 -- decompile
-/* velk pseudo-C: reg_mod @ 0x140001080 */
+/* vlk pseudo-C: reg_mod @ 0x140001080 */
 int32_t reg_mod(int32_t a0, int32_t a1) {
     return (int64_t)a0 % a1;
 }
@@ -171,7 +171,7 @@ fn reg_mod @ 0x140001080 (size 16)
 
 == 0x140001090 -
 -- decompile
-/* velk pseudo-C: sub_140001090 @ 0x140001090 */
+/* vlk pseudo-C: sub_140001090 @ 0x140001090 */
 int64_t sub_140001090(void) {
     int64_t local_0; /* [sp-8] */
 

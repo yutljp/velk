@@ -14,7 +14,7 @@ use gimli::{
 };
 
 use crate::loader::Image;
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 /// One frame description: the code it covers and whether that code starts
 /// a function, or continues one inside its frame.
@@ -71,13 +71,13 @@ fn eh_frame_and_bases(
         return None;
     };
     let mut eh_frame = EhFrame::new(bytes, LittleEndian);
-    eh_frame.set_address_size(velk_arch::arch::pointer_bytes(image.isa));
+    eh_frame.set_address_size(vlk_arch::arch::pointer_bytes(image.isa));
     let bases = BaseAddresses::default().set_eh_frame(section.vaddr);
     Some((eh_frame, bases))
 }
 
 pub(crate) fn frames(image: &Image) -> Vec<Frame> {
-    if image.format == velk_base::target::Format::Pe {
+    if image.format == vlk_base::target::Format::Pe {
         return pe::frames(image);
     }
     let Some((eh_frame, bases)) = eh_frame_and_bases(image) else {
@@ -233,7 +233,7 @@ mod probe {
     #[test]
     #[ignore]
     fn dump_frames() {
-        let path = std::env::var("VELK_FIXTURE").expect("set VELK_FIXTURE");
+        let path = std::env::var("VLK_FIXTURE").expect("set VLK_FIXTURE");
         let image = crate::loader::load_file(std::path::Path::new(&path)).expect("loads");
         for frame in super::frames(&image) {
             println!("0x{:x} {} {:?}", frame.start, frame.size, frame.kind);
@@ -246,7 +246,7 @@ mod tests {
     #[test]
     fn the_table_has_the_stack_as_on_entry_only_outside_the_frame() {
         use gimli::Register;
-        use velk_base::target::Isa;
+        use vlk_base::target::Isa;
 
         for (isa, expected) in [
             (Isa::I386, (4, 8, 4)),

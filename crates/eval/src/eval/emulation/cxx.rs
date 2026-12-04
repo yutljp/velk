@@ -2,7 +2,7 @@
 
 use super::{Runner, Stop};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
-use velk_types::types::{CallKind, Convention};
+use vlk_types::types::{CallKind, Convention};
 
 struct Adapter<'runner, 'image> {
     runner: &'runner mut Runner<'image>,
@@ -33,10 +33,10 @@ impl Runner<'_> {
         convention: Convention,
         kind: CallKind,
     ) -> Result<u64, Stop> {
-        if velk_arch::arch::pointer_bytes(self.program.image.isa) != 8
+        if vlk_arch::arch::pointer_bytes(self.program.image.isa) != 8
             || !matches!(
                 self.program.image.format,
-                velk_base::target::Format::Elf | velk_base::target::Format::MachO
+                vlk_base::target::Format::Elf | vlk_base::target::Format::MachO
             )
         {
             return Err(Stop::Error(
@@ -75,16 +75,15 @@ impl Machine for Adapter<'_, '_> {
         self.runner.argument(index, self.convention, self.kind)
     }
     fn indirect_result(&mut self) -> Result<u64, Stop> {
-        match velk_types::types::Convention::of(self.isa(), self.format(), false).indirect_result()
-        {
-            Some(register) => self.runner.eval(&velk_ir::ir::Expr::reg(register, 64)),
+        match vlk_types::types::Convention::of(self.isa(), self.format(), false).indirect_result() {
+            Some(register) => self.runner.eval(&vlk_ir::ir::Expr::reg(register, 64)),
             None => self.argument(0),
         }
     }
-    fn isa(&self) -> velk_base::target::Isa {
+    fn isa(&self) -> vlk_base::target::Isa {
         self.runner.program.image.isa
     }
-    fn format(&self) -> velk_base::target::Format {
+    fn format(&self) -> vlk_base::target::Format {
         self.runner.program.image.format
     }
     fn locale(&self) -> Option<cxx::Locale> {
@@ -93,7 +92,7 @@ impl Machine for Adapter<'_, '_> {
     fn character_result(&self, byte: u8) -> Result<u64, Stop> {
         // Darwin's arm64 ABI extends signed char results to 32 bits.
         let image = &self.runner.program.image;
-        if velk_base::target::apple_arm64(image.isa, image.format) {
+        if vlk_base::target::apple_arm64(image.isa, image.format) {
             Ok(u64::from(i32::from(byte as i8) as u32))
         } else {
             Ok(u64::from(byte))

@@ -1,8 +1,8 @@
 //! Deterministic execution of a Windows thread when its handle is waited on.
 
-use velk_analysis::ssa::ranges::Fact;
-use velk_ir::ir::RegRef;
-use velk_types::types::Convention;
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_ir::ir::RegRef;
+use vlk_types::types::Convention;
 
 use super::{Runner, Stop, TlsReason};
 
@@ -82,8 +82,8 @@ impl Runner<'_> {
                 Err(Stop::ThreadExit(args[0] as u32))
             }
             "GetExitCodeThread" => {
-                let mask = velk_ir::ir::semantics::mask(
-                    u32::from(velk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
+                let mask = vlk_ir::ir::semantics::mask(
+                    u32::from(vlk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
                 );
                 if args[0] == mask - 1 {
                     return match self.store_bytes(args[1], &259u32.to_le_bytes()) {
@@ -102,8 +102,8 @@ impl Runner<'_> {
                 }
             }
             "WaitForSingleObject" => {
-                let mask = velk_ir::ir::semantics::mask(
-                    u32::from(velk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
+                let mask = vlk_ir::ir::semantics::mask(
+                    u32::from(vlk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
                 );
                 if args[0] == mask - 1 {
                     if args[1] as u32 == 0 {
@@ -147,8 +147,8 @@ impl Runner<'_> {
     }
 
     fn thread_handle(&self, handle: u64) -> u64 {
-        let mask = velk_ir::ir::semantics::mask(
-            u32::from(velk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
+        let mask = vlk_ir::ir::semantics::mask(
+            u32::from(vlk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
         );
         if handle == mask - 1 {
             self.windows_state().active_thread.unwrap_or(handle)
@@ -165,7 +165,7 @@ impl Runner<'_> {
         }
         let thread = &self.windows_state().threads[&handle];
         let (start, parameter, id) = (thread.start, thread.parameter, thread.id);
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let parent_teb = self.windows_teb();
         let peb = self.machine.load(parent_teb + u64::from(width) * 12, width);
         let memory = self.machine.strict_memory.as_mut().expect("strict memory");
@@ -188,7 +188,7 @@ impl Runner<'_> {
         }
         self.machine
             .registers
-            .insert(velk_analysis::lift::execution::DIRECTION, 0);
+            .insert(vlk_analysis::lift::execution::DIRECTION, 0);
         let tls_register =
             crate::emulation::tls::register(&self.program.image).expect("Windows TLS register");
         self.machine.registers.insert(tls_register, teb);
@@ -206,7 +206,7 @@ impl Runner<'_> {
         }
         self.assign_fact(
             RegRef {
-                index: velk_arch::arch::stack_pointer(self.program.image.isa),
+                index: vlk_arch::arch::stack_pointer(self.program.image.isa),
                 width: width * 8,
             },
             Fact::constant(stack_end - 0x100),

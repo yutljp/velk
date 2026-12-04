@@ -97,7 +97,7 @@ pub struct OpenOptions {
     /// Emulation bounds and stop address for ELF unpacking.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unpack: Option<crate::unpack::Options>,
-    /// Persistent cache path or false to disable it; omission uses `VELK_CACHE`.
+    /// Persistent cache path or false to disable it; omission uses `VLK_CACHE`.
     #[serde(default)]
     pub cache: Option<CacheLocation>,
 }

@@ -153,7 +153,7 @@ def sample_memory(output, count=240):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=pathlib.Path)
-    parser.add_argument("--bin", default="target/release/velk")
+    parser.add_argument("--bin", default="target/release/vlk")
     parser.add_argument("--fixture", action="append", help="Measure only this fixture (repeatable)")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)

@@ -3,15 +3,15 @@
 0x210238 84 - unwind,prologue
 0x21028c 116 - unwind,prologue
 0x210300 128 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_220380; /* address: 0x220380 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2101d4 -
 -- decompile
-/* velk pseudo-C: sub_2101d4 @ 0x2101d4 */
+/* vlk pseudo-C: sub_2101d4 @ 0x2101d4 */
 /* ref: 0x220380 .bss */
 int32_t sub_2101d4(int32_t a0) {
     uint32_t result; /* [sp-8] */
@@ -54,7 +54,7 @@ fn <unnamed> @ 0x2101d4 (size 100)
 
 == 0x210238 -
 -- decompile
-/* velk pseudo-C: sub_210238 @ 0x210238 */
+/* vlk pseudo-C: sub_210238 @ 0x210238 */
 /* ref: 0x220380 .bss */
 int32_t sub_210238(int32_t a0) {
     int32_t local_0; /* [sp-4] */
@@ -95,7 +95,7 @@ fn <unnamed> @ 0x210238 (size 84)
 
 == 0x21028c -
 -- decompile
-/* velk pseudo-C: sub_21028c @ 0x21028c */
+/* vlk pseudo-C: sub_21028c @ 0x21028c */
 /* ref: 0x220380 .bss */
 int32_t sub_21028c(int32_t a0) {
     uint32_t result; /* [sp-8] */
@@ -146,7 +146,7 @@ fn <unnamed> @ 0x21028c (size 116)
 
 == 0x210300 -
 -- decompile
-/* velk pseudo-C: sub_210300 @ 0x210300 */
+/* vlk pseudo-C: sub_210300 @ 0x210300 */
 int32_t sub_210300(uint32_t *a0, int32_t a1, int32_t a2) {
     int32_t i; /* [sp-1c] */
 

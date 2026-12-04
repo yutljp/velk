@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::render::Symbols;
 use crate::render::structure::Node;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(in crate::render) enum NamedPlace {
@@ -15,7 +15,7 @@ fn reads(expr: &Expr, counter: &NamedPlace) -> bool {
     match (counter, expr) {
         (NamedPlace::Register(index), Expr::Reg { index: read, .. }) => index == read,
         (NamedPlace::Slot(addr), Expr::Load { addr: read, .. }) if addr == read.as_ref() => true,
-        _ => velk_ir::ir::visit::children(expr)
+        _ => vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| reads(child, counter)),
     }
@@ -309,16 +309,16 @@ pub(in crate::render) fn infer_with_nodes(
                 callee.and_then(|name| {
                     symbols
                         .library_prototypes
-                        .get(&velk_types::types::sanitize(name))
+                        .get(&vlk_types::types::sanitize(name))
                         .or_else(|| {
-                            velk_prototypes::prototypes::of(
+                            vlk_prototypes::prototypes::of(
                                 name,
-                                symbols.target_format == Some(velk_base::target::Format::MachO),
+                                symbols.target_format == Some(vlk_base::target::Format::MachO),
                             )
                         })
                 })
             });
-        let hints = callee.and_then(velk_prototypes::prototypes::effects::lookup);
+        let hints = callee.and_then(vlk_prototypes::prototypes::effects::lookup);
         let naming = hints.and_then(|effects| effects.naming.as_ref());
         if let Some(args) = args {
             for (position, arg) in args.iter().enumerate() {
@@ -388,7 +388,7 @@ pub(in crate::render) fn infer_with_nodes(
         if integer_or_unknown(
             ir,
             symbols,
-            types.get_or_insert_with(|| velk_analysis::analysis::variables::types(ir)),
+            types.get_or_insert_with(|| vlk_analysis::analysis::variables::types(ir)),
             &mut slot_types,
             &counter,
         ) {
@@ -434,15 +434,15 @@ pub(in crate::render) fn reserved<'symbols>(
             .chain(ir.stack_params.iter().map(|param| param.name.clone())),
     );
     if let Some(name) = &ir.name {
-        names.insert(velk_types::types::sanitize(name));
+        names.insert(vlk_types::types::sanitize(name));
     }
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         names.extend(
             writes
                 .into_iter()
                 .chain(reads)
-                .map(|index| velk_ir::ir::reg_name(ir.isa, index, 64)),
+                .map(|index| vlk_ir::ir::reg_name(ir.isa, index, 64)),
         );
     }
     for ty in ir

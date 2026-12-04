@@ -8,9 +8,9 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::service::Binary;
-use velk::service::OpenOptions;
-use velk::unpack;
+use vlk::service::Binary;
+use vlk::service::OpenOptions;
+use vlk::unpack;
 
 fn directory(name: &str) -> PathBuf {
     let directory = common::root()
@@ -122,22 +122,22 @@ fn encrypted_entry_code_is_recovered_for_each_linux_architecture() {
         assert_eq!(report.stop_reason, "written code reached", "{name}");
         assert_eq!(
             report.new_entry.as_deref(),
-            Some(velk::addr::format(target_address).as_str())
+            Some(vlk::addr::format(target_address).as_str())
         );
         assert!(report.steps > 0, "{name}");
         assert!(!report.mapped_regions.is_empty(), "{name}");
         assert!(
             report.written_regions.iter().any(|region| {
-                region.address == velk::addr::format(target_address)
+                region.address == vlk::addr::format(target_address)
                     && region.size == expected.len() as u64
             }),
             "{name}: {report:?}"
         );
         assert!(
             report.executed_regions.iter().any(|region| {
-                target_address >= velk::addr::parse(&region.address).unwrap_or(u64::MAX)
+                target_address >= vlk::addr::parse(&region.address).unwrap_or(u64::MAX)
                     && target_address
-                        .saturating_sub(velk::addr::parse(&region.address).unwrap_or(u64::MAX))
+                        .saturating_sub(vlk::addr::parse(&region.address).unwrap_or(u64::MAX))
                         < region.size
             }),
             "{name}: {report:?}"
@@ -370,14 +370,14 @@ fn windows_programs_are_recovered_with_the_imports_they_resolve() {
         assert_eq!(report.stop_reason, "written code reached", "{architecture}");
         assert_eq!(
             report.new_entry.as_deref(),
-            Some(velk::addr::format(payload).as_str()),
+            Some(vlk::addr::format(payload).as_str()),
             "{architecture}"
         );
         assert!(
             report
                 .written_regions
                 .iter()
-                .any(|region| region.address == velk::addr::format(payload)),
+                .any(|region| region.address == vlk::addr::format(payload)),
             "{architecture}: {report:?}"
         );
         // The function the program resolved by name is called by name.
@@ -478,13 +478,13 @@ fn code_a_windows_program_runs_from_allocated_memory_is_followed() {
         );
         assert_eq!(
             report.new_entry.as_deref(),
-            Some(velk::addr::format(payload).as_str()),
+            Some(vlk::addr::format(payload).as_str()),
             "{architecture}: {report:?}"
         );
         // The copy in allocated memory is no part of the recovered program.
         assert!(
             report.mapped_regions.iter().all(|region| {
-                velk::addr::parse(&region.address)
+                vlk::addr::parse(&region.address)
                     .is_some_and(|address| binary.image().section_at(address).is_some())
             }),
             "{architecture}: {report:?}"
@@ -623,14 +623,14 @@ fn a_program_mapped_into_allocated_memory_is_recovered() {
         let reached = report
             .new_entry
             .as_deref()
-            .and_then(velk::addr::parse)
+            .and_then(vlk::addr::parse)
             .expect("the entry reached");
         // One region: the program where it was mapped, away from where
         // its file asks to be loaded.
         let [region] = report.mapped_regions.as_slice() else {
             panic!("{architecture}: {report:?}");
         };
-        let base = velk::addr::parse(&region.address).expect("the base");
+        let base = vlk::addr::parse(&region.address).expect("the base");
         assert_ne!(base, carried.relative_address_base(), "{architecture}");
         assert_eq!(reached, base + entry, "{architecture}: {report:?}");
         let printed = binary
@@ -703,7 +703,7 @@ fn user_stop_and_non_packed_bounds_are_reported() {
     let original = Binary::open(&input).expect("opening fixture");
     let target = original.find("target").expect("finding target").addr;
     let options = unpack::Options {
-        stop_address: Some(velk::addr::format(target)),
+        stop_address: Some(vlk::addr::format(target)),
         ..unpack::Options::default()
     };
     let binary = Binary::open_input(&input, None, &unpack_options(options)).expect("stop address");
@@ -712,7 +712,7 @@ fn user_stop_and_non_packed_bounds_are_reported() {
     assert_eq!(report.stop_reason, "requested address");
     assert_eq!(
         report.new_entry.as_deref(),
-        Some(velk::addr::format(target).as_str())
+        Some(vlk::addr::format(target).as_str())
     );
 
     let mut sectionless_bytes = fs::read(&input).expect("reading fixture ELF");
@@ -849,10 +849,10 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
         &input,
     );
     let path = serde_json::to_string(&input).expect("JSON path");
-    let opening = format!("const b=velk.open({path},{{cache:false,unpack:{{stepLimit:1000}}}})");
+    let opening = format!("const b=vlk.open({path},{{cache:false,unpack:{{stepLimit:1000}}}})");
     let script = format!("{opening}; JSON.stringify(b.unpacking)");
 
-    let command = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let command = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--unpack", "-D"])
         .arg(&input)
         .arg("target")
@@ -867,8 +867,8 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
         .find("target")
         .expect("finding CLI stop address")
         .addr;
-    let stop_address = velk::addr::format(target);
-    let command = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let stop_address = vlk::addr::format(target);
+    let command = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--unpack", "--unpack-at"])
         .arg(stop_address)
         .args(["-D"])
@@ -880,7 +880,7 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
     assert!(String::from_utf8_lossy(&command.stderr).contains("stop reason: requested address"));
 
     for operation in ["--iocs", "--strings"] {
-        let command = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let command = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--unpack")
             .arg(operation)
             .arg(&input)
@@ -891,7 +891,7 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
     }
 
     let saved = directory.join("cli-unpacked.elf");
-    let command = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let command = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--unpack", "--save-unpacked"])
         .arg(&saved)
         .arg("--sections")
@@ -913,7 +913,7 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
         format!("{opening}; console.log(JSON.stringify(b.unpacking))"),
     )
     .expect("writing script");
-    let command = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let command = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--run")
         .arg(&script_path)
         .output()
@@ -923,7 +923,7 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
     assert_eq!(script_report["status"], "unpacked");
     assert_eq!(script_report["stopReason"], "written code reached");
 
-    let mut server = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut server = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -943,7 +943,7 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
     drop(server_input);
     assert!(server.wait().expect("serve exit").success());
 
-    let mut mcp = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -952,7 +952,7 @@ fn cli_script_mcp_and_serve_return_unpack_reports() {
     writeln!(
         mcp.stdin.take().expect("MCP stdin"),
         "{}",
-        json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":script}}})
+        json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":script}}})
     )
     .expect("MCP request");
     let response: Value =

@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use velk::project::{self, Annotation, Project, Target};
-use velk::service::Binary;
+use vlk::project::{self, Annotation, Project, Target};
+use vlk::service::Binary;
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -84,7 +84,7 @@ __attribute__((nodebug)) int32_t stack_work(int32_t x) { int32_t slots[4]; slots
         .expect("test annotation can be saved");
     }
     fn cli(&self, args: &[&str]) -> std::process::Output {
-        Command::new(env!("CARGO_BIN_EXE_velk"))
+        Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg(match args[0] {
                 "set" => "--annotate",
                 "get" => "--annotation",
@@ -174,7 +174,7 @@ fn cli_round_trip_persistence_and_json_errors() {
             .success()
     );
     assert_eq!(project::load(&fixture.binary).unwrap().unwrap(), project);
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-D")
         .arg(&fixture.binary)
         .arg("sum_values")
@@ -233,7 +233,7 @@ fn concurrent_process_writers_preserve_every_edit() {
     let fixture = Fixture::new();
     let mut children = Vec::new();
     for address in 0..12 {
-        children.push(Command::new(env!("CARGO_BIN_EXE_velk")).arg("--annotate").arg(&fixture.binary)
+        children.push(Command::new(env!("CARGO_BIN_EXE_vlk")).arg("--annotate").arg(&fixture.binary)
             .arg(json!({"target":{"kind":"comment","address":address},"text":format!("comment {address}")}).to_string())
             .stdout(std::process::Stdio::null()).spawn().unwrap());
     }
@@ -457,14 +457,14 @@ fn definition_origins_rename_locals_without_changing_results() {
 
 #[test]
 fn parse_errors_are_human_readable() {
-    let help = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let help = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--help")
         .output()
         .unwrap();
     assert_eq!(help.status.code(), Some(0));
     assert!(help.stderr.is_empty());
     assert!(String::from_utf8_lossy(&help.stdout).contains("JSON errors after argument parsing"));
-    let empty = Command::new(env!("CARGO_BIN_EXE_velk")).output().unwrap();
+    let empty = Command::new(env!("CARGO_BIN_EXE_vlk")).output().unwrap();
     assert_eq!(empty.status.code(), Some(2));
     assert!(empty.stderr.is_empty());
     assert_eq!(empty.stdout, help.stdout);
@@ -475,7 +475,7 @@ fn parse_errors_are_human_readable() {
         vec!["--annotations"],
         vec!["--functions", "binary", "--limit", "invalid"],
     ] {
-        let failure = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let failure = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(args)
             .output()
             .unwrap();
@@ -624,8 +624,8 @@ fn generated_function_and_macro_names_are_reserved() {
     let fixture = Fixture::new();
     for name in [
         "sub_401000",
-        "VELK_add_lanes32",
-        "velk_entry_stack_pointer",
+        "VLK_add_lanes32",
+        "vlk_entry_stack_pointer",
         "va_arg",
     ] {
         let result = fixture.cli(&[
@@ -655,7 +655,7 @@ fn operation_helper_collisions_fail_before_c_is_returned() {
         binary
             .decompile(address, None, None)
             .unwrap()
-            .contains("#define VELK_add_lanes32")
+            .contains("#define VLK_add_lanes32")
     );
     fixture.set(json!({"target":{"kind":"function","address":address},"name":"add_lanes32"}));
     let error = binary.decompile(address, None, None).unwrap_err();
@@ -680,7 +680,7 @@ fn shared_declarations_compile_once_across_callees_and_callers() {
     }
     let first = binary.decompile(add, None, None).unwrap();
     let second = binary.decompile(relay, None, None).unwrap();
-    let combined = velk::render::combine(&format!("{first}{second}"));
+    let combined = vlk::render::combine(&format!("{first}{second}"));
     assert_eq!(combined.matches("struct record {").count(), 1, "{combined}");
     fixture.compile_and_run(&format!("{combined}\nstruct pair {{int32_t first; int32_t second;}}; int32_t add_pair(struct pair *); int32_t relay_pair(struct pair *);\nint main(void) {{ struct record r={{17,-5}}; struct pair expected={{17,-5}}; return user_add(&r)!=add_pair(&expected) || user_relay(&r)!=relay_pair(&expected); }}"));
 }
@@ -697,7 +697,7 @@ fn custom_project_path_supports_read_only_binary_directories() {
     let original = permissions.clone();
     permissions.set_readonly(true);
     std::fs::set_permissions(&directory, permissions).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--annotate")
         .arg(&binary)
         .arg(r#"{"target":{"kind":"function","address":"0x0"},"name":"renamed"}"#)

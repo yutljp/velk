@@ -4,11 +4,11 @@ pub use checked::checked_frame_slot;
 pub(crate) use i386::settle_i386;
 
 use std::collections::HashMap;
-use velk_arch::arch::stack_pointer;
+use vlk_arch::arch::stack_pointer;
 
 use crate::passes::{copies, frame};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::EntryAlignment;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::EntryAlignment;
 
 /// What a frame displacement is followed with: the stack pointer, what is
 /// known of it on entry, and whether addresses are 32 bits wide.
@@ -41,7 +41,7 @@ impl Stack {
         Self {
             sp,
             alignment: ir.entry_alignment,
-            narrow: velk_arch::arch::pointer_bytes(ir.isa) == 4,
+            narrow: vlk_arch::arch::pointer_bytes(ir.isa) == 4,
         }
     }
 
@@ -94,7 +94,7 @@ pub fn settle(ir: &mut FunctionIr) {
 }
 
 fn settle_unchecked(ir: &mut FunctionIr) {
-    if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
+    if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
         settle_i386(ir);
     }
     // A declared call reads the stack pointer as it stands at the call.
@@ -136,7 +136,7 @@ fn address_escapes(ir: &FunctionIr, frames: &[Option<i64>]) -> bool {
         }
         match expr {
             Expr::Load { addr, .. } if frame_slot(addr, frame, sp).is_some() => false,
-            _ => velk_ir::ir::visit::children(expr)
+            _ => vlk_ir::ir::visit::children(expr)
                 .into_iter()
                 .any(|child| escapes(child, frame, sp)),
         }
@@ -180,13 +180,13 @@ fn address_escapes(ir: &FunctionIr, frames: &[Option<i64>]) -> bool {
 fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool {
     let stack = Stack::of(ir);
     let sp = stack.sp;
-    let fp = if ir.isa == velk_base::target::Isa::Arm32
+    let fp = if ir.isa == vlk_base::target::Isa::Arm32
         && ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
             matches!(stmt, Stmt::Assign { dest, value, .. } if dest.index == 7 && frame_slot(value, 0, sp).is_some())
         }) {
         7
     } else {
-        velk_arch::arch::frame_pointer(ir.isa)
+        vlk_arch::arch::frame_pointer(ir.isa)
     };
     fn adjustment(stmt: &Stmt, fp: u16) -> Option<i64> {
         let Stmt::Assign { dest, value, .. } = stmt else {
@@ -254,7 +254,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
     // restores as it does every register the callee saves, so each call's
     // block leads to its landing pad here.
     let mut successors: Vec<Vec<usize>> = (0..ir.blocks.len())
-        .map(|index| velk_ir::ir::cfg::block_successors(&ir.blocks, index))
+        .map(|index| vlk_ir::ir::cfg::block_successors(&ir.blocks, index))
         .collect();
     let starts: HashMap<u64, usize> = ir
         .blocks
@@ -301,9 +301,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
     for (index, block) in ir.blocks.iter().enumerate() {
         for (position, stmt) in block.stmts.iter().enumerate() {
             if (index, position) == (setup_block, setup_position)
-                || !velk_ir::ir::visit::statement_registers(stmt)
-                    .0
-                    .contains(&fp)
+                || !vlk_ir::ir::visit::statement_registers(stmt).0.contains(&fp)
             {
                 continue;
             }
@@ -319,7 +317,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
                     ..
                 }
             ) || matches!(stmt, Stmt::Assign { value: Expr::Bin { op: BinOp::And, lhs, rhs }, .. }
-                if velk_arch::arch::pointer_bytes(ir.isa) == 4
+                if vlk_arch::arch::pointer_bytes(ir.isa) == 4
                     && matches!(lhs.as_ref(), Expr::Load { width: 4, signed: false, .. })
                     && matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
             );
@@ -327,7 +325,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
                 && matches!(block.stmts.last(), Some(Stmt::Ret { .. }))
                 && block.stmts[position + 1..]
                     .iter()
-                    .all(|later| !velk_ir::ir::visit::statement_reads(later).contains(&fp));
+                    .all(|later| !vlk_ir::ir::visit::statement_reads(later).contains(&fp));
             if !restores {
                 return false;
             }
@@ -370,7 +368,7 @@ fn substitute_frame_pointer(ir: &mut FunctionIr, frames: &[Option<i64>]) -> bool
                     Expr::reg(sp, 64),
                     Expr::Const(base.wrapping_sub(frame) as u64),
                 );
-                velk_ir::ir::visit::replace_reads(stmt, &[(fp, address)]);
+                vlk_ir::ir::visit::replace_reads(stmt, &[(fp, address)]);
             }
             if let Some(delta) = delta {
                 let Some(next) = base.checked_add(delta) else {
@@ -400,7 +398,7 @@ pub(crate) fn canonical_frame(ir: &FunctionIr, frames: &[Option<i64>]) -> bool {
             // Code no path reaches, such as padding, may stay as it is
             // unless it uses the stack pointer.
             let uses_sp = block.stmts.iter().any(|stmt| {
-                let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                 writes.contains(&sp) || reads.contains(&sp)
             });
             if uses_sp {
@@ -626,7 +624,7 @@ pub fn frame_slot(expr: &Expr, frame: i64, sp: u16) -> Option<i64> {
             op: BinOp::Or,
             lhs,
             rhs,
-        } if sp == velk_arch::arch::aarch64::SP => {
+        } if sp == vlk_arch::arch::aarch64::SP => {
             let (base, mask) = match (lhs.as_ref(), rhs.as_ref()) {
                 (base, Expr::Const(mask)) | (Expr::Const(mask), base) if *mask < 16 => {
                     (base, *mask)

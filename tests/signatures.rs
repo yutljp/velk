@@ -1,7 +1,7 @@
 use std::path::Path;
 
-use velk::service::Binary;
-use velk::sigs::{self, Database};
+use vlk::service::Binary;
+use vlk::sigs::{self, Database};
 
 #[test]
 fn stripped_fixture_matches_agree_with_symbols_and_apply_names() {
@@ -78,7 +78,7 @@ fn ambiguous_and_wrong_architecture_entries_are_rejected() {
     );
     let mut wrong_isa = db;
     for entry in &mut wrong_isa.entries {
-        entry.isa = velk::target::Isa::AArch64;
+        entry.isa = vlk::target::Isa::AArch64;
     }
     assert!(
         Binary::open(path)
@@ -168,8 +168,8 @@ fn script_identification_refreshes_functions_and_decompilation() {
     std::fs::create_dir_all(dir).unwrap();
     let script = dir.join("identify.js");
     std::fs::write(&script, r#"
-const db = velk.buildSignatures("tests/fixtures/arm64_loops.o").database;
-const b = velk.open("tests/fixtures/arm64_loops_stripped.o");
+const db = vlk.buildSignatures("tests/fixtures/arm64_loops.o").database;
+const b = vlk.open("tests/fixtures/arm64_loops_stripped.o");
 const before = b.functions();
 if (before.some(f => f.name !== null)) throw Error("expected stripped functions");
 const result = b.identify(db);
@@ -178,7 +178,7 @@ if (b.functions().some(f => f.name === null)) throw Error("stale function list")
 if (!b.getFunction("count_bits").decompile().includes("count_bits(")) throw Error("name not applied");
 console.log("signatures applied");
 "#).unwrap();
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-r")
         .arg(&script)
         .output()

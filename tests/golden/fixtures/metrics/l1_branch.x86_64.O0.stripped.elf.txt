@@ -2,13 +2,13 @@
 0x2011a0 63 - unwind,prologue
 0x2011e0 70 - unwind,prologue
 0x201230 54 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011a0 -
 -- decompile
-/* velk pseudo-C: sub_2011a0 @ 0x2011a0 */
+/* vlk pseudo-C: sub_2011a0 @ 0x2011a0 */
 int32_t sub_2011a0(int32_t a0) {
     if (a0 >= 0) {
         if (a0 != 0) {
@@ -44,7 +44,7 @@ fn <unnamed> @ 0x2011a0 (size 63)
 
 == 0x2011e0 -
 -- decompile
-/* velk pseudo-C: sub_2011e0 @ 0x2011e0 */
+/* vlk pseudo-C: sub_2011e0 @ 0x2011e0 */
 int32_t sub_2011e0(int32_t a0, int32_t a1, int32_t a2) {
     if (a0 >= a1) {
         if (a0 <= a2) {
@@ -81,7 +81,7 @@ fn <unnamed> @ 0x2011e0 (size 70)
 
 == 0x201230 -
 -- decompile
-/* velk pseudo-C: sub_201230 @ 0x201230 */
+/* vlk pseudo-C: sub_201230 @ 0x201230 */
 int32_t sub_201230(int32_t a0) {
     if (a0 <= 0) {
         return (a0 < 0 ? 0xffffffff : 0);

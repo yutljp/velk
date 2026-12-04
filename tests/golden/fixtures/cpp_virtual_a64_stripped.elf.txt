@@ -17,7 +17,7 @@
 0x21052c 4 - unwind,prologue
 0x210530 4 - unwind,prologue
 0x210534 4 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint32_t f_8; };
@@ -31,11 +31,11 @@ uint64_t sub_21040c();
 uint64_t sub_210418();
 uint64_t sub_210438();
 uint64_t sub_210530();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210394 -
 -- decompile
-/* velk pseudo-C: sub_210394 @ 0x210394 */
+/* vlk pseudo-C: sub_210394 @ 0x210394 */
 int32_t sub_210394(void) {
     __builtin_trap();
 }
@@ -52,7 +52,7 @@ fn <unnamed> @ 0x210394 (size 4)
 
 == 0x210398 -
 -- decompile
-/* velk pseudo-C: sub_210398 @ 0x210398 */
+/* vlk pseudo-C: sub_210398 @ 0x210398 */
 /* ref: 0x2305c8 .bss */
 /* ref: 0x2315c8 .bss */
 int64_t sub_210398(uint64_t a0) {
@@ -76,7 +76,7 @@ fn <unnamed> @ 0x210398 (size 40)
 
 == 0x2103c0 -
 -- decompile
-/* velk pseudo-C: sub_2103c0 @ 0x2103c0 */
+/* vlk pseudo-C: sub_2103c0 @ 0x2103c0 */
 int64_t sub_2103c0(int64_t a0) {
     return a0;
 }
@@ -93,7 +93,7 @@ fn <unnamed> @ 0x2103c0 (size 4)
 
 == 0x2103c4 -
 -- decompile
-/* velk pseudo-C: sub_2103c4 @ 0x2103c4 */
+/* vlk pseudo-C: sub_2103c4 @ 0x2103c4 */
 int64_t sub_2103c4(int64_t a0) {
     return a0;
 }
@@ -110,7 +110,7 @@ fn <unnamed> @ 0x2103c4 (size 4)
 
 == 0x2103c8 -
 -- decompile
-/* velk pseudo-C: sub_2103c8 @ 0x2103c8 */
+/* vlk pseudo-C: sub_2103c8 @ 0x2103c8 */
 int32_t sub_2103c8(void) {
     __builtin_trap();
 }
@@ -127,7 +127,7 @@ fn <unnamed> @ 0x2103c8 (size 4)
 
 == 0x2103cc -
 -- decompile
-/* velk pseudo-C: sub_2103cc @ 0x2103cc */
+/* vlk pseudo-C: sub_2103cc @ 0x2103cc */
 int32_t sub_2103cc(uint64_t *a0, int32_t a1) {
     int64_t v2 = *(uint64_t *)(*a0 + 0x10);
     uint32_t v3 = ((uint64_t (*)())v2)(a0); /* vtable slot 2: sub_21040c, sub_21042c */
@@ -149,7 +149,7 @@ fn <unnamed> @ 0x2103cc (size 44)
 
 == 0x2103f8 -
 -- decompile
-/* velk pseudo-C: sub_2103f8 @ 0x2103f8 */
+/* vlk pseudo-C: sub_2103f8 @ 0x2103f8 */
 /* ref: 0x220548 .data.rel.ro */
 void sub_2103f8(struct S1 *a0, int32_t a1) {
     a0->f_8 = a1;
@@ -170,7 +170,7 @@ fn <unnamed> @ 0x2103f8 (size 20)
 
 == 0x21040c -
 -- decompile
-/* velk pseudo-C: sub_21040c @ 0x21040c */
+/* vlk pseudo-C: sub_21040c @ 0x21040c */
 int32_t sub_21040c(uint32_t *a0) {
     uint32_t v1 = a0[2];
     return v1 * v1;
@@ -189,7 +189,7 @@ fn <unnamed> @ 0x21040c (size 12)
 
 == 0x210418 -
 -- decompile
-/* velk pseudo-C: sub_210418 @ 0x210418 */
+/* vlk pseudo-C: sub_210418 @ 0x210418 */
 /* ref: 0x220578 .data.rel.ro */
 void sub_210418(struct S2 *a0, int32_t a1, int32_t a2) {
     a0->f_8 = a1;
@@ -212,7 +212,7 @@ fn <unnamed> @ 0x210418 (size 20)
 
 == 0x21042c -
 -- decompile
-/* velk pseudo-C: sub_21042c @ 0x21042c */
+/* vlk pseudo-C: sub_21042c @ 0x21042c */
 int32_t sub_21042c(struct S3 *a0) {
     return a0->f_c * a0->f_8;
 }
@@ -229,7 +229,7 @@ fn <unnamed> @ 0x21042c (size 12)
 
 == 0x210438 -
 -- decompile
-/* velk pseudo-C: sub_210438 @ 0x210438 */
+/* vlk pseudo-C: sub_210438 @ 0x210438 */
 int32_t sub_210438(struct S3 *a0, uint32_t a1) {
     return a0->f_8 * a1 * a0->f_c + 1;
 }
@@ -246,7 +246,7 @@ fn <unnamed> @ 0x210438 (size 20)
 
 == 0x21044c -
 -- decompile
-/* velk pseudo-C: sub_21044c @ 0x21044c */
+/* vlk pseudo-C: sub_21044c @ 0x21044c */
 /* ref: 0x2305c8 .bss */
 /* ref: 0x2315c8 .bss */
 int32_t sub_21044c(int32_t a0) {
@@ -276,7 +276,7 @@ fn <unnamed> @ 0x21044c (size 108)
 
 == 0x2104b8 -
 -- decompile
-/* velk pseudo-C: sub_2104b8 @ 0x2104b8 */
+/* vlk pseudo-C: sub_2104b8 @ 0x2104b8 */
 /* ref: 0x2305c8 .bss */
 /* ref: 0x2315c8 .bss */
 int32_t sub_2104b8(int32_t a0, int32_t a1, int32_t a2) {
@@ -303,7 +303,7 @@ fn <unnamed> @ 0x2104b8 (size 92)
 
 == 0x210514 -
 -- decompile
-/* velk pseudo-C: sub_210514 @ 0x210514 */
+/* vlk pseudo-C: sub_210514 @ 0x210514 */
 int32_t sub_210514(uint64_t *a0) {
     int64_t v2 = *(uint64_t *)(*a0 + 0x10);
     return ((uint64_t (*)())v2)(a0); /* vtable slot 2: sub_21040c, sub_21042c */
@@ -323,7 +323,7 @@ fn <unnamed> @ 0x210514 (size 12)
 
 == 0x210520 -
 -- decompile
-/* velk pseudo-C: sub_210520 @ 0x210520 */
+/* vlk pseudo-C: sub_210520 @ 0x210520 */
 int32_t sub_210520(uint64_t *a0, int64_t a1) {
     int64_t v2 = *(uint64_t *)(*a0 + 0x18);
     return ((uint64_t (*)())v2)(a0, a1); /* vtable slot 3: sub_2103cc, sub_210438 */
@@ -343,7 +343,7 @@ fn <unnamed> @ 0x210520 (size 12)
 
 == 0x21052c -
 -- decompile
-/* velk pseudo-C: sub_21052c @ 0x21052c */
+/* vlk pseudo-C: sub_21052c @ 0x21052c */
 int64_t sub_21052c(int64_t a0) {
     return a0;
 }
@@ -360,7 +360,7 @@ fn <unnamed> @ 0x21052c (size 4)
 
 == 0x210530 -
 -- decompile
-/* velk pseudo-C: sub_210530 @ 0x210530 */
+/* vlk pseudo-C: sub_210530 @ 0x210530 */
 int64_t sub_210530(int64_t a0) {
     return a0;
 }
@@ -377,7 +377,7 @@ fn <unnamed> @ 0x210530 (size 4)
 
 == 0x210534 -
 -- decompile
-/* velk pseudo-C: sub_210534 @ 0x210534 */
+/* vlk pseudo-C: sub_210534 @ 0x210534 */
 int64_t sub_210534(int64_t a0) {
     return a0;
 }

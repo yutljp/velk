@@ -99,7 +99,7 @@ use std::rc::Rc;
 
 use super::{Script, Strategy};
 use crate::smt::constant;
-use velk_ir::ir::{Block, Expr, Stmt};
+use vlk_ir::ir::{Block, Expr, Stmt};
 
 /// How far each statement of each side finds the stack pointer from its
 /// value on entry; none in a block no edge from the entry reaches.
@@ -148,15 +148,12 @@ pub(crate) fn stack_offsets(blocks: &[Block], sp: u16) -> Option<Vec<Vec<Option<
                         return None;
                     }
                     offset = match op {
-                        velk_ir::ir::BinOp::Add => offset.wrapping_add(*constant as i64),
-                        velk_ir::ir::BinOp::Sub => offset.wrapping_sub(*constant as i64),
+                        vlk_ir::ir::BinOp::Add => offset.wrapping_add(*constant as i64),
+                        vlk_ir::ir::BinOp::Sub => offset.wrapping_sub(*constant as i64),
                         _ => return None,
                     };
                 }
-                _ if velk_ir::ir::visit::statement_registers(stmt)
-                    .0
-                    .contains(&sp) =>
-                {
+                _ if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) => {
                     return None;
                 }
                 Stmt::Brif { target, .. } => targets.push((*target, offset)),
@@ -225,9 +222,9 @@ pub struct Application {
     /// atomic or barrier writes the frame below its stack pointer on entry.
     pub frames: Option<Frames>,
     /// The function's calling convention.
-    pub convention: velk_types::types::Convention,
+    pub convention: vlk_types::types::Convention,
     /// The stack pointer and what the function knows of it on entry.
-    pub entry_alignment: Option<(u16, velk_types::types::EntryAlignment)>,
+    pub entry_alignment: Option<(u16, vlk_types::types::EntryAlignment)>,
     /// The low bits of a returned value the function's return type keeps,
     /// as the pass leaves the type; none when it returns nothing.
     pub returned: Option<u32>,

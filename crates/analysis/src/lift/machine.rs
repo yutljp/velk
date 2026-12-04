@@ -2,9 +2,9 @@
 
 use std::collections::HashSet;
 
-use velk_base::target::Isa;
-use velk_ir::ir::visit::{expr_reads, reads_memory};
-use velk_ir::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::visit::{expr_reads, reads_memory};
+use vlk_ir::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
 
 use super::{constants, flags};
 
@@ -101,7 +101,7 @@ impl Emitter {
 
     /// `cond` under the pending flags; flags set in another block are
     /// unknown.
-    pub(super) fn test(&self, cond: velk_ir::ir::Cond, isa: Isa) -> flags::Test {
+    pub(super) fn test(&self, cond: vlk_ir::ir::Cond, isa: Isa) -> flags::Test {
         self.flags
             .pending
             .as_ref()
@@ -110,16 +110,16 @@ impl Emitter {
 
     /// Copies `value` into a register of its own and reads it from there.
     pub(super) fn hold(&mut self, value: Expr) -> Expr {
-        self.preserve(Write::Register(velk_ir::ir::EXCHANGE, None));
+        self.preserve(Write::Register(vlk_ir::ir::EXCHANGE, None));
         self.stmts.push(Stmt::Assign {
             dest: RegRef {
-                index: velk_ir::ir::EXCHANGE,
+                index: vlk_ir::ir::EXCHANGE,
                 width: 64,
             },
             value,
             at: None,
         });
-        Expr::reg(velk_ir::ir::EXCHANGE, 64)
+        Expr::reg(vlk_ir::ir::EXCHANGE, 64)
     }
 
     /// Before a write, keeps the pending compare testing the values its flags
@@ -143,7 +143,7 @@ impl Emitter {
             if !clobbered(operand) {
                 continue;
             }
-            let width = match velk_ir::ir::semantics::width(operand) {
+            let width = match vlk_ir::ir::semantics::width(operand) {
                 0 => 64,
                 bits => bits as u8,
             };
@@ -177,17 +177,17 @@ pub(super) fn recover_operand(operand: &Expr, value: &Expr, index: u16, width: u
         return None;
     };
     // A negation is undone by negating the register.
-    if *op == velk_ir::ir::BinOp::Sub && matches!(lhs.as_ref(), Expr::Const(0)) && **rhs == *operand
+    if *op == vlk_ir::ir::BinOp::Sub && matches!(lhs.as_ref(), Expr::Const(0)) && **rhs == *operand
     {
         return Some(Expr::bin(
-            velk_ir::ir::BinOp::Sub,
+            vlk_ir::ir::BinOp::Sub,
             Expr::constant(0),
             Expr::reg(index, width),
         ));
     }
     let inverse = match op {
-        velk_ir::ir::BinOp::Sub => velk_ir::ir::BinOp::Add,
-        velk_ir::ir::BinOp::Add => velk_ir::ir::BinOp::Sub,
+        vlk_ir::ir::BinOp::Sub => vlk_ir::ir::BinOp::Add,
+        vlk_ir::ir::BinOp::Add => vlk_ir::ir::BinOp::Sub,
         _ => return None,
     };
     let mut reads = HashSet::new();

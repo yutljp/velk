@@ -8,14 +8,14 @@
 //! of the others its shape matches.
 //!
 //! The ignored `goto_causes` test checks every fixture with recorded gotos.
-//! `VELK_FIXTURES` can select a comma-separated subset instead. Counts use the
+//! `VLK_FIXTURES` can select a comma-separated subset instead. Counts use the
 //! chosen printed C and its structure before variable lowering changes addresses.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use super::Node;
 use crate::render::structure::compare_chain::successors;
-use velk_ir::ir::{FunctionIr, Stmt};
+use vlk_ir::ir::{FunctionIr, Stmt};
 
 /// What makes a goto, tried in this order: the first that fits counts.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
@@ -186,7 +186,7 @@ impl<'a> Flow<'a> {
                 predecessors[*to].push(from);
             }
         }
-        let idom = velk_analysis::ssa::dom::dominators(&successors).idom;
+        let idom = vlk_analysis::ssa::dom::dominators(&successors).idom;
         let component = components(&successors);
         let mut reached = vec![false; count];
         let mut pending = vec![0];
@@ -317,7 +317,7 @@ impl<'a> Flow<'a> {
         })
     }
 
-    fn branch_operands(&self, block: usize) -> Option<(&velk_ir::ir::Expr, &velk_ir::ir::Expr)> {
+    fn branch_operands(&self, block: usize) -> Option<(&vlk_ir::ir::Expr, &vlk_ir::ir::Expr)> {
         match self.ir.blocks[block].stmts.last() {
             Some(Stmt::Brif { lhs, rhs, .. }) => Some((lhs, rhs)),
             _ => None,
@@ -560,7 +560,7 @@ fn printed_causes(code: &str, fixture: &str) -> Vec<(Cause, u64)> {
         .rev()
         .find(|capture| code.ends_with(&capture.code));
     if let Some(capture) = &selected
-        && let Ok(directory) = std::env::var("VELK_DUMP")
+        && let Ok(directory) = std::env::var("VLK_DUMP")
     {
         use std::io::Write as _;
 
@@ -601,7 +601,7 @@ fn printed_causes(code: &str, fixture: &str) -> Vec<(Cause, u64)> {
 fn goto_causes() {
     use std::fmt::Write as _;
     let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
-    let selected = std::env::var("VELK_FIXTURES");
+    let selected = std::env::var("VLK_FIXTURES");
     let fixtures = selected.clone().unwrap_or_else(|_| {
         let path = root.join("tests/golden/readability.txt");
         let text = std::fs::read_to_string(&path).expect("recorded fixture readability");
@@ -616,7 +616,7 @@ fn goto_causes() {
         }
         fixtures.join(",")
     });
-    let examples: usize = std::env::var("VELK_EXAMPLES")
+    let examples: usize = std::env::var("VLK_EXAMPLES")
         .ok()
         .and_then(|count| count.parse().ok())
         .unwrap_or(3);
@@ -629,7 +629,7 @@ fn goto_causes() {
     let mut every = String::new();
     let mut texts = String::new();
     for fixture in fixtures.split(',') {
-        let mut binary = velk::service::Binary::open(&root.join("tests/fixtures").join(fixture))
+        let mut binary = vlk::service::Binary::open(&root.join("tests/fixtures").join(fixture))
             .unwrap_or_else(|error| panic!("{error}"));
         let addresses: Vec<u64> = binary.image().functions.keys().copied().collect();
         let (mut lines, mut printed) = (0, 0);
@@ -648,7 +648,7 @@ fn goto_causes() {
                 .function(addr)
                 .ok()
                 .and_then(|function| function.name.clone())
-                .unwrap_or_else(|| velk_base::addr::format(addr));
+                .unwrap_or_else(|| vlk_base::addr::format(addr));
             if gotos > 0 {
                 write!(texts, "==== {fixture} {name}\n{text}\n").expect("writing to a String");
                 heaviest.push((gotos, format!("{name} ({} lines)", text.lines().count())));
@@ -696,7 +696,7 @@ fn goto_causes() {
             .expect("writing to a String");
         for (_, fixture, name, target, text) in list.iter().take(examples) {
             writeln!(report, "  {fixture} {name} -> L_{target:x}").expect("writing to a String");
-            if let Ok(dir) = std::env::var("VELK_DUMP") {
+            if let Ok(dir) = std::env::var("VLK_DUMP") {
                 let path = std::path::Path::new(&dir).join(format!("{cause:?}.txt").to_lowercase());
                 let mut file = std::fs::OpenOptions::new()
                     .create(true)
@@ -711,7 +711,7 @@ fn goto_causes() {
             }
         }
     }
-    if let Ok(dir) = std::env::var("VELK_DUMP") {
+    if let Ok(dir) = std::env::var("VLK_DUMP") {
         std::fs::write(std::path::Path::new(&dir).join("all.txt"), &every)
             .expect("writing the list");
         std::fs::write(std::path::Path::new(&dir).join("gotos.c"), &texts)
@@ -734,7 +734,7 @@ fn goto_causes() {
     }
     let mut summary = String::from(
         "# Every printed goto, counted once by the first matching control-flow shape.\n\
-         # Reproduce: cargo test --release -p velk-render --lib goto_causes -- --ignored --nocapture\n\
+         # Reproduce: cargo test --release -p vlk-render --lib goto_causes -- --ignored --nocapture\n\
          # Includes named, stripped, x86-64, AArch64 and ARM fixtures.\n\
          # These are structural classifications, not recovered source constructs.\n\
          shape | Rust | Go | C/C++ | total\n",
@@ -774,11 +774,11 @@ fn goto_causes() {
         }
     }
     println!("{summary}");
-    if let Ok(dir) = std::env::var("VELK_DUMP") {
+    if let Ok(dir) = std::env::var("VLK_DUMP") {
         std::fs::write(std::path::Path::new(&dir).join("report.txt"), &summary)
             .expect("writing the counts and examples");
     }
-    if selected.is_err() && std::env::var("VELK_BLESS").as_deref() == Ok("1") {
+    if selected.is_err() && std::env::var("VLK_BLESS").as_deref() == Ok("1") {
         std::fs::write(root.join("tests/golden/goto_shapes.txt"), &summary)
             .expect("writing the recorded counts and examples");
     }
@@ -860,15 +860,15 @@ fn stmt_kind(stmt: &Stmt) -> &'static str {
 
 /// Prints the shape the structurer gives one function, before and after
 /// its variants and cleanups, with the blocks the chosen one structured:
-/// `VELK_FIXTURE=go_probe VELK_FUNCTION=0x45eec0 cargo test --release -p velk-render --lib structure_sketch -- --ignored --nocapture`
+/// `VLK_FIXTURE=go_probe VLK_FUNCTION=0x45eec0 cargo test --release -p vlk-render --lib structure_sketch -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn structure_sketch() {
     let root = std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
-    let fixture = std::env::var("VELK_FIXTURE").expect("set VELK_FIXTURE");
-    let addr = std::env::var("VELK_FUNCTION").expect("set VELK_FUNCTION");
-    let addr = velk_base::addr::parse(&addr).expect("VELK_FUNCTION is an address");
-    let mut binary = velk::service::Binary::open(&root.join("tests/fixtures").join(fixture))
+    let fixture = std::env::var("VLK_FIXTURE").expect("set VLK_FIXTURE");
+    let addr = std::env::var("VLK_FUNCTION").expect("set VLK_FUNCTION");
+    let addr = vlk_base::addr::parse(&addr).expect("VLK_FUNCTION is an address");
+    let mut binary = vlk::service::Binary::open(&root.join("tests/fixtures").join(fixture))
         .unwrap_or_else(|error| panic!("{error}"));
     let mut ir = binary.analysis(addr, None).expect("lifts").ir.clone();
     crate::render::params::fold_saved_parameters(&mut ir);

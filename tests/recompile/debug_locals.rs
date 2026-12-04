@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn branch_folding_preserves_unsigned_arithmetic_from_signed_parameters() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut ir = synthetic_ir(
         "signed_parameter_copy",
         vec![
@@ -20,7 +20,7 @@ fn branch_folding_preserves_unsigned_arithmetic_from_signed_parameters() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 32,
                 },
@@ -55,8 +55,8 @@ fn branch_folding_preserves_unsigned_arithmetic_from_signed_parameters() {
         }],
     });
     ir.value_types.insert(temp, CType::U32);
-    velk::passes::read_once::fold_values_read_once(&mut ir);
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    vlk::passes::read_once::fold_values_read_once(&mut ir);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(
         code.contains("& 0xffffffff") || code.contains("uint32_t v1 = input;"),
         "{code}"
@@ -77,7 +77,7 @@ fn branch_folding_preserves_unsigned_arithmetic_from_signed_parameters() {
 
 #[test]
 fn pure_parameter_values_fold_into_one_branch_without_losing_snapshots() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut candidates = Vec::new();
     for width in [32, 64] {
         for changed in [false, true] {
@@ -99,7 +99,7 @@ fn pure_parameter_values_fold_into_one_branch_without_losing_snapshots() {
                     CType::U64,
                     vec![
                         Stmt::Assign {
-                            dest: velk::ir::RegRef { index: temp, width },
+                            dest: vlk::ir::RegRef { index: temp, width },
                             value: Expr::bin(BinOp::Add, Expr::reg(7, width), Expr::Const(1)),
                             at: None,
                         },
@@ -115,7 +115,7 @@ fn pure_parameter_values_fold_into_one_branch_without_losing_snapshots() {
                 let mut body = Vec::new();
                 if changed {
                     body.push(Stmt::Assign {
-                        dest: velk::ir::RegRef { index: 7, width },
+                        dest: vlk::ir::RegRef { index: 7, width },
                         value: Expr::Const(9),
                         at: None,
                     });
@@ -144,8 +144,8 @@ fn pure_parameter_values_fold_into_one_branch_without_losing_snapshots() {
                     }],
                 });
                 ir.value_types.insert(temp, CType::int(width / 8, false));
-                velk::passes::read_once::fold_values_read_once(&mut ir);
-                let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                vlk::passes::read_once::fold_values_read_once(&mut ir);
+                let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                 assert_eq!(code.contains(" v1"), changed || shared, "{code}");
                 candidates.push(printed_candidate(
                     ir,
@@ -174,7 +174,7 @@ fn debug_fixture_functions_compile() {
 #[test]
 fn named_integer_temporary_folds_into_its_only_use() {
     let arg = Convention::SysV.arguments()[0];
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut ir = synthetic_ir(
         "named_integer_temporary",
         vec![Param {
@@ -185,7 +185,7 @@ fn named_integer_temporary_folds_into_its_only_use() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 64,
                 },
@@ -201,10 +201,10 @@ fn named_integer_temporary_folds_into_its_only_use() {
     ir.value_types
         .insert(temp, CType::Named("unsigned long".into()));
     let original = ir.clone();
-    let before = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let before = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(before.contains("return (input + 1) * 3;"), "{before}");
-    velk::passes::read_once::fold_values_read_once(&mut ir);
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    vlk::passes::read_once::fold_values_read_once(&mut ir);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(!code.contains(" v1"), "{code}");
     assert_eq!(code, before);
     check_candidates(
@@ -224,7 +224,7 @@ fn named_integer_temporary_folds_into_its_only_use() {
 fn slot(offset: i64) -> Expr {
     Expr::bin(
         BinOp::Add,
-        Expr::reg(velk::arch::stack_pointer(Isa::X86_64), 64),
+        Expr::reg(vlk::arch::stack_pointer(Isa::X86_64), 64),
         Expr::Const(offset as u64),
     )
 }
@@ -232,7 +232,7 @@ fn slot(offset: i64) -> Expr {
 #[test]
 fn stack_local_copies_use_the_slot_only_while_values_agree() {
     let arg = Convention::SysV.arguments()[0];
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut candidates = Vec::new();
     for width in [32, 64] {
         for named in [false, true] {
@@ -248,7 +248,7 @@ fn stack_local_copies_use_the_slot_only_while_values_agree() {
                         CType::int(width / 8, false),
                         vec![
                             Stmt::Assign {
-                                dest: velk::ir::RegRef { index: temp, width },
+                                dest: vlk::ir::RegRef { index: temp, width },
                                 value: Expr::bin(BinOp::Xor, Expr::reg(arg, 32), Expr::Const(17)),
                                 at: None,
                             },
@@ -268,7 +268,7 @@ fn stack_local_copies_use_the_slot_only_while_values_agree() {
                         ],
                     );
                     if named {
-                        ir.debug_locals.push(velk::types::DebugLocal {
+                        ir.debug_locals.push(vlk::types::DebugLocal {
                             name: "sample".into(),
                             ty: CType::int(width / 8, false),
                             slot: -16,
@@ -307,7 +307,7 @@ fn stack_local_copies_use_the_slot_only_while_values_agree() {
                             at: None,
                         }],
                     });
-                    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                     assert_eq!(code.contains("sample"), named, "{code}");
                     assert_eq!(
                         code.contains(" v1"),
@@ -360,7 +360,7 @@ fn debug_local_types_preserve_signed_and_partial_loads() {
                         },
                     ],
                 );
-                ir.debug_locals.push(velk::types::DebugLocal {
+                ir.debug_locals.push(vlk::types::DebugLocal {
                     name: "value".into(),
                     ty: if width == 4 && declared_signed {
                         CType::Named("int".into())
@@ -370,7 +370,7 @@ fn debug_local_types_preserve_signed_and_partial_loads() {
                     slot: -16,
                     size: u64::from(width),
                 });
-                let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+                let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
                 if width < 8 {
                     assert!(code.contains(" value; /* [sp-10] */"), "{code}");
                     if declared_signed && !signed_load {
@@ -404,7 +404,7 @@ fn debug_local_types_preserve_signed_and_partial_loads() {
                     let mut rust = ir.clone();
                     rust.name = Some(format!("debug_rust_integer_{signed_load}"));
                     rust.debug_locals[0].ty = CType::Named("i32".into());
-                    let code = velk::render::render(&rust, &[], &Default::default(), &[]);
+                    let code = vlk::render::render(&rust, &[], &Default::default(), &[]);
                     assert!(!code.contains("i32 value;"), "{code}");
                     candidates.push(printed_candidate(rust, inputs.clone()));
                 }
@@ -419,7 +419,7 @@ fn debug_local_types_preserve_signed_and_partial_loads() {
                         }
                         .into(),
                     );
-                    let code = velk::render::render(&named, &[], &Default::default(), &[]);
+                    let code = vlk::render::render(&named, &[], &Default::default(), &[]);
                     assert!(!code.contains("; /* [sp"), "{code}");
                     let mut overflow = named.clone();
                     overflow.name = Some(format!("debug_overflow_{declared_signed}_{signed_load}"));
@@ -516,13 +516,13 @@ fn debug_array_slots_share_typed_storage() {
             },
         ],
     );
-    ir.debug_locals.push(velk::types::DebugLocal {
+    ir.debug_locals.push(vlk::types::DebugLocal {
         name: "values".into(),
         ty: CType::Array(Box::new(CType::U32)),
         slot: -16,
         size: 8,
     });
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("uint32_t values[0x2]"), "{code}");
     assert!(!code.contains("local_"), "{code}");
     assert!(!code.contains(".f_"), "{code}");
@@ -579,17 +579,17 @@ fn debug_structure_fields_preserve_signed_values() {
             },
         ],
     );
-    ir.definitions.push(velk::types::Definition {
+    ir.definitions.push(vlk::types::Definition {
         name: "struct pair".into(),
         members: vec!["int left;".into(), "int right;".into()],
         fields: vec!["left".into(), "right".into()],
         contains: vec![],
         size: 8,
         alignment: None,
-        compatible_profiles: vec![velk::types::AbiProfile::SysV],
+        compatible_profiles: vec![vlk::types::AbiProfile::SysV],
     });
     for (offset, name) in [(0, "left"), (4, "right")] {
-        ir.members.push(velk::types::Member {
+        ir.members.push(vlk::types::Member {
             structure: "struct pair".into(),
             offset,
             name: name.into(),
@@ -597,13 +597,13 @@ fn debug_structure_fields_preserve_signed_values() {
             width: 4,
         });
     }
-    ir.debug_locals.push(velk::types::DebugLocal {
+    ir.debug_locals.push(vlk::types::DebugLocal {
         name: "pair".into(),
         ty: CType::Named("struct pair".into()),
         slot: -16,
         size: 8,
     });
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("struct pair pair;"), "{code}");
     assert!(code.contains("pair.left"), "{code}");
     check_candidates(
@@ -619,7 +619,7 @@ fn debug_structure_fields_preserve_signed_values() {
 
 #[test]
 fn bounded_narrow_copies_fold_without_changing_extended_values() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut candidates = Vec::new();
     for width in [8, 16, 32] {
         for bounded in [false, true] {
@@ -644,7 +644,7 @@ fn bounded_narrow_copies_fold_without_changing_extended_values() {
                 CType::U64,
                 vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef { index: temp, width },
+                        dest: vlk::ir::RegRef { index: temp, width },
                         value,
                         at: None,
                     },
@@ -662,8 +662,8 @@ fn bounded_narrow_copies_fold_without_changing_extended_values() {
                     .map(|value| vec![value])
                     .collect(),
             );
-            velk::passes::read_once::fold_values_read_once(&mut ir);
-            candidate.code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            vlk::passes::read_once::fold_values_read_once(&mut ir);
+            candidate.code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             if bounded {
                 assert!(!candidate.code.contains(" v1"), "{}", candidate.code);
                 assert!(candidate.code.contains("return "), "{}", candidate.code);
@@ -756,7 +756,7 @@ fn private_return_slots_fold_only_at_the_return_width() {
             },
         ],
     );
-    let code = velk::render::render(&escaped, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&escaped, &[], &Default::default(), &[]);
     assert!(code.contains("local_"), "{code}");
     for isa in ["x86_64", "aarch64"] {
         let mut binary =
@@ -820,7 +820,7 @@ fn shifted_structure_offsets_keep_named_fields_and_negative_indices() {
 
 #[test]
 fn narrow_loads_keep_their_existing_single_use_substitutions() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut candidates = Vec::new();
     for width in [8, 16] {
         for assigned in [width, 32, 64] {
@@ -834,7 +834,7 @@ fn narrow_loads_keep_their_existing_single_use_substitutions() {
                 CType::U64,
                 vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: temp,
                             width: assigned,
                         },
@@ -853,8 +853,8 @@ fn narrow_loads_keep_their_existing_single_use_substitutions() {
             );
             ir.value_types.insert(temp, CType::int(width / 8, false));
             let mut candidate = printed_candidate(ir.clone(), vec![vec![REGION]]);
-            velk::passes::read_once::fold_values_read_once(&mut ir);
-            candidate.code = velk::render::render(&ir, &[], &Default::default(), &[]);
+            vlk::passes::read_once::fold_values_read_once(&mut ir);
+            candidate.code = vlk::render::render(&ir, &[], &Default::default(), &[]);
             assert!(!candidate.code.contains(" v1"), "{}", candidate.code);
             candidates.push(candidate);
         }
@@ -864,7 +864,7 @@ fn narrow_loads_keep_their_existing_single_use_substitutions() {
 
 #[test]
 fn narrow_values_with_multiple_definitions_keep_their_snapshots() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let load = |offset| Expr::Load {
         addr: Box::new(Expr::bin(BinOp::Add, Expr::reg(7, 64), Expr::Const(offset))),
         width: 1,
@@ -880,7 +880,7 @@ fn narrow_values_with_multiple_definitions_keep_their_snapshots() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 32,
                 },
@@ -894,7 +894,7 @@ fn narrow_values_with_multiple_definitions_keep_their_snapshots() {
                 at: None,
             },
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 32,
                 },
@@ -909,9 +909,9 @@ fn narrow_values_with_multiple_definitions_keep_their_snapshots() {
     );
     ir.value_types.insert(temp, CType::int(1, false));
     let mut candidate = printed_candidate(ir.clone(), vec![vec![REGION]]);
-    velk::passes::read_once::fold_values_read_once(&mut ir);
+    vlk::passes::read_once::fold_values_read_once(&mut ir);
     assert_eq!(ir.blocks[0].stmts.len(), 4);
-    candidate.code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    candidate.code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(
         candidate
             .code
@@ -925,7 +925,7 @@ fn narrow_values_with_multiple_definitions_keep_their_snapshots() {
 
 #[test]
 fn structured_return_copies_preserve_truncation_and_parameter_changes() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut candidates = Vec::new();
     for width in [32, 64] {
         for changed in [false, true] {
@@ -946,7 +946,7 @@ fn structured_return_copies_preserve_truncation_and_parameter_changes() {
                 CType::int(width / 8, true),
                 vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef { index: temp, width },
+                        dest: vlk::ir::RegRef { index: temp, width },
                         value: Expr::reg(7, width),
                         at: None,
                     },
@@ -962,7 +962,7 @@ fn structured_return_copies_preserve_truncation_and_parameter_changes() {
             let mut body = Vec::new();
             if changed {
                 body.push(Stmt::Assign {
-                    dest: velk::ir::RegRef { index: 7, width },
+                    dest: vlk::ir::RegRef { index: 7, width },
                     value: Expr::Const(9),
                     at: None,
                 });
@@ -983,7 +983,7 @@ fn structured_return_copies_preserve_truncation_and_parameter_changes() {
                 start: 2,
                 stmts: vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef { index: temp, width },
+                        dest: vlk::ir::RegRef { index: temp, width },
                         value: Expr::Const(0),
                         at: None,
                     },
@@ -1012,7 +1012,7 @@ fn structured_return_copies_preserve_truncation_and_parameter_changes() {
 
 #[test]
 fn mutable_parameter_copies_preserve_original_uses_and_full_width_writes() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let count = temp + 1;
     let mut candidates = Vec::new();
     for width in [32, 64] {
@@ -1027,12 +1027,12 @@ fn mutable_parameter_copies_preserve_original_uses_and_full_width_writes() {
                 CType::U64,
                 vec![
                     Stmt::Assign {
-                        dest: velk::ir::RegRef { index: temp, width },
+                        dest: vlk::ir::RegRef { index: temp, width },
                         value: Expr::reg(7, width),
                         at: None,
                     },
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: count,
                             width: 64,
                         },
@@ -1060,12 +1060,12 @@ fn mutable_parameter_copies_preserve_original_uses_and_full_width_writes() {
                     start: 2,
                     stmts: vec![
                         Stmt::Assign {
-                            dest: velk::ir::RegRef { index: temp, width },
+                            dest: vlk::ir::RegRef { index: temp, width },
                             value: Expr::bin(BinOp::Shr, Expr::reg(temp, width), Expr::Const(1)),
                             at: None,
                         },
                         Stmt::Assign {
-                            dest: velk::ir::RegRef {
+                            dest: vlk::ir::RegRef {
                                 index: count,
                                 width: 64,
                             },
@@ -1109,7 +1109,7 @@ fn mutable_parameter_copies_preserve_original_uses_and_full_width_writes() {
 
 #[test]
 fn mutable_parameter_copies_keep_partial_writes_and_entry_reinitialization() {
-    let temp = velk::ir::VARIABLE_BASE;
+    let temp = vlk::ir::VARIABLE_BASE;
     let mut candidates = Vec::new();
     let mut partial = synthetic_ir(
         "mutable_partial_copy",
@@ -1121,7 +1121,7 @@ fn mutable_parameter_copies_keep_partial_writes_and_entry_reinitialization() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 32,
                 },
@@ -1129,7 +1129,7 @@ fn mutable_parameter_copies_keep_partial_writes_and_entry_reinitialization() {
                 at: None,
             },
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 16,
                 },
@@ -1168,7 +1168,7 @@ fn mutable_parameter_copies_keep_partial_writes_and_entry_reinitialization() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 64,
                 },
@@ -1176,7 +1176,7 @@ fn mutable_parameter_copies_keep_partial_writes_and_entry_reinitialization() {
                 at: None,
             },
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: temp,
                     width: 64,
                 },
@@ -1197,7 +1197,7 @@ fn mutable_parameter_copies_keep_partial_writes_and_entry_reinitialization() {
             start: 1,
             stmts: vec![
                 Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: 6,
                         width: 64,
                     },

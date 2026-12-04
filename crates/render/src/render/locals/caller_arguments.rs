@@ -1,7 +1,7 @@
 //! Named addresses for stores into incoming stack storage.
 
 use super::{Ctx, FunctionIr, Locals, Stmt, render_expr};
-use velk_ir::ir::Expr;
+use vlk_ir::ir::Expr;
 
 pub(in crate::render) struct CallerArgument {
     pub(in crate::render) name: String,
@@ -55,7 +55,7 @@ impl Locals {
             }
         }
         let name = super::super::names::vacant_name(&format!("arg_{first:x}"), &mut reserved);
-        let function = velk_types::types::sanitize(ir.name.as_deref().unwrap_or("function"));
+        let function = vlk_types::types::sanitize(ir.name.as_deref().unwrap_or("function"));
         let provider = super::super::names::vacant_name(
             &format!("{function}_{:x}_{name}", ir.addr),
             &mut reserved,

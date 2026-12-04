@@ -2,15 +2,15 @@
 0x180001000 25 - unwind,prologue
 0x180001020 26 - unwind,prologue
 0x180001040 20 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_180001000();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 int32_t sub_180001000(uint32_t a0) {
     return a0 * 3 + 1;
 }
@@ -27,7 +27,7 @@ fn <unnamed> @ 0x180001000 (size 25)
 
 == 0x180001020 -
 -- decompile
-/* velk pseudo-C: sub_180001020 @ 0x180001020 */
+/* vlk pseudo-C: sub_180001020 @ 0x180001020 */
 int32_t sub_180001020(uint32_t a0) {
     return sub_180001000(a0 + 2);
 }
@@ -45,7 +45,7 @@ fn <unnamed> @ 0x180001020 (size 26)
 
 == 0x180001040 -
 -- decompile
-/* velk pseudo-C: sub_180001040 @ 0x180001040 */
+/* vlk pseudo-C: sub_180001040 @ 0x180001040 */
 int32_t sub_180001040(uint32_t a0) {
     return a0 - 7;
 }

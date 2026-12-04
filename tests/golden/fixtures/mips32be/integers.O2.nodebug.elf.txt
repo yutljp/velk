@@ -8,13 +8,13 @@
 0x201bc 12 byte_swap symtab
 0x201c8 24 min3 symtab
 0x201e0 16 labs_value symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 narrow_add
 -- decompile
-/* velk pseudo-C: narrow_add @ 0x20150 */
+/* vlk pseudo-C: narrow_add @ 0x20150 */
 int32_t narrow_add(int32_t a0, int32_t a1) {
     return (int8_t)((uint32_t)a1 + a0);
 }
@@ -31,7 +31,7 @@ fn narrow_add @ 0x20150 (size 12)
 
 == 0x2015c widen_mul
 -- decompile
-/* velk pseudo-C: widen_mul @ 0x2015c */
+/* vlk pseudo-C: widen_mul @ 0x2015c */
 int32_t widen_mul(uint32_t a0, uint32_t a1) {
     return a1 * a0;
 }
@@ -48,7 +48,7 @@ fn widen_mul @ 0x2015c (size 8)
 
 == 0x20164 mixed_sign
 -- decompile
-/* velk pseudo-C: mixed_sign @ 0x20164 */
+/* vlk pseudo-C: mixed_sign @ 0x20164 */
 int32_t mixed_sign(int32_t a0, uint32_t a1) {
     return (uint32_t)(a0 >> 31) - (a0 < a1);
 }
@@ -65,7 +65,7 @@ fn mixed_sign @ 0x20164 (size 20)
 
 == 0x20178 in_range
 -- decompile
-/* velk pseudo-C: in_range @ 0x20178 */
+/* vlk pseudo-C: in_range @ 0x20178 */
 int32_t in_range(int32_t a0, int32_t a1, int32_t a2) {
     return ((a0 < a1) ^ 0x1) & ((a2 < a0) ^ 0x1);
 }
@@ -83,7 +83,7 @@ fn in_range @ 0x20178 (size 24)
 
 == 0x20190 rotate_left
 -- decompile
-/* velk pseudo-C: rotate_left @ 0x20190 */
+/* vlk pseudo-C: rotate_left @ 0x20190 */
 uint32_t rotate_left(uint32_t a0, uint32_t a1) {
     return a0 >> (-a1 & 0x1f) | a0 << (32 - -a1 & 0x1f);
 }
@@ -100,7 +100,7 @@ fn rotate_left @ 0x20190 (size 12)
 
 == 0x2019c popcount
 -- decompile
-/* velk pseudo-C: popcount @ 0x2019c */
+/* vlk pseudo-C: popcount @ 0x2019c */
 int32_t popcount(uint32_t a0) {
     int32_t v1 = 0;
     if (a0 == 0) {
@@ -132,7 +132,7 @@ fn popcount @ 0x2019c (size 32)
 
 == 0x201bc byte_swap
 -- decompile
-/* velk pseudo-C: byte_swap @ 0x201bc */
+/* vlk pseudo-C: byte_swap @ 0x201bc */
 uint32_t byte_swap(uint32_t a0) {
     uint32_t v1 = (a0 & 0xff00ff) << 8 | a0 >> 8 & 0xff00ff;
     return v1 >> 16 | v1 << 16;
@@ -151,7 +151,7 @@ fn byte_swap @ 0x201bc (size 12)
 
 == 0x201c8 min3
 -- decompile
-/* velk pseudo-C: min3 @ 0x201c8 */
+/* vlk pseudo-C: min3 @ 0x201c8 */
 int32_t min3(int32_t a0, int32_t a1, int32_t a2) {
     int32_t v1 = (a0 < a1 ? a0 : a1);
     return (v1 < a2 ? v1 : a2);
@@ -170,7 +170,7 @@ fn min3 @ 0x201c8 (size 24)
 
 == 0x201e0 labs_value
 -- decompile
-/* velk pseudo-C: labs_value @ 0x201e0 */
+/* vlk pseudo-C: labs_value @ 0x201e0 */
 int32_t labs_value(int32_t a0) {
     uint32_t v1 = a0 >> 31;
     return (a0 ^ v1) - v1;

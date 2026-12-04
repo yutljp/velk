@@ -70,17 +70,17 @@ fn only_vector_count(rest: &[Node]) -> bool {
         let Node::Stmt(stmt) = node else {
             return false;
         };
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         match stmt {
             Stmt::Call { args: Some(_), .. } => {
                 return !stmt.operands().into_iter().any(|operand| {
                     let mut read = std::collections::HashSet::new();
-                    velk_ir::ir::visit::collect_reads(operand, &mut read);
-                    read.contains(&velk_arch::arch::RETURN)
+                    vlk_ir::ir::visit::collect_reads(operand, &mut read);
+                    read.contains(&vlk_arch::arch::RETURN)
                 });
             }
-            _ if writes.contains(&velk_arch::arch::RETURN)
-                || reads.contains(&velk_arch::arch::RETURN) =>
+            _ if writes.contains(&vlk_arch::arch::RETURN)
+                || reads.contains(&vlk_arch::arch::RETURN) =>
             {
                 return false;
             }
@@ -142,13 +142,13 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
         }
         // On x86-64, `al` tells a variadic callee how many vector registers
         // carry arguments; setting it is no part of the call as C writes it.
-        if ctx.isa == velk_base::target::Isa::X86_64
+        if ctx.isa == vlk_base::target::Isa::X86_64
             && let Some(Node::Stmt(Stmt::Assign {
                 dest,
                 value: Expr::Const(0..=8),
                 ..
             })) = nodes.get(index)
-            && dest.index == velk_arch::arch::RETURN
+            && dest.index == vlk_arch::arch::RETURN
             && only_vector_count(&nodes[index + 1..])
         {
             index += 1;
@@ -175,7 +175,7 @@ pub(super) fn render_nodes(nodes: &[Node], depth: usize, out: &mut String, ctx: 
             })),
         ) = (nodes.get(index), nodes.get(index + 1), nodes.get(index + 2))
             && ctx.callee_signatures.contains_key(target)
-            && dest.index >= velk_ir::ir::VARIABLE_BASE
+            && dest.index >= vlk_ir::ir::VARIABLE_BASE
             && *returned == Expr::reg(dest.index, dest.width)
             && let (Some(stored), Some(result)) = (ctx.declared.get(&dest.index), ctx.returned)
             && stored.integer
@@ -238,7 +238,7 @@ fn compare_exchange(
             width: stored_width,
             value:
                 Expr::Select {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs,
                     rhs: expected,
                     then: replacement,
@@ -314,7 +314,7 @@ fn returned_assignment(
             at,
         })),
     ) = (nodes.first(), nodes.get(1))
-        && dest.index >= velk_ir::ir::VARIABLE_BASE
+        && dest.index >= vlk_ir::ir::VARIABLE_BASE
         && !ctx.void_return
         && let Some(value) = match returned {
             Expr::Reg { index: read, width } if *read == dest.index => (dest.width == *width
@@ -393,7 +393,7 @@ fn counted_loop(
         else {
             break;
         };
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         if dest.width != 64 || writes.contains(&dest.index) || reads.contains(&dest.index) {
             break;
         }
@@ -430,7 +430,7 @@ fn call_with_reader(
                 if matches!(
                     call,
                     Stmt::Call {
-                        kind: velk_types::types::CallKind::Tail,
+                        kind: vlk_types::types::CallKind::Tail,
                         ..
                     }
                 ) =>
@@ -473,7 +473,7 @@ fn fused_call(call: &Stmt, next: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
     match next {
         Stmt::Store {
             value, width: 8, ..
-        } if result.index < velk_ir::ir::VARIABLE_BASE
+        } if result.index < vlk_ir::ir::VARIABLE_BASE
             && ctx.read_once.contains(&result.index)
             && takes(value) =>
         {
@@ -484,7 +484,7 @@ fn fused_call(call: &Stmt, next: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
             Some(format!("{target} = {call_text};{comment}"))
         }
         Stmt::Assign { value, dest, .. }
-            if result.index < velk_ir::ir::VARIABLE_BASE
+            if result.index < vlk_ir::ir::VARIABLE_BASE
                 && ctx.read_once.contains(&result.index)
                 && dest.width == 64
                 && takes(value) =>
@@ -659,7 +659,7 @@ pub(super) fn render_node(node: &Node, depth: usize, out: &mut String, ctx: &Ctx
                 .flat_map(|(values, _)| values)
                 .map(|value| {
                     condition(
-                        velk_ir::ir::Cond::Ne,
+                        vlk_ir::ir::Cond::Ne,
                         index,
                         &Expr::Const(*value as u64),
                         ctx,
@@ -697,7 +697,7 @@ pub(super) fn render_node(node: &Node, depth: usize, out: &mut String, ctx: &Ctx
             // Cases taking every value a mask leaves need no default.
             let covered = match index {
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::And,
+                    op: vlk_ir::ir::BinOp::And,
                     rhs,
                     ..
                 } => match **rhs {

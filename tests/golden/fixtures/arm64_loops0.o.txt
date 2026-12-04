@@ -3,13 +3,13 @@
 0x4c 92 sum_until symtab,unwind
 0xa8 120 sum_till_neg symtab,unwind
 0x120 148 sum_until_zero symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 count_bits
 -- decompile
-/* velk pseudo-C: count_bits @ 0x0 */
+/* vlk pseudo-C: count_bits @ 0x0 */
 int32_t count_bits(int32_t a0) {
     uint32_t v2 = a0;
     int32_t result = 0;
@@ -44,7 +44,7 @@ fn count_bits @ 0x0 (size 76)
 
 == 0x4c sum_until
 -- decompile
-/* velk pseudo-C: sum_until @ 0x4c */
+/* vlk pseudo-C: sum_until @ 0x4c */
 int32_t sum_until(int32_t a0) {
     int32_t result = 0;
     for (int32_t i = 1; i <= a0; i = (uint32_t)i + 1) {
@@ -79,7 +79,7 @@ fn sum_until @ 0x4c (size 92)
 
 == 0xa8 sum_till_neg
 -- decompile
-/* velk pseudo-C: sum_till_neg @ 0xa8 */
+/* vlk pseudo-C: sum_till_neg @ 0xa8 */
 int32_t sum_till_neg(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-10] */
     int32_t i; /* [sp-14] */
@@ -126,7 +126,7 @@ fn sum_till_neg @ 0xa8 (size 120)
 
 == 0x120 sum_until_zero
 -- decompile
-/* velk pseudo-C: sum_until_zero @ 0x120 */
+/* vlk pseudo-C: sum_until_zero @ 0x120 */
 int32_t sum_until_zero(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-10] */
     int32_t i; /* [sp-14] */

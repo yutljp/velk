@@ -1,25 +1,25 @@
 # metrics/strings.x86_64.O0.stripped.elf: elf x86_64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x2011b0 17 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint64_t g_2021c8; /* address: 0x2021c8 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011b0 -
 -- decompile
-/* velk pseudo-C: sub_2011b0 @ 0x2011b0 */
-/* ref: 0x2021c8 -> 0x200158 "velk-aarch64-string" */
+/* vlk pseudo-C: sub_2011b0 @ 0x2011b0 */
+/* ref: 0x2021c8 -> 0x200158 "test-aarch64-string" */
 int32_t sub_2011b0(void) {
     return *(int8_t *)(g_2021c8 + 0x2);
 }
 -- signature
 int32_t ()
 -- references
-0x2021c8 -> 0x200158 "velk-aarch64-string"
+0x2021c8 -> 0x200158 "test-aarch64-string"
 -- ir
 fn <unnamed> @ 0x2011b0 (size 17)
   blk0 @ 0x2011b0:
     ret (sext8(load8((load64(#0x2021c8) + #0x2))) & #0xffffffff)
 -- card
-{"addr":"0x2011b0","approxTokens":132,"blocks":1,"hardReasons":[],"name":null,"nameHints":["velk_aarch64_string"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":17,"strings":["velk-aarch64-string"],"unsupported":0}
+{"addr":"0x2011b0","approxTokens":132,"blocks":1,"hardReasons":[],"name":null,"nameHints":["test_aarch64_string"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":17,"strings":["test-aarch64-string"],"unsupported":0}

@@ -60,7 +60,7 @@ fn printed_x64_inputs_exclude_dead_reads_and_unused_call_positions() {
     let mut binary = Binary::open(&object).unwrap();
     let last = binary.find("last_input").unwrap().addr;
     let partial = binary.find("partial_input").unwrap().addr;
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [
             (last, "last_input".into()),
             (partial, "partial_input".into()),
@@ -83,7 +83,7 @@ fn printed_x64_inputs_exclude_dead_reads_and_unused_call_positions() {
     ] {
         let address = binary.find(name).unwrap().addr;
         let ir = &binary.analysis(address, None).unwrap().ir;
-        let code = velk::render::render(ir, &[], &symbols, &[]);
+        let code = vlk::render::render(ir, &[], &symbols, &[]);
         if name == "inline_probe" {
             assert_eq!(ir.params.len(), 2, "{code}");
             assert!(!code.contains("undefined"), "{code}");
@@ -119,7 +119,7 @@ fn printed_x64_inputs_exclude_dead_reads_and_unused_call_positions() {
 
 #[test]
 fn printed_nonzero_absolute_offsets_remain_integer_counters() {
-    let index = velk::ir::VARIABLE_BASE;
+    let index = vlk::ir::VARIABLE_BASE;
     let result = index + 1;
     let mut ir = synthetic_ir(
         "absolute_offsets",
@@ -127,12 +127,12 @@ fn printed_nonzero_absolute_offsets_remain_integer_counters() {
         CType::U32,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef { index, width: 64 },
+                dest: vlk::ir::RegRef { index, width: 64 },
                 value: Expr::Const(16),
                 at: None,
             },
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: result,
                     width: 32,
                 },
@@ -149,7 +149,7 @@ fn printed_nonzero_absolute_offsets_remain_integer_counters() {
         start: 16,
         stmts: vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: result,
                     width: 32,
                 },
@@ -169,7 +169,7 @@ fn printed_nonzero_absolute_offsets_remain_integer_counters() {
                 at: None,
             },
             Stmt::Assign {
-                dest: velk::ir::RegRef { index, width: 64 },
+                dest: vlk::ir::RegRef { index, width: 64 },
                 value: Expr::bin(BinOp::Sub, Expr::reg(index, 64), Expr::Const(4)),
                 at: None,
             },

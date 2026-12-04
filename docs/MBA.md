@@ -24,14 +24,14 @@ can depend on them. Arithmetic containing only bitwise complements is reduced
 only to a constant or a register, preserving scaled array indexes such as
 `base + (~index) * size + offset`. No solver runs during normal analysis.
 
-CLI cards (`velk --card app mba_add`), JavaScript cards and function summaries,
+CLI cards (`vlk --card app mba_add`), JavaScript cards and function summaries,
 and scripts run through MCP expose `simplification.mbaExpressionsSimplified`.
 This counts accepted expression replacements during analysis; it does not count
 source functions or identities already removed by the compiler. `simplified`
 is true when any expression, predicate or dispatcher was simplified.
 
 ```javascript
-const f = velk.open("app").getFunction("mba_add");
+const f = vlk.open("app").getFunction("mba_add");
 [f.card().simplification, f.summary().simplification]
 ```
 

@@ -1,13 +1,13 @@
 # metrics/alt_names.x86_64.O2.stripped.elf: elf x86_64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x201170 6 - unwind,prologue
 0x201180 46 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201170 -
 -- decompile
-/* velk pseudo-C: sub_201170 @ 0x201170 */
+/* vlk pseudo-C: sub_201170 @ 0x201170 */
 int32_t sub_201170(uint32_t a0, uint32_t a1, uint32_t a2) {
     return a0 + a1 + a2;
 }
@@ -24,7 +24,7 @@ fn <unnamed> @ 0x201170 (size 6)
 
 == 0x201180 -
 -- decompile
-/* velk pseudo-C: sub_201180 @ 0x201180 */
+/* vlk pseudo-C: sub_201180 @ 0x201180 */
 int32_t sub_201180(int32_t a0) {
     if (a0 <= 0) {
         return 0;

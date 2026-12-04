@@ -3,17 +3,17 @@
 0x2011f0 140 - unwind,prologue
 0x201280 7 - unwind,prologue
 0x201290 11 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint32_t g_2022a8; /* address: 0x2022a8 */
 extern uint64_t g_2022a0; /* address: 0x2022a0 */
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -26,11 +26,11 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011e0 -
 -- decompile
-/* velk pseudo-C: sub_2011e0 @ 0x2011e0 */
+/* vlk pseudo-C: sub_2011e0 @ 0x2011e0 */
 int32_t sub_2011e0(struct S1 *a0, struct S1 *a1) {
     return a1->f_4 * a0->f_4 + a1->f_0 * a0->f_0;
 }
@@ -47,7 +47,7 @@ fn <unnamed> @ 0x2011e0 (size 15)
 
 == 0x2011f0 -
 -- decompile
-/* velk pseudo-C: sub_2011f0 @ 0x2011f0 */
+/* vlk pseudo-C: sub_2011f0 @ 0x2011f0 */
 int32_t sub_2011f0(uint32_t *a0, int32_t a1) {
     int64_t v2;
     int32_t v3;
@@ -58,9 +58,9 @@ int32_t sub_2011f0(uint32_t *a0, int32_t a1) {
     if ((uint32_t)a1 >= 8) {
         v2 = (uint32_t)a1 & 0x7ffffff8;
         int64_t v4 = (uint64_t)((a1 & 0xffffffff) >> 3) << 5;
-        struct velk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
+        struct vlk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
         int64_t v7 = 0;
-        struct velk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
+        struct vlk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
         do {
             vector.low.u64 = add_lanes32(vector.low.u64, *(uint64_t *)(a0 + v7 / 4));
             vector.high.u64 = add_lanes32(vector.high.u64, *(uint64_t *)(a0 + (int64_t)((uint64_t)(v7 / 4) + 0x2)));
@@ -130,7 +130,7 @@ fn <unnamed> @ 0x2011f0 (size 140)
 
 == 0x201280 -
 -- decompile
-/* velk pseudo-C: sub_201280 @ 0x201280 */
+/* vlk pseudo-C: sub_201280 @ 0x201280 */
 /* ref: 0x2022a8 .bss */
 void sub_201280(void) {
     g_2022a8 += 1;
@@ -149,18 +149,18 @@ fn <unnamed> @ 0x201280 (size 7)
 
 == 0x201290 -
 -- decompile
-/* velk pseudo-C: sub_201290 @ 0x201290 */
-/* ref: 0x2022a0 -> 0x200158 "velk ladder" */
+/* vlk pseudo-C: sub_201290 @ 0x201290 */
+/* ref: 0x2022a0 -> 0x200158 "test ladder" */
 int32_t sub_201290(void) {
     return *(int8_t *)(g_2022a0);
 }
 -- signature
 int32_t ()
 -- references
-0x2022a0 -> 0x200158 "velk ladder"
+0x2022a0 -> 0x200158 "test ladder"
 -- ir
 fn <unnamed> @ 0x201290 (size 11)
   blk0 @ 0x201290:
     ret (sext8(load8(load64(#0x2022a0))) & #0xffffffff)
 -- card
-{"addr":"0x201290","approxTokens":114,"blocks":1,"hardReasons":[],"name":null,"nameHints":["velk_ladder"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":11,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x201290","approxTokens":114,"blocks":1,"hardReasons":[],"name":null,"nameHints":["test_ladder"],"nameSources":["unwind","prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":11,"strings":["test ladder"],"unsupported":0}

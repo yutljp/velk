@@ -1,9 +1,9 @@
 //! Match real division chains and prove their returned values symbolically.
 
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Cond, RegRef};
-use velk_smt::smt::{self, Proofs, raw_bin};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Cond, RegRef};
+use vlk_smt::smt::{self, Proofs, raw_bin};
 
 fn assign(index: u16, width: u8, value: Expr) -> Stmt {
     Stmt::Assign {

@@ -1,6 +1,6 @@
 use super::{Ssa, build, lower};
 use std::collections::{HashMap, HashSet};
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 /// The bits of each value its reads look at, given the bits each use needs:
 /// a store needs its width, a mask its bits, and the low bits of a sum, a
@@ -11,8 +11,8 @@ pub(super) fn demanded_bits(
     returns: Option<&[u64]>,
     stores: &HashMap<(usize, usize), u64>,
 ) -> HashMap<u16, u64> {
-    use velk_ir::ir::BinOp;
-    use velk_ir::ir::semantics::mask;
+    use vlk_ir::ir::BinOp;
+    use vlk_ir::ir::semantics::mask;
     fn up_to_highest(bits: u64) -> u64 {
         if bits == 0 {
             0
@@ -84,7 +84,7 @@ pub(super) fn demanded_bits(
                 }
             }
             _ => {
-                for child in velk_ir::ir::visit::children(expr) {
+                for child in vlk_ir::ir::visit::children(expr) {
                     walk(child, u64::MAX, demand, precise);
                 }
             }
@@ -126,7 +126,7 @@ pub(super) fn demanded_bits(
                 Stmt::Ret { value, .. } if returns.is_some_and(|masks| !masks.is_empty()) => {
                     let values = match value {
                         Expr::Apply {
-                            op: velk_ir::ir::Operation::Results,
+                            op: vlk_ir::ir::Operation::Results,
                             args,
                         } => args.as_slice(),
                         value => std::slice::from_ref(value),
@@ -182,7 +182,7 @@ pub(super) fn demanded_bits(
 }
 
 fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>> {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if crate::passes::memory::frame_address_escapes(ir, sp)
         || ir
             .blocks
@@ -214,7 +214,7 @@ fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>
             };
             read.push(range);
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             let Some(()) = loads(child, frame, sp, read) else {
                 return None;
             };
@@ -245,7 +245,7 @@ fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>
                 let Some((start, end)) = range(addr, *width, frame, sp) else {
                     return None;
                 };
-                if start >= -(velk_arch::arch::STACK_SPAN as i64) && end <= 0 {
+                if start >= -(vlk_arch::arch::STACK_SPAN as i64) && end <= 0 {
                     stores.push(((block, at), start, end));
                 }
             }
@@ -255,7 +255,7 @@ fn private_store_demands(ir: &FunctionIr) -> Option<HashMap<(usize, usize), u64>
                 };
             }
         }
-        for successor in velk_ir::ir::cfg::block_successors(&ir.blocks, block) {
+        for successor in vlk_ir::ir::cfg::block_successors(&ir.blocks, block) {
             if frames[successor] != Some(frame) {
                 return None;
             }
@@ -316,7 +316,7 @@ pub fn entry_demands(ir: &FunctionIr, returns: &[u64]) -> Option<HashMap<u16, u6
             Stmt::Ret { value, .. } if !returns.is_empty() => {
                 let count = match value {
                     Expr::Apply {
-                        op: velk_ir::ir::Operation::Results,
+                        op: vlk_ir::ir::Operation::Results,
                         args,
                     } => args.len(),
                     _ => 1,
@@ -358,7 +358,7 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
             stmt,
             Stmt::Assign {
                 value: Expr::Bin {
-                    op: velk_ir::ir::BinOp::Or,
+                    op: vlk_ir::ir::BinOp::Or,
                     ..
                 },
                 ..
@@ -386,7 +386,7 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
             continue;
         };
         let Expr::Bin {
-            op: velk_ir::ir::BinOp::Or,
+            op: vlk_ir::ir::BinOp::Or,
             lhs,
             rhs,
         } = value
@@ -396,7 +396,7 @@ fn narrow_partial_writes_unchecked(ir: &mut FunctionIr) {
         let kept = |expr: &Expr| match expr {
             Expr::Const(keep) => Some(*keep),
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 rhs,
             } if matches!(lhs.as_ref(), Expr::Reg { .. }) => match rhs.as_ref() {

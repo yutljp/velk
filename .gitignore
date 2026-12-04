@@ -28,5 +28,5 @@ tests/out*/
 /tools/signatures/__pycache__/
 
 # Disposable binary analysis results.
-*.velk-cache
-*.velk-cache.*.tmp
+*.vlk-cache
+*.vlk-cache.*.tmp

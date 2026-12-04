@@ -3,16 +3,16 @@
 0x21021c 100 array_sum symtab,dwarf,unwind
 0x210280 20 bump symtab,dwarf,unwind
 0x210294 16 banner_first symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern int g_counter; /* address: 0x2202b0 */
 extern uint64_t banner; /* address: 0x2202a8 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2101dc point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x2101dc */
+/* vlk pseudo-C: point_dot @ 0x2101dc */
 struct point { __attribute__((aligned(4))) int x; int y; };
 int point_dot(struct point *a, struct point *b) {
     return (uint32_t)a->x * b->x + (uint32_t)a->y * b->y;
@@ -30,7 +30,7 @@ fn point_dot @ 0x2101dc (size 64)
 
 == 0x21021c array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x21021c */
+/* vlk pseudo-C: array_sum @ 0x21021c */
 int array_sum(int *a, int n) {
     uint32_t s; /* [sp-10] */
     int i; /* [sp-14] */
@@ -68,7 +68,7 @@ fn array_sum @ 0x21021c (size 100)
 
 == 0x210280 bump
 -- decompile
-/* velk pseudo-C: bump @ 0x210280 */
+/* vlk pseudo-C: bump @ 0x210280 */
 /* ref: 0x2202b0 .bss */
 void bump(void) {
     g_counter += 1;
@@ -87,18 +87,18 @@ fn bump @ 0x210280 (size 20)
 
 == 0x210294 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0x210294 */
-/* ref: 0x2202a8 -> 0x200158 "velk ladder" */
+/* vlk pseudo-C: banner_first @ 0x210294 */
+/* ref: 0x2202a8 -> 0x200158 "test ladder" */
 int banner_first(void) {
     return *(uint8_t *)(banner);
 }
 -- signature
 int ()
 -- references
-0x2202a8 -> 0x200158 "velk ladder"
+0x2202a8 -> 0x200158 "test ladder"
 -- ir
 fn banner_first @ 0x210294 (size 16)
   blk0 @ 0x210294:
     ret (load8(load64(#0x2202a8)) & #0xffffffff)
 -- card
-{"addr":"0x210294","approxTokens":120,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x210294","approxTokens":120,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":16,"strings":["test ladder"],"unsupported":0}

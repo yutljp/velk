@@ -6,8 +6,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use velk_ir::ir::{BinOp, Block, Expr, MachineInstruction, RegRef, Stmt};
-use velk_types::types::{Convention, Registers};
+use vlk_ir::ir::{BinOp, Block, Expr, MachineInstruction, RegRef, Stmt};
+use vlk_types::types::{Convention, Registers};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Value {
@@ -40,7 +40,7 @@ pub enum Half {
 }
 
 /// How many machine registers there are.
-const MACHINE_REGISTER_COUNT: usize = velk_arch::arch::aarch64::V0 as usize + 64;
+const MACHINE_REGISTER_COUNT: usize = vlk_arch::arch::aarch64::V0 as usize + 64;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct State {
@@ -307,10 +307,10 @@ impl State {
             Value::Constant(value) => Some(value),
             _ => None,
         };
-        if let Some(value) = velk_ir::ir::semantics::evaluate(expr, &constant) {
+        if let Some(value) = vlk_ir::ir::semantics::evaluate(expr, &constant) {
             return (Value::Constant(value), false);
         }
-        let derived = velk_ir::ir::visit::children(expr)
+        let derived = vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| self.involves_frame(child));
         if derived {
@@ -363,8 +363,8 @@ impl State {
             .chain(other.other_registers.keys())
             // Flag operands describe comparisons, never addresses used by memory operations.
             .filter(|index| {
-                !velk_ir::ir::FLAG_OPERANDS.contains(index)
-                    && !velk_ir::ir::FLAG_CARRIED.contains(index)
+                !vlk_ir::ir::FLAG_OPERANDS.contains(index)
+                    && !vlk_ir::ir::FLAG_CARRIED.contains(index)
             })
             .map(|index| (self.register(*index), other.register(*index)))
             .collect();
@@ -677,7 +677,7 @@ pub(crate) fn clobbers_knowing(
         | Convention::Thiscall
         | Convention::Aapcs32 => 16,
         // The general registers; HI and LO follow them.
-        Convention::O32 => velk_arch::arch::mips32::HI,
+        Convention::O32 => vlk_arch::arch::mips32::HI,
         _ => 0,
     };
     let starts: HashMap<u64, usize> = blocks

@@ -1,7 +1,7 @@
 # Running loaded code
 
-`velk --emulate BIN FUNCTION --emulation-options JSON`, `b.emulate()` in JavaScript and
-`velk_emulate` in MCP run a function's lifted instructions through the IR interpreter.
+`vlk --emulate BIN FUNCTION --emulation-options JSON`, `b.emulate()` in JavaScript and
+`vlk_emulate` in MCP run a function's lifted instructions through the IR interpreter.
 `--unpack` runs a packed Linux ELF or Windows PE file from its entry point and analyzes the
 recovered image. Emulation supports x86-64, AArch64, x86-32 and little-endian ARM32 (A32
 and T32). The code never executes on the host, and every run starts from a fresh image
@@ -15,7 +15,7 @@ argument. This assumes the heap starts at `0x10000000`; see [Initial state](#ini
 if the image occupies that range.
 
 ```sh
-velk --emulate app.elf decode --emulation-options '{"arguments":["0x10000000",6,93],"memory":[{"address":"0x10000000","bytes":[53,56,49,49,50,93]}],"reads":[{"address":"0x10000000"}],"stepLimit":100000,"timeLimitMs":1000}'
+vlk --emulate app.elf decode --emulation-options '{"arguments":["0x10000000",6,93],"memory":[{"address":"0x10000000","bytes":[53,56,49,49,50,93]}],"reads":[{"address":"0x10000000"}],"stepLimit":100000,"timeLimitMs":1000}'
 ```
 
 The CLI prints a short text report; `--json` prints the complete report. Its `memory` lists
@@ -26,7 +26,7 @@ made by execution appear.
 JavaScript takes the same options. Use strings for addresses and for values above 2^53 - 1:
 
 ```js
-const b = velk.open("app.elf");
+const b = vlk.open("app.elf");
 const r = b.emulate("decode", {
   arguments: ["0x10000000", 6, 93],
   memory: [{address: "0x10000000", bytes: [53, 56, 49, 49, 50, 93]}],
@@ -42,8 +42,8 @@ accepts an instruction address. `end: ["0x401020", "0x401040"]` stops before eit
 executes; end addresses must be instruction boundaries. Starting in the middle of a function
 requires the registers and memory the preceding instructions would have set.
 
-MCP's `velk_emulate` takes `{path, start, options, arch?}` and returns the JSON report as
-text; use `velk_run_script` to select fields or slice large dumps. `velk_read_api` with
+MCP's `vlk_emulate` takes `{path, start, options, arch?}` and returns the JSON report as
+text; use `vlk_run_script` to select fields or slice large dumps. `vlk_read_api` with
 `topic: "emulation"` describes every option and result field. `--serve` accepts the same
 options.
 
@@ -96,9 +96,9 @@ loaded. Explicit register and memory inputs take precedence. Calls to `__stack_c
 ## Input and output
 
 ```sh
-velk --emulate app.elf check_flag --emulation-options '{"stdin":{"text":"flag{input}\n"}}'
-velk --emulate app.elf main --emulation-options '{"argv":["app","candidate"]}'
-velk --emulate app.elf decode_buffer --emulation-options '{"reads":[{"symbol":"decoded"}]}'
+vlk --emulate app.elf check_flag --emulation-options '{"stdin":{"text":"flag{input}\n"}}'
+vlk --emulate app.elf main --emulation-options '{"argv":["app","candidate"]}'
+vlk --emulate app.elf decode_buffer --emulation-options '{"reads":[{"symbol":"decoded"}]}'
 ```
 
 `stdin` takes exactly one of `text` (UTF-8), `hex` (byte pairs, whitespace allowed) or
@@ -182,7 +182,7 @@ Paths match exactly, and every opened path, outputs included, needs an entry; no
 read or written.
 
 ```sh
-velk --emulate app.elf read_file --emulation-options '{"files":{"input":[79,75,10]}}' --json
+vlk --emulate app.elf read_file --emulation-options '{"files":{"input":[79,75,10]}}' --json
 ```
 
 `fopen`, `fclose`, `fread`, `fwrite`, `fgets`, `fputs`, `fflush`, `setvbuf`, `fileno`, `feof`
@@ -260,7 +260,7 @@ allocations, so reserve heap buffers with initial `memory` writes. For fixtures 
 `sh tests/scripts/make_windows_emulation_fixtures.sh`:
 
 ```sh
-velk --emulate target/windows-emulation-fixtures/x86_64.O0.exe process_parameters --emulation-options '{"windows":{"commandLine":"program.exe sample","environment":{"NAME":"value"}}}' --json
+vlk --emulate target/windows-emulation-fixtures/x86_64.O0.exe process_parameters --emulation-options '{"windows":{"commandLine":"program.exe sample","environment":{"NAME":"value"}}}' --json
 ```
 
 ### Thread-local storage, threads and exit
@@ -351,7 +351,7 @@ enumeration, alternate views and `RegGetValue` are unsupported. The fixture's
 `documented_registry` returns the supplied DWORD:
 
 ```sh
-velk --emulate target/windows-emulation-fixtures/x86_64.registry.O0.exe documented_registry --emulation-options '{"windows":{"registry":{"HKEY_CURRENT_USER\\Software\\Example":{"Count":{"type":4,"bytes":[37,0,0,0]}}}}}' --json
+vlk --emulate target/windows-emulation-fixtures/x86_64.registry.O0.exe documented_registry --emulation-options '{"windows":{"registry":{"HKEY_CURRENT_USER\\Software\\Example":{"Count":{"type":4,"bytes":[37,0,0,0]}}}}}' --json
 ```
 
 ### Exceptions
@@ -368,11 +368,11 @@ selectors, debug registers and x87 state.
 ## Unpacking Linux ELF and Windows PE files
 
 ```sh
-velk --unpack -D packed.elf main
-velk --unpack --iocs packed.elf
-velk --unpack --strings packed.elf
-velk --unpack --save-unpacked recovered.elf --sections packed.elf
-velk --unpack --unpack-at 0x401200 -D packed.elf main
+vlk --unpack -D packed.elf main
+vlk --unpack --iocs packed.elf
+vlk --unpack --strings packed.elf
+vlk --unpack --save-unpacked recovered.elf --sections packed.elf
+vlk --unpack --unpack-at 0x401200 -D packed.elf main
 ```
 
 Unpacking supports Linux ELF on x86-64, i386 and AArch64, and Windows PE on x86-64 and i386.
@@ -384,7 +384,7 @@ otherwise it reports `no unpacking observed`. The CLI prints it to standard erro
 MCP and `--serve` expose it as `b.unpacking`; limits go in the `unpack` option:
 
 ```js
-const b = velk.open("packed.elf", {
+const b = vlk.open("packed.elf", {
   cache: false,
   unpack: {stepLimit: 1000000, memoryLimit: 67108864, timeLimitMs: 5000}
 });

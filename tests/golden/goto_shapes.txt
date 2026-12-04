@@ -1,5 +1,5 @@
 # Every printed goto, counted once by the first matching control-flow shape.
-# Reproduce: cargo test --release -p velk-render --lib goto_causes -- --ignored --nocapture
+# Reproduce: cargo test --release -p vlk-render --lib goto_causes -- --ignored --nocapture
 # Includes named, stripped, x86-64, AArch64 and ARM fixtures.
 # These are structural classifications, not recovered source constructs.
 shape | Rust | Go | C/C++ | total

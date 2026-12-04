@@ -35,7 +35,7 @@ pub(super) fn normalize(
         let mut reader = ReaderBuilder::<u32, u8>::read_at(chunk.as_slice(), 0);
         let instruction = match decoder.decode(&mut reader) {
             Ok(instruction) => instruction,
-            Err(_) if velk_analysis::lift::arm32_position_independent_instruction(&chunk) => {
+            Err(_) if vlk_analysis::lift::arm32_position_independent_instruction(&chunk) => {
                 continue;
             }
             Err(_) => return false,

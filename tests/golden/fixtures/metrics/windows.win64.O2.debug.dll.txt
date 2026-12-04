@@ -6,15 +6,15 @@
 0x1800010b0 54 stack_arguments symtab,dwarf
 0x1800010f0 16 __chkstk symtab,plt
 0x180001100 6 imported_value plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t imported_value();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 call_import
 -- decompile
-/* velk pseudo-C: call_import @ 0x180001000 */
+/* vlk pseudo-C: call_import @ 0x180001000 */
 /* ref: 0x1800020a0 .rdata */
 int call_import(int value) {
     return ((uint32_t)(imported_value(value))) + 3;
@@ -33,7 +33,7 @@ fn call_import @ 0x180001000 (size 18)
 
 == 0x180001020 large_frame
 -- decompile
-/* velk pseudo-C: large_frame @ 0x180001020 */
+/* vlk pseudo-C: large_frame @ 0x180001020 */
 int large_frame(int index) {
     _Alignas(16) uint8_t local_0[0x2000]; /* [sp-2000] */
 
@@ -55,7 +55,7 @@ fn large_frame @ 0x180001020 (size 39)
 
 == 0x180001050 saved_xmm
 -- decompile
-/* velk pseudo-C: saved_xmm @ 0x180001050 */
+/* vlk pseudo-C: saved_xmm @ 0x180001050 */
 /* ref: 0x1800020a0 .rdata */
 double saved_xmm(double value) {
     uint64_t v2 = ((union { double value; uint64_t bits; }){ .value = value }).bits;
@@ -79,7 +79,7 @@ fn saved_xmm @ 0x180001050 (size 49)
 
 == 0x180001090 make_triple
 -- decompile
-/* velk pseudo-C: make_triple @ 0x180001090 */
+/* vlk pseudo-C: make_triple @ 0x180001090 */
 /* struct: rcx +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t */
 struct triple {
     __attribute__((aligned(8))) unsigned long long a;
@@ -111,7 +111,7 @@ fn make_triple @ 0x180001090 (size 23)
 
 == 0x1800010b0 stack_arguments
 -- decompile
-/* velk pseudo-C: stack_arguments @ 0x1800010b0 */
+/* vlk pseudo-C: stack_arguments @ 0x1800010b0 */
 unsigned long long stack_arguments(unsigned long long a, unsigned long long b, unsigned long long c, unsigned long long d, unsigned long long e, unsigned long long f) {
     return f * 13 + (e * 11 + (c * 5 + (b * 3 + a) + d * 8 - d));
 }

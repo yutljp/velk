@@ -17,7 +17,7 @@
 0x180001190 16 - prologue
 0x1800011a0 16 - prologue
 0x1800011b0 44 - prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_180003000; /* address: 0x180003000 */
@@ -38,11 +38,11 @@ void sub_180001170();
 void sub_180001180();
 void sub_180001190();
 void sub_1800011a0();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 /* ref: 0x180002000 .rdata */
 /* ref: 0x180003000 .data */
 int32_t sub_180001000(uint32_t a0) {
@@ -174,7 +174,7 @@ fn <unnamed> @ 0x180001000 (size 165)
 
 == 0x1800010b0 -
 -- decompile
-/* velk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
+/* vlk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
 /* ref: 0x180003000 .data */
 void sub_1800010b0(void) {
     g_180003000 += 11;
@@ -193,7 +193,7 @@ fn <unnamed> @ 0x1800010b0 (size 16)
 
 == 0x1800010c0 -
 -- decompile
-/* velk pseudo-C: sub_1800010c0 @ 0x1800010c0 */
+/* vlk pseudo-C: sub_1800010c0 @ 0x1800010c0 */
 /* ref: 0x180003000 .data */
 void sub_1800010c0(void) {
     g_180003000 ^= 18;
@@ -212,7 +212,7 @@ fn <unnamed> @ 0x1800010c0 (size 16)
 
 == 0x1800010d0 -
 -- decompile
-/* velk pseudo-C: sub_1800010d0 @ 0x1800010d0 */
+/* vlk pseudo-C: sub_1800010d0 @ 0x1800010d0 */
 /* ref: 0x180003000 .data */
 void sub_1800010d0(void) {
     g_180003000 += -25;
@@ -231,7 +231,7 @@ fn <unnamed> @ 0x1800010d0 (size 16)
 
 == 0x1800010e0 -
 -- decompile
-/* velk pseudo-C: sub_1800010e0 @ 0x1800010e0 */
+/* vlk pseudo-C: sub_1800010e0 @ 0x1800010e0 */
 /* ref: 0x180003000 .data */
 void sub_1800010e0(void) {
     g_180003000 |= 32;
@@ -250,7 +250,7 @@ fn <unnamed> @ 0x1800010e0 (size 16)
 
 == 0x1800010f0 -
 -- decompile
-/* velk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
+/* vlk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
 /* ref: 0x180003000 .data */
 void sub_1800010f0(void) {
     g_180003000 += 39;
@@ -269,7 +269,7 @@ fn <unnamed> @ 0x1800010f0 (size 16)
 
 == 0x180001100 -
 -- decompile
-/* velk pseudo-C: sub_180001100 @ 0x180001100 */
+/* vlk pseudo-C: sub_180001100 @ 0x180001100 */
 /* ref: 0x180003000 .data */
 void sub_180001100(void) {
     g_180003000 ^= 46;
@@ -288,7 +288,7 @@ fn <unnamed> @ 0x180001100 (size 16)
 
 == 0x180001110 -
 -- decompile
-/* velk pseudo-C: sub_180001110 @ 0x180001110 */
+/* vlk pseudo-C: sub_180001110 @ 0x180001110 */
 /* ref: 0x180003000 .data */
 void sub_180001110(void) {
     g_180003000 += -53;
@@ -307,7 +307,7 @@ fn <unnamed> @ 0x180001110 (size 16)
 
 == 0x180001120 -
 -- decompile
-/* velk pseudo-C: sub_180001120 @ 0x180001120 */
+/* vlk pseudo-C: sub_180001120 @ 0x180001120 */
 /* ref: 0x180003000 .data */
 void sub_180001120(void) {
     g_180003000 |= 60;
@@ -326,7 +326,7 @@ fn <unnamed> @ 0x180001120 (size 16)
 
 == 0x180001130 -
 -- decompile
-/* velk pseudo-C: sub_180001130 @ 0x180001130 */
+/* vlk pseudo-C: sub_180001130 @ 0x180001130 */
 /* ref: 0x180003000 .data */
 void sub_180001130(void) {
     g_180003000 += 67;
@@ -345,7 +345,7 @@ fn <unnamed> @ 0x180001130 (size 16)
 
 == 0x180001140 -
 -- decompile
-/* velk pseudo-C: sub_180001140 @ 0x180001140 */
+/* vlk pseudo-C: sub_180001140 @ 0x180001140 */
 /* ref: 0x180003000 .data */
 void sub_180001140(void) {
     g_180003000 ^= 74;
@@ -364,7 +364,7 @@ fn <unnamed> @ 0x180001140 (size 16)
 
 == 0x180001150 -
 -- decompile
-/* velk pseudo-C: sub_180001150 @ 0x180001150 */
+/* vlk pseudo-C: sub_180001150 @ 0x180001150 */
 /* ref: 0x180003000 .data */
 void sub_180001150(void) {
     g_180003000 += -81;
@@ -383,7 +383,7 @@ fn <unnamed> @ 0x180001150 (size 16)
 
 == 0x180001160 -
 -- decompile
-/* velk pseudo-C: sub_180001160 @ 0x180001160 */
+/* vlk pseudo-C: sub_180001160 @ 0x180001160 */
 /* ref: 0x180003000 .data */
 void sub_180001160(void) {
     g_180003000 |= 88;
@@ -402,7 +402,7 @@ fn <unnamed> @ 0x180001160 (size 16)
 
 == 0x180001170 -
 -- decompile
-/* velk pseudo-C: sub_180001170 @ 0x180001170 */
+/* vlk pseudo-C: sub_180001170 @ 0x180001170 */
 /* ref: 0x180003000 .data */
 void sub_180001170(void) {
     g_180003000 += 95;
@@ -421,7 +421,7 @@ fn <unnamed> @ 0x180001170 (size 16)
 
 == 0x180001180 -
 -- decompile
-/* velk pseudo-C: sub_180001180 @ 0x180001180 */
+/* vlk pseudo-C: sub_180001180 @ 0x180001180 */
 /* ref: 0x180003000 .data */
 void sub_180001180(void) {
     g_180003000 ^= 102;
@@ -440,7 +440,7 @@ fn <unnamed> @ 0x180001180 (size 16)
 
 == 0x180001190 -
 -- decompile
-/* velk pseudo-C: sub_180001190 @ 0x180001190 */
+/* vlk pseudo-C: sub_180001190 @ 0x180001190 */
 /* ref: 0x180003000 .data */
 void sub_180001190(void) {
     g_180003000 += -109;
@@ -459,7 +459,7 @@ fn <unnamed> @ 0x180001190 (size 16)
 
 == 0x1800011a0 -
 -- decompile
-/* velk pseudo-C: sub_1800011a0 @ 0x1800011a0 */
+/* vlk pseudo-C: sub_1800011a0 @ 0x1800011a0 */
 /* ref: 0x180003000 .data */
 void sub_1800011a0(void) {
     g_180003000 |= 116;
@@ -478,7 +478,7 @@ fn <unnamed> @ 0x1800011a0 (size 16)
 
 == 0x1800011b0 -
 -- decompile
-/* velk pseudo-C: sub_1800011b0 @ 0x1800011b0 */
+/* vlk pseudo-C: sub_1800011b0 @ 0x1800011b0 */
 uint32_t sub_1800011b0(int32_t a0) {
     switch (a0) {
     case 1:

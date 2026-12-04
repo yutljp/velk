@@ -1,6 +1,6 @@
 use super::expr::{Ctx, bits_to_float, print_value_at};
 use super::int::{ALL, Int, Printed};
-use velk_ir::ir::Expr;
+use vlk_ir::ir::Expr;
 
 pub(super) fn branch(target: u64, ctx: &Ctx<'_>) -> String {
     if ctx.block_addresses.contains(&target) {

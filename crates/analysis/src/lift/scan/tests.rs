@@ -1,7 +1,7 @@
 use super::{aarch64, scan, x86};
-use velk_base::target::{Format, Isa};
-use velk_loader::loader::discover::{self, Decode, Scan};
-use velk_loader::loader::{Image, NameSource};
+use vlk_base::target::{Format, Isa};
+use vlk_loader::loader::discover::{self, Decode, Scan};
+use vlk_loader::loader::{Image, NameSource};
 
 fn decoder(isa: Isa) -> &'static dyn Decode {
     scan(isa).and_then(Scan::decoder).expect("decoder")
@@ -25,8 +25,8 @@ fn drop_scanned_starts(image: &mut Image, starts: &std::collections::HashSet<u64
 
 #[test]
 fn call_discovery_follows_section_mappings() {
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Image, NameSource};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Image, NameSource};
 
     for isa in [Isa::I386, Isa::X86_64] {
         for overlapping in [false, true] {
@@ -48,7 +48,7 @@ fn call_discovery_follows_section_mappings() {
             second.file_size = second.size;
             second.file_offset = Some(if overlapping { 32 } else { 5 });
             image.sections.push(second);
-            velk_loader::loader::upsert(
+            vlk_loader::loader::upsert(
                 &mut image.functions,
                 0x1000,
                 Some("caller".to_owned()),
@@ -68,8 +68,8 @@ fn call_discovery_follows_section_mappings() {
 
 #[test]
 fn call_discovery_reads_available_instructions_in_truncated_sections() {
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Image, NameSource};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Image, NameSource};
 
     for isa in [Isa::I386, Isa::X86_64] {
         let mut code = vec![0xcc; 32];
@@ -79,7 +79,7 @@ fn call_discovery_reads_available_instructions_in_truncated_sections() {
         code[16] = 0xc3;
         let mut image = Image::from_code(isa, 0x1000, code);
         image.sections[0].file_size = 64;
-        velk_loader::loader::upsert(
+        vlk_loader::loader::upsert(
             &mut image.functions,
             0x1000,
             Some("caller".to_owned()),
@@ -94,16 +94,16 @@ fn call_discovery_reads_available_instructions_in_truncated_sections() {
 
 #[test]
 fn size_estimation_preserves_shared_entries_after_scanned_starts_are_removed() {
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Image, NameSource};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Image, NameSource};
     let mut code = vec![0x90; 32];
     code[31] = 0xc3;
     let mut image = Image::from_code(Isa::X86_64, 0, code);
-    velk_loader::loader::upsert(&mut image.functions, 0, None, Some(32), NameSource::Symtab);
+    vlk_loader::loader::upsert(&mut image.functions, 0, None, Some(32), NameSource::Symtab);
     image.functions.get_mut(&0).unwrap().size_estimated = true;
     discover::add_entry(&mut image, 8);
     discover::add_entry(&mut image, 16);
-    velk_loader::loader::upsert(&mut image.functions, 24, None, None, NameSource::Prologue);
+    vlk_loader::loader::upsert(&mut image.functions, 24, None, None, NameSource::Prologue);
     assert!(drop_scanned_starts(
         &mut image,
         &std::collections::HashSet::from([24])
@@ -115,21 +115,21 @@ fn size_estimation_preserves_shared_entries_after_scanned_starts_are_removed() {
 
 #[test]
 fn called_branch_targets_are_entries_but_uncalled_labels_are_not() {
-    use velk_base::target::Isa;
-    use velk_loader::loader::Image;
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::Image;
 
     for isa in [Isa::X86_64, Isa::I386] {
         // jmp 7; call 7; ret. Both entries reach 7 before calls are added.
         let mut image = Image::from_code(isa, 0, vec![0xeb, 5, 0xe8, 0, 0, 0, 0, 0xc3]);
-        velk_loader::loader::upsert(&mut image.functions, 0, None, None, NameSource::Entry);
-        velk_loader::loader::upsert(&mut image.functions, 2, None, None, NameSource::Entry);
+        vlk_loader::loader::upsert(&mut image.functions, 0, None, None, NameSource::Entry);
+        vlk_loader::loader::upsert(&mut image.functions, 2, None, None, NameSource::Entry);
         // A call to its next instruction is a PC materialization idiom.
         direct_calls(&mut image);
         assert!(!image.functions.contains_key(&7));
 
         let mut image = Image::from_code(isa, 0, vec![0xeb, 6, 0xe8, 1, 0, 0, 0, 0xc3, 0xc3]);
-        velk_loader::loader::upsert(&mut image.functions, 0, None, None, NameSource::Entry);
-        velk_loader::loader::upsert(&mut image.functions, 2, None, None, NameSource::Entry);
+        vlk_loader::loader::upsert(&mut image.functions, 0, None, None, NameSource::Entry);
+        vlk_loader::loader::upsert(&mut image.functions, 2, None, None, NameSource::Entry);
         direct_calls(&mut image);
         assert!(image.functions.contains_key(&8));
         assert!(!image.functions.contains_key(&7));
@@ -248,8 +248,8 @@ fn startup_arguments_require_a_known_value_and_runtime_call() {
 
 #[test]
 fn terminators_keep_adjacent_call_entries_separate() {
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Image, NameSource};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Image, NameSource};
 
     for terminal in [0xc3, 0xf4, 0xcc] {
         let mut image = Image::from_code(
@@ -257,8 +257,8 @@ fn terminators_keep_adjacent_call_entries_separate() {
             0,
             vec![0xb8, 7, 0, 0, 0, terminal, 0xb8, 9, 0, 0, 0, 0xc3],
         );
-        velk_loader::loader::upsert(&mut image.functions, 0, None, Some(12), NameSource::Call);
-        velk_loader::loader::upsert(&mut image.functions, 6, None, Some(6), NameSource::Call);
+        vlk_loader::loader::upsert(&mut image.functions, 0, None, Some(12), NameSource::Call);
+        vlk_loader::loader::upsert(&mut image.functions, 6, None, Some(6), NameSource::Call);
         for function in image.functions.values_mut() {
             function.size_estimated = true;
         }

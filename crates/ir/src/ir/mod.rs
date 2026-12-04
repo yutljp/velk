@@ -14,7 +14,7 @@ pub mod memory;
 pub mod semantics;
 pub mod visit;
 
-use velk_types::types::{
+use vlk_types::types::{
     Access, CType, CallAbi, CallKind, Convention, DebugLocal, DeclaredSignature, Definition,
     EntryAlignment, Member, Param, Precision, Registers, StackParam, Structure,
 };
@@ -504,7 +504,7 @@ impl Expr {
     }
 }
 
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 /// Where an indirect call takes its callee's address from.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -585,7 +585,7 @@ pub fn fallback_call_outputs(
                 // A general register of a 32-bit target; a float register
                 // is 64 bits wide there too.
                 width: if convention == Convention::Aapcs32
-                    || (convention == Convention::O32 && register < velk_arch::arch::mips32::F0)
+                    || (convention == Convention::O32 && register < vlk_arch::arch::mips32::F0)
                 {
                     32
                 } else {
@@ -1136,7 +1136,7 @@ impl FunctionIr {
     pub fn single_block(isa: Isa, stmts: Vec<Stmt>) -> Self {
         Self {
             isa,
-            convention: Convention::of(isa, velk_base::target::Format::Elf, false),
+            convention: Convention::of(isa, vlk_base::target::Format::Elf, false),
             params: Vec::new(),
             declared_signature: None,
             stack_params: Vec::new(),
@@ -1202,7 +1202,7 @@ mod tests {
     fn fallback_outputs_use_precise_clobbers_and_primary_provenance() {
         use super::{Convention, Registers, Stmt, fallback_call_outputs};
         let mut call = Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::SysV,
@@ -1270,7 +1270,7 @@ mod tests {
 
     #[test]
     fn registers_without_32_bit_names_read_as_casts() {
-        use velk_base::target::Isa;
+        use vlk_base::target::Isa;
         assert_eq!(super::reg_name(Isa::X86_64, 9, 32), "r9d");
         assert_eq!(super::reg_name(Isa::X86_64, 20, 32), "(uint32_t)xmm1");
     }

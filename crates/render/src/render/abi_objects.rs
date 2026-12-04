@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use super::stack_bytes::{address, contains_origin};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, Param};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, Param};
 
 #[derive(Clone, Copy)]
 pub(super) enum Source {
@@ -49,7 +49,7 @@ fn prepare_inner(ir: &mut FunctionIr, objects: &[Object]) -> Option<Vec<Binding>
     if ir.blocks.is_empty() || !ir.landing_pads.is_empty() {
         return None;
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let mut entry = State::new();
     entry.insert(sp, Origin::Stack(0));
     for (index, object) in objects.iter().enumerate() {
@@ -94,15 +94,15 @@ fn prepare_inner(ir: &mut FunctionIr, objects: &[Object]) -> Option<Vec<Binding>
     names.extend(ir.stack_params.iter().map(|param| param.name.clone()));
     names.extend(objects.iter().map(|object| object.name.clone()));
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         used.extend(writes);
         used.extend(reads);
     }
     let mut next = used
         .last()
         .copied()
-        .unwrap_or(velk_ir::ir::VARIABLE_BASE)
-        .max(velk_ir::ir::VARIABLE_BASE);
+        .unwrap_or(vlk_ir::ir::VARIABLE_BASE)
+        .max(vlk_ir::ir::VARIABLE_BASE);
     let mut bindings = Vec::new();
     for object in objects {
         next = match next.checked_add(1) {
@@ -170,7 +170,7 @@ fn block_entries(ir: &FunctionIr, entry: &State) -> Option<Vec<Option<State>>> {
             }
             transfer(stmt, &mut state);
         }
-        for successor in velk_ir::ir::cfg::successors(ir, index) {
+        for successor in vlk_ir::ir::cfg::successors(ir, index) {
             let changed = match &mut entries[successor] {
                 None => {
                     entries[successor] = Some(state.clone());
@@ -346,7 +346,7 @@ fn rewrite_value(
     {
         return None;
     }
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         let Some(_) = rewrite_value(child, state, sp, objects, bindings) else {
             return None;
         };
@@ -431,7 +431,7 @@ fn validate_object_initialization(
             };
             transfer(stmt, &mut state);
         }
-        for successor in velk_ir::ir::cfg::successors(ir, index) {
+        for successor in vlk_ir::ir::cfg::successors(ir, index) {
             let next = match &entries[successor] {
                 None => written.clone(),
                 Some(previous) => previous
@@ -507,7 +507,7 @@ fn initialized_loads(
             return None;
         }
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         let Some(_) = initialized_loads(child, state, objects, written) else {
             return None;
         };
@@ -536,7 +536,7 @@ fn record_store(
         };
         let ranges = &mut written[index];
         ranges.push((start, end - start));
-        velk_types::types::abi::merge_ranges(ranges);
+        vlk_types::types::abi::merge_ranges(ranges);
     }
     Some(())
 }

@@ -4,10 +4,10 @@ use std::collections::HashMap;
 
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 pub(super) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>, ctx: &Ctx<'_>) -> bool {
-    let Some(mut renamed) = velk_analysis::passes::copies::redundant_copy_renames(ir) else {
+    let Some(mut renamed) = vlk_analysis::passes::copies::redundant_copy_renames(ir) else {
         return false;
     };
     renamed.retain(|dest, source| {
@@ -32,7 +32,7 @@ fn rewrite(nodes: &mut Vec<Node>, renamed: &HashMap<u16, u16>) {
     });
     for node in nodes {
         match node {
-            Node::Stmt(stmt) => velk_analysis::passes::coalesce::rename(stmt, renamed),
+            Node::Stmt(stmt) => vlk_analysis::passes::coalesce::rename(stmt, renamed),
             Node::If {
                 lhs,
                 rhs,
@@ -40,8 +40,8 @@ fn rewrite(nodes: &mut Vec<Node>, renamed: &HashMap<u16, u16>) {
                 els,
                 ..
             } => {
-                velk_ir::ir::visit::rename_registers(lhs, renamed);
-                velk_ir::ir::visit::rename_registers(rhs, renamed);
+                vlk_ir::ir::visit::rename_registers(lhs, renamed);
+                vlk_ir::ir::visit::rename_registers(rhs, renamed);
                 rewrite(then, renamed);
                 rewrite(els, renamed);
             }
@@ -52,14 +52,14 @@ fn rewrite(nodes: &mut Vec<Node>, renamed: &HashMap<u16, u16>) {
                 body,
                 ..
             } => {
-                velk_ir::ir::visit::rename_registers(lhs, renamed);
-                velk_ir::ir::visit::rename_registers(rhs, renamed);
+                vlk_ir::ir::visit::rename_registers(lhs, renamed);
+                vlk_ir::ir::visit::rename_registers(rhs, renamed);
                 rewrite(prefix, renamed);
                 rewrite(body, renamed);
             }
             Node::DoWhile { lhs, rhs, body, .. } => {
-                velk_ir::ir::visit::rename_registers(lhs, renamed);
-                velk_ir::ir::visit::rename_registers(rhs, renamed);
+                vlk_ir::ir::visit::rename_registers(lhs, renamed);
+                vlk_ir::ir::visit::rename_registers(rhs, renamed);
                 rewrite(body, renamed);
             }
             Node::Forever { body } => rewrite(body, renamed),
@@ -69,7 +69,7 @@ fn rewrite(nodes: &mut Vec<Node>, renamed: &HashMap<u16, u16>) {
                 default,
                 ..
             } => {
-                velk_ir::ir::visit::rename_registers(index, renamed);
+                vlk_ir::ir::visit::rename_registers(index, renamed);
                 for (_, body) in arms {
                     rewrite(body, renamed);
                 }

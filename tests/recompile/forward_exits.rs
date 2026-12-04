@@ -1,9 +1,9 @@
 use super::*;
-use velk::ir::RegRef;
+use vlk::ir::RegRef;
 
 #[test]
 fn printed_forward_exits_preserve_loop_tests_and_shared_stores() {
-    let counter = velk::ir::VARIABLE_BASE;
+    let counter = vlk::ir::VARIABLE_BASE;
     let value = Expr::reg(counter, 64);
     let branch = |target| Stmt::Br {
         target: Some(target),
@@ -120,7 +120,7 @@ fn printed_forward_exits_preserve_loop_tests_and_shared_stores() {
 #[test]
 fn printed_forward_exit_preserves_values_from_another_entry() {
     let arguments = Convention::SysV.arguments();
-    let variable = velk::ir::VARIABLE_BASE;
+    let variable = vlk::ir::VARIABLE_BASE;
     let assign = |value| Stmt::Assign {
         dest: RegRef {
             index: variable,

@@ -4,7 +4,7 @@ use super::{
     Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, destination, memory,
     register_width,
 };
-use velk_ir::ir::MachineInstruction;
+use vlk_ir::ir::MachineInstruction;
 
 pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     use a64::Opcode as O;
@@ -66,7 +66,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     let count = if load && pair { 2 } else { 1 };
     let outputs: Vec<_> = (0..count)
         .map(|offset| RegRef {
-            index: velk_ir::ir::TEMP_BASE + 0x50 + offset,
+            index: vlk_ir::ir::TEMP_BASE + 0x50 + offset,
             width: 64,
         })
         .collect();

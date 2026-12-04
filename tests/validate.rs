@@ -1,13 +1,13 @@
 //! Every rewrite the passes apply while decompiling the fixtures, checked
 //! with z3 as it is applied: run with
 //! `cargo test --release --features validate --test validate`.
-//! `VELK_VALIDATE_FIXTURES` limits the run to fixtures whose path contains
-//! one of its comma-separated parts. `VELK_VALIDATE_APPLICATIONS`, a
+//! `VLK_VALIDATE_FIXTURES` limits the run to fixtures whose path contains
+//! one of its comma-separated parts. `VLK_VALIDATE_APPLICATIONS`, a
 //! comma-separated list of application numbers, checks those applications
 //! whole and nothing else, for looking into one again.
-//! `VELK_VALIDATE_WORKERS` is how many checks run at once, as many as the
+//! `VLK_VALIDATE_WORKERS` is how many checks run at once, as many as the
 //! machine has processors unless given.
-//! `VELK_VALIDATE_SECONDS` is the elapsed time one whole check may take,
+//! `VLK_VALIDATE_SECONDS` is the elapsed time one whole check may take,
 //! 60 unless given and unbounded when 0; an application it runs out on is
 //! listed undecided, to be checked again alone without the bound.
 //!
@@ -15,7 +15,7 @@
 //! checked and reused, in any fixture, while the source of the checks, the
 //! solver and the work allowed stay the same; an application undecided is
 //! checked again when a run allows more time, one not proved always, and
-//! `VELK_VALIDATE_APPLICATIONS` reuses none.
+//! `VLK_VALIDATE_APPLICATIONS` reuses none.
 //!
 //! A binary's statements are checked a function at a time and its
 //! applications as each is recorded, so that the queries held at once are
@@ -34,10 +34,10 @@ use std::fmt::Write as _;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use velk::service::OpenOptions;
-use velk::service::{Binary, CacheLocation};
-use velk::validate::product::{self, Application, Verdict};
-use velk::validate::{self, Answer, Strategy};
+use vlk::service::OpenOptions;
+use vlk::service::{Binary, CacheLocation};
+use vlk::validate::product::{self, Application, Verdict};
+use vlk::validate::{self, Answer, Strategy};
 
 /// Solver work allowed for one query, independent of system load.
 const RLIMIT: u64 = 50_000_000;
@@ -48,7 +48,7 @@ const SAVED_SECONDS: f64 = 60.0;
 /// Solver work allowed for a query with bounds propagation, and for the
 /// Horn query.
 const BOUNDED_RLIMIT: u64 = 1_000_000_000;
-/// Seconds one whole check may take unless `VELK_VALIDATE_SECONDS` says.
+/// Seconds one whole check may take unless `VLK_VALIDATE_SECONDS` says.
 const SECONDS: u64 = 60;
 
 #[derive(Default)]
@@ -337,22 +337,20 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
         .is_err()
     {
         assert!(
-            std::env::var_os("VELK_REQUIRE_SOLVER").is_none(),
-            "rewrite validation: VELK_REQUIRE_SOLVER is set and z3 is not on PATH"
+            std::env::var_os("VLK_REQUIRE_SOLVER").is_none(),
+            "rewrite validation: VLK_REQUIRE_SOLVER is set and z3 is not on PATH"
         );
         eprintln!("SKIP rewrite validation: z3 unavailable");
         return;
     }
-    let filter = std::env::var("VELK_VALIDATE_FIXTURES").ok();
+    let filter = std::env::var("VLK_VALIDATE_FIXTURES").ok();
     let only: Option<BTreeSet<usize>> =
-        std::env::var("VELK_VALIDATE_APPLICATIONS")
-            .ok()
-            .map(|list| {
-                list.split(',')
-                    .map(|number| number.trim().parse().expect("an application number"))
-                    .collect()
-            });
-    let seconds = std::env::var("VELK_VALIDATE_SECONDS")
+        std::env::var("VLK_VALIDATE_APPLICATIONS").ok().map(|list| {
+            list.split(',')
+                .map(|number| number.trim().parse().expect("an application number"))
+                .collect()
+        });
+    let seconds = std::env::var("VLK_VALIDATE_SECONDS")
         .map_or(SECONDS, |seconds| seconds.trim().parse().expect("seconds"));
     let seconds = (seconds != 0).then_some(seconds);
     let fixtures: Vec<_> = common::fixtures()
@@ -365,7 +363,7 @@ fn every_applied_rewrite_keeps_what_the_function_does() {
             })
         })
         .collect();
-    let workers = std::env::var("VELK_VALIDATE_WORKERS").map_or_else(
+    let workers = std::env::var("VLK_VALIDATE_WORKERS").map_or_else(
         |_| std::thread::available_parallelism().map_or(4, |count| count.get()),
         |workers| workers.trim().parse().expect("a number of workers"),
     );

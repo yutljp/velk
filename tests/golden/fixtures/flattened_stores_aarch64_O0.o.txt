@@ -6,13 +6,13 @@
 0x1d8 92 original_loop symtab,unwind
 0x234 192 flattened_loop symtab,unwind
 0x2f4 112 variable_transition symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 original_line
 -- decompile
-/* velk pseudo-C: original_line @ 0x0 */
+/* vlk pseudo-C: original_line @ 0x0 */
 int32_t original_line(uint32_t a0) {
     return a0 + 3 ^ 0x55;
 }
@@ -29,7 +29,7 @@ fn original_line @ 0x0 (size 32)
 
 == 0x20 flattened_line
 -- decompile
-/* velk pseudo-C: flattened_line @ 0x20 */
+/* vlk pseudo-C: flattened_line @ 0x20 */
 int32_t flattened_line(int32_t a0) {
     uint32_t v3 = a0;
     int32_t v6 = v3 + 3;
@@ -57,7 +57,7 @@ fn flattened_line @ 0x20 (size 160)
 
 == 0xc0 original_branch
 -- decompile
-/* velk pseudo-C: original_branch @ 0xc0 */
+/* vlk pseudo-C: original_branch @ 0xc0 */
 int32_t original_branch(uint32_t a0) {
     if ((a0 & 0x1) == 0) {
         uint32_t v1 = a0 ^ 0x55;
@@ -89,7 +89,7 @@ fn original_branch @ 0xc0 (size 72)
 
 == 0x108 flattened_branch
 -- decompile
-/* velk pseudo-C: flattened_branch @ 0x108 */
+/* vlk pseudo-C: flattened_branch @ 0x108 */
 int32_t flattened_branch(int32_t a0) {
     uint32_t v3 = a0;
     if ((v3 & 0x1) != 0) {
@@ -128,7 +128,7 @@ fn flattened_branch @ 0x108 (size 208)
 
 == 0x1d8 original_loop
 -- decompile
-/* velk pseudo-C: original_loop @ 0x1d8 */
+/* vlk pseudo-C: original_loop @ 0x1d8 */
 int32_t original_loop(uint32_t a0) {
     int32_t result = 0;
     for (uint32_t i = 0; i < (a0 & 0xf); i++) {
@@ -163,7 +163,7 @@ fn original_loop @ 0x1d8 (size 92)
 
 == 0x234 flattened_loop
 -- decompile
-/* velk pseudo-C: flattened_loop @ 0x234 */
+/* vlk pseudo-C: flattened_loop @ 0x234 */
 int32_t flattened_loop(int32_t a0) {
     int32_t result = 0;
     for (uint32_t i = 0; i < (a0 & 0xf); i++) {
@@ -197,7 +197,7 @@ fn flattened_loop @ 0x234 (size 192)
 
 == 0x2f4 variable_transition
 -- decompile
-/* velk pseudo-C: variable_transition @ 0x2f4 */
+/* vlk pseudo-C: variable_transition @ 0x2f4 */
 int32_t variable_transition(uint32_t a0) {
     uint32_t v1 = 11;
     while (v1 - 11 == 0) {

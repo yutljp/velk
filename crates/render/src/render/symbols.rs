@@ -8,11 +8,11 @@ use std::collections::{HashMap, HashSet};
 pub struct FunctionSymbols<'symbols> {
     symbols: &'symbols Symbols,
     pub addresses: bool,
-    pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<velk_types::types::CType>>>,
+    pub(super) function_parameters: Cow<'symbols, HashMap<u64, Vec<vlk_types::types::CType>>>,
     pub(super) function_orders: Cow<'symbols, HashMap<u64, Vec<usize>>>,
-    pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<velk_types::types::CType>>>,
+    pub(super) import_parameters: Cow<'symbols, HashMap<u64, Vec<vlk_types::types::CType>>>,
     pub(super) unused_parameters:
-        Cow<'symbols, HashMap<u64, velk_prototypes::prototypes::Prototype>>,
+        Cow<'symbols, HashMap<u64, vlk_prototypes::prototypes::Prototype>>,
 }
 
 impl<'symbols> FunctionSymbols<'symbols> {
@@ -29,7 +29,7 @@ impl<'symbols> FunctionSymbols<'symbols> {
 
     pub fn new_with_analysis(
         symbols: &'symbols Symbols,
-        analysis: &velk_analysis::analysis::Analysis,
+        analysis: &vlk_analysis::analysis::Analysis,
     ) -> Self {
         let mut view = Self::new(symbols);
         if !analysis.import_parameters.is_empty() {
@@ -67,40 +67,40 @@ impl std::ops::Deref for FunctionSymbols<'_> {
 #[derive(Default, Clone)]
 pub struct Symbols {
     /// Value-preserving parameter types recovered for direct calls to imports.
-    pub import_parameters: HashMap<u64, Vec<velk_types::types::CType>>,
+    pub import_parameters: HashMap<u64, Vec<vlk_types::types::CType>>,
     /// Linkage stubs call imports rather than defining another C function.
     pub import_thunks: HashSet<u64>,
     /// Parameters unused by the body, including positions omitted by some callers.
-    pub unused_parameters: HashMap<u64, velk_prototypes::prototypes::Prototype>,
+    pub unused_parameters: HashMap<u64, vlk_prototypes::prototypes::Prototype>,
     /// Recovered parameters that require a prototype under default promotions.
-    pub function_parameters: HashMap<u64, Vec<velk_types::types::CType>>,
+    pub function_parameters: HashMap<u64, Vec<vlk_types::types::CType>>,
     /// Where a call passes those in another order than the function
     /// declares them: the argument of each parameter.
     pub function_orders: HashMap<u64, Vec<usize>>,
     /// Go runtime parameter types used to infer pointer values stored on the stack.
-    pub runtime_parameters: HashMap<u64, Vec<velk_types::types::CType>>,
+    pub runtime_parameters: HashMap<u64, Vec<vlk_types::types::CType>>,
     /// Candidate export names attached to an indirect call expression.
-    pub api_hash_comments: HashMap<(u64, velk_ir::ir::Expr), String>,
+    pub api_hash_comments: HashMap<(u64, vlk_ir::ir::Expr), String>,
     pub user_definitions: HashSet<String>,
     pub unnamed_functions: HashSet<u64>,
     pub original_functions: HashMap<u64, String>,
     pub variable_names: HashMap<(u64, u16), String>,
-    pub variable_types: HashMap<(u64, u16), velk_types::types::CType>,
-    pub stack_types: HashMap<(u64, i64), velk_types::types::CType>,
+    pub variable_types: HashMap<(u64, u16), vlk_types::types::CType>,
+    pub stack_types: HashMap<(u64, i64), vlk_types::types::CType>,
     pub stack_names: HashMap<(u64, i64), String>,
     /// Named parameter counts for functions declared variadic in debug information.
     pub variadic_functions: HashMap<u64, usize>,
     /// The object format of a known little-endian target.
-    pub target_format: Option<velk_base::target::Format>,
+    pub target_format: Option<vlk_base::target::Format>,
     /// Target-specific declarations of imported functions, keyed by printed name.
-    pub library_prototypes: HashMap<String, velk_prototypes::prototypes::Prototype>,
+    pub library_prototypes: HashMap<String, vlk_prototypes::prototypes::Prototype>,
     pub functions: HashMap<u64, String>,
     /// C++ method signatures without their owning class.
     pub cpp_methods: HashMap<u64, String>,
     /// ABI-checked scalar prototypes for recovered virtual methods.
-    pub cpp_signatures: HashMap<u64, velk_types::types::DeclaredSignature>,
+    pub cpp_signatures: HashMap<u64, vlk_types::types::DeclaredSignature>,
     /// Class names and table ownership supplied by runtime descriptors.
-    pub cpp_classes: Vec<velk_loader::loader::classes::Class>,
+    pub cpp_classes: Vec<vlk_loader::loader::classes::Class>,
     /// Original runtime helper names that establish Go value shapes.
     pub go_value_shapes: HashMap<u64, String>,
     /// The addresses of the type descriptors of a Go image, which `data`
@@ -111,13 +111,13 @@ pub struct Symbols {
     pub import_slots: HashMap<u64, String>,
     /// Byte addends retained from imported pointer relocations.
     pub import_addends: HashMap<u64, i64>,
-    pub function_returns: HashMap<u64, velk_types::types::CType>,
-    pub import_returns: HashMap<u64, velk_types::types::CType>,
+    pub function_returns: HashMap<u64, vlk_types::types::CType>,
+    pub import_returns: HashMap<u64, vlk_types::types::CType>,
     pub data: HashMap<u64, String>,
     /// Exact constant-table names used only for already identified global accesses.
     pub constant_names: HashMap<u64, String>,
     /// Header declarations for data objects stored at their symbol addresses.
-    pub library_variables: HashMap<u64, velk_prototypes::prototypes::LibraryVariable>,
+    pub library_variables: HashMap<u64, vlk_prototypes::prototypes::LibraryVariable>,
     pub objc_selectors: HashMap<u64, String>,
     /// Additional source names to keep generated identifiers distinct from.
     /// Only names supplied by the caller or retained by the loader are known.
@@ -151,7 +151,7 @@ impl Symbols {
             let names = |table: &HashMap<u64, String>| {
                 table
                     .values()
-                    .map(|name| velk_types::types::sanitize(name))
+                    .map(|name| vlk_types::types::sanitize(name))
                     .collect()
             };
             Shared {
@@ -203,7 +203,7 @@ impl Symbols {
     pub(crate) fn function_name(&self, address: u64) -> String {
         self.functions.get(&address).map_or_else(
             || format!("sub_{address:x}"),
-            |name| velk_types::types::sanitize(name),
+            |name| vlk_types::types::sanitize(name),
         )
     }
 
@@ -219,7 +219,7 @@ impl Symbols {
             .values()
             .chain(self.import_slots.values())
             .chain(self.data.values())
-            .map(|name| velk_types::types::sanitize(name))
+            .map(|name| vlk_types::types::sanitize(name))
             .collect();
         let mut renamed = Vec::new();
         for name in self
@@ -235,13 +235,13 @@ impl Symbols {
             // or would take another symbol's C identifier.
             if candidate.is_empty()
                 || candidate.starts_with(|c: char| c.is_ascii_digit())
-                || velk_types::types::sanitize(candidate) != candidate
-                || velk_types::types::reserved_identifier(candidate)
+                || vlk_types::types::sanitize(candidate) != candidate
+                || vlk_types::types::reserved_identifier(candidate)
                 || occupied.contains(candidate)
             {
                 continue;
             }
-            renamed.push((velk_types::types::sanitize(name), candidate.to_owned()));
+            renamed.push((vlk_types::types::sanitize(name), candidate.to_owned()));
             *name = candidate.to_owned();
         }
         for (original, name) in renamed {
@@ -262,15 +262,15 @@ impl Symbols {
             }
             return;
         }
-        self.reserve_shortened(name, velk_types::types::short_name(name));
+        self.reserve_shortened(name, vlk_types::types::short_name(name));
     }
 
     /// Reserves `name` with `short`, the short name already made from it.
     pub(crate) fn reserve_shortened(&mut self, name: &str, short: String) {
         self.reserved_names.extend([
             name.to_owned(),
-            velk_types::types::sanitize(name),
-            velk_types::types::sanitize(&short),
+            vlk_types::types::sanitize(name),
+            vlk_types::types::sanitize(&short),
             short,
         ]);
     }

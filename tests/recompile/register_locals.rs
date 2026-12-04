@@ -32,13 +32,13 @@ fn printed_byte_loop_uses_named_narrow_locals() {
         .0;
     let mut ir = binary.analysis(address, None).unwrap().ir.clone();
     ir.name = Some("decrement_byte".into());
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(effect, "effect".into())].into(),
         function_returns: [(effect, CType::Void)].into(),
         data: [(global, "state_ptr".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[(global, 1)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(global, 1)]);
     for index in 0..31 {
         assert!(
             !code
@@ -99,8 +99,8 @@ fn printed_byte_loop_uses_named_narrow_locals() {
 
 #[test]
 fn printed_implicit_call_output_keeps_its_high_bits() {
-    use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-    use velk::types::Registers;
+    use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+    use vlk::types::Registers;
     let ir = synthetic_ir(
         "keep_output",
         vec![Param {
@@ -120,7 +120,7 @@ fn printed_implicit_call_output_keeps_its_high_bits() {
             },
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -143,12 +143,12 @@ fn printed_implicit_call_output_keeps_its_high_bits() {
             },
         ],
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "effect".into())].into(),
         function_returns: [(0x1000, CType::Void)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("uint64_t v2;"), "{code}");
     let mut source = String::from(HEADER);
     source.push_str(

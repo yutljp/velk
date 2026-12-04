@@ -1,4 +1,4 @@
-/** Symbolic execution needs z3 -in or bitwuzla on PATH, or VELK_SOLVER (a command line).
+/** Symbolic execution needs z3 -in or bitwuzla on PATH, or VLK_SOLVER (a command line).
  * Bounds count IR statements and states; they do not use elapsed time.
  * Initial physical registers are zero except the stack and thread pointers, as in emulation.
  * Only little-endian i386, x86-64 and AArch64 are supported.
@@ -90,7 +90,7 @@ interface Binary {
   symbolic(start: string | number, options?: SymbolicOptions): Symbolic;
 }
 // Example (replace the addresses with addresses from b.getFunction or b.disasm):
-// const b = velk.open("app.elf");
+// const b = vlk.open("app.elf");
 // b.explore("check", {find: ["0x401100"], stdin: 8});
 // const s = b.symbolic("check", {arguments: [0]});
 // const x = s.readRegister(7); // x86-64 System V first argument (rdi)

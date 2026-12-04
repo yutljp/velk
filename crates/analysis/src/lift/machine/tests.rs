@@ -1,7 +1,7 @@
 use super::{Emitter, Write, recover_operand};
 use crate::lift::flags::{Flags, Test};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Cond, EXCHANGE, Expr, FLAG_OPERANDS, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Cond, EXCHANGE, Expr, FLAG_OPERANDS, Stmt};
 
 /// A block whose pending flags compare `lhs` with `rhs`.
 fn compared(lhs: Expr, rhs: Expr) -> Emitter {

@@ -1,21 +1,21 @@
 use super::{drop_dead_frame_stores, elide_callee_saves};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
-use velk_types::types::Convention;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
+use vlk_types::types::Convention;
 
 const RSP: u16 = 4;
 const RBP: u16 = 5;
 
 #[test]
 fn stores_crossing_abi_spill_bounds_remain() {
-    use velk_types::types::Convention;
+    use vlk_types::types::Convention;
 
     for (isa, convention, spills, start, end) in [
         (Isa::X86_64, Convention::Win64, None, 8_i64, 40_i64),
         (Isa::X86_64, Convention::GoAmd64, Some((24, 40)), 24, 40),
         (Isa::AArch64, Convention::Aapcs64, Some((24, 40)), 24, 40),
     ] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for (offset, bits) in [(start - 1, 64), (end - 1, 64), (start, 32)] {
             let mut ir = FunctionIr::single_block(
                 isa,
@@ -68,7 +68,7 @@ fn stores_crossing_abi_spill_bounds_remain() {
 
 #[test]
 fn abi_spills_are_private_but_stack_outputs_remain() {
-    use velk_types::types::Convention;
+    use vlk_types::types::Convention;
 
     for (isa, convention, spills, spill, output) in [
         (Isa::X86_64, Convention::Win64, None, 8, 40),
@@ -79,7 +79,7 @@ fn abi_spills_are_private_but_stack_outputs_remain() {
         (Isa::I386, Convention::Stdcall, None, -8, 4),
         (Isa::Arm32, Convention::Aapcs32, None, -8, 0),
     ] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for width in [1, 2, 4, 8] {
             let address =
                 |offset: i64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64));
@@ -133,7 +133,7 @@ fn abi_spills_are_private_but_stack_outputs_remain() {
 #[test]
 fn unread_stores_outside_the_private_frame_remain() {
     for isa in [Isa::X86_64, Isa::I386, Isa::AArch64, Isa::Arm32] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for width in [1, 2, 4, 8] {
             for offset in [-8_i64, -1, 0, 8, i64::MAX] {
                 let addr = Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64));
@@ -289,7 +289,7 @@ fn elides_a_callee_saved_register_the_body_uses() {
             },
             assign(RBX, Expr::reg(7, 64)),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x100),
                 through: None,
                 convention: Convention::SysV,
@@ -297,7 +297,7 @@ fn elides_a_callee_saved_register_the_body_uses() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
                 via: None,
                 at: None,
             },
@@ -375,7 +375,7 @@ fn keeps_a_spill_a_later_path_clobbers() {
         start: 0x18,
         stmts: vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x100),
                 through: None,
                 convention: Convention::SysV,
@@ -383,7 +383,7 @@ fn keeps_a_spill_a_later_path_clobbers() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
                 via: None,
                 at: None,
             },
@@ -416,7 +416,7 @@ fn keeps_a_frame_pointer_another_path_reads() {
     let mut ir = frame_pointer_function(vec![
         assign(7, Expr::reg(RBP, 64)),
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x100),
             through: None,
             convention: Convention::SysV,
@@ -424,7 +424,7 @@ fn keeps_a_frame_pointer_another_path_reads() {
             floats_named: false,
             abi: None,
             clobbers: None,
-            outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+            outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
             via: None,
             at: None,
         },
@@ -527,7 +527,7 @@ fn keeps_a_store_a_callee_may_read() {
         vec![
             store(0, Expr::Const(9), 8),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x100),
                 through: None,
                 convention: Convention::Aapcs64,
@@ -535,7 +535,7 @@ fn keeps_a_store_a_callee_may_read() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
                 via: None,
                 at: None,
             },
@@ -562,7 +562,7 @@ fn declared_register_calls_preserve_stack_height_after_save_elimination() {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -617,7 +617,7 @@ fn deferred_call_memory_keeps_an_otherwise_dead_frame_store() {
         vec![
             store(-8, Expr::Const(9), 8),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::Aapcs64,

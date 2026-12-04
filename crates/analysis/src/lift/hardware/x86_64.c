@@ -27,12 +27,12 @@ typedef struct {
 } State;
 
 #ifdef __APPLE__
-#define ENTER "_velk_enter"
+#define ENTER "_vlk_enter"
 #else
-#define ENTER "velk_enter"
+#define ENTER "vlk_enter"
 #endif
 
-void velk_enter(State *state, void *code);
+void vlk_enter(State *state, void *code);
 
 __asm__(".intel_syntax noprefix\n"
         ".globl " ENTER "\n" ENTER ":\n"
@@ -119,7 +119,7 @@ int main(void) {
         unsigned char status = (unsigned char)sigsetjmp(recovery, 1);
         if (status == 0) {
             State running = state;
-            velk_enter(&running, page);
+            vlk_enter(&running, page);
             result = running;
         }
         State out = result;

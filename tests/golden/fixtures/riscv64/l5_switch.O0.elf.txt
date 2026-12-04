@@ -17,7 +17,7 @@
 0x1172c 32 c14 symtab,dwarf,unwind
 0x1174c 32 c15 symtab,dwarf,unwind
 0x1176c 88 sparse symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_sink; /* address: 0x127c4 */
@@ -38,11 +38,11 @@ void c6();
 void c7();
 void c8();
 void c9();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x114bc dense
 -- decompile
-/* velk pseudo-C: dense @ 0x114bc */
+/* vlk pseudo-C: dense @ 0x114bc */
 /* ref: 0x10190 .rodata */
 /* ref: 0x127c4 .bss */
 int dense(int x) {
@@ -179,7 +179,7 @@ fn dense @ 0x114bc (size 180)
 
 == 0x11570 c0
 -- decompile
-/* velk pseudo-C: c0 @ 0x11570 */
+/* vlk pseudo-C: c0 @ 0x11570 */
 /* ref: 0x127c4 .bss */
 void c0(void) {
     g_sink += 11;
@@ -198,7 +198,7 @@ fn c0 @ 0x11570 (size 30)
 
 == 0x1158e c1
 -- decompile
-/* velk pseudo-C: c1 @ 0x1158e */
+/* vlk pseudo-C: c1 @ 0x1158e */
 /* ref: 0x127c4 .bss */
 void c1(void) {
     g_sink ^= 18;
@@ -217,7 +217,7 @@ fn c1 @ 0x1158e (size 32)
 
 == 0x115ae c2
 -- decompile
-/* velk pseudo-C: c2 @ 0x115ae */
+/* vlk pseudo-C: c2 @ 0x115ae */
 /* ref: 0x127c4 .bss */
 void c2(void) {
     g_sink += -25;
@@ -236,7 +236,7 @@ fn c2 @ 0x115ae (size 30)
 
 == 0x115cc c3
 -- decompile
-/* velk pseudo-C: c3 @ 0x115cc */
+/* vlk pseudo-C: c3 @ 0x115cc */
 /* ref: 0x127c4 .bss */
 void c3(void) {
     g_sink |= 32;
@@ -255,7 +255,7 @@ fn c3 @ 0x115cc (size 32)
 
 == 0x115ec c4
 -- decompile
-/* velk pseudo-C: c4 @ 0x115ec */
+/* vlk pseudo-C: c4 @ 0x115ec */
 /* ref: 0x127c4 .bss */
 void c4(void) {
     g_sink += 39;
@@ -274,7 +274,7 @@ fn c4 @ 0x115ec (size 32)
 
 == 0x1160c c5
 -- decompile
-/* velk pseudo-C: c5 @ 0x1160c */
+/* vlk pseudo-C: c5 @ 0x1160c */
 /* ref: 0x127c4 .bss */
 void c5(void) {
     g_sink ^= 46;
@@ -293,7 +293,7 @@ fn c5 @ 0x1160c (size 32)
 
 == 0x1162c c6
 -- decompile
-/* velk pseudo-C: c6 @ 0x1162c */
+/* vlk pseudo-C: c6 @ 0x1162c */
 /* ref: 0x127c4 .bss */
 void c6(void) {
     g_sink += -53;
@@ -312,7 +312,7 @@ fn c6 @ 0x1162c (size 32)
 
 == 0x1164c c7
 -- decompile
-/* velk pseudo-C: c7 @ 0x1164c */
+/* vlk pseudo-C: c7 @ 0x1164c */
 /* ref: 0x127c4 .bss */
 void c7(void) {
     g_sink |= 60;
@@ -331,7 +331,7 @@ fn c7 @ 0x1164c (size 32)
 
 == 0x1166c c8
 -- decompile
-/* velk pseudo-C: c8 @ 0x1166c */
+/* vlk pseudo-C: c8 @ 0x1166c */
 /* ref: 0x127c4 .bss */
 void c8(void) {
     g_sink += 67;
@@ -350,7 +350,7 @@ fn c8 @ 0x1166c (size 32)
 
 == 0x1168c c9
 -- decompile
-/* velk pseudo-C: c9 @ 0x1168c */
+/* vlk pseudo-C: c9 @ 0x1168c */
 /* ref: 0x127c4 .bss */
 void c9(void) {
     g_sink ^= 74;
@@ -369,7 +369,7 @@ fn c9 @ 0x1168c (size 32)
 
 == 0x116ac c10
 -- decompile
-/* velk pseudo-C: c10 @ 0x116ac */
+/* vlk pseudo-C: c10 @ 0x116ac */
 /* ref: 0x127c4 .bss */
 void c10(void) {
     g_sink += -81;
@@ -388,7 +388,7 @@ fn c10 @ 0x116ac (size 32)
 
 == 0x116cc c11
 -- decompile
-/* velk pseudo-C: c11 @ 0x116cc */
+/* vlk pseudo-C: c11 @ 0x116cc */
 /* ref: 0x127c4 .bss */
 void c11(void) {
     g_sink |= 88;
@@ -407,7 +407,7 @@ fn c11 @ 0x116cc (size 32)
 
 == 0x116ec c12
 -- decompile
-/* velk pseudo-C: c12 @ 0x116ec */
+/* vlk pseudo-C: c12 @ 0x116ec */
 /* ref: 0x127c4 .bss */
 void c12(void) {
     g_sink += 95;
@@ -426,7 +426,7 @@ fn c12 @ 0x116ec (size 32)
 
 == 0x1170c c13
 -- decompile
-/* velk pseudo-C: c13 @ 0x1170c */
+/* vlk pseudo-C: c13 @ 0x1170c */
 /* ref: 0x127c4 .bss */
 void c13(void) {
     g_sink ^= 102;
@@ -445,7 +445,7 @@ fn c13 @ 0x1170c (size 32)
 
 == 0x1172c c14
 -- decompile
-/* velk pseudo-C: c14 @ 0x1172c */
+/* vlk pseudo-C: c14 @ 0x1172c */
 /* ref: 0x127c4 .bss */
 void c14(void) {
     g_sink += -109;
@@ -464,7 +464,7 @@ fn c14 @ 0x1172c (size 32)
 
 == 0x1174c c15
 -- decompile
-/* velk pseudo-C: c15 @ 0x1174c */
+/* vlk pseudo-C: c15 @ 0x1174c */
 /* ref: 0x127c4 .bss */
 void c15(void) {
     g_sink |= 116;
@@ -483,7 +483,7 @@ fn c15 @ 0x1174c (size 32)
 
 == 0x1176c sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x1176c */
+/* vlk pseudo-C: sparse @ 0x1176c */
 int sparse(int x) {
     if (x == 1) {
         return 100;

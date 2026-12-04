@@ -16,7 +16,7 @@ use super::Candidate;
 use super::side::Side;
 use crate::smt::validate::{BITS, Script};
 use crate::smt::{constant, low};
-use velk_ir::ir::{BinOp, Block, Expr, Operation, Stmt};
+use vlk_ir::ir::{BinOp, Block, Expr, Operation, Stmt};
 
 /// Where the masks' registers start: the mask of register `r` is `r` past it.
 const BASE: u16 = 0x8000;
@@ -76,7 +76,7 @@ fn reads_undefined(expr: &Expr, found: &BTreeSet<u16>) -> bool {
             ..
         } => true,
         Expr::Reg { index, .. } => found.contains(index),
-        _ => velk_ir::ir::visit::children(expr)
+        _ => vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| reads_undefined(child, found)),
     }
@@ -158,7 +158,7 @@ fn spread(
     expr: &Expr,
     masked: &BTreeSet<u16>,
 ) -> Option<String> {
-    let inner: Vec<String> = velk_ir::ir::visit::children(expr)
+    let inner: Vec<String> = vlk_ir::ir::visit::children(expr)
         .into_iter()
         .filter_map(|child| mask(script, side, child, masked))
         .collect();

@@ -1,7 +1,7 @@
 //! Stack arguments of i386 calls with constant format strings.
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
     let mut pending = Vec::new();
@@ -13,7 +13,7 @@ pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
             }
             let ordinal = call_index;
             call_index += 1;
-            let Some(prototype) = velk_prototypes::prototypes::called(image, stmt) else {
+            let Some(prototype) = vlk_prototypes::prototypes::called(image, stmt) else {
                 continue;
             };
             let Some(format) = prototype.format else {
@@ -58,7 +58,7 @@ pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
         let Some(text) = super::c_string(image, *address) else {
             continue;
         };
-        let conversions = velk_prototypes::prototypes::all_conversion_types(&text, prototype.scans);
+        let conversions = vlk_prototypes::prototypes::all_conversion_types(&text, prototype.scans);
         if conversions
             .iter()
             .any(|ty| !ty.is_pointer() && ty.integer().is_none_or(|(bits, _)| bits > 32))
@@ -81,8 +81,8 @@ pub(super) fn recover_i386_arguments(ir: &mut FunctionIr, image: &Image) {
 
 #[cfg(test)]
 mod tests {
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Function, Image};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Function, Image};
 
     #[test]
     fn unsupported_stack_format_types_do_not_drop_arguments() {
@@ -96,7 +96,7 @@ mod tests {
             bytes.extend_from_slice(format.as_bytes());
             bytes.push(0);
             let mut program =
-                velk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, bytes));
+                vlk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, bytes));
             program.image.imports.insert(0x2000, "printf".into());
             let function = Function {
                 addr: 0x1000,
@@ -117,9 +117,9 @@ mod tests {
                 block
                     .stmts
                     .iter()
-                    .any(|stmt| matches!(stmt, velk_ir::ir::Stmt::Call { args: None, .. }))
+                    .any(|stmt| matches!(stmt, vlk_ir::ir::Stmt::Call { args: None, .. }))
             }));
-            let text = velk_render::render::render(&analysis.ir, &[], &Default::default(), &[]);
+            let text = vlk_render::render::render(&analysis.ir, &[], &Default::default(), &[]);
             assert!(
                 text.contains("/* unknown call arguments */"),
                 "{format}: {text}"

@@ -1,5 +1,5 @@
 use super::*;
-use velk_smt::smt::{self, Proofs};
+use vlk_smt::smt::{self, Proofs};
 
 #[test]
 fn decoded_extend_add_matches_symbolic_rotation_and_addition() {
@@ -218,9 +218,9 @@ fn carry_arithmetic_is_symbolic() {
                 at: None,
             });
             // Substitute the captured carry so the predicate remains a pure expression.
-            velk_ir::ir::visit::replace_reads(
+            vlk_ir::ir::visit::replace_reads(
                 statements.last_mut().unwrap(),
-                &[(velk_ir::ir::EXCHANGE, incoming.clone())],
+                &[(vlk_ir::ir::EXCHANGE, incoming.clone())],
             );
             let Stmt::Ret { value, .. } = statements.last().unwrap() else {
                 unreachable!()

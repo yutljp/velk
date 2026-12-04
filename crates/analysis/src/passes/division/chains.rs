@@ -4,8 +4,8 @@ use crate::passes::division::divisor::magic_divisor_signed64;
 use crate::passes::division::shift_of;
 use crate::passes::division::strip_and_mask;
 use crate::passes::division::unwrap_leaf;
-use velk_ir::ir::visit::assignment;
-use velk_ir::ir::{Expr, Stmt};
+use vlk_ir::ir::visit::assignment;
+use vlk_ir::ir::{Expr, Stmt};
 
 /// Recognizes the signed 64-bit high-part constant-reciprocal chain:
 ///
@@ -47,7 +47,7 @@ pub(crate) fn signed64_chain(
             // x86-64 one-operand `imul` also writes the low half of the
             // product; the chain does not use it.
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Mul,
+                op: vlk_ir::ir::BinOp::Mul,
                 ..
             } => {
                 if low_seen {
@@ -68,7 +68,7 @@ pub(crate) fn signed64_chain(
             }
             // A zero-extension mask of the product acts as another copy.
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 ..
             } => {
@@ -89,7 +89,7 @@ pub(crate) fn signed64_chain(
             Expr::Bin { op, lhs, rhs } => match (op, lhs.as_ref(), rhs.as_ref()) {
                 // Sign flag: `p >> (width - 1)`, logical or arithmetic.
                 (
-                    velk_ir::ir::BinOp::Shr | velk_ir::ir::BinOp::Sar,
+                    vlk_ir::ir::BinOp::Shr | vlk_ir::ir::BinOp::Sar,
                     Expr::Reg { index, .. },
                     Expr::Const(shift),
                 ) if matches!(*shift, 63 | 31)
@@ -103,7 +103,7 @@ pub(crate) fn signed64_chain(
                     }
                     return None;
                 }
-                (velk_ir::ir::BinOp::Sar, Expr::Reg { index, .. }, Expr::Const(k)) => {
+                (vlk_ir::ir::BinOp::Sar, Expr::Reg { index, .. }, Expr::Const(k)) => {
                     if *k < 63 && product_aliases.contains(index) && main_alias.is_none() {
                         main_alias = Some(dest);
                         extra_shift = Some(*k);
@@ -113,7 +113,7 @@ pub(crate) fn signed64_chain(
                     }
                     return None;
                 }
-                (velk_ir::ir::BinOp::Add, lhs, rhs) => {
+                (vlk_ir::ir::BinOp::Add, lhs, rhs) => {
                     let lhs = strip_and_mask(lhs);
                     let rhs = strip_and_mask(rhs);
                     let lhs_main = main_shape(lhs, &product_aliases, main_alias, extra_shift);
@@ -147,7 +147,7 @@ pub(crate) fn signed64_chain(
 fn sign_shape(expr: &Expr, product_aliases: &[u16], sign_alias: Option<u16>) -> bool {
     match expr {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Shr | velk_ir::ir::BinOp::Sar,
+            op: vlk_ir::ir::BinOp::Shr | vlk_ir::ir::BinOp::Sar,
             lhs,
             rhs,
         } => {
@@ -182,7 +182,7 @@ fn main_shape(
     match expr {
         Expr::Reg { index, .. } => product_aliases.contains(index) || main_alias == Some(*index),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sar,
+            op: vlk_ir::ir::BinOp::Sar,
             lhs,
             rhs,
         } => matches!(
@@ -221,7 +221,7 @@ pub(crate) fn unsigned64_chain(
         match value {
             // At most one low-half write of the same product.
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Mul,
+                op: vlk_ir::ir::BinOp::Mul,
                 ..
             } => {
                 if low_seen {
@@ -241,7 +241,7 @@ pub(crate) fn unsigned64_chain(
             }
             // A zero-extension mask of the product acts as another copy.
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 ..
             } => {
@@ -258,7 +258,7 @@ pub(crate) fn unsigned64_chain(
                 continue;
             }
             Expr::Bin { op, lhs, rhs } => match (op, lhs.as_ref(), rhs.as_ref()) {
-                (velk_ir::ir::BinOp::Shr, Expr::Reg { index, .. }, Expr::Const(shift)) => {
+                (vlk_ir::ir::BinOp::Shr, Expr::Reg { index, .. }, Expr::Const(shift)) => {
                     if *shift == 0 || *shift >= 64 || !product_aliases.contains(index) {
                         return None;
                     }
@@ -268,7 +268,7 @@ pub(crate) fn unsigned64_chain(
                     };
                     return Some((position, steps, divisor));
                 }
-                (velk_ir::ir::BinOp::Sar, _, _) | (velk_ir::ir::BinOp::Add, _, _) => return None,
+                (vlk_ir::ir::BinOp::Sar, _, _) | (vlk_ir::ir::BinOp::Add, _, _) => return None,
                 _ => return None,
             },
             _ => return None,
@@ -328,7 +328,7 @@ pub(crate) fn signed_chain(
                     let sum_value = strip_and_mask(sum_value);
                     let matching_sum_divisor = |value: &Expr| {
                         let Expr::Bin {
-                            op: velk_ir::ir::BinOp::Add,
+                            op: vlk_ir::ir::BinOp::Add,
                             lhs,
                             rhs,
                         } = value

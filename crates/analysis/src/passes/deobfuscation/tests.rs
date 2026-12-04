@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Cond, RegRef, VARIABLE_BASE};
-use velk_smt::smt::{self, Proofs, raw_bin};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Cond, RegRef, VARIABLE_BASE};
+use vlk_smt::smt::{self, Proofs, raw_bin};
 
 #[test]
 fn identities_are_proved_at_every_integer_width() {
@@ -58,8 +58,8 @@ fn identities_are_proved_at_every_integer_width() {
                 64,
             );
             for cond in smt::CONDITIONS {
-                let width = velk_ir::ir::semantics::operand_width(value, &Expr::Const(1));
-                let after = velk_ir::ir::semantics::holds(cond, 0, 1, width);
+                let width = vlk_ir::ir::semantics::operand_width(value, &Expr::Const(1));
+                let after = vlk_ir::ir::semantics::holds(cond, 0, 1, width);
                 proofs.predicate(
                     format!("constant-predicate/{bits}/{index}/{cond:?}"),
                     &smt::condition(cond, &smt::term(value), &smt::constant(1), width),

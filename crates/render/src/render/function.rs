@@ -30,9 +30,9 @@ use super::{
 };
 // A reviewed function names this path.
 pub(super) use super::names::vacant_name;
-use velk_ir::ir::MachineInstruction;
-use velk_types::types::sanitize;
-use velk_types::types::unions::MemberIndex;
+use vlk_ir::ir::MachineInstruction;
+use vlk_types::types::sanitize;
+use vlk_types::types::unions::MemberIndex;
 
 #[must_use]
 pub fn render(
@@ -80,7 +80,7 @@ fn render_unaligned(
     symbols: &FunctionSymbols<'_>,
     data_ranges: &[(u64, u64)],
 ) -> Rendered {
-    velk_base::timing::scope!("render/function::render_with_dependencies");
+    vlk_base::timing::scope!("render/function::render_with_dependencies");
     if symbols.import_thunks.contains(&ir.addr) {
         let name = symbols
             .functions
@@ -88,9 +88,9 @@ fn render_unaligned(
             .map(String::as_str)
             .unwrap_or("function");
         let code = match symbols.library_prototypes.get(name).or_else(|| {
-            velk_prototypes::prototypes::of(
+            vlk_prototypes::prototypes::of(
                 name,
-                symbols.target_format == Some(velk_base::target::Format::MachO),
+                symbols.target_format == Some(vlk_base::target::Format::MachO),
             )
         }) {
             Some(prototype) => {
@@ -161,12 +161,12 @@ fn render_function(
     super::virtual_calls::prepare(&mut folded, symbols);
     super::com_calls::prepare(&mut folded, symbols);
     let variadic = super::variadic::prepare(&mut folded, symbols);
-    velk_analysis::analysis::variadic::drop_register_saves(&mut folded);
+    vlk_analysis::analysis::variadic::drop_register_saves(&mut folded);
     params::fold_saved_parameters(&mut folded);
     let candidate = params::mutable_copy_candidate(&folded)
         .or_else(|| params::integer_copy_candidate(&folded))
-        .or_else(|| velk_analysis::passes::copies::integer_expression_candidate(&folded))
-        .or_else(|| velk_analysis::passes::read_once::frame_load_candidate(&folded));
+        .or_else(|| vlk_analysis::passes::copies::integer_expression_candidate(&folded))
+        .or_else(|| vlk_analysis::passes::read_once::frame_load_candidate(&folded));
     let baseline = render_prepared(
         original,
         folded,
@@ -208,7 +208,7 @@ fn render_prepared(
     variables: Variables,
 ) -> Rendered {
     // A saved parameter returned reads as the parameter now.
-    velk_analysis::analysis::typing::apply_pointer_return(&mut folded);
+    vlk_analysis::analysis::typing::apply_pointer_return(&mut folded);
     naming::roles::name_parameters(&mut folded, symbols);
     for param in &mut folded.params {
         if let Some(name) = symbols.variable_names.get(&(folded.addr, param.index)) {
@@ -227,15 +227,15 @@ fn render_prepared(
     };
     let objects = super::frame_registers::rebase(&mut folded);
     if !folded.debug_locals.is_empty()
-        && velk_analysis::passes::copies::fold_stack_locals(&mut folded)
+        && vlk_analysis::passes::copies::fold_stack_locals(&mut folded)
     {
-        velk_analysis::passes::read_once::fold_values_read_once(&mut folded);
+        vlk_analysis::passes::read_once::fold_values_read_once(&mut folded);
     }
-    let mut types = velk_analysis::analysis::variables::variable_types(
+    let mut types = vlk_analysis::analysis::variables::variable_types(
         &folded,
         &narrow_registers(&folded),
         folded.ret_type.precision(),
-        velk_analysis::analysis::variables::MixedAccess::Untyped,
+        vlk_analysis::analysis::variables::MixedAccess::Untyped,
     );
     types.extend(
         symbols
@@ -244,7 +244,7 @@ fn render_prepared(
             .filter(|((addr, _), _)| *addr == folded.addr)
             .map(|((_, index), ty)| (*index, ty.clone())),
     );
-    velk_analysis::analysis::variables::pointer_fields(&mut folded, &types);
+    vlk_analysis::analysis::variables::pointer_fields(&mut folded, &types);
     let ir = &folded;
     let (mut nodes, structured_ir) = super::structure::best_structure(ir);
     let strings: HashMap<u64, &str> = references
@@ -259,11 +259,11 @@ fn render_prepared(
         .map(|block| block.start)
         .collect();
     let frames = block_entry_frame_offsets(ir, stack_pointer(ir.isa));
-    let variable_types = velk_analysis::analysis::variables::variable_types(
+    let variable_types = vlk_analysis::analysis::variables::variable_types(
         ir,
         &narrow_registers(ir),
         ir.ret_type.precision(),
-        velk_analysis::analysis::variables::MixedAccess::Untyped,
+        vlk_analysis::analysis::variables::MixedAccess::Untyped,
     );
     let roles = naming::roles::infer_with_nodes(ir, symbols, &nodes);
     let mut locals = super::locals::stack_locals_with_roles(
@@ -292,11 +292,11 @@ fn render_prepared(
         Variables::Merged => super::initializers::Placement::Assignments,
         Variables::Split => super::initializers::Placement::Scoped,
     };
-    let variable_types = velk_analysis::analysis::variables::variable_types(
+    let variable_types = vlk_analysis::analysis::variables::variable_types(
         &split,
         &narrow_registers(&split),
         split.ret_type.precision(),
-        velk_analysis::analysis::variables::MixedAccess::Bytes,
+        vlk_analysis::analysis::variables::MixedAccess::Bytes,
     );
     if let Some(locations) = split_locations {
         super::structure::lower::coalesce_render_variables(
@@ -349,7 +349,7 @@ struct EntryStorage<'a> {
 struct PreparedBody {
     nodes: Vec<Node>,
     /// The calls left fewer arguments, as they were and as they are.
-    trimmed_calls: Vec<(velk_ir::ir::Stmt, velk_ir::ir::Stmt)>,
+    trimmed_calls: Vec<(vlk_ir::ir::Stmt, vlk_ir::ir::Stmt)>,
     #[cfg(test)]
     classification: (FunctionIr, Vec<Node>),
     block_addresses: std::collections::HashSet<u64>,
@@ -521,7 +521,7 @@ fn render_with(
     for (index, expression, _) in &exception_providers {
         names.insert(*index, expression);
     }
-    let mut value_bits = velk_analysis::analysis::value_width::value_bits(ir);
+    let mut value_bits = vlk_analysis::analysis::value_width::value_bits(ir);
     for index in &float_entries {
         value_bits.remove(index);
     }
@@ -551,7 +551,7 @@ fn render_with(
         call_outputs,
         virtual_tables: super::virtual_calls::Tables::new(ir, symbols, &mut call_reserved),
         block_addresses,
-        jump_provider: vacant_name("velk_jump_target", &mut call_reserved),
+        jump_provider: vacant_name("vlk_jump_target", &mut call_reserved),
         isa: ir.isa,
         results,
         void_return: ir.ret_type == CType::Void,
@@ -591,7 +591,7 @@ fn render_with(
         element_types,
         plain_chars,
         arrays,
-        scaled_offsets: velk_analysis::analysis::scales::address_register_scales(ir),
+        scaled_offsets: vlk_analysis::analysis::scales::address_register_scales(ir),
         narrow_registers,
         floats,
         scaled,
@@ -685,8 +685,8 @@ fn render_with(
     // A function whose address the body takes is declared ahead of it,
     // with no type known for it.
     let own = sanitize(&name);
-    let stack_name = velk_ir::ir::reg_name(ir.isa, stack_pointer(ir.isa), 64);
-    if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
+    let stack_name = vlk_ir::ir::reg_name(ir.isa, stack_pointer(ir.isa), 64);
+    if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
         super::frame_registers::drop_unused_adjustments(&mut body, &stack_name);
     }
     let mentions = variables::Mentions::new(&body);
@@ -697,7 +697,7 @@ fn render_with(
         .collect();
     let stack_provider = (!ctx.names.contains_key(&stack_pointer(ir.isa))
         && mentions.contains(&stack_name))
-    .then(|| vacant_name("velk_entry_stack_pointer", &mut call_reserved));
+    .then(|| vacant_name("vlk_entry_stack_pointer", &mut call_reserved));
     let mut prototypes = prototypes::callees(&prototypes::Input {
         ir,
         symbols,
@@ -763,8 +763,8 @@ fn render_with(
         super::initializers::fold(&mut declarations, &body, candidates.into_iter(), placement);
     for group in &vector_groups {
         initialized = initialized.replace(
-            &format!("struct velk_vector {} = (struct velk_vector){{", group.name),
-            &format!("struct velk_vector {} = {{", group.name),
+            &format!("struct vlk_vector {} = (struct vlk_vector){{", group.name),
+            &format!("struct vlk_vector {} = {{", group.name),
         );
     }
     if declarations.trim().is_empty() {
@@ -820,7 +820,7 @@ fn referenced_strings(references: &[Reference]) -> HashMap<u64, String> {
 
 /// Types the registers a landing pad receives as plain 64-bit integers.
 fn type_exception_registers(ctx: &mut Ctx<'_>) {
-    for index in [velk_ir::ir::EXCEPTION, velk_ir::ir::SELECTOR] {
+    for index in [vlk_ir::ir::EXCEPTION, vlk_ir::ir::SELECTOR] {
         ctx.pointer_types.remove(&index);
         ctx.element_types.remove(&index);
         ctx.floats.remove(&index);
@@ -849,7 +849,7 @@ fn leading_comments(
     name: &str,
     ctx: &Ctx<'_>,
 ) -> String {
-    let mut out = format!("/* velk pseudo-C: {name} @ 0x{:x} */\n", ir.addr);
+    let mut out = format!("/* vlk pseudo-C: {name} @ 0x{:x} */\n", ir.addr);
     for reference in references {
         out.push_str(&format!(
             "/* ref: {} */\n",
@@ -873,7 +873,7 @@ fn leading_comments(
 /// Whether the body holds a machine instruction that `wanted` accepts.
 fn uses_machine_instruction(
     ir: &FunctionIr,
-    wanted: impl Fn(&velk_ir::ir::MachineInstruction) -> bool,
+    wanted: impl Fn(&vlk_ir::ir::MachineInstruction) -> bool,
 ) -> bool {
     ir.blocks
         .iter()
@@ -1067,23 +1067,23 @@ pub(super) fn code_names(text: &str) -> impl Iterator<Item = &str> {
 fn physical_float_parameters(ir: &mut FunctionIr) -> std::collections::HashSet<u16> {
     let mut captured = std::collections::HashSet::new();
     if !ir.params.iter().any(|param| {
-        param.ty.is_sse_float() && velk_arch::arch::vector_half(ir.isa, param.index).is_some()
+        param.ty.is_sse_float() && vlk_arch::arch::vector_half(ir.isa, param.index).is_some()
     }) {
         return captured;
     }
     let reads = if ir.landing_pads.is_empty() {
-        velk_analysis::ssa::entry_demands(ir, &[])
+        vlk_analysis::ssa::entry_demands(ir, &[])
     } else {
         None
     };
     for param in &mut ir.params {
-        if velk_arch::arch::vector_half(ir.isa, param.index).is_none() {
+        if vlk_arch::arch::vector_half(ir.isa, param.index).is_none() {
             continue;
         }
         let Some(precision) = param.ty.precision() else {
             continue;
         };
-        let supplied = velk_ir::ir::semantics::mask(u32::from(precision.bits()));
+        let supplied = vlk_ir::ir::semantics::mask(u32::from(precision.bits()));
         if reads
             .as_ref()
             .is_none_or(|reads| reads.get(&param.index).copied().unwrap_or(0) & !supplied != 0)

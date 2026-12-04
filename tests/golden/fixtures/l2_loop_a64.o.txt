@@ -3,15 +3,15 @@
 0x3c 36 count_down symtab,unwind
 0x60 64 sum_skip_odd symtab,unwind
 0xa0 52 find_first symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t sink; /* address: 0xd4 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 sum_while
 -- decompile
-/* velk pseudo-C: sum_while @ 0x0 */
+/* vlk pseudo-C: sum_while @ 0x0 */
 int32_t sum_while(int32_t a0) {
     if (a0 < 1) {
         return 0;
@@ -50,7 +50,7 @@ fn sum_while @ 0x0 (size 60)
 
 == 0x3c count_down
 -- decompile
-/* velk pseudo-C: count_down @ 0x3c */
+/* vlk pseudo-C: count_down @ 0x3c */
 int32_t count_down(int32_t a0) {
     uint32_t v1 = 0;
     int32_t v2 = (a0 > 1 ? a0 : 1);
@@ -80,7 +80,7 @@ fn count_down @ 0x3c (size 36)
 
 == 0x60 sum_skip_odd
 -- decompile
-/* velk pseudo-C: sum_skip_odd @ 0x60 */
+/* vlk pseudo-C: sum_skip_odd @ 0x60 */
 int32_t sum_skip_odd(int32_t a0) {
     if (a0 < 1) {
         return 0;
@@ -124,7 +124,7 @@ fn sum_skip_odd @ 0x60 (size 64)
 
 == 0xa0 find_first
 -- decompile
-/* velk pseudo-C: find_first @ 0xa0 */
+/* vlk pseudo-C: find_first @ 0xa0 */
 int32_t find_first(uint32_t *a0, int32_t a1, int32_t a2) {
     if (a1 >= 1) {
         uint64_t i = 0;

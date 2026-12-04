@@ -3,15 +3,15 @@
 0x2012c0 157 - unwind,prologue
 0x201360 71 - unwind,prologue
 0x2013b0 33 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_2023d4; /* address: 0x2023d4 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011d0 -
 -- decompile
-/* velk pseudo-C: sub_2011d0 @ 0x2011d0 */
+/* vlk pseudo-C: sub_2011d0 @ 0x2011d0 */
 /* ref: 0x2023d4 .bss */
 int32_t sub_2011d0(int32_t a0) {
     uint32_t v2;
@@ -122,7 +122,7 @@ fn <unnamed> @ 0x2011d0 (size 239)
 
 == 0x2012c0 -
 -- decompile
-/* velk pseudo-C: sub_2012c0 @ 0x2012c0 */
+/* vlk pseudo-C: sub_2012c0 @ 0x2012c0 */
 /* ref: 0x2023d4 .bss */
 int32_t sub_2012c0(int32_t a0) {
     uint32_t v6;
@@ -202,7 +202,7 @@ fn <unnamed> @ 0x2012c0 (size 157)
 
 == 0x201360 -
 -- decompile
-/* velk pseudo-C: sub_201360 @ 0x201360 */
+/* vlk pseudo-C: sub_201360 @ 0x201360 */
 /* ref: 0x2023d4 .bss */
 int32_t sub_201360(int32_t a0) {
     int32_t v2;
@@ -264,7 +264,7 @@ fn <unnamed> @ 0x201360 (size 71)
 
 == 0x2013b0 -
 -- decompile
-/* velk pseudo-C: sub_2013b0 @ 0x2013b0 */
+/* vlk pseudo-C: sub_2013b0 @ 0x2013b0 */
 int32_t sub_2013b0(uint32_t *a0, int32_t a1, int32_t a2) {
     if (a1 <= 0) {
         return -1;

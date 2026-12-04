@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, CallKind, Structure};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, CallKind, Structure};
 
 #[cfg(test)]
 mod tests;
@@ -20,7 +20,7 @@ fn field_address(value: &Expr) -> Option<(u16, u64)> {
     match value {
         Expr::Reg { index, width: 64 } => Some((*index, 0)),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -77,7 +77,7 @@ fn components(functions: &[&mut FunctionIr], data_ranges: &[(u64, u64)]) -> Comp
                     Stmt::Call { outputs, .. } => {
                         outputs.iter().map(|output| output.dest.index).collect()
                     }
-                    _ => velk_ir::ir::visit::statement_registers(stmt).0,
+                    _ => vlk_ir::ir::visit::statement_registers(stmt).0,
                 };
                 for register in defined {
                     *writes.entry(register).or_insert(0) += 1;
@@ -95,7 +95,7 @@ fn components(functions: &[&mut FunctionIr], data_ranges: &[(u64, u64)]) -> Comp
         {
             count == 0
         } else {
-            count == 1 && register >= velk_ir::ir::TEMP_BASE
+            count == 1 && register >= vlk_ir::ir::TEMP_BASE
         }
     };
     let data_address = |address: u64| {

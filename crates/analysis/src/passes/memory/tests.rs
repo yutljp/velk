@@ -1,6 +1,6 @@
 use super::{forward_stored_values, fuse_load_op_store};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
 
 fn slot(offset: i64) -> Expr {
     Expr::bin(BinOp::Add, Expr::reg(31, 64), Expr::Const(offset as u64))
@@ -168,16 +168,16 @@ fn a_store_over_part_of_a_slot_stops_forwarding_it() {
 #[test]
 fn a_variable_kept_in_a_slot_across_blocks_reads_as_itself() {
     // v1 = *x0; *(sp - 8) = v1; f(); if (x2 != 0) { return *(sp - 8) }.
-    let v1 = velk_ir::ir::VARIABLE_BASE;
+    let v1 = vlk_ir::ir::VARIABLE_BASE;
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::Aapcs64, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::Aapcs64, None),
         clobbers: None,
         via: None,
         at: None,
@@ -203,14 +203,14 @@ fn a_variable_kept_in_a_slot_across_blocks_reads_as_itself() {
             first.push(store(-8, Expr::Const(0), 8));
         }
         first.push(Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(2, 64),
             rhs: Expr::Const(0),
             target: 0x20,
             at: None,
         });
         let mut ir = FunctionIr::single_block(Isa::AArch64, first);
-        ir.blocks.push(velk_ir::ir::Block {
+        ir.blocks.push(vlk_ir::ir::Block {
             start: 0x10,
             stmts: vec![Stmt::Ret {
                 value: Expr::Load {
@@ -221,7 +221,7 @@ fn a_variable_kept_in_a_slot_across_blocks_reads_as_itself() {
                 at: None,
             }],
         });
-        ir.blocks.push(velk_ir::ir::Block {
+        ir.blocks.push(vlk_ir::ir::Block {
             start: 0x20,
             stmts: vec![Stmt::Ret {
                 value: Expr::Const(0),
@@ -262,9 +262,9 @@ fn a_variable_kept_in_a_slot_across_blocks_reads_as_itself() {
 }
 #[test]
 fn call_forwarding_uses_all_semantic_outputs_not_renamed_physical_output_registers() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
-    let mut outputs = velk_ir::ir::fallback_call_outputs(
-        velk_types::types::Convention::Aapcs64,
+    let variable = vlk_ir::ir::VARIABLE_BASE;
+    let mut outputs = vlk_ir::ir::fallback_call_outputs(
+        vlk_types::types::Convention::Aapcs64,
         Some([1].into_iter().collect()),
     );
     outputs[0].dest.index = variable;
@@ -274,10 +274,10 @@ fn call_forwarding_uses_all_semantic_outputs_not_renamed_physical_output_registe
             store(16, Expr::reg(variable, 64), 8),
             store(24, Expr::reg(1, 64), 8),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::Aapcs64,
+                convention: vlk_types::types::Convention::Aapcs64,
                 args: Some(Vec::new()),
                 floats_named: true,
                 abi: None,
@@ -287,14 +287,14 @@ fn call_forwarding_uses_all_semantic_outputs_not_renamed_physical_output_registe
                 at: None,
             },
             Stmt::Ret {
-                value: Expr::bin(velk_ir::ir::BinOp::Xor, load(16, 8), load(24, 8)),
+                value: Expr::bin(vlk_ir::ir::BinOp::Xor, load(16, 8), load(24, 8)),
                 at: None,
             },
         ],
     );
     forward_stored_values(&mut ir);
     assert!(
-        matches!(ir.blocks[0].stmts.last(), Some(Stmt::Ret { value, .. }) if *value == Expr::bin(velk_ir::ir::BinOp::Xor, load(16, 8), Expr::reg(1, 64))),
+        matches!(ir.blocks[0].stmts.last(), Some(Stmt::Ret { value, .. }) if *value == Expr::bin(vlk_ir::ir::BinOp::Xor, load(16, 8), Expr::reg(1, 64))),
         "{}",
         ir.render()
     );
@@ -302,10 +302,10 @@ fn call_forwarding_uses_all_semantic_outputs_not_renamed_physical_output_registe
 #[test]
 fn a_stored_load_is_not_forwarded_past_a_call_that_may_change_what_it_loads() {
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
@@ -336,10 +336,10 @@ fn a_stored_load_is_not_forwarded_past_a_call_that_may_change_what_it_loads() {
 #[test]
 fn a_slot_is_not_forwarded_past_a_call_that_may_write_its_results_there() {
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::GoAbi0,
+        convention: vlk_types::types::Convention::GoAbi0,
         args: Some(vec![Expr::Const(2)]),
         floats_named: true,
         abi: None,
@@ -359,7 +359,7 @@ fn a_slot_is_not_forwarded_past_a_call_that_may_write_its_results_there() {
             },
         ],
     );
-    ir.convention = velk_types::types::Convention::GoAmd64;
+    ir.convention = vlk_types::types::Convention::GoAmd64;
     forward_stored_values(&mut ir);
     assert!(
         matches!(ir.blocks[0].stmts.last(), Some(Stmt::Ret { value, .. }) if *value == load(32, 8)),
@@ -370,10 +370,10 @@ fn a_slot_is_not_forwarded_past_a_call_that_may_write_its_results_there() {
 
 fn deferred_call(args: Vec<Expr>) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(args),
         floats_named: true,
         clobbers: Some(Default::default()),
@@ -419,7 +419,7 @@ fn deferred_call_memory_blocks_forwarding_and_keeps_fallback_loads() {
 
 #[test]
 fn deferred_call_memory_keeps_a_spilled_variable_store() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::AArch64,
         vec![
@@ -446,7 +446,7 @@ fn deferred_call_memory_keeps_a_spilled_variable_store() {
 
 #[test]
 fn deferred_call_memory_blocks_a_load_update_store_fusion() {
-    let temporary = velk_ir::ir::VARIABLE_BASE;
+    let temporary = vlk_ir::ir::VARIABLE_BASE;
     let assign = |value| Stmt::Assign {
         dest: RegRef {
             index: temporary,

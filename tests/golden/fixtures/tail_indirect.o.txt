@@ -1,13 +1,13 @@
 # tail_indirect.o: elf aarch64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x0 12 via_ptr symtab,unwind
 0xc 24 after_ptr symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 via_ptr
 -- decompile
-/* velk pseudo-C: via_ptr @ 0x0 */
+/* vlk pseudo-C: via_ptr @ 0x0 */
 int32_t via_ptr(void *a0, uint32_t a1) {
     return ((uint64_t (*)())a0)(a1 + 1);
 }
@@ -25,7 +25,7 @@ fn via_ptr @ 0x0 (size 12)
 
 == 0xc after_ptr
 -- decompile
-/* velk pseudo-C: after_ptr @ 0xc */
+/* vlk pseudo-C: after_ptr @ 0xc */
 int32_t after_ptr(uint32_t a0) {
     return a0 + 5;
 }

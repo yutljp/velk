@@ -669,16 +669,16 @@
 0x100035a08 12 _sysconf plt
 0x100035a14 12 _write plt
 0x100035a20 12 _writev plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t stdio___print();
 void i32__fmt_10002ff74();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x10000090c rust_probe::main
 -- decompile
-/* velk pseudo-C: rust_probe::main @ 0x10000090c */
+/* vlk pseudo-C: rust_probe::main @ 0x10000090c */
 /* ref: 0x100035d74 __cstring */
 int64_t rust_probe__main(void) {
     uint32_t local_0; /* [sp-24] */

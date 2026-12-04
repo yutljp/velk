@@ -8,11 +8,11 @@ use std::sync::OnceLock;
 use std::time::Instant;
 
 use serde_json::json;
-use velk::addr::Word;
-use velk::emulation;
-use velk::ir::Cond;
-use velk::service::Binary;
-use velk::symbolic::{self, Options, State, Step, Term};
+use vlk::addr::Word;
+use vlk::emulation;
+use vlk::ir::Cond;
+use vlk::service::Binary;
+use vlk::symbolic::{self, Options, State, Step, Term};
 
 fn solver_available() -> bool {
     common::solver_available("symbolic execution")
@@ -314,7 +314,7 @@ fn cli_javascript_mcp_and_documentation() {
             .expect("symbolic fixture operation succeeds")
             .addr
     );
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args([
             "--explore",
             "getchar_password",
@@ -336,13 +336,13 @@ fn cli_javascript_mcp_and_documentation() {
     );
     let cli: Value =
         serde_json::from_slice(&output.stdout).expect("symbolic fixture operation succeeds");
-    assert_eq!(cli["inputs"]["stdin"], json!([118, 101, 108, 107]));
+    assert_eq!(cli["inputs"]["stdin"], json!([116, 101, 115, 116]));
     for extra in [
         vec!["--limit", "1"],
         vec!["ignored-function"],
         vec!["--emulate"],
     ] {
-        let invalid = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let invalid = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--explore", "getchar_password", "--find", &find])
             .arg(&path)
             .args(extra)
@@ -351,10 +351,10 @@ fn cli_javascript_mcp_and_documentation() {
         assert_eq!(invalid.status.code(), Some(2), "{invalid:?}");
     }
     let options = json!({"find": [find], "avoid": [avoid], "stdin": 4});
-    let engine = velk::script::Engine::new().expect("symbolic fixture operation succeeds");
+    let engine = vlk::script::Engine::new().expect("symbolic fixture operation succeeds");
     let outcome = engine.run(
         &format!(
-            "velk.open({}).explore('getchar_password', {options})",
+            "vlk.open({}).explore('getchar_password', {options})",
             json!(path)
         ),
         None,
@@ -365,13 +365,13 @@ fn cli_javascript_mcp_and_documentation() {
             .expect("symbolic fixture operation succeeds"),
         cli
     );
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("symbolic fixture operation succeeds");
-    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_explore", "arguments":{"path":path, "start":"getchar_password", "options":options}}});
+    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_explore", "arguments":{"path":path, "start":"getchar_password", "options":options}}});
     let output = common::mcp_request(child, &request);
     let response: Value =
         serde_json::from_slice(&output.stdout).expect("symbolic fixture operation succeeds");
@@ -385,7 +385,7 @@ fn cli_javascript_mcp_and_documentation() {
         .expect("symbolic fixture operation succeeds"),
         cli
     );
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--api-docs", "symbolic"])
         .output()
         .expect("symbolic fixture operation succeeds");
@@ -415,7 +415,7 @@ fn cli_javascript_mcp_and_documentation() {
     }
     let code = format!(
         r#"
-const b = velk.open({});
+const b = vlk.open({});
 const s = b.symbolic('password', {{arguments:[0]}});
 const x = s.readRegister(7);
 const c = s.constant(42);
@@ -452,16 +452,16 @@ result;
 #[test]
 fn missing_solver_only_affects_symbolic_operations() {
     let path = fixtures().join("x86_64-O0.elf");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env("VELK_SOLVER", "velk-missing-smt-solver")
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env("VLK_SOLVER", "vlk-missing-smt-solver")
         .args(["--explore", "password", "--find", "0x1"])
         .arg(&path)
         .output()
         .expect("symbolic fixture operation succeeds");
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("cannot start solver"));
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env("VELK_SOLVER", "velk-missing-smt-solver")
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env("VLK_SOLVER", "vlk-missing-smt-solver")
         .args(["--functions"])
         .arg(path)
         .output()
@@ -474,7 +474,7 @@ fn nested_expressions_preserve_intermediate_values_and_widths() {
     if !solver_available() {
         return;
     }
-    use velk::ir::{BinOp, Expr};
+    use vlk::ir::{BinOp, Expr};
     for arch in ["x86_64", "aarch64"] {
         let binary = binary(arch, 0);
         let mut state = State::new(&binary, "password", &Options::default())
@@ -602,8 +602,8 @@ fn scalar_terms_match_the_ir_evaluator_on_edge_inputs() {
     if !solver_available() {
         return;
     }
-    use velk::eval::{self, Convention, Outcome, Setup};
-    use velk::ir::{BinOp, Block, Expr, Stmt};
+    use vlk::eval::{self, Convention, Outcome, Setup};
+    use vlk::ir::{BinOp, Block, Expr, Stmt};
     let values = [
         0,
         1,
@@ -749,7 +749,7 @@ fn initial_state_writes_are_in_the_concrete_inputs() {
         options.argument_values.clear();
         options.arguments = vec![0];
         let mut state = State::new(&binary, "recurse", &options).expect("symbolic argument state");
-        let register = velk::lift::convention_of(
+        let register = vlk::lift::convention_of(
             binary.image(),
             binary.find("recurse").expect("recursive function").addr,
         )
@@ -955,7 +955,7 @@ fn thirteen_decimal_relations_preserve_symbolic_values() {
             })).unwrap();
             let report = emulation::run(&binary, "scan_relations", &replay, None).unwrap();
             assert_eq!(report.return_value, "0x1", "{report:?}");
-            let stream: velk::emulation::Options = serde_json::from_value(json!({
+            let stream: vlk::emulation::Options = serde_json::from_value(json!({
                 "stdin":{"text":"0 1 2 3 4 5 6 7 8 0 1 2 3"}
             }))
             .unwrap();
@@ -1120,12 +1120,12 @@ fn return_and_feasibility_interfaces_agree() {
         return;
     }
     let path = fixtures().join("x86_64-O0.elf");
-    let engine = velk::script::Engine::new().expect("script engine");
+    let engine = vlk::script::Engine::new().expect("script engine");
     for (name, action, tool, flags, options) in [
         (
             "scan_decimal",
             "solve",
-            "velk_solve",
+            "vlk_solve",
             vec![
                 "--solve",
                 "scan_decimal",
@@ -1139,7 +1139,7 @@ fn return_and_feasibility_interfaces_agree() {
         (
             "even_predicate",
             "branchFeasibility",
-            "velk_branch_feasibility",
+            "vlk_branch_feasibility",
             vec![
                 "--opaque",
                 "even_predicate",
@@ -1149,7 +1149,7 @@ fn return_and_feasibility_interfaces_agree() {
             json!({"arguments":[0]}),
         ),
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(flags)
             .arg("--json")
             .arg(&path)
@@ -1162,13 +1162,9 @@ fn return_and_feasibility_interfaces_agree() {
         );
         let cli: Value = serde_json::from_slice(&output.stdout).expect("CLI JSON");
         let code = match action {
-            "solve" => format!(
-                "velk.open({}).solve({},{options})",
-                json!(path),
-                json!(name)
-            ),
+            "solve" => format!("vlk.open({}).solve({},{options})", json!(path), json!(name)),
             _ => format!(
-                "velk.open({}).branchFeasibility({},{options})",
+                "vlk.open({}).branchFeasibility({},{options})",
                 json!(path),
                 json!(name)
             ),
@@ -1179,7 +1175,7 @@ fn return_and_feasibility_interfaces_agree() {
             serde_json::from_str::<Value>(&outcome.output).expect("JS JSON"),
             cli
         );
-        let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -1380,7 +1376,7 @@ fn signed_return_constants_accept_numbers_and_strings() {
             });
         }
     }
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args([
             "--solve",
             "signed_identity",
@@ -1423,7 +1419,7 @@ fn solve_rejects_address_goals_in_options() {
     }
 
     let path = fixtures().join("x86_64-O0.elf");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args([
             "--solve",
             "normal_predicate",
@@ -1473,8 +1469,8 @@ fn unreachable_conditional_instructions_are_reported() {
 
 #[test]
 fn tail_calls_preserve_returns_and_require_exact_library_evidence() {
-    use velk::service::SignatureOptions;
-    use velk::sigs::{self, Database};
+    use vlk::service::SignatureOptions;
+    use vlk::sigs::{self, Database};
 
     if !solver_available() {
         return;
@@ -1553,7 +1549,7 @@ fn tail_calls_preserve_returns_and_require_exact_library_evidence() {
                     use serde_json::Value;
                     use std::process::Stdio;
                     let expected = json!(&report);
-                    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+                    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                         .args(["--solve", name, "--returns", "eq:10", "--json", "--no-default-signatures", "--signatures"])
                         .arg(&signatures.files[0])
                         .args(["--symbolic-options", &serde_json::to_string(&json!({"argumentValues":["0x10000000"],"memory":[{"address":"0x10000000","size":4}]})).expect("CLI options")])
@@ -1564,25 +1560,25 @@ fn tail_calls_preserve_returns_and_require_exact_library_evidence() {
                         expected
                     );
                     let code = format!(
-                        "velk.open({}, {{defaultSignatures:false, signatures:{}, cache:false}}).solve('nested_tail', {})",
+                        "vlk.open({}, {{defaultSignatures:false, signatures:{}, cache:false}}).solve('nested_tail', {})",
                         json!(path),
                         json!(signatures.files),
                         json!({"argumentValues":["0x10000000"],"memory":[{"address":"0x10000000","size":4}],"returns":{"eq":10}})
                     );
-                    let engine = velk::script::Engine::new().expect("script engine");
+                    let engine = vlk::script::Engine::new().expect("script engine");
                     let outcome = engine.run(&code, None);
                     assert!(outcome.error.is_none(), "{:?}", outcome.error);
                     assert_eq!(
                         serde_json::from_str::<Value>(&outcome.output).expect("script JSON"),
                         expected
                     );
-                    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+                    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                         .arg("--mcp")
                         .stdin(Stdio::piped())
                         .stdout(Stdio::piped())
                         .spawn()
                         .expect("MCP process");
-                    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code}}});
+                    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":code}}});
                     let output = common::mcp_request(child, &request);
                     let response: Value =
                         serde_json::from_slice(&output.stdout).expect("MCP response");
@@ -1679,7 +1675,7 @@ fn tail_calls_preserve_returns_and_require_exact_library_evidence() {
                         .as_ref()
                         .expect("library evidence")
                         .certainty,
-                    velk::loader::library::Certainty::Ambiguous
+                    vlk::loader::library::Certainty::Ambiguous
                 );
                 let report = state
                     .explore(&binary, &options)
@@ -1720,7 +1716,7 @@ fn text_reports_show_bytes_and_bounded_path_summaries() {
             json!({"argv":[1,3],"find":[binary("x86_64",0).find("success").expect("success").addr]}),
         ),
     ] {
-        let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
         if operation == "--solve" {
             command.args(["--returns", "eq:3"]);
         } else {
@@ -1739,7 +1735,7 @@ fn text_reports_show_bytes_and_bounded_path_summaries() {
         let expected = match name {
             "tail_length" => "memory[0x10000000]:",
             "arguments" => "argv[1]: \"yes\" (hex: 79 65 73)",
-            _ => "stdin: \"velk\" (hex: 76 65 6c 6b)",
+            _ => "stdin: \"test\" (hex: 74 65 73 74)",
         };
         assert!(text.contains(expected), "{text}");
         if name == "tail_length" {
@@ -1756,7 +1752,7 @@ fn text_reports_show_bytes_and_bounded_path_summaries() {
 
 #[test]
 fn symbolic_narrow_pack_and_leading_zeros_match_scalar_values() {
-    use velk::ir::{Expr, Operation};
+    use vlk::ir::{Expr, Operation};
 
     if !solver_available() {
         return;
@@ -1902,7 +1898,7 @@ fn i386_argv_and_library_interfaces_replay() {
     if !solver_available() {
         return;
     }
-    let engine = velk::script::Engine::new().expect("script engine");
+    let engine = vlk::script::Engine::new().expect("script engine");
     for opt in [0, 2] {
         let path = fixtures().join(format!("i386-O{opt}.elf"));
         let binary = Binary::open(&path).expect("i386 fixture");
@@ -1932,7 +1928,7 @@ fn i386_argv_and_library_interfaces_replay() {
             let mut options = input;
             options["returns"] = json!({"eq":1});
             options["pathLimit"] = json!(4096);
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args([
                     "--solve",
                     name,
@@ -1965,11 +1961,7 @@ fn i386_argv_and_library_interfaces_replay() {
                 );
             }
             let outcome = engine.run(
-                &format!(
-                    "velk.open({}).solve({},{options})",
-                    json!(path),
-                    json!(name)
-                ),
+                &format!("vlk.open({}).solve({},{options})", json!(path), json!(name)),
                 None,
             );
             assert!(outcome.error.is_none(), "{name}: {:?}", outcome.error);
@@ -1977,7 +1969,7 @@ fn i386_argv_and_library_interfaces_replay() {
                 serde_json::from_str::<Value>(&outcome.output).expect("JS report"),
                 cli
             );
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -1985,7 +1977,7 @@ fn i386_argv_and_library_interfaces_replay() {
                 .expect("MCP process");
             let output = common::mcp_request(
                 child,
-                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_solve","arguments":{"path":path,"start":name,"options":options}}}),
+                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_solve","arguments":{"path":path,"start":name,"options":options}}}),
             );
             let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
             assert_eq!(response["result"]["isError"], false, "{response}");
@@ -2110,7 +2102,7 @@ fn symbolic_integer_bases_and_errno_overflow_replay() {
         let inputs = report.inputs.expect("base-36 input");
         let mut bytes = Vec::new();
         for offset in 0..4u64 {
-            let at = velk::addr::format(address + offset);
+            let at = vlk::addr::format(address + offset);
             bytes.push(inputs.memory[&at]);
         }
         bytes.push(0);
@@ -2148,7 +2140,7 @@ fn symbolic_integer_bases_and_errno_overflow_replay() {
         let inputs = report.inputs.expect("overflow input");
         let mut bytes = Vec::new();
         for offset in 0..24u64 {
-            bytes.push(inputs.memory[&velk::addr::format(address + offset)]);
+            bytes.push(inputs.memory[&vlk::addr::format(address + offset)]);
         }
         let terminator = bytes
             .iter()
@@ -2198,7 +2190,7 @@ fn symbolic_string_searches_and_duplicate_reallocation_replay() {
             let inputs = report.inputs.expect("symbolic string input");
             let mut bytes = Vec::new();
             for offset in 0..5u64 {
-                bytes.push(inputs.memory[&velk::addr::format(address + offset)]);
+                bytes.push(inputs.memory[&vlk::addr::format(address + offset)]);
             }
             let terminator = bytes
                 .iter()
@@ -2238,7 +2230,7 @@ fn symbolic_string_searches_and_duplicate_reallocation_replay() {
                     "returns":{"eq":1}
                 });
                 let path = fixtures().join("x86_64-O2.elf");
-                let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .args([
                         "--solve",
                         name,
@@ -2258,9 +2250,9 @@ fn symbolic_string_searches_and_duplicate_reallocation_replay() {
                 );
                 let cli: Value = serde_json::from_slice(&output.stdout).expect("CLI report");
                 assert_eq!(cli["found"], true, "{cli}");
-                let engine = velk::script::Engine::new().expect("JavaScript engine");
+                let engine = vlk::script::Engine::new().expect("JavaScript engine");
                 let script = format!(
-                    "velk.open({}).solve({}, {})",
+                    "vlk.open({}).solve({}, {})",
                     json!(path),
                     json!(name),
                     raw_options
@@ -2271,13 +2263,13 @@ fn symbolic_string_searches_and_duplicate_reallocation_replay() {
                     serde_json::from_str::<Value>(&outcome.output).expect("JavaScript report"),
                     cli
                 );
-                let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .arg("--mcp")
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
                     .spawn()
                     .expect("MCP process");
-                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_solve","arguments":{"path":path,"start":name,"options":raw_options}}});
+                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_solve","arguments":{"path":path,"start":name,"options":raw_options}}});
                 let output = common::mcp_request(child, &request);
                 let response: Value = serde_json::from_slice(&output.stdout).expect("MCP response");
                 assert_eq!(response["result"]["isError"], false, "{response}");

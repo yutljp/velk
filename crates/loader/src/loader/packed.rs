@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 use object::{Object, ObjectSection};
 use serde::Serialize;
 
-use velk_base::error::{Error, Result};
+use vlk_base::error::{Error, Result};
 
 const MAX_FILE_SIZE: u64 = 128 << 20;
 const TIME_LIMIT: Duration = Duration::from_secs(10);
@@ -145,7 +145,7 @@ fn scratch() -> Result<Scratch> {
     for _ in 0..32 {
         let sequence = NEXT_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let path =
-            std::env::temp_dir().join(format!("velk-unpack-{}-{sequence}", std::process::id()));
+            std::env::temp_dir().join(format!("vlk-unpack-{}-{sequence}", std::process::id()));
         let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         {

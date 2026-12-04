@@ -57,10 +57,10 @@ impl Runner<'_> {
         format: &[u8],
         args: &mut Arguments,
     ) -> Result<Vec<u8>, Stop> {
-        let pointer_bytes = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let pointer_bytes = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let windows = matches!(
             self.program.image.format,
-            velk_base::target::Format::Pe | velk_base::target::Format::Coff
+            vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
         );
         let mut output = Vec::new();
         let mut position = 0;
@@ -290,7 +290,7 @@ impl Runner<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_smt::smt::{self, Proofs};
+    use vlk_smt::smt::{self, Proofs};
 
     #[test]
     fn smt_signed_magnitude_matches_target_integer_width() {

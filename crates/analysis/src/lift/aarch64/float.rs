@@ -111,7 +111,7 @@ pub(super) fn lift_vector_float(lifter: &mut Lifter, ins: &Instruction) -> Optio
     let ops = ins.operands;
     let (dest, scalar) = match ops[0] {
         Operand::SIMDRegister(a64::SIMDSizeCode::S, number) => {
-            ((velk_arch::arch::aarch64::V0 + 2 * number, false, 32), true)
+            ((vlk_arch::arch::aarch64::V0 + 2 * number, false, 32), true)
         }
         operand => {
             let Some(vector_register) = vector(operand) else {
@@ -689,7 +689,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 let Some(value) = lifter.operand(source, 64) else {
                     return None;
                 };
-                let slot = velk_arch::arch::aarch64::V0 + 2 * number + 1;
+                let slot = vlk_arch::arch::aarch64::V0 + 2 * number + 1;
                 lifter.assign(
                     RegRef {
                         index: slot,
@@ -699,7 +699,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                 );
             }
             (dest, Operand::SIMDRegisterElementsLane(_, number, a64::SIMDSizeCode::D, 1)) => {
-                let value = Expr::reg(velk_arch::arch::aarch64::V0 + 2 * number + 1, 64);
+                let value = Expr::reg(vlk_arch::arch::aarch64::V0 + 2 * number + 1, 64);
                 if let Some(dest) = destination(dest) {
                     lifter.assign(dest, value);
                 }
@@ -793,7 +793,7 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
             };
             match ops[0] {
                 Operand::SIMDRegister(a64::SIMDSizeCode::D, number) => lifter.write_simd(
-                    velk_arch::arch::aarch64::V0 + 2 * number,
+                    vlk_arch::arch::aarch64::V0 + 2 * number,
                     64,
                     (Expr::constant(value), Expr::constant(0)),
                 ),
@@ -806,13 +806,13 @@ pub(super) fn lift_float(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
                         0
                     };
                     lifter.write_simd(
-                        velk_arch::arch::aarch64::V0 + 2 * number,
+                        vlk_arch::arch::aarch64::V0 + 2 * number,
                         128,
                         (Expr::constant(value), Expr::constant(high)),
                     )
                 }
                 Operand::SIMDRegisterElements(size, number, _) if value == 0 => lifter.write_simd(
-                    velk_arch::arch::aarch64::V0 + 2 * number,
+                    vlk_arch::arch::aarch64::V0 + 2 * number,
                     if size == a64::SIMDSizeCode::Q {
                         128
                     } else {

@@ -2,17 +2,17 @@
 0x180001000 57 - unwind,prologue
 0x180001040 70 - unwind,prologue
 0x180001090 103 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint8_t gap_0x0[0x4]; uint32_t f_4; int16_t f_8; uint8_t gap_0xa[0x2]; };
 struct S2 { uint32_t f_0; uint8_t gap_0x4[0x4]; uint32_t f_8; };
 struct S3 { uint32_t f_0; uint32_t f_4; uint8_t gap_0x8[0x4]; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 int32_t sub_180001000(struct S1 *a0, int32_t a1) {
     return a0[a1].f_8 * a0[a1].f_4;
 }
@@ -29,7 +29,7 @@ fn <unnamed> @ 0x180001000 (size 57)
 
 == 0x180001040 -
 -- decompile
-/* velk pseudo-C: sub_180001040 @ 0x180001040 */
+/* vlk pseudo-C: sub_180001040 @ 0x180001040 */
 int64_t sub_180001040(struct S2 *a0, int32_t a1, int32_t a2) {
     a0[a1].f_0 = a2;
     struct S2 *v1 = a0 + a1;
@@ -55,7 +55,7 @@ fn <unnamed> @ 0x180001040 (size 70)
 
 == 0x180001090 -
 -- decompile
-/* velk pseudo-C: sub_180001090 @ 0x180001090 */
+/* vlk pseudo-C: sub_180001090 @ 0x180001090 */
 int32_t sub_180001090(struct S3 *a0, int32_t a1) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */

@@ -1,6 +1,6 @@
 use super::{Capture, Plan};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
-use velk_types::types::{Param, RegisterClass};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use vlk_types::types::{Param, RegisterClass};
 
 pub(super) fn captures(ir: &FunctionIr, plan: &mut Plan) {
     for capture in &mut plan.captures {
@@ -25,8 +25,8 @@ pub(super) fn captures(ir: &FunctionIr, plan: &mut Plan) {
 fn integer_members(
     ir: &FunctionIr,
     ty: &str,
-    piece: &velk_types::types::AbiPiece,
-) -> Vec<velk_types::types::Member> {
+    piece: &vlk_types::types::AbiPiece,
+) -> Vec<vlk_types::types::Member> {
     if piece.bytes > 8 {
         return Vec::new();
     }
@@ -46,7 +46,7 @@ fn integer_members(
         .filter(|definition| definition.name == ty)
         .count()
         != 1
-        || !velk_analysis::analysis::layouts::usable(ir, definition, structure)
+        || !vlk_analysis::analysis::layouts::usable(ir, definition, structure)
     {
         return Vec::new();
     }
@@ -70,13 +70,13 @@ fn integer_members(
     let mut offset = piece.object_offset;
     let complete = members.iter().all(|member| {
         if member.offset as u64 != offset
-            || matches!(&member.ty, velk_types::types::CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
+            || matches!(&member.ty, vlk_types::types::CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
             || !member
                 .ty
                 .integer()
                 .is_some_and(|(bits, _)| u64::from(bits) == member.width * 8)
-            || velk_types::types::sanitize(&member.name) != member.name
-            || velk_types::types::reserved_identifier(&member.name)
+            || vlk_types::types::sanitize(&member.name) != member.name
+            || vlk_types::types::reserved_identifier(&member.name)
         {
             return false;
         }
@@ -95,8 +95,8 @@ fn integer_members(
 fn word_pair_members<'ir>(
     ir: &'ir FunctionIr,
     plan: &Plan,
-    ty: &velk_types::types::CType,
-) -> Option<Vec<&'ir velk_types::types::Member>> {
+    ty: &vlk_types::types::CType,
+) -> Option<Vec<&'ir vlk_types::types::Member>> {
     let ty = ty.to_string();
     let Some(definition) = ir
         .definitions
@@ -127,8 +127,8 @@ fn word_pair_members<'ir>(
                 || member.width != 4
                 || member.ty.integer().map(|(bits, _)| bits) != Some(32)
                 || member.name != definition.fields[index]
-                || velk_types::types::sanitize(&member.name) != member.name
-                || velk_types::types::reserved_identifier(&member.name)
+                || vlk_types::types::sanitize(&member.name) != member.name
+                || vlk_types::types::reserved_identifier(&member.name)
         })
     {
         return None;
@@ -162,7 +162,7 @@ fn capture_slots(
         let Some(end) = start.checked_add(8) else {
             return None;
         };
-        if start < -(velk_arch::arch::STACK_SPAN as i64) || end > 0 {
+        if start < -(vlk_arch::arch::STACK_SPAN as i64) || end > 0 {
             return None;
         }
         if slots
@@ -229,7 +229,7 @@ fn projection(
     if stmts.len() != count.saturating_add(3) {
         return None;
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let slot = |addr: &Expr| match addr {
         Expr::Reg { index, width: 64 } if *index == sp => Some(0),
         Expr::Bin {
@@ -266,7 +266,7 @@ fn projection(
     let Some(end) = output.checked_add(8) else {
         return None;
     };
-    if output < -(velk_arch::arch::STACK_SPAN as i64) || end > 0 {
+    if output < -(vlk_arch::arch::STACK_SPAN as i64) || end > 0 {
         return None;
     }
     if slots
@@ -300,7 +300,7 @@ fn projection(
         .chain(ir.variable_registers.values().copied())
         .max()
         .unwrap_or(0)
-        .max(velk_ir::ir::VARIABLE_BASE);
+        .max(vlk_ir::ir::VARIABLE_BASE);
     let mut captures = Vec::new();
     let mut registers = Vec::new();
     reserved.extend(plan.reserved_names());
@@ -310,13 +310,13 @@ fn projection(
             let Some(index) = last_register_index.checked_add(1) else {
                 return None;
             };
-            if index >= velk_ir::ir::VALUE_BASE {
+            if index >= vlk_ir::ir::VALUE_BASE {
                 return None;
             }
             last_register_index = index;
             pair.push(index);
             let base = format!("{}_{}", capture.object, member.name);
-            if velk_types::types::reserved_identifier(&base) {
+            if vlk_types::types::reserved_identifier(&base) {
                 reserved.insert(base.clone());
             }
             captures.push(Capture {
@@ -407,7 +407,7 @@ pub(super) fn project(
         .map(|capture| Param {
             index: capture.register,
             name: capture.name.clone(),
-            ty: velk_types::types::CType::U32,
+            ty: vlk_types::types::CType::U32,
         })
         .collect();
     plan.captures = captures;

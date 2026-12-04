@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{CallOutput, RegRef, VARIABLE_BASE};
-use velk_types::types::{CallKind, Convention};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk_types::types::{CallKind, Convention};
 
 #[test]
 fn runtime_pointer_summaries_preserve_all_return_bits() {
@@ -9,7 +9,7 @@ fn runtime_pointer_summaries_preserve_all_return_bits() {
         let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
             .join("tests/fixtures")
             .join(fixture);
-        let program = velk_program::program::Program::new(crate::lift::load(&path).unwrap());
+        let program = vlk_program::program::Program::new(crate::lift::load(&path).unwrap());
         for function in program.image.functions.values() {
             let Some(prototype) = runtime(&program.image, function.addr) else {
                 continue;
@@ -30,7 +30,7 @@ fn standalone_shape_requires_a_full_field_access() {
         let stmt = Stmt::Ret {
             value: Expr::Load {
                 addr: Box::new(Expr::bin(
-                    velk_ir::ir::BinOp::Add,
+                    vlk_ir::ir::BinOp::Add,
                     Expr::reg(7, 64),
                     Expr::Const(offset),
                 )),
@@ -49,7 +49,7 @@ fn allocated_runtime_record_fields_compile_and_preserve_bits() {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_stripped");
     let image = crate::lift::load(&path).unwrap();
-    let types = velk_loader::loader::go::types::read(&image);
+    let types = vlk_loader::loader::go::types::read(&image);
     let (descriptor, layout, member) = types
         .layouts
         .iter()
@@ -94,7 +94,7 @@ fn allocated_runtime_record_fields_compile_and_preserve_bits() {
             Stmt::Ret {
                 value: Expr::Load {
                     addr: Box::new(Expr::bin(
-                        velk_ir::ir::BinOp::Add,
+                        vlk_ir::ir::BinOp::Add,
                         Expr::reg(VARIABLE_BASE, 64),
                         Expr::Const(member.offset as u64),
                     )),
@@ -113,18 +113,18 @@ fn allocated_runtime_record_fields_compile_and_preserve_bits() {
         ir.value_types[&VARIABLE_BASE],
         CType::pointer_to(CType::Named(layout.definition.name.clone()))
     );
-    let symbols = velk_render::render::Symbols {
+    let symbols = vlk_render::render::Symbols {
         functions: [(target, "runtime_newobject".into())].into(),
         function_returns: [(target, CType::pointer_to(CType::Void))].into(),
         ..Default::default()
     };
-    let code = velk_render::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk_render::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains(&format!("->{}", member.name)), "{code}");
     let source = format!(
         "#include <stdint.h>\n#include <stddef.h>\n#include <string.h>\n_Alignas(8) static uint8_t storage[{}];\nstatic void *runtime_newobject(uint64_t t) {{ (void)t; return storage; }}\n{code}\nint main(void) {{ for (uint64_t i = 0; i < 100; ++i) {{ uint64_t value = i * UINT64_C(0xfedcba987654321); memcpy(storage + {}, &value, 8); if (read_record() != value) return 1; }} return 0; }}\n",
         layout.definition.size, member.offset
     );
-    let scratch = std::env::temp_dir().join(format!("velk-go-types-{}", std::process::id()));
+    let scratch = std::env::temp_dir().join(format!("vlk-go-types-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).unwrap();
     let input = scratch.join("record.c");
     std::fs::write(&input, &source).unwrap();

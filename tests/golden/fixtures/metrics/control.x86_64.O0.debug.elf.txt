@@ -6,13 +6,13 @@
 0x201410 99 short_circuit symtab,dwarf,unwind
 0x201480 96 skip_negatives symtab,dwarf,unwind
 0x2014e0 153 find_pair symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201230 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x201230 */
+/* vlk pseudo-C: matrix_trace @ 0x201230 */
 int matrix_trace(int *m, int n) {
     uint32_t total; /* [sp-18] */
     int i; /* [sp-1c] */
@@ -66,7 +66,7 @@ fn matrix_trace @ 0x201230 (size 137)
 
 == 0x2012c0 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x2012c0 */
+/* vlk pseudo-C: cleanup_on_error @ 0x2012c0 */
 int cleanup_on_error(int a, int b, int *out) {
     uint32_t status; /* [sp-1c] */
 
@@ -108,7 +108,7 @@ fn cleanup_on_error @ 0x2012c0 (size 78)
 
 == 0x201310 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x201310 */
+/* vlk pseudo-C: fallthrough @ 0x201310 */
 /* ref: 0x200120 .rodata */
 int fallthrough(int x) {
     uint32_t total; /* [sp-10] */
@@ -166,7 +166,7 @@ fn fallthrough @ 0x201310 (size 107)
 
 == 0x201380 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x201380 */
+/* vlk pseudo-C: sparse @ 0x201380 */
 int sparse(int x) {
     if ((uint32_t)x - 1 == 0) {
         return 10;
@@ -226,7 +226,7 @@ fn sparse @ 0x201380 (size 142)
 
 == 0x201410 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x201410 */
+/* vlk pseudo-C: short_circuit @ 0x201410 */
 int short_circuit(int *p, int n) {
     uint8_t result; /* [sp-15] */
     uint8_t local_1; /* [sp-16] */
@@ -286,7 +286,7 @@ fn short_circuit @ 0x201410 (size 99)
 
 == 0x201480 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x201480 */
+/* vlk pseudo-C: skip_negatives @ 0x201480 */
 int skip_negatives(int *p, int n) {
     uint32_t total; /* [sp-18] */
     int i; /* [sp-1c] */
@@ -328,7 +328,7 @@ fn skip_negatives @ 0x201480 (size 96)
 
 == 0x2014e0 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x2014e0 */
+/* vlk pseudo-C: find_pair @ 0x2014e0 */
 int find_pair(int *p, int n, int target) {
     int i; /* [sp-24] */
     int j; /* [sp-28] */

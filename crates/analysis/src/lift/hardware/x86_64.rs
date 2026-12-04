@@ -15,8 +15,8 @@ use super::{
     Findings, branches_on_unknown_flags, condition_differs, float_bits, lifted,
     register_differences, same_float_bits, unsupported, value,
 };
-use velk_base::target::Isa;
-use velk_eval::eval::{self, hash};
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, hash};
 
 const RSP: u16 = 4;
 const R15: u16 = 15;
@@ -28,8 +28,8 @@ fn usable_register_index(index: u16) -> bool {
 }
 
 fn register_name(index: u16) -> String {
-    if index >= velk_arch::arch::x86::XMM0 {
-        return velk_ir::ir::reg_name(velk_base::target::Isa::X86_64, index, 64);
+    if index >= vlk_arch::arch::x86::XMM0 {
+        return vlk_ir::ir::reg_name(vlk_base::target::Isa::X86_64, index, 64);
     }
     NAMES[usize::from(index)].to_owned()
 }
@@ -72,7 +72,7 @@ struct Outcome {
 /// Where a vector slot of the IR lies among the case's vector words: the
 /// xmm halves first, then the ymm upper halves.
 fn vector_word(index: u16) -> Option<usize> {
-    use velk_arch::arch::x86::{XMM0, YMM_UPPER};
+    use vlk_arch::arch::x86::{XMM0, YMM_UPPER};
     match index {
         _ if (XMM0..XMM0 + 16).contains(&index) => Some(usize::from(index - XMM0)),
         _ if (YMM_UPPER..YMM_UPPER + 16).contains(&index) => {
@@ -85,7 +85,7 @@ fn vector_word(index: u16) -> Option<usize> {
 /// The vector slots a case sets and compares: xmm0 to xmm7 and the upper
 /// halves of ymm0 to ymm7.
 fn vector_slots() -> impl Iterator<Item = u16> {
-    use velk_arch::arch::x86::{XMM0, YMM_UPPER};
+    use vlk_arch::arch::x86::{XMM0, YMM_UPPER};
     (XMM0..XMM0 + 16).chain(YMM_UPPER..YMM_UPPER + 16)
 }
 
@@ -563,7 +563,7 @@ fn lifted_instructions_match_the_processor() {
             },
             register_name,
             |index, a, b| {
-                if index >= velk_arch::arch::x86::XMM0 {
+                if index >= vlk_arch::arch::x86::XMM0 {
                     same_float_bits(a, b)
                 } else {
                     a == b
@@ -881,7 +881,7 @@ fn lifted_memory_operands_match_the_processor() {
             .iter()
             .filter_map(|(index, start)| {
                 let lifted = after.get(index).copied().unwrap_or(*start);
-                let same = if *index >= velk_arch::arch::x86::XMM0 {
+                let same = if *index >= vlk_arch::arch::x86::XMM0 {
                     same_float_bits(lifted, real(*index))
                 } else {
                     lifted == real(*index)

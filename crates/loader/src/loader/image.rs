@@ -5,8 +5,8 @@ use std::fmt;
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
-use velk_base::error::{Error, Result};
-use velk_base::target::{Format, Isa};
+use vlk_base::error::{Error, Result};
+use vlk_base::target::{Format, Isa};
 
 use super::image_reads::{self, read_range};
 use super::symbols::demangle;
@@ -15,7 +15,7 @@ use super::{Slice, bytes, classes, codeview, dwarf, go, library, packed, seh, un
 #[derive(Debug, Clone, Serialize)]
 pub struct Section {
     pub name: String,
-    #[serde(rename = "addr", serialize_with = "velk_base::addr::serialize")]
+    #[serde(rename = "addr", serialize_with = "vlk_base::addr::serialize")]
     pub vaddr: u64,
     pub size: u64,
     #[serde(skip)]
@@ -80,8 +80,8 @@ impl fmt::Display for NameSource {
 #[serde(rename_all = "camelCase")]
 pub struct Function {
     #[serde(
-        serialize_with = "velk_base::addr::serialize",
-        deserialize_with = "velk_base::addr::deserialize"
+        serialize_with = "vlk_base::addr::serialize",
+        deserialize_with = "vlk_base::addr::deserialize"
     )]
     pub addr: u64,
     pub size: Option<u64>,
@@ -129,7 +129,7 @@ pub struct Summary {
     /// How many floating-point argument registers it reads, when known.
     pub floats: Option<usize>,
     /// The incoming registers the body uses, excluding unused argument positions.
-    pub inputs: Option<velk_types::types::Registers>,
+    pub inputs: Option<vlk_types::types::Registers>,
     /// The integer arguments it takes as pointers, one bit for each.
     pub pointers: u32,
     /// How many 8-byte arguments it reads past the registers.
@@ -153,7 +153,7 @@ pub struct Summary {
     pub float_return: u8,
     /// The registers it may return with changed, when every way out of it
     /// is known; the ones it saves and restores are not among them.
-    pub clobbers: Option<velk_types::types::Registers>,
+    pub clobbers: Option<vlk_types::types::Registers>,
     /// How many integer arguments it names before the further ones it
     /// takes, when its code shows that it takes further ones; else zero.
     #[serde(default)]
@@ -276,7 +276,7 @@ pub(super) struct LandingSite {
 
 impl Image {
     pub fn code_address(&self, address: u64) -> u64 {
-        velk_arch::arch::code_address(self.isa, address)
+        vlk_arch::arch::code_address(self.isa, address)
     }
 
     /// The ARM instruction mode at an address, including its Thumb bit.
@@ -525,7 +525,7 @@ impl Image {
                 addend: self.import_addends.get(&address).copied().unwrap_or(0),
             });
         }
-        let width = u64::from(velk_arch::arch::pointer_bytes(self.isa));
+        let width = u64::from(vlk_arch::arch::pointer_bytes(self.isa));
         let Some(section) = self.section_at(address) else {
             return None;
         };

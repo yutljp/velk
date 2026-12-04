@@ -25,8 +25,8 @@ const MAX_TIMEOUT_MS: u64 = 120_000;
 const TRUNCATION_NOTICE: &str = "\n[truncated; filter or slice inside the script]";
 
 const RUN_DESCRIPTION: &str = "Run synchronous JavaScript against the cached binary-analysis API. \
-Start with velk_read_api, then e.g. const b = velk.open('/path/to/binary'); \
-For bounded unpacking of an ELF or a PE pass {unpack:{stepLimit:1000000}} to velk.open and read b.unpacking. \
+Start with vlk_read_api, then e.g. const b = vlk.open('/path/to/binary'); \
+For bounded unpacking of an ELF or a PE pass {unpack:{stepLimit:1000000}} to vlk.open and read b.unpacking. \
 b.functions().slice(0, 5).map(f => ({addr:f.addr,name:f.name})). \
 Each call has fresh JS variables; binaries and analysis remain cached. \
 Return console output, then the final value, limited to 4000 characters by default. \
@@ -92,7 +92,7 @@ fn dispatch_request(engine: &Engine, request: &Value) -> Option<Value> {
                 .and_then(Value::as_str)
                 .unwrap_or("2024-11-05"),
             "capabilities": { "tools": {} },
-            "serverInfo": { "name": "velk", "version": env!("CARGO_PKG_VERSION") }
+            "serverInfo": { "name": "vlk", "version": env!("CARGO_PKG_VERSION") }
         })),
         Some("ping") => Ok(json!({})),
         Some("tools/list") => Ok(json!({ "tools": tools() })),
@@ -134,7 +134,7 @@ fn reply(id: Value, result: std::result::Result<Value, RpcError>) -> Value {
 fn tools() -> Value {
     json!([
         {
-            "name": "velk_run_script",
+            "name": "vlk_run_script",
             "description": RUN_DESCRIPTION,
             "inputSchema": {
                 "type": "object",
@@ -160,7 +160,7 @@ fn tools() -> Value {
             }
         },
         {
-            "name": "velk_classes",
+            "name": "vlk_classes",
             "description": "List C++ classes recovered from RTTI, with vtable addresses, direct bases and offsets, and virtual methods. Unknown method names and dynamic offsets are null.",
             "inputSchema": {
                 "type": "object",
@@ -174,7 +174,7 @@ fn tools() -> Value {
             }
         },
         {
-            "name": "velk_read_api",
+            "name": "vlk_read_api",
             "description": READ_DESCRIPTION,
             "inputSchema": {
                 "type": "object",
@@ -185,7 +185,7 @@ fn tools() -> Value {
             }
         },
         {
-            "name": "velk_emulate",
+            "name": "vlk_emulate",
             "description": "Execute a function or virtual address through the IR interpreter. Returns stdout, stderr, requested memory reads, final registers, return value, changed memory, steps, stop reason and optional trace. Read the emulation API topic for options. No system calls or host code execute.",
             "inputSchema": {
                 "type": "object",
@@ -202,7 +202,7 @@ fn tools() -> Value {
             }
         },
         {
-            "name": "velk_explore",
+            "name": "vlk_explore",
             "description": "Find a satisfiable path to a virtual address, returning concrete inputs and visited addresses. Requires an external SMT solver. Read the symbolic API topic for options and limits.",
             "inputSchema": {
                 "type": "object",
@@ -215,7 +215,7 @@ fn tools() -> Value {
             }
         },
         {
-            "name": "velk_solve",
+            "name": "vlk_solve",
             "description": "Find inputs satisfying a return condition, returning concrete inputs and visited addresses. Requires an external SMT solver. Read the symbolic API topic for options and limits.",
             "inputSchema": {
                 "type": "object",
@@ -228,7 +228,7 @@ fn tools() -> Value {
             }
         },
         {
-            "name": "velk_branch_feasibility",
+            "name": "vlk_branch_feasibility",
             "description": "Report infeasible conditional branch sides with unsat or unknown proof status and incomplete-search diagnostics. Requires an external SMT solver. Read the symbolic API topic for options and limits.",
             "inputSchema": {
                 "type": "object",
@@ -246,7 +246,7 @@ fn tools() -> Value {
 fn call_tool(engine: &Engine, request: &Value) -> std::result::Result<Value, RpcError> {
     let arguments = request.pointer("/params/arguments").unwrap_or(&Value::Null);
     let (text, is_error) = match request.pointer("/params/name").and_then(Value::as_str) {
-        Some(name @ ("velk_explore" | "velk_solve" | "velk_branch_feasibility")) => {
+        Some(name @ ("vlk_explore" | "vlk_solve" | "vlk_branch_feasibility")) => {
             let Some(path) = arguments.get("path").and_then(Value::as_str) else {
                 return Err((-32602, "missing path"));
             };
@@ -254,8 +254,8 @@ fn call_tool(engine: &Engine, request: &Value) -> std::result::Result<Value, Rpc
                 return Err((-32602, "missing start"));
             };
             let action = match name {
-                "velk_solve" => "solve",
-                "velk_branch_feasibility" => "branchFeasibility",
+                "vlk_solve" => "solve",
+                "vlk_branch_feasibility" => "branchFeasibility",
                 _ => "explore",
             };
             let code = execution_script(path, start, arguments, action);
@@ -267,13 +267,13 @@ fn call_tool(engine: &Engine, request: &Value) -> std::result::Result<Value, Rpc
                         .ok()
                         .and_then(|value| value.get("found").and_then(Value::as_bool))
                         .is_none_or(|found| !found);
-                    (outcome.output, failed && name != "velk_branch_feasibility")
+                    (outcome.output, failed && name != "vlk_branch_feasibility")
                 }
             }
         }
-        Some("velk_emulate") => emulate(engine, arguments),
-        Some("velk_run_script") => run_script(engine, arguments),
-        Some("velk_classes") => {
+        Some("vlk_emulate") => emulate(engine, arguments),
+        Some("vlk_run_script") => run_script(engine, arguments),
+        Some("vlk_classes") => {
             let Some(path) = arguments.get("path").and_then(Value::as_str) else {
                 return Ok(
                     json!({ "content": [{ "type": "text", "text": "missing path" }], "isError": true }),
@@ -285,7 +285,7 @@ fn call_tool(engine: &Engine, request: &Value) -> std::result::Result<Value, Rpc
                 &json!({"code": code, "max_output_chars": MAX_OUTPUT_CHARS}),
             )
         }
-        Some("velk_read_api") => read_api(arguments),
+        Some("vlk_read_api") => read_api(arguments),
         Some(_) => return Err((-32602, "unknown tool")),
         None => return Err((-32602, "missing tool name")),
     };
@@ -298,7 +298,7 @@ fn call_tool(engine: &Engine, request: &Value) -> std::result::Result<Value, Rpc
 fn classes_script(path: &str, arguments: &Value) -> String {
     let path = json!(path);
     let options = json!({"arch": arguments.get("arch"), "cache": arguments.get("cache")});
-    format!("velk.open({path}, {options}).classes()")
+    format!("vlk.open({path}, {options}).classes()")
 }
 
 fn execution_script(path: &str, start: &str, arguments: &Value, method: &str) -> String {
@@ -308,7 +308,7 @@ fn execution_script(path: &str, start: &str, arguments: &Value, method: &str) ->
         .unwrap_or_else(|| json!({}));
     let open = json!({ "arch": arguments.get("arch"), "raw": arguments.get("raw"), "cache": arguments.get("cache") });
     format!(
-        "velk.open({}, {}).{method}({}, {})",
+        "vlk.open({}, {}).{method}({}, {})",
         json!(path),
         open,
         json!(start),
@@ -433,7 +433,7 @@ mod tests {
                 "id": 42,
                 "method": "tools/call",
                 "params": {
-                    "name": "velk_run_script",
+                    "name": "vlk_run_script",
                     "arguments": { "code": "console.log('progress'); ({answer: 42})" }
                 }
             }),

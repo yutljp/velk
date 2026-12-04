@@ -17,7 +17,7 @@ fn callee_expression(call: &Stmt, named_syscall: Option<&str>, ctx: &Ctx<'_>) ->
     else {
         unreachable!("a call expression requires a call");
     };
-    let word_type = if velk_arch::arch::pointer_bytes(ctx.isa) == 4 {
+    let word_type = if vlk_arch::arch::pointer_bytes(ctx.isa) == 4 {
         "uint32_t"
     } else {
         "uint64_t"
@@ -25,21 +25,21 @@ fn callee_expression(call: &Stmt, named_syscall: Option<&str>, ctx: &Ctx<'_>) ->
     match (through, target) {
         _ if matches!(
             convention,
-            velk_types::types::Convention::SyscallI386
-                | velk_types::types::Convention::SyscallX86
-                | velk_types::types::Convention::SyscallArm
-                | velk_types::types::Convention::SyscallRiscv
-                | velk_types::types::Convention::SyscallMips
+            vlk_types::types::Convention::SyscallI386
+                | vlk_types::types::Convention::SyscallX86
+                | vlk_types::types::Convention::SyscallArm
+                | vlk_types::types::Convention::SyscallRiscv
+                | vlk_types::types::Convention::SyscallMips
         ) =>
         {
             named_syscall.map_or_else(|| "syscall".to_owned(), |name| format!("linux_{name}"))
         }
         (Some(Expr::Load { addr, width, .. }), _)
-            if *width == velk_arch::arch::pointer_bytes(ctx.isa)
+            if *width == vlk_arch::arch::pointer_bytes(ctx.isa)
                 && let Expr::Const(slot) = addr.as_ref()
                 && let Some(name) = ctx.symbols.import_name(slot) =>
         {
-            velk_types::types::sanitize(name)
+            vlk_types::types::sanitize(name)
         }
         (Some(through), _) => {
             let text = super::super::render_value(through, ctx);
@@ -63,7 +63,7 @@ fn callee_expression(call: &Stmt, named_syscall: Option<&str>, ctx: &Ctx<'_>) ->
 
 /// The types of the function's own parameters in the order it declares
 /// them, stack parameters at their positions and registers in between.
-fn own_parameters(ir: &FunctionIr) -> Vec<&velk_types::types::CType> {
+fn own_parameters(ir: &FunctionIr) -> Vec<&vlk_types::types::CType> {
     let mut parameters = Vec::new();
     let mut registers = ir.params.iter();
     for position in 0..ir.params.len().saturating_add(ir.stack_params.len()) {
@@ -92,7 +92,7 @@ struct ArgumentSite<'a> {
 /// keeps the text it has without the parameter's type.
 fn declared_argument(
     value: &Expr,
-    ty: &velk_types::types::CType,
+    ty: &vlk_types::types::CType,
     site: &ArgumentSite<'_>,
     ctx: &Ctx<'_>,
 ) -> Option<String> {
@@ -106,7 +106,7 @@ fn declared_argument(
     if site.recovered
         && ty.integer().is_some()
         && !matches!(value, Expr::Reg { index, .. } if ctx.go_word_types.contains_key(index))
-        && (matches!(ty, velk_types::types::CType::Named(name) if matches!(name.as_str(), "_Bool" | "bool"))
+        && (matches!(ty, vlk_types::types::CType::Named(name) if matches!(name.as_str(), "_Bool" | "bool"))
             || !super::super::expr::print_value_at(value, ctx, 64, false).is_pointer())
     {
         return None;
@@ -156,7 +156,7 @@ fn declared_argument(
 /// standard prototype gives the parameter.
 fn prototype_argument(
     value: &Expr,
-    ty: &velk_types::types::CType,
+    ty: &vlk_types::types::CType,
     retyped: bool,
     ctx: &Ctx<'_>,
 ) -> String {
@@ -197,7 +197,7 @@ fn set_arguments(values: &[Expr]) -> usize {
         matches!(
             value,
             Expr::Apply {
-                op: velk_ir::ir::Operation::Undefined,
+                op: vlk_ir::ir::Operation::Undefined,
                 ..
             }
         )
@@ -222,10 +222,10 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     else {
         unreachable!("a call expression requires a call");
     };
-    let unknown_arguments = args.is_none() && ctx.isa == velk_base::target::Isa::I386;
+    let unknown_arguments = args.is_none() && ctx.isa == vlk_base::target::Isa::I386;
     let number = match args.as_ref().and_then(|values| values.first()) {
         Some(Expr::Const(number)) => {
-            velk_prototypes::prototypes::syscalls::name(*convention, *number)
+            vlk_prototypes::prototypes::syscalls::name(*convention, *number)
         }
         _ => None,
     };
@@ -275,7 +275,7 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
     let semantic_name = if through.is_none() {
         target
             .and_then(|target| ctx.symbols.original_functions.get(&target))
-            .map(|name| velk_types::types::sanitize(name))
+            .map(|name| vlk_types::types::sanitize(name))
     } else {
         None
     };
@@ -291,7 +291,7 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         if !types
             .params
             .iter()
-            .any(velk_types::types::promoted_parameter)
+            .any(vlk_types::types::promoted_parameter)
         {
             return format!("{callee}({})", args.join(", "));
         }
@@ -302,12 +302,12 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             types
                 .params
                 .iter()
-                .any(velk_types::types::promoted_parameter)
+                .any(vlk_types::types::promoted_parameter)
         });
     let promoted_parameters =
         target.and_then(|address| ctx.symbols.function_parameters.get(&address));
     let virtual_signature = ctx.virtual_tables.signature(call, ctx);
-    let parameters: Option<Vec<&velk_types::types::CType>> =
+    let parameters: Option<Vec<&vlk_types::types::CType>> =
         if let Some(signature) = virtual_signature {
             Some(signature.params.iter().map(|(_, ty)| ty).collect())
         } else if own {
@@ -346,14 +346,14 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             }
         }
     } else if let Some(prototype) = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
-        velk_prototypes::prototypes::of(
+        vlk_prototypes::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(velk_base::target::Format::MachO),
+            ctx.symbols.target_format == Some(vlk_base::target::Format::MachO),
         )
     }) {
-        let fallback = velk_prototypes::prototypes::of(
+        let fallback = vlk_prototypes::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(velk_base::target::Format::MachO),
+            ctx.symbols.target_format == Some(vlk_base::target::Format::MachO),
         );
         for (index, ((text, value), ty)) in args
             .iter_mut()
@@ -374,13 +374,13 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
             .library_prototypes
             .get(&callee)
             .is_some_and(|prototype| {
-                matches!(prototype.params.get(1), Some(velk_types::types::CType::Pointer(target))
-                if target.as_ref() == &velk_types::types::CType::Void)
+                matches!(prototype.params.get(1), Some(vlk_types::types::CType::Pointer(target))
+                if target.as_ref() == &vlk_types::types::CType::Void)
             })
         && let Some((text, value)) = args
             .get_mut(1)
             .zip(values.as_ref().and_then(|values| values.get(1)))
-        && super::super::naming::pointer_target(value, ctx) != Some(velk_types::types::CType::Void)
+        && super::super::naming::pointer_target(value, ctx) != Some(vlk_types::types::CType::Void)
         && !text.starts_with("(void *)")
     {
         *text = format!("(void *)({text})");
@@ -392,9 +392,9 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         *text = format!("{text} /* @selector({selector}) */");
     }
     let prototype = ctx.symbols.library_prototypes.get(&callee).or_else(|| {
-        velk_prototypes::prototypes::of(
+        vlk_prototypes::prototypes::of(
             semantic_name.as_deref().unwrap_or(&callee),
-            ctx.symbols.target_format == Some(velk_base::target::Format::MachO),
+            ctx.symbols.target_format == Some(vlk_base::target::Format::MachO),
         )
         .filter(|prototype| {
             return_type(call, ctx) == Some(&prototype.ret)
@@ -402,7 +402,7 @@ pub(in crate::render) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> String {
         })
     });
     let unmatched = if unknown_arguments {
-        Some(return_type(call, ctx).unwrap_or(&velk_types::types::CType::U64))
+        Some(return_type(call, ctx).unwrap_or(&vlk_types::types::CType::U64))
     } else if own
         && parameters
             .as_ref()

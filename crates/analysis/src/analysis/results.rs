@@ -10,11 +10,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_arch::arch::RETURN;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, Stmt};
-use velk_loader::loader::{Image, NameSource};
-use velk_program::program::Program;
+use vlk_arch::arch::RETURN;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_loader::loader::{Image, NameSource};
+use vlk_program::program::Program;
 
 /// Whether the function at `addr` has direct callers, none of them reads
 /// its result, and it has no explicit result.
@@ -49,7 +49,7 @@ pub(crate) fn method_results(image: &Image, addr: u64) -> Option<usize> {
     }
     image
         .go_types
-        .get_or_init(|| velk_loader::loader::go::types::read(image))
+        .get_or_init(|| vlk_loader::loader::go::types::read(image))
         .methods
         .get(&addr)
         .copied()
@@ -89,15 +89,15 @@ fn further(program: &Program, addr: u64, passes: u8) -> usize {
 /// A function of the image with a known prototype is left to that.
 pub(crate) fn callee_float_returns(
     program: &Program,
-    ir: &velk_ir::ir::FunctionIr,
-) -> std::collections::BTreeMap<u64, velk_types::types::CType> {
+    ir: &vlk_ir::ir::FunctionIr,
+) -> std::collections::BTreeMap<u64, vlk_types::types::CType> {
     let image = &program.image;
     let mut found = std::collections::BTreeMap::new();
     if image.go {
         return found;
     }
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let velk_ir::ir::Stmt::Call {
+        let vlk_ir::ir::Stmt::Call {
             target: Some(target),
             through: None,
             ..
@@ -113,18 +113,18 @@ pub(crate) fn callee_float_returns(
             8 => "double",
             _ => continue,
         };
-        found.insert(*target, velk_types::types::CType::Named(name.to_owned()));
+        found.insert(*target, vlk_types::types::CType::Named(name.to_owned()));
     }
     found
 }
 
 pub(crate) fn callee_results(
     program: &Program,
-    ir: &velk_ir::ir::FunctionIr,
+    ir: &vlk_ir::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, usize> {
     let image = &program.image;
     let mut found = std::collections::BTreeMap::new();
-    if !velk_types::types::Convention::of(image.isa, image.format, image.go).several_results() {
+    if !vlk_types::types::Convention::of(image.isa, image.format, image.go).several_results() {
         return found;
     }
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -149,7 +149,7 @@ pub(crate) fn callee_results(
 /// the start. A call writes them all.
 fn set_before_returning(blocks: &[Block], results: &[u16], taken: usize) -> usize {
     let all = (1u32 << results.len()) - 1;
-    let edges = velk_ir::ir::cfg::all_edges(blocks, &[]);
+    let edges = vlk_ir::ir::cfg::all_edges(blocks, &[]);
     // What each block writes, and what is written where it returns.
     let mut written = vec![0u32; blocks.len()];
     for (index, block) in blocks.iter().enumerate() {
@@ -158,12 +158,12 @@ fn set_before_returning(blocks: &[Block], results: &[u16], taken: usize) -> usiz
                 break;
             }
             if matches!(stmt, Stmt::Call { convention, .. }
-                if *convention != velk_types::types::Convention::GoWriteBarrier)
+                if *convention != vlk_types::types::Convention::GoWriteBarrier)
             {
                 written[index] = all;
                 continue;
             }
-            let registers = velk_ir::ir::visit::statement_registers(stmt).0;
+            let registers = vlk_ir::ir::visit::statement_registers(stmt).0;
             for (position, register) in results.iter().enumerate() {
                 if registers.contains(register) {
                     written[index] |= 1 << position;
@@ -224,21 +224,21 @@ fn declared(image: &Image, addr: u64) -> bool {
     };
     function
         .sources
-        .contains(&velk_loader::loader::NameSource::Plt)
-        || velk_loader::loader::dwarf::function_types(image, addr)
+        .contains(&vlk_loader::loader::NameSource::Plt)
+        || vlk_loader::loader::dwarf::function_types(image, addr)
             .is_some_and(|types| types.ret.is_some())
         || function
             .name
             .as_deref()
-            .is_some_and(|name| velk_prototypes::prototypes::for_image(name, image).is_some())
+            .is_some_and(|name| vlk_prototypes::prototypes::for_image(name, image).is_some())
 }
 
 /// The result registers past the first that the function may return a
 /// value in. A register the function returns with unchanged is no result
 /// of it, unless it is an argument, which it may return as it got it.
 fn further_result_registers(
-    convention: velk_types::types::Convention,
-    summary: &velk_loader::loader::Summary,
+    convention: vlk_types::types::Convention,
+    summary: &vlk_loader::loader::Summary,
 ) -> Vec<u16> {
     let go = convention.go_registers();
     convention
@@ -282,7 +282,7 @@ impl ResultReads<'_> {
         &mut self,
         caller: u64,
         blocks: &[Block],
-        edges: &[velk_ir::ir::cfg::BlockSuccessors],
+        edges: &[vlk_ir::ir::cfg::BlockSuccessors],
         first: usize,
         from: usize,
     ) {
@@ -299,7 +299,7 @@ impl ResultReads<'_> {
                 let barrier = matches!(
                     stmt,
                     Stmt::Call {
-                        convention: velk_types::types::Convention::GoWriteBarrier,
+                        convention: vlk_types::types::Convention::GoWriteBarrier,
                         ..
                     }
                 );
@@ -316,7 +316,7 @@ impl ResultReads<'_> {
                     ..
                 } = stmt
                     && convention.go_registers()
-                    && velk_loader::loader::go::argument_registers(&self.program.image, *callee)
+                    && vlk_loader::loader::go::argument_registers(&self.program.image, *callee)
                         .is_some()
                     && let Some(taken) = super::summary::summary(self.program, *callee).arity
                 {
@@ -366,7 +366,7 @@ impl ResultReads<'_> {
                 {
                     read.remove(&dest.index);
                 }
-                let written = velk_ir::ir::visit::statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_registers(stmt).0;
                 for (position, register) in self.results.iter().enumerate() {
                     if pending & (1 << position) == 0 {
                         continue;
@@ -402,7 +402,7 @@ impl ResultReads<'_> {
 /// The count, and whether some caller returns with results still unread.
 fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, bool) {
     let image = &program.image;
-    let convention = velk_types::types::Convention::of(image.isa, image.format, image.go);
+    let convention = vlk_types::types::Convention::of(image.isa, image.format, image.go);
     if !convention.several_results() {
         return (0, false);
     }
@@ -454,7 +454,7 @@ fn read_further_results(program: &Program, addr: u64, passes: u8) -> (usize, boo
         let Some(blocks) = body(program, caller) else {
             continue;
         };
-        let edges = velk_ir::ir::cfg::all_edges(&blocks, &[]);
+        let edges = vlk_ir::ir::cfg::all_edges(&blocks, &[]);
         for (first, block) in blocks.iter().enumerate() {
             for (at, stmt) in block.stmts.iter().enumerate() {
                 if matches!(stmt, Stmt::Call { target: Some(target), convention, .. }
@@ -492,12 +492,12 @@ fn value_reads(expr: &Expr, into: &mut HashSet<u16>) {
             value_reads(els, into);
         }
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub | velk_ir::ir::BinOp::Xor,
+            op: vlk_ir::ir::BinOp::Sub | vlk_ir::ir::BinOp::Xor,
             lhs,
             rhs,
         } if lhs == rhs => {}
         _ => {
-            for child in velk_ir::ir::visit::children(expr) {
+            for child in vlk_ir::ir::visit::children(expr) {
                 value_reads(child, into);
             }
         }
@@ -508,7 +508,7 @@ fn value_reads(expr: &Expr, into: &mut HashSet<u16>) {
 /// a write of part of it.
 fn partial_write_of(value: &Expr, register: u16) -> bool {
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Or,
+        op: vlk_ir::ir::BinOp::Or,
         lhs,
         rhs,
     } = value
@@ -516,20 +516,20 @@ fn partial_write_of(value: &Expr, register: u16) -> bool {
         return false;
     };
     let kept = matches!(lhs.as_ref(), Expr::Bin {
-        op: velk_ir::ir::BinOp::And,
+        op: vlk_ir::ir::BinOp::And,
         lhs: inner,
         rhs: mask,
     } if matches!(inner.as_ref(), Expr::Reg { index, .. } if *index == register)
         && matches!(mask.as_ref(), Expr::Const(_)));
     let mut rest = HashSet::new();
-    velk_ir::ir::visit::collect_reads(rhs, &mut rest);
+    vlk_ir::ir::visit::collect_reads(rhs, &mut rest);
     kept && !rest.contains(&register)
 }
 
 /// Whether some path returns with the return register as the caller left
 /// it, as a function that returns nothing does when no call or assignment
 /// on the way sets it. Only for conventions that pass no argument there.
-pub(crate) fn returns_unset(blocks: &[Block], convention: velk_types::types::Convention) -> bool {
+pub(crate) fn returns_unset(blocks: &[Block], convention: vlk_types::types::Convention) -> bool {
     if convention.arguments().contains(&RETURN) || blocks.is_empty() {
         return false;
     }
@@ -548,7 +548,7 @@ pub(crate) fn returns_unset(blocks: &[Block], convention: velk_types::types::Con
             if let Stmt::Ret { .. } = stmt {
                 return true;
             }
-            if velk_ir::ir::visit::statement_registers(stmt)
+            if vlk_ir::ir::visit::statement_registers(stmt)
                 .0
                 .contains(&RETURN)
             {
@@ -614,7 +614,7 @@ fn body(program: &Program, addr: u64) -> Option<std::sync::Arc<Vec<Block>>> {
     if value.sources.contains(&NameSource::Plt) {
         return None;
     }
-    super::summary::body(program, addr, &|_| velk_loader::loader::Summary::default())
+    super::summary::body(program, addr, &|_| vlk_loader::loader::Summary::default())
 }
 
 /// Whether some caller of `addr` reads its result, and whether the answer
@@ -732,7 +732,7 @@ fn branches(image: &Image) -> HashMap<u64, Vec<u64>> {
                         let slot = site
                             .wrapping_add(6)
                             .wrapping_add(displacement as i64 as u64);
-                        if let Some(velk_loader::loader::Pointer::Address(target)) =
+                        if let Some(vlk_loader::loader::Pointer::Address(target)) =
                             image.read_pointer(slot)
                             && image.functions.contains_key(&target)
                         {
@@ -807,7 +807,7 @@ fn returns_value(blocks: &[Block]) -> bool {
         if matches!(block.stmts.last(), Some(Stmt::Ret { .. })) {
             pending.push((index, false));
         }
-        for next in velk_ir::ir::cfg::block_successors(blocks, index) {
+        for next in vlk_ir::ir::cfg::block_successors(blocks, index) {
             predecessors[next].push(index);
         }
     }
@@ -821,7 +821,7 @@ fn returns_value(blocks: &[Block]) -> bool {
             if matches!(stmt, Stmt::Ret { .. }) {
                 continue;
             }
-            let (written, read) = velk_ir::ir::visit::statement_registers(stmt);
+            let (written, read) = vlk_ir::ir::visit::statement_registers(stmt);
             if written.contains(&RETURN) {
                 if matches!(stmt, Stmt::Assign { value, .. }
                     if !used || matches!(value, Expr::Const(_)))
@@ -851,7 +851,7 @@ fn fate(blocks: &[Block], index: usize, position: usize, memo: &mut HashMap<usiz
         }
     }
     let mut worst = Fate::Unused;
-    for next in velk_ir::ir::cfg::block_successors(blocks, index) {
+    for next in vlk_ir::ir::cfg::block_successors(blocks, index) {
         let fate = match memo.get(&next) {
             Some(fate) => *fate,
             None => {
@@ -865,7 +865,7 @@ fn fate(blocks: &[Block], index: usize, position: usize, memo: &mut HashMap<usiz
         worst = worst.max(fate);
     }
     // A block that ends without a successor runs into unknown code.
-    if velk_ir::ir::cfg::block_successors(blocks, index).is_empty()
+    if vlk_ir::ir::cfg::block_successors(blocks, index).is_empty()
         && !matches!(
             blocks[index].stmts.last(),
             Some(Stmt::Trap { .. } | Stmt::Ret { .. })
@@ -890,7 +890,7 @@ fn first_argument(stmt: &Stmt) -> u16 {
 fn event(stmt: &Stmt) -> Option<Fate> {
     let reads = |expr: &Expr| {
         let mut read = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(expr, &mut read);
+        vlk_ir::ir::visit::collect_reads(expr, &mut read);
         read.contains(&RETURN)
     };
     match stmt {
@@ -915,7 +915,7 @@ fn event(stmt: &Stmt) -> Option<Fate> {
         // where the return register is also the first argument.
         Stmt::Call { args: None, .. } if RETURN == first_argument(stmt) => Some(Fate::Read),
         Stmt::Call { .. } => {
-            let (written, read) = velk_ir::ir::visit::statement_registers(stmt);
+            let (written, read) = vlk_ir::ir::visit::statement_registers(stmt);
             if read.contains(&RETURN) {
                 Some(Fate::Read)
             } else if written.contains(&RETURN) {

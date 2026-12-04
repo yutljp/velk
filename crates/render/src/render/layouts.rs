@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use velk_ir::ir::FunctionIr;
+use vlk_ir::ir::FunctionIr;
 
 use super::naming::Layout;
 
@@ -16,7 +16,7 @@ pub(super) fn add_debug(ir: &FunctionIr, arrays: &mut HashMap<String, Layout>) {
             .count()
             != 1
             || ir.structures.iter().any(|other| other.name == name)
-            || !velk_analysis::analysis::layouts::usable(ir, definition, name)
+            || !vlk_analysis::analysis::layouts::usable(ir, definition, name)
         {
             arrays.remove(name);
             continue;

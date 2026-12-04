@@ -232,7 +232,7 @@ fn stack_words_and_call_results_match_original_c() {
                     }
                     if function == "narrow_live_high" {
                         let listing = binary.disasm(address, 100).unwrap();
-                        let instructions = velk::disasm::format_lines(&listing).join("\n");
+                        let instructions = vlk::disasm::format_lines(&listing).join("\n");
                         assert!(
                             instructions.contains(if target.starts_with("i386") {
                                 "edx"
@@ -245,7 +245,7 @@ fn stack_words_and_call_results_match_original_c() {
                     assert!(!code.contains("also returned by the call"), "{code}");
                     definitions.push_str(&code);
                 }
-                let code = velk::render::combine(&definitions);
+                let code = vlk::render::combine(&definitions);
                 let mut checks = String::new();
                 for x in [-32768i32, -17, -1, 0, 1, 2, 5, 32767] {
                     writeln!(checks, "if ((uint64_t)multiply_caller({x}) != (uint64_t)reference_multiply_caller({x})) return 7;").unwrap();

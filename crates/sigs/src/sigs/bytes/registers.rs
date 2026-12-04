@@ -6,7 +6,7 @@ use iced_x86::{
 };
 
 use super::Body;
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 pub(super) fn alternative(isa: Isa, body: &Body) -> Option<Vec<u8>> {
     if isa != Isa::X86_64 || !body.calls.is_empty() {
@@ -109,8 +109,8 @@ fn swapped(register: Register) -> Register {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_ir::ir::Stmt;
-    use velk_smt::smt::Proofs;
+    use vlk_ir::ir::Stmt;
+    use vlk_smt::smt::Proofs;
 
     fn make_body(bytes: Vec<u8>) -> Body {
         Body {
@@ -159,15 +159,17 @@ mod tests {
         let swapped = alternative(Isa::X86_64, &make_body(bytes.clone())).unwrap();
         let lift = |bytes: Vec<u8>| {
             let size = bytes.len() as u64;
-            let program = velk_program::program::Program::new(
-                velk_loader::loader::Image::from_code(Isa::X86_64, 0, bytes),
-            );
-            let blocks = velk_analysis::lift::lift(&program, 0, size, &Default::default()).unwrap();
+            let program = vlk_program::program::Program::new(vlk_loader::loader::Image::from_code(
+                Isa::X86_64,
+                0,
+                bytes,
+            ));
+            let blocks = vlk_analysis::lift::lift(&program, 0, size, &Default::default()).unwrap();
             assert_eq!(blocks.len(), 1);
             let mut statements = blocks[0].stmts.clone();
             statements.retain(|statement| !matches!(statement, Stmt::Ret { .. }));
             statements.push(Stmt::Ret {
-                value: velk_ir::ir::Expr::reg(0, 64),
+                value: vlk_ir::ir::Expr::reg(0, 64),
                 at: None,
             });
             statements

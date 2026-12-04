@@ -1,12 +1,12 @@
 # member_types_a64.elf: elf aarch64 0x210154, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x210154 52 read_outer symtab,entry,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210154 read_outer
 -- decompile
-/* velk pseudo-C: read_outer @ 0x210154 */
+/* vlk pseudo-C: read_outer @ 0x210154 */
 struct inner { __attribute__((aligned(4))) unsigned int head; };
 struct outer {
     __attribute__((aligned(8))) struct inner first;

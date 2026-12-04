@@ -23,16 +23,16 @@ use super::Machine;
 use super::calls::bare;
 use super::constants::{Known, Rules};
 use steps::written_register;
-use velk_arch::arch::mips32::{F0, FLAG0, FP, GP, HI, LO, RA, SP, THREAD, slot};
-use velk_ir::ir::{BinOp, Cond, Expr, MachineInstruction, Operation, RegRef, Stmt};
-use velk_types::types::{CallKind, Convention, Precision};
+use vlk_arch::arch::mips32::{F0, FLAG0, FP, GP, HI, LO, RA, SP, THREAD, slot};
+use vlk_ir::ir::{BinOp, Cond, Expr, MachineInstruction, Operation, RegRef, Stmt};
+use vlk_types::types::{CallKind, Convention, Precision};
 
 const WORD: u64 = 0xffff_ffff;
 /// The registers that hold a branch's operands while its delay slot,
 /// which may write the registers they were read from, runs.
-const HELD: [u16; 2] = [velk_ir::ir::TEMP_BASE + 0x62, velk_ir::ir::TEMP_BASE + 0x63];
+const HELD: [u16; 2] = [vlk_ir::ir::TEMP_BASE + 0x62, vlk_ir::ir::TEMP_BASE + 0x63];
 /// The register that holds the address of one half of an unaligned access.
-const HALF_ADDRESS: u16 = velk_ir::ir::TEMP_BASE + 0x64;
+const HALF_ADDRESS: u16 = vlk_ir::ir::TEMP_BASE + 0x64;
 
 /// One step of the code: an instruction, and with it what the encoding
 /// ties to it.
@@ -52,7 +52,7 @@ pub(super) struct Step {
 
 pub(super) struct Lifter<'a> {
     out: super::Emitter,
-    image: &'a velk_loader::loader::Image,
+    image: &'a vlk_loader::loader::Image,
     /// The function's start, which t9 holds on entry to position-
     /// independent code.
     start: u64,
@@ -113,8 +113,8 @@ enum Control {
 
 /// The least double, or single, whose conversion to a word is defined
 /// under `rounding`, as its bits, and whether that value itself is.
-fn lowest_word(p: Precision, rounding: velk_ir::ir::Rounding) -> (u64, bool) {
-    use velk_ir::ir::Rounding::{Down, NearestAway, NearestEven, TowardZero, Up};
+fn lowest_word(p: Precision, rounding: vlk_ir::ir::Rounding) -> (u64, bool) {
+    use vlk_ir::ir::Rounding::{Down, NearestAway, NearestEven, TowardZero, Up};
     let least = -2_147_483_648.0_f64;
     match p {
         // No single near this value has a fraction.
@@ -137,7 +137,7 @@ fn sign_extend(value: Expr) -> Expr {
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(image: &'a velk_loader::loader::Image, start: u64) -> Self {
+    pub(super) fn new(image: &'a vlk_loader::loader::Image, start: u64) -> Self {
         Self {
             out: super::Emitter::default(),
             image,
@@ -264,8 +264,8 @@ impl<'a> Lifter<'a> {
 
     fn set_wide(&mut self, value: Expr) {
         // The value is read twice: hold it so that it is computed once.
-        self.assign_slot(velk_ir::ir::EXCHANGE, value);
-        let held = Expr::reg(velk_ir::ir::EXCHANGE, 64);
+        self.assign_slot(vlk_ir::ir::EXCHANGE, value);
+        let held = Expr::reg(vlk_ir::ir::EXCHANGE, 64);
         self.assign_slot(LO, low(held.clone()));
         self.assign_slot(HI, Expr::bin(BinOp::Shr, held, Expr::constant(32)));
     }
@@ -594,7 +594,7 @@ impl<'a> Lifter<'a> {
             }
             Op::LoadLinked | Op::StoreConditional => {
                 let output = RegRef {
-                    index: velk_ir::ir::TEMP_BASE + 0x60,
+                    index: vlk_ir::ir::TEMP_BASE + 0x60,
                     width: 64,
                 };
                 let load = op == Op::LoadLinked;
@@ -633,7 +633,7 @@ impl<'a> Lifter<'a> {
                     floats_named: true,
                     abi: None,
                     clobbers: None,
-                    outputs: velk_ir::ir::fallback_call_outputs(Convention::SyscallMips, None),
+                    outputs: vlk_ir::ir::fallback_call_outputs(Convention::SyscallMips, None),
                     via: None,
                     at: None,
                 });
@@ -762,19 +762,17 @@ impl<'a> Lifter<'a> {
                 let from = precision(double);
                 let rounding = match (rounding, self.control) {
                     (Rounding::Zero, _) | (Rounding::Current, Control::Rounds(1)) => {
-                        velk_ir::ir::Rounding::TowardZero
+                        vlk_ir::ir::Rounding::TowardZero
                     }
                     (Rounding::Up, _) | (Rounding::Current, Control::Rounds(2)) => {
-                        velk_ir::ir::Rounding::Up
+                        vlk_ir::ir::Rounding::Up
                     }
                     (Rounding::Down, _) | (Rounding::Current, Control::Rounds(3)) => {
-                        velk_ir::ir::Rounding::Down
+                        vlk_ir::ir::Rounding::Down
                     }
                     // A control register the block has not written is
                     // taken to hold its default.
-                    (Rounding::Nearest | Rounding::Current, _) => {
-                        velk_ir::ir::Rounding::NearestEven
-                    }
+                    (Rounding::Nearest | Rounding::Current, _) => vlk_ir::ir::Rounding::NearestEven,
                 };
                 let source = read_float(fs, from);
                 let converted = apply(
@@ -885,7 +883,7 @@ impl<'a> Lifter<'a> {
             }
             Op::FloatControl { write } => {
                 let output = RegRef {
-                    index: velk_ir::ir::TEMP_BASE + 0x60,
+                    index: vlk_ir::ir::TEMP_BASE + 0x60,
                     width: 64,
                 };
                 let (inputs, outputs) = if write {
@@ -989,7 +987,7 @@ impl<'a> Lifter<'a> {
             Convention::O32,
         ));
         self.out.stmts.push(Stmt::Ret {
-            value: Expr::reg(velk_arch::arch::RETURN, 32),
+            value: Expr::reg(vlk_arch::arch::RETURN, 32),
             at: None,
         });
     }
@@ -1146,7 +1144,7 @@ impl<'a> Lifter<'a> {
         self.delay_slot(step, pc);
         if returns {
             self.out.stmts.push(Stmt::Ret {
-                value: Expr::reg(velk_arch::arch::RETURN, 32),
+                value: Expr::reg(vlk_arch::arch::RETURN, 32),
                 at: None,
             });
             true

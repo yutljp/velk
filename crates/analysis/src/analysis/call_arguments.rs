@@ -2,9 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
-use velk_types::types::abi::LayoutKind;
-use velk_types::types::{CallKind, Convention};
+use vlk_ir::ir::{BinOp, Block, Expr, FunctionIr, Stmt};
+use vlk_types::types::abi::LayoutKind;
+use vlk_types::types::{CallKind, Convention};
 
 use super::abi;
 
@@ -18,8 +18,8 @@ pub(crate) fn system_call_arguments(
     operation: Option<u64>,
 ) -> Option<&'static [u16]> {
     let registers = convention.arguments();
-    let name = velk_prototypes::prototypes::syscalls::name(convention, number);
-    let arity = match name.and_then(velk_prototypes::prototypes::syscalls::arity) {
+    let name = vlk_prototypes::prototypes::syscalls::name(convention, number);
+    let arity = match name.and_then(vlk_prototypes::prototypes::syscalls::arity) {
         // futex(address, operation, value): waking takes no more, and
         // waiting takes a timeout. The operation's low bits say which.
         Some(_) if name == Some("futex") && operation.map(|op| op & 0x7f) == Some(1) => 3,
@@ -54,7 +54,7 @@ fn collect_used(expr: &Expr, out: &mut HashSet<u16>) {
             out.insert(*index);
         }
         other => {
-            for child in velk_ir::ir::visit::children(other) {
+            for child in vlk_ir::ir::visit::children(other) {
                 collect_used(child, out);
             }
         }
@@ -66,7 +66,7 @@ fn collect_used(expr: &Expr, out: &mut HashSet<u16>) {
 /// parameters of a register's size take.
 fn incoming_arguments(
     ir: &FunctionIr,
-    types: Option<&velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
 ) -> HashSet<u16> {
     let mut incoming: HashSet<u16> = ir.params.iter().map(|param| param.index).collect();
     if ir.convention == Convention::Win64
@@ -97,7 +97,7 @@ fn constants_left(blocks: &[Block]) -> Vec<Constants> {
         .map(|block| {
             let mut constants = Constants::new();
             for stmt in &block.stmts {
-                for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                     constants.remove(&register);
                 }
                 if let Stmt::Assign {
@@ -143,7 +143,7 @@ fn carried_constant(
 /// as a virtual call loads its table through the object, is no such use.
 pub(super) fn set_up_arguments(
     ir: &mut FunctionIr,
-    types: Option<&velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
 ) {
     let incoming = incoming_arguments(ir, types);
     // Only the operation of a system call is looked up in the blocks
@@ -151,7 +151,7 @@ pub(super) fn set_up_arguments(
     let left = constants_left(&ir.blocks);
     let mut entering: Vec<Vec<usize>> = vec![Vec::new(); ir.blocks.len()];
     for index in 0..ir.blocks.len() {
-        for next in velk_ir::ir::cfg::block_successors(&ir.blocks, index) {
+        for next in vlk_ir::ir::cfg::block_successors(&ir.blocks, index) {
             entering[next].push(index);
         }
     }
@@ -166,7 +166,7 @@ pub(super) fn set_up_arguments(
         // Those it has written at all.
         let mut touched: HashSet<u16> = HashSet::new();
         for stmt in &mut block.stmts {
-            touched.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+            touched.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
             let assigned = match stmt {
                 Stmt::Assign {
                     dest,
@@ -176,7 +176,7 @@ pub(super) fn set_up_arguments(
                 _ => None,
             };
             if !matches!(stmt, Stmt::Call { .. }) {
-                for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                     constants.remove(&register);
                 }
                 constants.extend(assigned);
@@ -202,13 +202,13 @@ pub(super) fn set_up_arguments(
                 for read in reads {
                     written.remove(&read);
                 }
-                written.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+                written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
                 continue;
             };
             // The register holding the callee's address is no argument.
             if let Some(through) = through {
                 let mut read = HashSet::new();
-                velk_ir::ir::visit::collect_reads(through, &mut read);
+                vlk_ir::ir::visit::collect_reads(through, &mut read);
                 written.retain(|register| !read.contains(register));
             }
             let registers = convention.arguments();

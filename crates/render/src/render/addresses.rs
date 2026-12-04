@@ -2,10 +2,10 @@
 
 use std::collections::BTreeMap;
 
-pub(super) fn summary_returns(body: &str, ir: &velk_ir::ir::FunctionIr) -> String {
+pub(super) fn summary_returns(body: &str, ir: &vlk_ir::ir::FunctionIr) -> String {
     let mut at = None;
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        if !matches!(stmt, velk_ir::ir::Stmt::Ret { .. }) {
+        if !matches!(stmt, vlk_ir::ir::Stmt::Ret { .. }) {
             continue;
         }
         let Some(origin) = stmt.origin() else {

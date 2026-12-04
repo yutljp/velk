@@ -2,16 +2,16 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 /// Drops the stack protector: the guard value copied into the frame on
 /// entry, and the test before each return that calls the runtime to abort
 /// when the copy no longer matches. Neither is part of what the function
 /// does. The blocks only that test reached go too.
 pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
-    use velk_ir::ir::Expr;
-    let fails = |block: &velk_ir::ir::Block| {
+    use vlk_ir::ir::Expr;
+    let fails = |block: &vlk_ir::ir::Block| {
         block.stmts.iter().any(|stmt| {
             matches!(stmt, Stmt::Call { target: Some(target), .. }
                 if image.functions.get(target).and_then(|function| function.name.as_deref())
@@ -27,11 +27,11 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
     if failing.is_empty() {
         return;
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let in_frame = |expr: &Expr| match expr {
         Expr::Load { addr, .. } => {
             let mut read = HashSet::new();
-            velk_ir::ir::visit::collect_reads(addr, &mut read);
+            vlk_ir::ir::visit::collect_reads(addr, &mut read);
             read.contains(&sp)
         }
         _ => false,
@@ -56,8 +56,8 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
             _ => continue,
         };
         let continues = match cond {
-            velk_ir::ir::Cond::Ne if failing.contains(target) => next,
-            velk_ir::ir::Cond::Eq if next.is_some_and(|next| failing.contains(&next)) => {
+            vlk_ir::ir::Cond::Ne if failing.contains(target) => next,
+            vlk_ir::ir::Cond::Eq if next.is_some_and(|next| failing.contains(&next)) => {
                 Some(*target)
             }
             _ => continue,
@@ -86,7 +86,7 @@ pub(super) fn drop_stack_protector(ir: &mut FunctionIr, image: &Image) {
     // The failing blocks nothing reaches any more.
     loop {
         let reached: HashSet<usize> = (0..ir.blocks.len())
-            .flat_map(|from| velk_ir::ir::cfg::block_successors(&ir.blocks, from))
+            .flat_map(|from| vlk_ir::ir::cfg::block_successors(&ir.blocks, from))
             .collect();
         let before = ir.blocks.len();
         let mut position = 0;

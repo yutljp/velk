@@ -1,5 +1,5 @@
-use velk_ir::ir::FunctionIr;
-use velk_types::types::{CType, Definition};
+use vlk_ir::ir::FunctionIr;
+use vlk_types::types::{CType, Definition};
 
 /// Whether a structure the debug information defines describes the
 /// members the function uses of it: every member at its offset, gaps

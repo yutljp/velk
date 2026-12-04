@@ -2,8 +2,8 @@
 
 use std::collections::{BTreeMap, HashSet};
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
-use velk_types::types::CType;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use vlk_types::types::CType;
 
 pub(super) struct Group {
     pub(super) name: String,
@@ -25,7 +25,7 @@ pub(super) fn groups(
     let origin = |index| ir.variable_registers.get(&index).copied().unwrap_or(index);
     if !types
         .keys()
-        .any(|index| velk_arch::arch::vector_half(ir.isa, origin(*index)) == Some(true))
+        .any(|index| vlk_arch::arch::vector_half(ir.isa, origin(*index)) == Some(true))
     {
         return Vec::new();
     }
@@ -44,7 +44,7 @@ pub(super) fn groups(
                 separate_uses(rhs, Use::Scalar, &mut separate);
             }
             _ => {
-                let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                 separate.extend(writes);
                 separate.extend(reads);
             }
@@ -63,7 +63,7 @@ pub(super) fn groups(
             };
             if low.width != 64
                 || high.width != 64
-                || velk_arch::arch::vector_half(ir.isa, origin(low.index)) != Some(false)
+                || vlk_arch::arch::vector_half(ir.isa, origin(low.index)) != Some(false)
                 || origin(low.index).checked_add(1) != Some(origin(high.index))
             {
                 continue;
@@ -152,7 +152,7 @@ fn separate_uses(expr: &Expr, usage: Use, separate: &mut HashSet<u16>) {
         ) => Use::Value,
         _ => Use::Scalar,
     };
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         separate_uses(child, usage, separate);
     }
 }
@@ -203,7 +203,7 @@ pub(super) fn whole_writes(body: &str, groups: &[Group]) -> String {
                 }
                 let low = &low[group.name.len()..];
                 let high = &high[group.name.len()..];
-                out.push_str(&format!("{indentation}{} = (struct velk_vector){{ {low} = {low_value}, {high} = {high_value} }};\n", group.name));
+                out.push_str(&format!("{indentation}{} = (struct vlk_vector){{ {low} = {low_value}, {high} = {high_value} }};\n", group.name));
                 let at = low_at.filter(|_| low_at == high_at);
                 super::addresses::append(&mut out, at, true);
                 combined = true;
@@ -223,8 +223,8 @@ pub(super) fn whole_writes(body: &str, groups: &[Group]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_ir::ir::RegRef;
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::RegRef;
 
     #[test]
     fn combined_writes_keep_only_a_shared_instruction_origin() {

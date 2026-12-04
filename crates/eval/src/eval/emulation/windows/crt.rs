@@ -1,8 +1,8 @@
 //! CRT exit handlers and stream shutdown before process detach.
 
-use velk_analysis::ssa::ranges::Fact;
-use velk_ir::ir::RegRef;
-use velk_types::types::Convention;
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_ir::ir::RegRef;
+use vlk_types::types::Convention;
 
 use super::{Runner, Stop, TlsReason};
 
@@ -213,7 +213,7 @@ impl Runner<'_> {
         }
         self.assign_fact(
             RegRef {
-                index: velk_arch::arch::RETURN,
+                index: vlk_arch::arch::RETURN,
                 width: 32,
             },
             Fact::constant(u64::from(code)),

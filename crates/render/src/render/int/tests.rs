@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::*;
-use velk_ir::ir::{BinOp, FunctionIr, Stmt};
+use vlk_ir::ir::{BinOp, FunctionIr, Stmt};
 
 #[test]
 fn shift_widths_use_wrapped_counts() {
@@ -18,13 +18,13 @@ fn shift_widths_use_wrapped_counts() {
 fn shift_width_bounds_cover_evaluated_results() {
     for width in [8, 16, 32, 64] {
         let known = HashMap::from([(7, width)]);
-        let source_mask = velk_ir::ir::semantics::mask(width);
+        let source_mask = vlk_ir::ir::semantics::mask(width);
         for amount in [0, 1, 31, 32, 40, 63, 64, 65, 127, 128, u64::MAX] {
             for op in [BinOp::Shl, BinOp::Shr] {
                 let expr = Expr::bin(op, Expr::reg(7, 64), Expr::Const(amount));
                 let bound = value_width_in(&expr, &known);
                 for value in [0, 1, 1u64 << (width - 1), source_mask] {
-                    let result = velk_ir::ir::semantics::evaluate(&expr, &|index| {
+                    let result = vlk_ir::ir::semantics::evaluate(&expr, &|index| {
                         (index == 7).then_some(value)
                     })
                     .expect("a register expression");
@@ -74,7 +74,7 @@ fn destination_conversion_omits_only_outer_integer_casts() {
 
 #[test]
 fn pointer_argument_masks_preserve_narrow_register_bits_smt() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     if !Proofs::available() {
         return;
@@ -85,9 +85,9 @@ fn pointer_argument_masks_preserve_narrow_register_bits_smt() {
             format!("pointer argument mask/{width}"),
             &Expr::reg(7, width),
             &Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 Expr::reg(7, 64),
-                Expr::Const(velk_ir::ir::semantics::mask(u32::from(width))),
+                Expr::Const(vlk_ir::ir::semantics::mask(u32::from(width))),
             ),
             64,
         );
@@ -97,7 +97,7 @@ fn pointer_argument_masks_preserve_narrow_register_bits_smt() {
 
 #[test]
 fn integer_cast_removal_smt() {
-    use velk_smt::smt::{self, Proofs};
+    use vlk_smt::smt::{self, Proofs};
 
     if !Proofs::available() {
         return;
@@ -178,11 +178,11 @@ fn a_result_wraps_at_its_type() {
 
 #[test]
 fn a_variable_fits_in_the_bits_its_values_range_over() {
-    use velk_ir::ir::{RegRef, VARIABLE_BASE};
+    use vlk_ir::ir::{RegRef, VARIABLE_BASE};
     // v1 = load16(a0) / 0x100 is at most 0xff, which the bits of a
     // division alone would put at 16 bits.
     let ir = FunctionIr::single_block(
-        velk_base::target::Isa::X86_64,
+        vlk_base::target::Isa::X86_64,
         vec![Stmt::Assign {
             dest: RegRef {
                 index: VARIABLE_BASE,
@@ -201,7 +201,7 @@ fn a_variable_fits_in_the_bits_its_values_range_over() {
         }],
     );
     assert_eq!(
-        velk_analysis::analysis::value_width::value_bits(&ir).get(&VARIABLE_BASE),
+        vlk_analysis::analysis::value_width::value_bits(&ir).get(&VARIABLE_BASE),
         Some(&8)
     );
 }

@@ -3,8 +3,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::{Block, Expr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_loader::loader::Image;
 
 /// The value each register is known to hold.
 pub(super) type Known = HashMap<u16, u64>;
@@ -69,7 +69,7 @@ fn slot(frame: &[u16], addr: &Expr) -> Option<Slot> {
     match addr {
         Expr::Reg { index, width: 64 } if frame.contains(index) => Some((*index, 0)),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -111,7 +111,7 @@ pub(super) struct Rules {
 pub(super) fn word(expr: &Expr) -> &Expr {
     match expr {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => lhs,
@@ -135,7 +135,7 @@ pub(super) fn value(known: &Facts, expr: &Expr, image: &Image, rules: &Rules) ->
         Expr::Const(value) => Some(*value),
         Expr::Reg { index, width } => known.registers.get(index).map(|value| {
             if *width < 64 {
-                value & velk_ir::ir::semantics::mask(u32::from(*width))
+                value & vlk_ir::ir::semantics::mask(u32::from(*width))
             } else {
                 *value
             }
@@ -144,7 +144,7 @@ pub(super) fn value(known: &Facts, expr: &Expr, image: &Image, rules: &Rules) ->
             value(known, lhs, image, rules),
             value(known, rhs, image, rules),
         ) {
-            (Some(lhs), Some(rhs)) => velk_ir::ir::semantics::scalar(*op, lhs, rhs, 64),
+            (Some(lhs), Some(rhs)) => vlk_ir::ir::semantics::scalar(*op, lhs, rhs, 64),
             _ => None,
         },
         Expr::Load { addr, width: 4, .. } if rules.folds => match slot(rules.frame, addr) {
@@ -229,7 +229,7 @@ pub(super) fn apply(known: &mut Facts, stmt: &Stmt, image: &Image, rules: &Rules
             known.forget_taken();
         }
         stmt => {
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 known.registers.remove(&register);
             }
         }

@@ -90,7 +90,7 @@ pub struct InlineFunction {
 
 use expr::condition;
 use std::collections::HashMap;
-use velk_arch::arch::stack_pointer;
+use vlk_arch::arch::stack_pointer;
 
 use crate::render::expr::Ctx;
 use crate::render::expr::render_at;
@@ -102,15 +102,15 @@ use crate::render::locals::Locals;
 use crate::render::locals::stack_locals;
 use crate::render::naming::member_access;
 use crate::render::structure::{Node, structure_best};
-use velk_analysis::analysis::refs::Reference;
-use velk_analysis::analysis::widths::narrow_registers;
-use velk_analysis::passes::frame_slots::block_entry_frame_offsets;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
-use velk_types::types::type_of;
+use vlk_analysis::analysis::refs::Reference;
+use vlk_analysis::analysis::widths::narrow_registers;
+use vlk_analysis::passes::frame_slots::block_entry_frame_offsets;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
+use vlk_types::types::type_of;
 
 /// The loaded, non-executable ranges, where a constant address names data.
-pub fn data_ranges(image: &velk_loader::loader::Image) -> Vec<(u64, u64)> {
+pub fn data_ranges(image: &vlk_loader::loader::Image) -> Vec<(u64, u64)> {
     image
         .sections
         .iter()
@@ -124,12 +124,12 @@ mod tests;
 
 /// Inspect frame storage using the same layout that the renderer uses.
 pub fn project_locals(
-    ir: &velk_ir::ir::FunctionIr,
-) -> Vec<(i64, String, velk_types::types::CType, u64)> {
-    let types = velk_analysis::analysis::variables::types(ir);
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(
+    ir: &vlk_ir::ir::FunctionIr,
+) -> Vec<(i64, String, vlk_types::types::CType, u64)> {
+    let types = vlk_analysis::analysis::variables::types(ir);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(
         ir,
-        velk_arch::arch::stack_pointer(ir.isa),
+        vlk_arch::arch::stack_pointer(ir.isa),
     );
     let roles = naming::roles::infer(ir, &Symbols::default());
     let locals =
@@ -147,7 +147,7 @@ pub fn project_locals(
                 local
                     .ty
                     .clone()
-                    .unwrap_or_else(|| velk_types::types::CType::int(local.width, local.signed)),
+                    .unwrap_or_else(|| vlk_types::types::CType::int(local.width, local.signed)),
                 if local.views.is_empty() {
                     u64::try_from(local.size)
                         .unwrap_or(0)

@@ -12,10 +12,10 @@ mod threads;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::emulation::ApiCall;
-use velk_analysis::ssa::ranges::Fact;
-use velk_base::target::Isa;
-use velk_ir::ir::{Expr, RegRef};
-use velk_types::types::{CallKind, Convention};
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Expr, RegRef};
+use vlk_types::types::{CallKind, Convention};
 
 use super::{Runner, Stop};
 
@@ -393,7 +393,7 @@ impl Runner<'_> {
             name: qualified.clone(),
             arguments: arguments
                 .iter()
-                .map(|&value| velk_base::addr::format(value))
+                .map(|&value| vlk_base::addr::format(value))
                 .collect(),
         });
         let override_value = self
@@ -404,7 +404,7 @@ impl Runner<'_> {
             .or_else(|| {
                 self.options
                     .call_returns
-                    .get(&velk_base::addr::format(target))
+                    .get(&vlk_base::addr::format(target))
             })
             .or_else(|| {
                 let slot = match through {
@@ -414,11 +414,7 @@ impl Runner<'_> {
                     },
                     _ => original,
                 };
-                slot.and_then(|slot| {
-                    self.options
-                        .call_returns
-                        .get(&velk_base::addr::format(slot))
-                })
+                slot.and_then(|slot| self.options.call_returns.get(&vlk_base::addr::format(slot)))
             });
         let overridden = override_value.is_some();
         if !overridden
@@ -532,7 +528,7 @@ impl Runner<'_> {
                         index: 2,
                         width: 32,
                     },
-                    velk_analysis::ssa::ranges::Fact::constant(value >> 32),
+                    vlk_analysis::ssa::ranges::Fact::constant(value >> 32),
                 );
             }
             if convention == Convention::Stdcall
@@ -561,13 +557,13 @@ impl Runner<'_> {
         let cleanup = if signature(export).is_some() {
             argument_count as u64 * 4
         } else {
-            velk_prototypes::prototypes::i386_import(&self.program.image, &qualified)
+            vlk_prototypes::prototypes::i386_import(&self.program.image, &qualified)
                 .map_or(0, |(_, bytes)| u64::from(bytes))
         };
         self.return_cleanup = cleanup;
         // Known imported calls already have a stack adjustment in their lifted IR.
         let lifted_cleanup = original
-            .and_then(|address| velk_analysis::lift::callee_cleanup(&self.program.image, address))
+            .and_then(|address| vlk_analysis::lift::callee_cleanup(&self.program.image, address))
             .or_else(|| match through {
                 Some(Expr::Load { addr, .. }) => match addr.as_ref() {
                     Expr::Const(slot) => self
@@ -576,7 +572,7 @@ impl Runner<'_> {
                         .imports
                         .get(slot)
                         .and_then(|name| {
-                            velk_prototypes::prototypes::i386_import(&self.program.image, name)
+                            vlk_prototypes::prototypes::i386_import(&self.program.image, name)
                         })
                         .map(|(_, bytes)| bytes),
                     _ => None,
@@ -585,7 +581,7 @@ impl Runner<'_> {
             })
             .unwrap_or(0);
         if kind == CallKind::Invoke && lifted_cleanup == 0 && cleanup != 0 {
-            let sp = velk_arch::arch::stack_pointer(self.program.image.isa);
+            let sp = vlk_arch::arch::stack_pointer(self.program.image.isa);
             let stack = self.machine.register(sp);
             let Some(stack) = stack
                 .checked_add(cleanup)
@@ -605,8 +601,8 @@ impl Runner<'_> {
     }
 
     fn windows_api(&mut self, name: &str, args: &[u64]) -> Result<u64, Stop> {
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
-        let mask = velk_ir::ir::semantics::mask(u32::from(width) * 8);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
+        let mask = vlk_ir::ir::semantics::mask(u32::from(width) * 8);
         match name {
             "GetStdHandle" | "WriteFile" | "ReadFile" | "WriteConsoleA" | "WriteConsoleW"
             | "CreateFileA" | "CreateFileW" | "CloseHandle" => self.windows_io(name, args),
@@ -872,15 +868,15 @@ impl Runner<'_> {
             } else {
                 0xe10
             }
-            + index as u64 * u64::from(velk_arch::arch::pointer_bytes(self.program.image.isa))
+            + index as u64 * u64::from(vlk_arch::arch::pointer_bytes(self.program.image.isa))
     }
 
     fn windows_teb(&self) -> u64 {
         self.machine
             .register(if self.program.image.isa == Isa::X86_64 {
-                velk_arch::arch::x86::GS_BASE
+                vlk_arch::arch::x86::GS_BASE
             } else {
-                velk_arch::arch::x86::FS_BASE
+                vlk_arch::arch::x86::FS_BASE
             })
     }
 
@@ -912,8 +908,8 @@ impl Runner<'_> {
         let facts = self.facts.clone();
         let address = self.address;
         let cleanup = self.return_cleanup;
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
-        let sp = velk_arch::arch::stack_pointer(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
+        let sp = vlk_arch::arch::stack_pointer(self.program.image.isa);
         let Some(stack) = self.machine.register(sp).checked_sub(0x100) else {
             return Err(Stop::Error("Windows callback stack underflows".to_owned()));
         };
@@ -946,7 +942,7 @@ impl Runner<'_> {
         if let Err(stop) = self.call(callback, convention, CallKind::Invoke, 0) {
             return Err(stop);
         }
-        let value = self.machine.register(velk_arch::arch::RETURN);
+        let value = self.machine.register(vlk_arch::arch::RETURN);
         self.machine.registers = registers;
         self.facts = facts;
         self.address = address;

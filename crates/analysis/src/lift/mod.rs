@@ -44,11 +44,11 @@ use stack_results::take_stack_results;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use velk_base::error::LiftError;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, RegRef, Stmt};
-use velk_loader::loader::{Image, Summary};
-use velk_program::program::Program;
+use vlk_base::error::LiftError;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, RegRef, Stmt};
+use vlk_loader::loader::{Image, Summary};
+use vlk_program::program::Program;
 
 pub use convention::callee_cleanup;
 pub use convention::convention_of;
@@ -80,16 +80,16 @@ pub struct RawInstruction {
 }
 
 /// Loads a binary and finds its functions.
-pub fn load(path: &std::path::Path) -> velk_base::error::Result<Image> {
+pub fn load(path: &std::path::Path) -> vlk_base::error::Result<Image> {
     load_with_arch(path, None)
 }
 
 /// `load`, selecting a universal Mach-O slice when requested.
 pub fn load_with_arch(
     path: &std::path::Path,
-    arch: Option<velk_loader::loader::Architecture>,
-) -> velk_base::error::Result<Image> {
-    velk_loader::loader::load(path, arch, None, &scan, |_| false)
+    arch: Option<vlk_loader::loader::Architecture>,
+) -> vlk_base::error::Result<Image> {
+    vlk_loader::loader::load(path, arch, None, &scan, |_| false)
 }
 
 /// What lifting needs to know of the functions a body calls.
@@ -193,7 +193,7 @@ pub fn lift_with(
     let image = &program.image;
     let lifted = lift_unpaired(program, addr, size, extra_targets, summaries);
     lifted.map(|mut blocks| {
-        if velk_arch::arch::pointer_bytes(image.isa) == 4 {
+        if vlk_arch::arch::pointer_bytes(image.isa) == 4 {
             for block in &mut blocks {
                 let mut statements = Vec::new();
                 for mut stmt in std::mem::take(&mut block.stmts) {
@@ -365,7 +365,7 @@ fn lift_bytes(
             });
             if !direction {
                 for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
-                    velk_ir::ir::visit::replace_reads(
+                    vlk_ir::ir::visit::replace_reads(
                         stmt,
                         &[(x86_64::DIRECTION, Expr::constant(0))],
                     );
@@ -427,11 +427,11 @@ fn lift_bytes(
 fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
     if !matches!(
         image.format,
-        velk_base::target::Format::MachO | velk_base::target::Format::Pe
+        vlk_base::target::Format::MachO | vlk_base::target::Format::Pe
     ) {
         return;
     }
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     for block in blocks {
         // The import slot each register was loaded from in this block, and
         // the constant addresses the code computes on the way there.
@@ -456,7 +456,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                 Stmt::Call {
                     through: Some(through),
                     ..
-                } => velk_prototypes::prototypes::import_name(image, through),
+                } => vlk_prototypes::prototypes::import_name(image, through),
                 Stmt::Call {
                     target: Some(target),
                     through: None,
@@ -467,18 +467,18 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     .filter(|function| {
                         function
                             .sources
-                            .contains(&velk_loader::loader::NameSource::Plt)
+                            .contains(&vlk_loader::loader::NameSource::Plt)
                     })
                     .and_then(|function| function.name.as_deref()),
                 _ => None,
             };
             let probe = match image.format {
-                velk_base::target::Format::MachO => match image.isa {
+                vlk_base::target::Format::MachO => match image.isa {
                     Isa::X86_64 => name == Some("____chkstk_darwin"),
                     Isa::AArch64 => name == Some("___chkstk_darwin"),
                     Isa::Arm32 | Isa::I386 | Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => false,
                 },
-                velk_base::target::Format::Pe if image.isa == velk_base::target::Isa::X86_64 => {
+                vlk_base::target::Format::Pe if image.isa == vlk_base::target::Isa::X86_64 => {
                     name == Some("__chkstk")
                 }
                 _ => false,
@@ -502,7 +502,7 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
                     }
                 }
             }
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 slots.remove(&register);
                 addresses.remove(&register);
             }
@@ -529,13 +529,13 @@ fn drop_stack_probes(blocks: &mut [Block], image: &Image) {
         dropped.sort_unstable();
         dropped.dedup();
         for position in dropped.into_iter().rev() {
-            if image.format == velk_base::target::Format::Pe {
+            if image.format == vlk_base::target::Format::Pe {
                 // The Windows helper may clobber these scratch registers.
                 block.stmts.splice(
                     position..=position,
                     [10, 11].map(|index| Stmt::Assign {
-                        dest: velk_ir::ir::RegRef { index, width: 64 },
-                        value: Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new()),
+                        dest: vlk_ir::ir::RegRef { index, width: 64 },
+                        value: Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()),
                         at: None,
                     }),
                 );
@@ -594,7 +594,7 @@ fn known_address(expr: &Expr, addresses: &HashMap<u16, u64>) -> Option<u64> {
         Expr::Const(value) => Some(*value),
         Expr::Reg { index, width: 64 } => addresses.get(index).copied(),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (known_address(lhs, addresses), known_address(rhs, addresses)) {
@@ -612,7 +612,7 @@ mod smt_tests;
 /// towards the low bits or the high ones. Bits above the width are left for
 /// the write to clear.
 fn rotate(value: Expr, amount: Expr, width: u8, right: bool) -> Expr {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     let bits = u64::from(width);
     let (amount, back) = match amount {
         Expr::Const(amount) => match amount % bits {
@@ -645,7 +645,7 @@ fn rotate(value: Expr, amount: Expr, width: u8, right: bool) -> Expr {
 /// `value`, `width` bits wide, with the order of the bytes reversed within
 /// each `chunk` bytes.
 fn reverse_bytes(value: Expr, width: u8, chunk: u8) -> Expr {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     let bytes = width / 8;
     (0..bytes)
         .map(|byte| {

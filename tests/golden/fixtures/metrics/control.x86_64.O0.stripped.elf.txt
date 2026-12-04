@@ -6,13 +6,13 @@
 0x201410 99 - unwind,prologue
 0x201480 96 - unwind,prologue
 0x2014e0 153 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201230 -
 -- decompile
-/* velk pseudo-C: sub_201230 @ 0x201230 */
+/* vlk pseudo-C: sub_201230 @ 0x201230 */
 int32_t sub_201230(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-18] */
     int32_t i; /* [sp-1c] */
@@ -66,7 +66,7 @@ fn <unnamed> @ 0x201230 (size 137)
 
 == 0x2012c0 -
 -- decompile
-/* velk pseudo-C: sub_2012c0 @ 0x2012c0 */
+/* vlk pseudo-C: sub_2012c0 @ 0x2012c0 */
 int32_t sub_2012c0(int32_t a0, int32_t a1, uint32_t *a2) {
     uint32_t result; /* [sp-1c] */
 
@@ -108,7 +108,7 @@ fn <unnamed> @ 0x2012c0 (size 78)
 
 == 0x201310 -
 -- decompile
-/* velk pseudo-C: sub_201310 @ 0x201310 */
+/* vlk pseudo-C: sub_201310 @ 0x201310 */
 /* ref: 0x200120 .rodata */
 int32_t sub_201310(int32_t a0) {
     uint32_t result; /* [sp-10] */
@@ -166,7 +166,7 @@ fn <unnamed> @ 0x201310 (size 107)
 
 == 0x201380 -
 -- decompile
-/* velk pseudo-C: sub_201380 @ 0x201380 */
+/* vlk pseudo-C: sub_201380 @ 0x201380 */
 int32_t sub_201380(int32_t a0) {
     if ((uint32_t)a0 - 1 == 0) {
         return 10;
@@ -226,7 +226,7 @@ fn <unnamed> @ 0x201380 (size 142)
 
 == 0x201410 -
 -- decompile
-/* velk pseudo-C: sub_201410 @ 0x201410 */
+/* vlk pseudo-C: sub_201410 @ 0x201410 */
 int32_t sub_201410(uint32_t *a0, int32_t a1) {
     uint8_t result; /* [sp-15] */
     uint8_t local_1; /* [sp-16] */
@@ -286,7 +286,7 @@ fn <unnamed> @ 0x201410 (size 99)
 
 == 0x201480 -
 -- decompile
-/* velk pseudo-C: sub_201480 @ 0x201480 */
+/* vlk pseudo-C: sub_201480 @ 0x201480 */
 int32_t sub_201480(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-18] */
     int32_t i; /* [sp-1c] */
@@ -328,7 +328,7 @@ fn <unnamed> @ 0x201480 (size 96)
 
 == 0x2014e0 -
 -- decompile
-/* velk pseudo-C: sub_2014e0 @ 0x2014e0 */
+/* vlk pseudo-C: sub_2014e0 @ 0x2014e0 */
 int32_t sub_2014e0(uint32_t *a0, int32_t a1, int32_t a2) {
     int32_t i; /* [sp-24] */
     int32_t j; /* [sp-28] */

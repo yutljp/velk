@@ -7,9 +7,9 @@ use super::{
 };
 use crate::loader::Image;
 use crate::loader::dwarf::FunctionTypes;
-use velk_types::types::DebugLocal;
-use velk_types::types::calls::{FunctionSource, TypeSource};
-use velk_types::types::{AbiIssue, CType};
+use vlk_types::types::DebugLocal;
+use vlk_types::types::calls::{FunctionSource, TypeSource};
+use vlk_types::types::{AbiIssue, CType};
 
 #[derive(Debug)]
 struct Variable {
@@ -333,7 +333,7 @@ fn register_index(register: u16) -> Option<u16> {
             .get(usize::from(register - 328))
             .copied(),
         336..=343 => Some(register - 328),
-        154..=161 => Some(velk_arch::arch::x86::XMM0 + (register - 154) * 2),
+        154..=161 => Some(vlk_arch::arch::x86::XMM0 + (register - 154) * 2),
         _ => None,
     }
 }
@@ -410,7 +410,7 @@ fn finish(data: &mut CodeViewData, function: PendingProcedure, budget: &mut usiz
                         .map(Some)
                         .ok_or(AbiIssue::UnknownLayout)
                 },
-                abi_profile: Ok(velk_types::types::AbiProfile::Win64),
+                abi_profile: Ok(vlk_types::types::AbiProfile::Win64),
                 source: FunctionSource {
                     function: TypeSource {
                         unit: super::SOURCE,

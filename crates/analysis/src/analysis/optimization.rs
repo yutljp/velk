@@ -2,13 +2,13 @@
 
 use std::collections::HashSet;
 use std::time::Instant;
-use velk_program::program::Program;
-use velk_prototypes::prototypes;
+use vlk_program::program::Program;
+use vlk_prototypes::prototypes;
 
 use crate::passes;
-use velk_base::deadline::passed;
-use velk_base::error::Error;
-use velk_ir::ir::{FunctionIr, Stmt};
+use vlk_base::deadline::passed;
+use vlk_base::error::Error;
+use vlk_ir::ir::{FunctionIr, Stmt};
 
 use super::call_arguments::set_up_arguments;
 use super::call_return::apply_call_return;
@@ -82,10 +82,10 @@ pub(super) fn optimize(
 /// function needs for that.
 fn prepare_frame(
     ir: &mut FunctionIr,
-    image: &velk_loader::loader::Image,
-    types: Option<&velk_loader::loader::dwarf::FunctionTypes>,
+    image: &vlk_loader::loader::Image,
+    types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
 ) {
-    if ir.isa == velk_base::target::Isa::I386 {
+    if ir.isa == vlk_base::target::Isa::I386 {
         passes::checked("analysis::com::recover_i386", ir, |ir| {
             super::com::recover_i386(ir, image, types)
         });
@@ -93,7 +93,7 @@ fn prepare_frame(
             crate::ssa::count_variadic_arguments(ir, image)
         });
         passes::frame_slots::settle_i386(ir);
-    } else if ir.isa == velk_base::target::Isa::Arm32 {
+    } else if ir.isa == vlk_base::target::Isa::Arm32 {
         passes::frame_slots::settle(ir);
     }
 }
@@ -120,7 +120,7 @@ fn simplify_registers(
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
-    if ir.isa != velk_base::target::Isa::I386 {
+    if ir.isa != vlk_base::target::Isa::I386 {
         passes::checked("ssa::count_variadic_arguments", ir, |ir| {
             crate::ssa::count_variadic_arguments(ir, image)
         });
@@ -129,7 +129,7 @@ fn simplify_registers(
         return Err(error);
     }
     crate::ssa::undefine_clobbered_reads(ir);
-    let reached = velk_ir::ir::cfg::reached(&*ir);
+    let reached = vlk_ir::ir::cfg::reached(&*ir);
     let simplification =
         match cleanup_before_split(ir, program, has_jump_tables, &reached, deadline) {
             Ok(value) => value,
@@ -143,7 +143,7 @@ fn simplify_registers(
 fn split_into_variables(
     ir: &mut FunctionIr,
     program: &Program,
-    types: Option<&velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
     has_jump_tables: bool,
     deadline: Option<Instant>,
 ) -> Result<(), Error> {
@@ -207,7 +207,7 @@ fn split_into_variables(
 
 /// Whether no call of the function can reach its frame in a way the
 /// arguments do not show.
-fn may_promote_frame_slots(ir: &FunctionIr, image: &velk_loader::loader::Image) -> bool {
+fn may_promote_frame_slots(ir: &FunctionIr, image: &vlk_loader::loader::Image) -> bool {
     ir.blocks.iter().flat_map(|block| &block.stmts).all(|stmt| {
         let Stmt::Call {
             kind,
@@ -219,7 +219,7 @@ fn may_promote_frame_slots(ir: &FunctionIr, image: &velk_loader::loader::Image) 
         else {
             return true;
         };
-        if *kind == velk_types::types::CallKind::Syscall {
+        if *kind == vlk_types::types::CallKind::Syscall {
             return true;
         }
         if args.is_none() {
@@ -229,7 +229,7 @@ fn may_promote_frame_slots(ir: &FunctionIr, image: &velk_loader::loader::Image) 
             .and_then(|target| image.functions.get(&target))
             .and_then(|function| function.name.as_deref())
             .or_else(|| match through {
-                Some(through) => velk_prototypes::prototypes::import_name(image, through),
+                Some(through) => vlk_prototypes::prototypes::import_name(image, through),
                 None => None,
             });
         !name.is_some_and(|name| {
@@ -250,8 +250,8 @@ fn may_promote_frame_slots(ir: &FunctionIr, image: &velk_loader::loader::Image) 
 
 /// The registers that are split into the variables they hold.
 fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
-    let fp = velk_arch::arch::frame_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
+    let fp = vlk_arch::arch::frame_pointer(ir.isa);
     let addresses_frame = ir
         .blocks
         .iter()
@@ -259,23 +259,23 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         .any(|stmt| match stmt {
             Stmt::Assign { dest, value, .. } if dest.index == fp => {
                 let mut read = HashSet::new();
-                velk_ir::ir::visit::collect_reads(value, &mut read);
+                vlk_ir::ir::visit::collect_reads(value, &mut read);
                 read.contains(&sp)
             }
             _ => false,
         });
-    let word_temporaries: &[u16] = if velk_arch::arch::pointer_bytes(ir.isa) == 4 {
+    let word_temporaries: &[u16] = if vlk_arch::arch::pointer_bytes(ir.isa) == 4 {
         &crate::lift::pairs32::TEMPORARIES
     } else {
         &[]
     };
     let general: Vec<u16> = match ir.isa {
-        velk_base::target::Isa::AArch64 | velk_base::target::Isa::RiscV64 => {
+        vlk_base::target::Isa::AArch64 | vlk_base::target::Isa::RiscV64 => {
             (0..=30).collect::<Vec<u16>>()
         }
         // The general registers, then HI and LO, and the condition flags.
-        velk_base::target::Isa::Mips32 => (0..=32)
-            .chain(velk_arch::arch::mips32::FLAG0..velk_arch::arch::mips32::FLAG0 + 8)
+        vlk_base::target::Isa::Mips32 => (0..=32)
+            .chain(vlk_arch::arch::mips32::FLAG0..vlk_arch::arch::mips32::FLAG0 + 8)
             .collect(),
         _ => (0..16).collect(),
     };
@@ -283,12 +283,12 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
         .into_iter()
         .filter(|register| *register != sp && (*register != fp || !addresses_frame))
         .chain(
-            velk_arch::arch::machine_registers()
-                .filter(|register| velk_arch::arch::vector_half(ir.isa, *register).is_some()),
+            vlk_arch::arch::machine_registers()
+                .filter(|register| vlk_arch::arch::vector_half(ir.isa, *register).is_some()),
         )
-        .chain(velk_ir::ir::FLAG_OPERANDS)
-        .chain(velk_ir::ir::FLAG_CARRIED)
-        .chain([velk_ir::ir::EXCHANGE, velk_ir::ir::SWITCH_INDEX])
+        .chain(vlk_ir::ir::FLAG_OPERANDS)
+        .chain(vlk_ir::ir::FLAG_CARRIED)
+        .chain([vlk_ir::ir::EXCHANGE, vlk_ir::ir::SWITCH_INDEX])
         .chain(word_temporaries.iter().copied())
         .collect()
 }
@@ -299,7 +299,7 @@ fn registers_to_split(ir: &FunctionIr) -> Vec<u16> {
 fn apply_types(
     ir: &mut FunctionIr,
     program: &Program,
-    types: Option<velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<vlk_loader::loader::dwarf::FunctionTypes>,
     uniform_32: &HashSet<u16>,
     deadline: Option<Instant>,
 ) -> Result<(), Error> {
@@ -307,7 +307,7 @@ fn apply_types(
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
-    if velk_arch::arch::extends_words(ir.isa) {
+    if vlk_arch::arch::extends_words(ir.isa) {
         passes::checked("passes::widths::narrow_extended_words", ir, |ir| {
             passes::widths::narrow_extended_words(ir);
         });
@@ -373,7 +373,7 @@ fn apply_types(
 /// and, unless the return type is declared, types a returned pointer.
 fn recover_structures(
     ir: &mut FunctionIr,
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     declared_return: bool,
     deadline: Option<Instant>,
 ) -> Result<(), Error> {
@@ -416,14 +416,14 @@ fn settle_frame(
     deadline: Option<Instant>,
 ) -> Result<Vec<refs::Reference>, Error> {
     let image = &program.image;
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if let Err(error) = passed(deadline) {
         return Err(error);
     }
     passes::checked("lift::fold_literals", ir, |ir| {
         crate::lift::fold_literals(ir, image)
     });
-    if ir.isa == velk_base::target::Isa::Mips32 {
+    if ir.isa == vlk_base::target::Isa::Mips32 {
         passes::checked("lift::mips32::fold_fixed_entries", ir, |ir| {
             crate::lift::mips32::fold_fixed_entries(ir, image)
         });
@@ -464,14 +464,14 @@ fn settle_frame(
         };
         matches!(
             value,
-            velk_ir::ir::Expr::Reg { .. } | velk_ir::ir::Expr::Const(_)
+            vlk_ir::ir::Expr::Reg { .. } | vlk_ir::ir::Expr::Const(_)
         ) && matches!(width, 1 | 2 | 4 | 8)
             && passes::memory::private_address(addr, *width, sp)
             && passes::frame_slots::frame_slot(addr, 0, sp)
                 .is_some_and(|slot| slot >= ir.frame_bottom)
     });
     if passes::memory::fixed_private_frame(&*ir, sp)
-        && !ir.blocks.iter().any(velk_ir::ir::cfg::opaque)
+        && !ir.blocks.iter().any(vlk_ir::ir::cfg::opaque)
         && plain_frame_stores
     {
         passes::frame::drop_dead_frame_stores(ir);
@@ -496,8 +496,8 @@ fn pointer_arguments(ir: &FunctionIr, program: &Program) -> Vec<u16> {
             let first_arguments = args.iter().enumerate().take(32);
             for (position, arg) in first_arguments {
                 if pointers & 1 << position != 0
-                    && let velk_ir::ir::Expr::Reg { index, width: 64 } = arg
-                    && *index >= velk_ir::ir::VARIABLE_BASE
+                    && let vlk_ir::ir::Expr::Reg { index, width: 64 } = arg
+                    && *index >= vlk_ir::ir::VARIABLE_BASE
                 {
                     pointer_values.push(*index);
                 }
@@ -511,7 +511,7 @@ fn pointer_arguments(ir: &FunctionIr, program: &Program) -> Vec<u16> {
 /// marks variadic use and applies the types of Go functions.
 fn apply_prototype_types(
     ir: &mut FunctionIr,
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     deadline: Option<Instant>,
 ) -> Result<(), Error> {
     if let Err(error) = passed(deadline) {
@@ -559,9 +559,9 @@ fn record_callees(ir: &mut FunctionIr, program: &Program) {
         .iter()
         .flat_map(|block| &block.stmts)
         .filter_map(|stmt| match stmt {
-            velk_ir::ir::Stmt::Call {
+            vlk_ir::ir::Stmt::Call {
                 target: Some(target),
-                convention: velk_types::types::Convention::O32,
+                convention: vlk_types::types::Convention::O32,
                 ..
             } => Some(*target),
             _ => None,
@@ -577,21 +577,21 @@ fn record_callees(ir: &mut FunctionIr, program: &Program) {
             .iter()
             .flat_map(|block| &block.stmts)
             .filter_map(|stmt| match stmt {
-                velk_ir::ir::Stmt::Call {
+                vlk_ir::ir::Stmt::Call {
                     target: Some(target),
                     through: None,
                     ..
                 } => Some(*target),
                 _ => None,
             })
-            .filter(|target| velk_loader::loader::go::argument_registers(image, *target).is_some())
+            .filter(|target| vlk_loader::loader::go::argument_registers(image, *target).is_some())
             .collect();
         ir.callee_floats = ir
             .blocks
             .iter()
             .flat_map(|block| &block.stmts)
             .filter_map(|stmt| match stmt {
-                velk_ir::ir::Stmt::Call {
+                vlk_ir::ir::Stmt::Call {
                     target: Some(target),
                     through: None,
                     floats_named: true,

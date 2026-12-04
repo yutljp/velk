@@ -6,8 +6,8 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use object::read::{File as ObjFile, Object, ObjectSection, ObjectSegment, ObjectSymbol};
-use velk_base::error::{Error, Result};
-use velk_base::target::{Format, Isa};
+use vlk_base::error::{Error, Result};
+use vlk_base::target::{Format, Isa};
 
 use super::discover::{self, Scan, estimate_sizes};
 use super::{Architecture, ArmMode, Function, Image, NameSource, RawOptions, Section, upsert};
@@ -1076,7 +1076,7 @@ fn load_dumped(bytes: &[u8], scan: &dyn Fn(Isa) -> Option<&'static dyn Scan>) ->
     for _ in 0..8 {
         let sequence = NEXT_UNPACKED_IMAGE.fetch_add(1, Ordering::Relaxed);
         let path =
-            std::env::temp_dir().join(format!("velk-image-{}-{sequence}.bin", std::process::id()));
+            std::env::temp_dir().join(format!("vlk-image-{}-{sequence}.bin", std::process::id()));
         let mut file = match std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)

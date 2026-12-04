@@ -1,14 +1,14 @@
 use std::collections::HashSet;
 use std::process::Command;
 
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Outcome};
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_loader::loader::Image;
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Outcome};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_types::types::{CType, Param};
 
 fn lifted(isa: Isa, bytes: &[u8], result: Expr) -> FunctionIr {
-    let program = velk_program::program::Program::new(Image::from_code(isa, 0, bytes.to_vec()));
+    let program = vlk_program::program::Program::new(Image::from_code(isa, 0, bytes.to_vec()));
     let mut ir = FunctionIr::single_block(isa, vec![]);
     ir.blocks = super::lift(&program, 0, bytes.len() as u64, &HashSet::new()).unwrap();
     for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
@@ -67,7 +67,7 @@ fn check_atomic_result(
             ty: CType::U64,
         })
         .collect();
-    let printed = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+    let printed = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
     assert!(printed.contains("__atomic_"), "{printed}");
     printed
 }
@@ -216,7 +216,7 @@ fn exchange_results_compare_failure_and_flags_survive_optimization() {
             "cas_equal",
             vec![0xf0, 0x48, 0x0f, 0xb1, 0x37, 0x0f, 0x94, 0xc0, 0xc3],
             Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 Expr::reg(0, 64),
                 Expr::constant(255),
             ),
@@ -253,7 +253,7 @@ fn exchange_results_compare_failure_and_flags_survive_optimization() {
             "sub_zero",
             vec![0xf0, 0x48, 0x83, 0x2f, 5, 0x0f, 0x94, 0xc0, 0xc3],
             Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 Expr::reg(0, 64),
                 Expr::constant(255),
             ),
@@ -348,7 +348,7 @@ fn wide_compare_exchange_compiles_and_updates_both_halves() {
                 ty: CType::U64,
             })
             .collect();
-        code.push_str(&velk_render::render::render(
+        code.push_str(&vlk_render::render::render(
             &ir,
             &[],
             &Default::default(),

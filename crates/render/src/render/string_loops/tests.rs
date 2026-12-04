@@ -1,6 +1,6 @@
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
+use vlk_types::types::{CType, Param};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -195,19 +195,19 @@ fn copies_and_fills_compile_and_preserve_memory_and_final_registers() {
         }
         code.extend(bytes);
         code.push(0xc3);
-        let program = velk_program::program::Program::new(velk_loader::loader::Image::from_code(
+        let program = vlk_program::program::Program::new(vlk_loader::loader::Image::from_code(
             Isa::X86_64,
             0,
             code.clone(),
         ));
         ir.blocks =
-            velk_analysis::lift::lift(&program, 0, code.len() as u64, &Default::default()).unwrap();
+            vlk_analysis::lift::lift(&program, 0, code.len() as u64, &Default::default()).unwrap();
         for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
             if matches!(stmt, Stmt::Ret { .. }) {
                 *stmt = result.clone();
             }
         }
-        velk_analysis::passes::optimize(&mut ir, false);
+        vlk_analysis::passes::optimize(&mut ir, false);
         let code = crate::render::render(&ir, &[], &Default::default(), &[]);
         let operation = if fill.is_some() {
             "__builtin_memset"
@@ -314,12 +314,12 @@ fn object_provenance_preserves_printed_copy_behavior() {
         ("parameter_copy", 4, false),
     ] {
         let mut ir = example_ir(name, 32, 1, None, 8);
-        let sp = velk_arch::arch::stack_pointer(ir.isa);
+        let sp = vlk_arch::arch::stack_pointer(ir.isa);
         let frame = |offset| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
         let mut prefix = Vec::new();
         if kind < 3 {
             ir.params.clear();
-            ir.debug_locals.push(velk_types::types::DebugLocal {
+            ir.debug_locals.push(vlk_types::types::DebugLocal {
                 name: "bytes".to_owned(),
                 ty: CType::Array(Box::new(CType::Int {
                     bytes: 1,
@@ -343,29 +343,29 @@ fn object_provenance_preserves_printed_copy_behavior() {
                     signed: false,
                 });
                 ir.value_types
-                    .insert(velk_ir::ir::VARIABLE_BASE, pointer.clone());
-                ir.pointer_values.push(velk_ir::ir::VARIABLE_BASE);
+                    .insert(vlk_ir::ir::VARIABLE_BASE, pointer.clone());
+                ir.pointer_values.push(vlk_ir::ir::VARIABLE_BASE);
                 ir.value_types.insert(7, pointer);
                 prefix.push(Stmt::Call {
                     abi: None,
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: ir.convention,
                     args: Some(vec![Expr::Const(8)]),
                     floats_named: false,
-                    outputs: vec![velk_ir::ir::CallOutput {
+                    outputs: vec![vlk_ir::ir::CallOutput {
                         register: 0,
                         dest: RegRef {
-                            index: velk_ir::ir::VARIABLE_BASE,
+                            index: vlk_ir::ir::VARIABLE_BASE,
                             width: 64,
                         },
                     }],
-                    clobbers: Some(velk_types::types::Registers(1)),
+                    clobbers: Some(vlk_types::types::Registers(1)),
                     via: None,
                     at: None,
                 });
-                prefix.push(assign(7, Expr::reg(velk_ir::ir::VARIABLE_BASE, 64)));
+                prefix.push(assign(7, Expr::reg(vlk_ir::ir::VARIABLE_BASE, 64)));
             } else {
                 prefix.push(assign(
                     7,
@@ -403,7 +403,7 @@ fn object_provenance_preserves_printed_copy_behavior() {
         symbols.functions.insert(0x1000, "malloc".to_owned());
         symbols.function_returns.insert(
             0x1000,
-            velk_prototypes::prototypes::of("malloc", false)
+            vlk_prototypes::prototypes::of("malloc", false)
                 .expect("malloc has a library prototype")
                 .ret
                 .clone(),
@@ -472,7 +472,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
         ("unknown", 16, false, 0, false),
     ] {
         let mut ir = example_ir("copy", 32, 1, None, 8);
-        let output = velk_ir::ir::VARIABLE_BASE;
+        let output = vlk_ir::ir::VARIABLE_BASE;
         let load = assign(
             6,
             Expr::Load {
@@ -483,7 +483,7 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
         );
         let call = Stmt::Call {
             abi: None,
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: ir.convention,
@@ -498,14 +498,14 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                 Expr::Const(size),
             ]),
             floats_named: false,
-            outputs: vec![velk_ir::ir::CallOutput {
+            outputs: vec![vlk_ir::ir::CallOutput {
                 register: 0,
                 dest: RegRef {
                     index: output,
                     width: 64,
                 },
             }],
-            clobbers: Some(velk_types::types::Registers(1)),
+            clobbers: Some(vlk_types::types::Registers(1)),
             via: None,
             at: None,
         };
@@ -520,14 +520,14 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
                 1,
                 Stmt::Call {
                     abi: None,
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: Some(0x2000),
                     through: None,
                     convention: ir.convention,
                     args: Some(vec![]),
                     floats_named: false,
                     outputs: vec![],
-                    clobbers: Some(velk_types::types::Registers(0)),
+                    clobbers: Some(vlk_types::types::Registers(0)),
                     via: None,
                     at: None,
                 },
@@ -560,12 +560,14 @@ fn allocation_ranges_and_pointer_age_limit_copy_folding() {
             start: 40,
             stmts: vec![Stmt::Trap { at: None }],
         });
-        let mut program = velk_program::program::Program::new(
-            velk_loader::loader::Image::from_code(Isa::X86_64, 0, vec![0xc3]),
-        );
+        let mut program = vlk_program::program::Program::new(vlk_loader::loader::Image::from_code(
+            Isa::X86_64,
+            0,
+            vec![0xc3],
+        ));
         program.image.functions.insert(
             0x1000,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1000,
                 size: Some(1),
                 size_estimated: false,

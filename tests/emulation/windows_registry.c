@@ -22,7 +22,7 @@ API int printf(const char *, ...);
 EXPORT int registry_values(void) {
     handle key;
     SetLastError(73);
-    if (RegOpenKeyExA(HKCU, "Software\\VelkEmulationTest", 0, 0x20019, &key)) return 0;
+    if (RegOpenKeyExA(HKCU, "Software\\VlkEmulationTest", 0, 0x20019, &key)) return 0;
     u32 type = 0, size = 0, number = 0;
     int ok = RegQueryValueExA(key, "number", 0, &type, 0, &size) == 0 && type == 4 && size == 4;
     size = 3;
@@ -44,7 +44,7 @@ EXPORT int registry_values(void) {
     ok &= RegCloseKey(key) == 0;
     ok &= RegOpenKeyExA(HKCU, 0, 0, 1, &key) == 0 && key == HKCU;
     ok &= RegCloseKey(key) == 0;
-    ok &= RegOpenKeyExW(HKCU, L"software\\velkemulationtest", 0, 1, &key) == 0;
+    ok &= RegOpenKeyExW(HKCU, L"software\\vlkemulationtest", 0, 1, &key) == 0;
     ok &= RegCloseKey(key) == 0;
     ok &= GetLastError() == 73;
     return ok;
@@ -52,7 +52,7 @@ EXPORT int registry_values(void) {
 
 EXPORT int registry_unterminated(void) {
     handle key;
-    if (RegOpenKeyExW(HKCU, L"Software\\VelkEmulationTest", 0, 1, &key)) return 0;
+    if (RegOpenKeyExW(HKCU, L"Software\\VlkEmulationTest", 0, 1, &key)) return 0;
     u16 wide[3] = {0x5555, 0x5555, 0x5555};
     u32 size = 2, type = 0;
     int ok = RegQueryValueExW(key, L"Raw", 0, &type, wide, &size) == 0 && type == 1 && size == 2 && wide[0] == 'X' && wide[1] == 0x5555;
@@ -72,11 +72,11 @@ EXPORT unsigned documented_registry(void) {
 EXPORT unsigned registry_boundaries(unsigned mode) {
     handle key;
     u32 size = 0;
-    if (mode == 0) return RegOpenKeyExA(HKCU, "Software\\VelkEmulationTest", 1, 1, &key);
+    if (mode == 0) return RegOpenKeyExA(HKCU, "Software\\VlkEmulationTest", 1, 1, &key);
     if (mode == 1) return RegOpenKeyExA(HKCU, "Software\\MissingKey", 0, 1, &key);
     if (mode == 2) return RegCloseKey((handle)(word)7);
-    if (mode == 3) return RegOpenKeyExA(HKCU, "Software\\VelkEmulationTest", 0, 0x200, &key);
-    if (RegOpenKeyExA(HKCU, "Software\\VelkEmulationTest", 0, mode == 4 ? 0 : 1, &key)) return 99;
+    if (mode == 3) return RegOpenKeyExA(HKCU, "Software\\VlkEmulationTest", 0, 0x200, &key);
+    if (RegOpenKeyExA(HKCU, "Software\\VlkEmulationTest", 0, mode == 4 ? 0 : 1, &key)) return 99;
     unsigned status;
     if (mode == 4) status = RegQueryValueExA(key, "Number", 0, 0, 0, &size);
     else if (mode == 5) status = RegQueryValueExA(key, "Number", &size, 0, 0, &size);
@@ -99,7 +99,7 @@ EXPORT void entry(void) {
 
 EXPORT void native_entry(void) {
     handle key;
-    if (RegCreateKeyExW(HKCU, L"Software\\VelkEmulationTest", 0, 0, 0, 0xf003f, 0, &key, 0)) ExitProcess(99);
+    if (RegCreateKeyExW(HKCU, L"Software\\VlkEmulationTest", 0, 0, 0, 0xf003f, 0, &key, 0)) ExitProcess(99);
     u32 number = 0x89abcdef;
     const unsigned char bytes[] = {0, 0xff, 7};
     int status = RegSetValueExW(key, L"Number", 0, 4, &number, 4);
@@ -109,6 +109,6 @@ EXPORT void native_entry(void) {
     RegCloseKey(key);
     if (status) ExitProcess(99);
     registry_output();
-    RegDeleteKeyW(HKCU, L"Software\\VelkEmulationTest");
+    RegDeleteKeyW(HKCU, L"Software\\VlkEmulationTest");
     ExitProcess(37);
 }

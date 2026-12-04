@@ -8,11 +8,11 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::addr::Word;
-use velk::emulation::{self, MemoryWrite, Options};
-use velk::loader::{ByteOrder, RawArchitecture, RawOptions};
-use velk::service::OpenOptions;
-use velk::service::{Binary, Session};
+use vlk::addr::Word;
+use vlk::emulation::{self, MemoryWrite, Options};
+use vlk::loader::{ByteOrder, RawArchitecture, RawOptions};
+use vlk::service::OpenOptions;
+use vlk::service::{Binary, Session};
 
 fn scratch(name: &str) -> PathBuf {
     let path = common::root()
@@ -138,7 +138,7 @@ fn extracted_functions_print_and_execute_like_the_original_on_every_architecture
                 let report = emulation::run(binary, &start, &execution, None).unwrap();
                 assert_eq!(report.reason, "return", "{arch:?}: {report:?}");
                 assert_eq!(
-                    velk::addr::parse(&report.return_value).unwrap() as u32,
+                    vlk::addr::parse(&report.return_value).unwrap() as u32,
                     a.wrapping_add(b).wrapping_add(c),
                     "{arch:?}: {report:?}"
                 );
@@ -178,7 +178,7 @@ int main(void) {{
 }
 
 fn mcp(requests: &[Value]) -> Vec<Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -207,7 +207,7 @@ fn cli_scripts_and_mcp_accept_each_mapping_and_the_documented_examples() {
         let (_, path, options) = extract_function(arch, fixture, "interfaces");
         let raw = options.raw.as_ref().unwrap();
         let arch_name = serde_json::to_value(arch).unwrap();
-        let listing = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let listing = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args([
                 "-D",
                 "--raw-arch",
@@ -222,21 +222,21 @@ fn cli_scripts_and_mcp_accept_each_mapping_and_the_documented_examples() {
         assert!(listing.status.success(), "{arch:?}: {listing:?}");
         assert!(String::from_utf8_lossy(&listing.stdout).contains("sub_7000("));
         let code = format!(
-            "const b = velk.open({}, {{raw:{}}}); if (b.format !== 'raw') throw Error('format'); b.getFunction('0x7000').decompile()",
+            "const b = vlk.open({}, {{raw:{}}}); if (b.format !== 'raw') throw Error('format'); b.getFunction('0x7000').decompile()",
             json!(path),
             json!(raw)
         );
         let script = path.with_extension("js");
         fs::write(&script, &code).unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--run")
             .arg(&script)
             .output()
             .unwrap();
         assert!(output.status.success(), "{arch:?}: {output:?}");
         let responses = mcp(&[
-            json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":code}}}),
-            json!({"jsonrpc":"2.0", "id":2, "method":"tools/call", "params":{"name":"velk_emulate", "arguments":{"path":path,"raw":raw,"start":"0x7000","options":{"arguments":[1,2,3]}}}}),
+            json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":code}}}),
+            json!({"jsonrpc":"2.0", "id":2, "method":"tools/call", "params":{"name":"vlk_emulate", "arguments":{"path":path,"raw":raw,"start":"0x7000","options":{"arguments":[1,2,3]}}}}),
         ]);
         assert_eq!(responses[0]["result"]["isError"], false, "{responses:?}");
         assert_eq!(
@@ -304,7 +304,7 @@ fn raw_strings_search_annotations_and_cached_mappings_work() {
     let project = directory.join("analysis.json");
     let code = format!(
         r#"
-const b = velk.open({}, {{raw:{}, project:{}}});
+const b = vlk.open({}, {{raw:{}, project:{}}});
 if (!b.strings({{decode:false}}).strings.some(s => s.text === 'hello raw world')) throw Error('strings');
 if (b.search('hello raw world', {{encoding:'ascii'}}).matches.length !== 1) throw Error('search');
 b.projectSet({{target:{{kind:'function',address:'0x7000'}}, name:'answer'}});
@@ -314,7 +314,7 @@ b.getFunction('answer').decompile()
         json!(options.raw),
         json!(project)
     );
-    let engine = velk::script::Engine::new().unwrap();
+    let engine = vlk::script::Engine::new().unwrap();
     let outcome = engine.run(&code, None);
     assert!(
         outcome.error.is_none(),
@@ -335,7 +335,7 @@ b.getFunction('answer').decompile()
     fs::copy(&path, &other).unwrap();
     let other_project = directory.join("other.json");
     let code = format!(
-        "const a=velk.open({},{{project:{}}}); const b=velk.open({},{{project:{},raw:{}}}); a.compare(b,{{carryAnnotations:true}})",
+        "const a=vlk.open({},{{project:{}}}); const b=vlk.open({},{{project:{},raw:{}}}); a.compare(b,{{carryAnnotations:true}})",
         json!(path),
         json!(project),
         json!(other),
@@ -430,11 +430,11 @@ fn entries_references_and_full_precision_addresses_survive_script_handles() {
     let directory = scratch("entries");
     let path = directory.join("calls.bin");
     fs::write(&path, [0xe8, 1, 0, 0, 0, 0xc3, 0xb8, 42, 0, 0, 0, 0xc3]).unwrap();
-    let engine = velk::script::Engine::new().unwrap();
+    let engine = vlk::script::Engine::new().unwrap();
     for arch in ["x86_64", "i386"] {
         let code = format!(
             r#"
-const b = velk.open({}, {{raw:{{arch:{},base:'0x7000',entries:['0x7000','0x7006']}}}});
+const b = vlk.open({}, {{raw:{{arch:{},base:'0x7000',entries:['0x7000','0x7006']}}}});
 if (b.xrefs('0x7006').xrefs.length !== 1) throw Error('call reference');
 if (b.emulate('0x7000').returnValue !== '0x2a') throw Error('execution');
 if (b.readMemory('0x7000','u8').values[0] !== 232) throw Error('memory');
@@ -453,7 +453,7 @@ b.getFunction('0x7000').decompile()
     }
     let code = format!(
         r#"
-const b = velk.open({}, {{raw:{{arch:'x86_64',base:'0x20000000007000',entries:['0x20000000007000','0x20000000007006']}}}});
+const b = vlk.open({}, {{raw:{{arch:'x86_64',base:'0x20000000007000',entries:['0x20000000007000','0x20000000007006']}}}});
 b.getFunction('0x20000000007000').emulate().returnValue
 "#,
         json!(path)

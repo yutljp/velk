@@ -4,11 +4,11 @@ use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::process::Command;
 
-use velk::eval;
-use velk::ir::Stmt;
-use velk::loader::ArmMode;
-use velk::service::Binary;
-use velk::target::Isa;
+use vlk::eval;
+use vlk::ir::Stmt;
+use vlk::loader::ArmMode;
+use vlk::service::Binary;
+use vlk::target::Isa;
 
 const HEADER: &str = "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n#include <math.h>\n#include <string.h>\n#include <stdlib.h>\n";
 
@@ -35,7 +35,7 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
             assert_eq!(function.addr & 1, 0);
             let size = function.size.unwrap();
             let Ok(blocks) =
-                velk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
+                vlk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
             else {
                 continue;
             };
@@ -47,7 +47,7 @@ fn every_arm32_fixture_function_has_valid_c_syntax() {
                     .any(|stmt| matches!(stmt, Stmt::Unsupported { .. } | Stmt::BrifFlags { .. })),
             );
             let rendered = binary.decompile(function.addr, None, None).unwrap();
-            let symbols = velk::render::callee_names(binary.program());
+            let symbols = vlk::render::callee_names(binary.program());
             let mut callees: BTreeSet<_> = symbols
                 .functions
                 .iter()
@@ -158,7 +158,7 @@ fn arm32_arithmetic_matches_independent_oracles_and_printed_c() {
                         }
                     );
                     let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-                    ir.blocks = velk::lift::lift(
+                    ir.blocks = vlk::lift::lift(
                         binary.program(),
                         function.addr,
                         function.size.unwrap(),
@@ -237,7 +237,7 @@ fn arm32_arithmetic_matches_independent_oracles_and_printed_c() {
                 }
                 code.push_str(&format!("int main(void) {{\n{assertions}return 0;\n}}\n"));
                 let source = scratch.join(format!("{case}.{mode}.{opt}.c"));
-                std::fs::write(&source, format!("{HEADER}{}", velk::render::combine(&code)))
+                std::fs::write(&source, format!("{HEADER}{}", vlk::render::combine(&code)))
                     .unwrap();
                 for level in ["-O0", "-O2"] {
                     let executable = scratch.join(format!("{case}.{mode}.{opt}{level}"));
@@ -299,7 +299,7 @@ fn arm32_stack_arguments_match_the_interpreter_and_printed_c() {
             .unwrap();
             let function = binary.find("six_args").unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-            ir.blocks = velk::lift::lift(
+            ir.blocks = vlk::lift::lift(
                 binary.program(),
                 function.addr,
                 function.size.unwrap(),
@@ -371,7 +371,7 @@ fn indirect_tail_calls_keep_the_argument_before_exchange() {
             .unwrap();
             let address = binary.find("tail_indirect").unwrap().addr;
             let code = binary.decompile(address, None, None).unwrap();
-            assert!(!code.contains("velk_jump_target"), "{code}");
+            assert!(!code.contains("vlk_jump_target"), "{code}");
             assert!(code.contains("uint32_t (*)"), "{code}");
             assert!(!code.contains("0xfffffffe"), "{code}");
             assert!(code.contains("x + 1"), "{code}");
@@ -387,7 +387,7 @@ fn thumb_entry_presence_uses_the_tagged_address() {
     bytes[24..28].copy_from_slice(&1u32.to_le_bytes());
     let scratch = common::root().join("target/arm32-entry.elf");
     std::fs::write(&scratch, bytes).unwrap();
-    let image = velk::lift::load(&scratch).unwrap();
+    let image = vlk::lift::load(&scratch).unwrap();
     assert_eq!(image.entry, Some(0));
     assert_eq!(image.arm_mode(0), ArmMode::Thumb);
 }
@@ -466,7 +466,7 @@ fn extend_divide_bitfield_and_vfp_match_printed_c() {
             let name = format!("case_{index}");
             let function = binary.find(&name).unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-            ir.blocks = velk::lift::lift(
+            ir.blocks = vlk::lift::lift(
                 binary.program(),
                 function.addr,
                 function.size.unwrap(),
@@ -551,7 +551,7 @@ fn extend_divide_bitfield_and_vfp_match_printed_c() {
         }
         writeln!(code, "int main(void) {{\n{checks}return 0;\n}}").unwrap();
         let source = scratch.join(format!("{mode}.c"));
-        std::fs::write(&source, velk::render::combine(&code)).unwrap();
+        std::fs::write(&source, vlk::render::combine(&code)).unwrap();
         for level in ["-O0", "-O2"] {
             let executable = scratch.join(format!("{mode}{level}"));
             let output = Command::new("clang")

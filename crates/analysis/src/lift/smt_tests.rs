@@ -1,9 +1,9 @@
 use super::*;
-use velk_smt::smt::{self, Proofs};
+use vlk_smt::smt::{self, Proofs};
 
 #[test]
 fn return_address_calls_preserve_registers_memory_and_flags() {
-    use velk_ir::ir::{BinOp, FunctionIr};
+    use vlk_ir::ir::{BinOp, FunctionIr};
     if !Proofs::available() {
         return;
     }
@@ -14,7 +14,7 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
             code.resize(32, 0x90);
             code.extend([0x8b, 0x04 | ((register as u8) << 3), 0x24, 0xc3]);
             let program =
-                velk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
+                vlk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
             let blocks =
                 lift(&program, 0x1000, 6, &HashSet::new()).expect("return-address call lifts");
             let mut after = blocks[0].stmts.clone();
@@ -41,7 +41,7 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
                     at: None,
                 },
                 Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: register,
                         width: 64,
                     },
@@ -53,7 +53,7 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
                     at: None,
                 },
                 Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: 4,
                         width: 64,
                     },
@@ -80,8 +80,7 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
         ];
         code.resize(32, 0x90);
         code.extend([0x8b, 0x04 | (register << 3), 0x24, 0xc3]);
-        let program =
-            velk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
+        let program = vlk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
         let after =
             lift(&program, 0x1000, 15, &HashSet::new()).expect("comparison survives the call");
         let address = Expr::bin(
@@ -98,7 +97,7 @@ fn return_address_calls_preserve_registers_memory_and_flags() {
             },
             Stmt::Ret {
                 value: Expr::Select {
-                    cond: velk_ir::ir::Cond::Lt,
+                    cond: vlk_ir::ir::Cond::Lt,
                     lhs: Box::new(Expr::reg(0, 32)),
                     rhs: Box::new(Expr::Const(0)),
                     then: Box::new(Expr::Const(1)),
@@ -137,7 +136,7 @@ fn word_result_splitting_and_joining_preserve_all_bits() {
             at: None,
         }];
         let mut after = vec![Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: pairs32::TEMPORARIES[3],
                 width: 64,
             },
@@ -243,7 +242,7 @@ fn rotations_and_byte_reversals_are_equivalent() {
 
 #[test]
 fn recovered_operands_and_partial_register_writes_are_equivalent() {
-    use velk_ir::ir::{BinOp, FunctionIr, RegRef};
+    use vlk_ir::ir::{BinOp, FunctionIr, RegRef};
     if !Proofs::available() {
         return;
     }
@@ -275,7 +274,7 @@ fn recovered_operands_and_partial_register_writes_are_equivalent() {
                         value: Expr::bin(
                             BinOp::And,
                             recovered,
-                            Expr::Const(velk_ir::ir::semantics::mask(u32::from(bits))),
+                            Expr::Const(vlk_ir::ir::semantics::mask(u32::from(bits))),
                         ),
                         at: None,
                     },
@@ -294,7 +293,7 @@ fn recovered_operands_and_partial_register_writes_are_equivalent() {
     ] {
         let size = code.len() as u64;
         let program =
-            velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code.clone()));
+            vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code.clone()));
         let mut actual = FunctionIr::single_block(Isa::X86_64, Vec::new());
         actual.blocks = lift(&program, 0, size, &HashSet::new()).expect("register move lifts");
         // BH is the second byte of RBX; the REX and wider encodings read RDI.
@@ -303,13 +302,13 @@ fn recovered_operands_and_partial_register_writes_are_equivalent() {
         } else {
             Expr::reg(7, 64)
         };
-        let mask = velk_ir::ir::semantics::mask(bits) << offset;
+        let mask = vlk_ir::ir::semantics::mask(bits) << offset;
         let placed = Expr::bin(
             BinOp::Shl,
             Expr::bin(
                 BinOp::And,
                 source,
-                Expr::Const(velk_ir::ir::semantics::mask(bits)),
+                Expr::Const(vlk_ir::ir::semantics::mask(bits)),
             ),
             Expr::Const(offset),
         );

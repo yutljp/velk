@@ -5,9 +5,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::cfg::{live_in, live_out, opaque};
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_ir::ir::cfg::{live_in, live_out, opaque};
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 const MIN_RENDER_COPY_CANDIDATES: usize = 3;
 
@@ -36,7 +36,7 @@ fn coalesce_copies_unchecked(ir: &mut FunctionIr) {
 /// positions still identify the structured nodes that came from them.
 pub fn coalesce_render_copies(
     ir: &mut FunctionIr,
-    types: &std::collections::BTreeMap<u16, velk_types::types::CType>,
+    types: &std::collections::BTreeMap<u16, vlk_types::types::CType>,
 ) -> Option<Vec<Vec<bool>>> {
     if ir.blocks.iter().any(opaque) || !has_compatible_copy_candidate(ir, types) {
         return None;
@@ -50,7 +50,7 @@ pub fn coalesce_render_copies(
 
 fn has_compatible_copy_candidate(
     ir: &FunctionIr,
-    types: &std::collections::BTreeMap<u16, velk_types::types::CType>,
+    types: &std::collections::BTreeMap<u16, vlk_types::types::CType>,
 ) -> bool {
     let mut count = 0;
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -63,7 +63,7 @@ fn has_compatible_copy_candidate(
         let source = match value {
             Expr::Reg { index, .. } => Some(*index),
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 rhs,
             } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -95,7 +95,7 @@ fn has_compatible_copy_candidate(
 fn coalesce(
     ir: &mut FunctionIr,
     mode: CoalesceMode,
-    types: Option<&std::collections::BTreeMap<u16, velk_types::types::CType>>,
+    types: Option<&std::collections::BTreeMap<u16, vlk_types::types::CType>>,
 ) -> Vec<Vec<bool>> {
     if ir.blocks.iter().any(opaque) {
         return no_copies(ir);
@@ -125,7 +125,7 @@ fn coalesce(
         let (index, read) = match value {
             Expr::Reg { index, width } => (*index, u32::from(*width)),
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 rhs,
             } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -169,7 +169,7 @@ fn coalesce(
     let mut addresses = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Store { addr, .. } = stmt {
-            velk_ir::ir::visit::collect_reads(addr, &mut addresses);
+            vlk_ir::ir::visit::collect_reads(addr, &mut addresses);
         }
         for operand in stmt.operands() {
             address_reads(operand, &mut addresses);
@@ -353,9 +353,9 @@ impl Groups {
 /// The registers `expr`'s loads read their addresses from.
 fn address_reads(expr: &Expr, out: &mut HashSet<u16>) {
     if let Expr::Load { addr, .. } = expr {
-        velk_ir::ir::visit::collect_reads(addr, out);
+        vlk_ir::ir::visit::collect_reads(addr, out);
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         address_reads(child, out);
     }
 }
@@ -386,7 +386,7 @@ fn sink_copied_definitions(
             continue;
         };
         let mut reads = HashSet::new();
-        velk_ir::ir::visit::collect_reads(value, &mut reads);
+        vlk_ir::ir::visit::collect_reads(value, &mut reads);
         let loads = !load_free(value);
         let movable = stmts[definition + 1..copy].iter().all(|stmt| {
             let (writes, read) = statement_registers(stmt);
@@ -404,18 +404,18 @@ fn sink_copied_definitions(
 
 /// Gives each variable `renamed` names the variable it joined.
 pub fn rename(stmt: &mut Stmt, renamed: &HashMap<u16, u16>) {
-    for dest in velk_ir::ir::visit::statement_destinations_mut(stmt) {
+    for dest in vlk_ir::ir::visit::statement_destinations_mut(stmt) {
         if let Some(joined) = renamed.get(&dest.index) {
             dest.index = *joined;
         }
     }
     for expr in stmt.operands_mut() {
-        velk_ir::ir::visit::rename_registers(expr, renamed);
+        vlk_ir::ir::visit::rename_registers(expr, renamed);
     }
 }
 
 fn load_free(expr: &Expr) -> bool {
-    !velk_ir::ir::visit::reads_memory(expr)
+    !vlk_ir::ir::visit::reads_memory(expr)
 }
 
 #[cfg(test)]

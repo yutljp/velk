@@ -2,14 +2,14 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::visit;
-use velk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
-use velk_types::types::CType;
+use vlk_ir::ir::visit;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_types::types::CType;
 
 pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
     if ir.blocks.is_empty()
         || !ir.landing_pads.is_empty()
-        || ir.blocks.iter().any(velk_ir::ir::cfg::opaque)
+        || ir.blocks.iter().any(vlk_ir::ir::cfg::opaque)
     {
         return None;
     }
@@ -57,7 +57,7 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
     if copies.is_empty() {
         return None;
     }
-    let reached = velk_ir::ir::cfg::reached(ir);
+    let reached = vlk_ir::ir::cfg::reached(ir);
     let mut incoming = vec![Vec::new(); ir.blocks.len()];
     let mut disconnected = HashSet::new();
     for (index, block) in ir.blocks.iter().enumerate() {
@@ -70,7 +70,7 @@ pub fn redundant_copy_renames(ir: &FunctionIr) -> Option<HashMap<u16, u16>> {
             }
             continue;
         }
-        for next in velk_ir::ir::cfg::successors(ir, index) {
+        for next in vlk_ir::ir::cfg::successors(ir, index) {
             incoming[next].push(index);
         }
     }

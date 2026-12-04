@@ -4,17 +4,17 @@
 0x20174 12 address_store symtab,dwarf
 0x20180 28 address_branch symtab,dwarf
 0x2019c 56 address_call symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t address_effect_value; /* address: 0x301f0 */
 
 uint64_t address_effect();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 address_effect
 -- decompile
-/* velk pseudo-C: address_effect @ 0x20150 */
+/* vlk pseudo-C: address_effect @ 0x20150 */
 /* ref: 0x301f0 .bss */
 uint32_t address_effect(uint32_t value) {
     address_effect_value = value;
@@ -34,7 +34,7 @@ fn address_effect @ 0x20150 (size 28)
 
 == 0x2016c address_add
 -- decompile
-/* velk pseudo-C: address_add @ 0x2016c */
+/* vlk pseudo-C: address_add @ 0x2016c */
 unsigned int address_add(unsigned int value) {
     return value + 7;
 }
@@ -51,7 +51,7 @@ fn address_add @ 0x2016c (size 8)
 
 == 0x20174 address_store
 -- decompile
-/* velk pseudo-C: address_store @ 0x20174 */
+/* vlk pseudo-C: address_store @ 0x20174 */
 unsigned int address_store(unsigned int *pointer, unsigned int value) {
     uint32_t v1 = value + 3;
     *(uint32_t *)((uint32_t)(uintptr_t)pointer) = v1;
@@ -72,7 +72,7 @@ fn address_store @ 0x20174 (size 12)
 
 == 0x20180 address_branch
 -- decompile
-/* velk pseudo-C: address_branch @ 0x20180 */
+/* vlk pseudo-C: address_branch @ 0x20180 */
 unsigned int address_branch(unsigned int *pointer, unsigned int value) {
     uint32_t v1 = ((value & 0x1) == 0 ? value ^ 0x55 : value + 3);
     *(uint32_t *)((uint32_t)(uintptr_t)pointer) = v1;
@@ -93,7 +93,7 @@ fn address_branch @ 0x20180 (size 28)
 
 == 0x2019c address_call
 -- decompile
-/* velk pseudo-C: address_call @ 0x2019c */
+/* vlk pseudo-C: address_call @ 0x2019c */
 unsigned int address_call(unsigned int value) {
     address_effect(value);
     return value + 7;

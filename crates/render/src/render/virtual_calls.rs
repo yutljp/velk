@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, Table};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, Table};
 
 use super::Symbols;
 use super::expr::Ctx;
@@ -61,7 +61,7 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
             .position(|class| class.name == name)
     {
         let targets =
-            velk_loader::loader::classes::virtual_targets(&symbols.cpp_classes, name, via.slot);
+            vlk_loader::loader::classes::virtual_targets(&symbols.cpp_classes, name, via.slot);
         if !via.candidates.is_empty()
             && via.candidates.iter().all(|target| targets.contains(target))
         {
@@ -98,8 +98,8 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
         return None;
     };
     if name.is_empty()
-        || velk_types::types::sanitize(name) != name
-        || velk_types::types::reserved_identifier(name)
+        || vlk_types::types::sanitize(name) != name
+        || vlk_types::types::reserved_identifier(name)
     {
         return None;
     }
@@ -113,7 +113,7 @@ fn method(call: &Stmt, symbols: &Symbols, ir: &FunctionIr) -> Option<Method> {
 pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
     let mut reads = HashMap::<u16, usize>::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in velk_ir::ir::visit::statement_registers(stmt).1 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).1 {
             *reads.entry(register).or_default() += 1;
         }
     }
@@ -155,7 +155,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
             if let Stmt::Call { through, .. } = &mut without_target {
                 *through = None;
             }
-            let arguments = velk_ir::ir::visit::statement_registers(&without_target).1;
+            let arguments = vlk_ir::ir::visit::statement_registers(&without_target).1;
             let register = Expr::reg(dest.index, 64);
             let adjacent = match through {
                 value if *value == register => true,
@@ -173,7 +173,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
             if !adjacent || arguments.contains(&dest.index) {
                 continue;
             }
-            let replacement = velk_ir::ir::visit::substitute_values(
+            let replacement = vlk_ir::ir::visit::substitute_values(
                 through.clone(),
                 &[(dest.index, value.clone())],
             );
@@ -189,7 +189,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) {
 pub(super) struct Tables {
     views: BTreeMap<Method, (String, String)>,
     bases: BTreeMap<String, Vec<(String, String, i64)>>,
-    signatures: BTreeMap<Method, velk_types::types::DeclaredSignature>,
+    signatures: BTreeMap<Method, vlk_types::types::DeclaredSignature>,
 }
 
 impl Tables {
@@ -201,12 +201,12 @@ impl Tables {
         reserved.extend(
             ir.structures
                 .iter()
-                .map(|structure| velk_types::types::sanitize(&structure.name)),
+                .map(|structure| vlk_types::types::sanitize(&structure.name)),
         );
         reserved.extend(
             ir.definitions
                 .iter()
-                .map(|definition| velk_types::types::sanitize(&definition.name)),
+                .map(|definition| vlk_types::types::sanitize(&definition.name)),
         );
         reserved.extend(symbols.user_definitions.iter().cloned());
         let mut tables = Self::default();
@@ -220,7 +220,7 @@ impl Tables {
             }
             let class = key.class.map(|index| &symbols.cpp_classes[index]);
             let base = class.map_or_else(
-                || format!("velk_{}_slot_{slot}", key.name),
+                || format!("vlk_{}_slot_{slot}", key.name),
                 |class| super::globals::identifier(&class.name),
             );
             let table = super::vacant_name(&format!("{base}_vtable"), reserved);
@@ -241,7 +241,7 @@ impl Tables {
                     if offset < 0 || offset % 8 != 0 || offset > 0x100_0000 {
                         continue;
                     }
-                    let name = velk_types::types::sanitize(&base.name);
+                    let name = vlk_types::types::sanitize(&base.name);
                     let field = super::vacant_name(&format!("base_{name}"), &mut fields);
                     let tag = super::vacant_name(&format!("{name}_base"), reserved);
                     bases.push((field, tag, offset));
@@ -322,7 +322,7 @@ impl Tables {
         &'a self,
         call: &Stmt,
         ctx: &Ctx<'_>,
-    ) -> Option<&'a velk_types::types::DeclaredSignature> {
+    ) -> Option<&'a vlk_types::types::DeclaredSignature> {
         if self.callee(call, ctx).is_none() {
             return None;
         }
@@ -376,7 +376,7 @@ impl Tables {
 fn signature<'a>(
     call: &Stmt,
     symbols: &'a Symbols,
-) -> Option<&'a velk_types::types::DeclaredSignature> {
+) -> Option<&'a vlk_types::types::DeclaredSignature> {
     let Stmt::Call {
         via: Some(via),
         args: Some(args),
@@ -385,7 +385,7 @@ fn signature<'a>(
     else {
         return None;
     };
-    let mut known: Option<&velk_types::types::DeclaredSignature> = None;
+    let mut known: Option<&vlk_types::types::DeclaredSignature> = None;
     for candidate in &via.candidates {
         let Some(signature) = symbols.cpp_signatures.get(candidate) else {
             return None;
@@ -410,7 +410,7 @@ fn signature<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     #[test]
     fn virtual_target_substitution_smt() {
@@ -421,7 +421,7 @@ mod tests {
         for arch in ["x64", "a64"] {
             let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
                 .join(format!("tests/fixtures/cpp_virtual_{arch}.elf"));
-            let mut binary = velk::service::Binary::open(&path).unwrap();
+            let mut binary = vlk::service::Binary::open(&path).unwrap();
             let address = binary.find("any_area").unwrap().addr;
             let before = binary.analysis(address, None).unwrap().ir.clone();
             let mut after = before.clone();
@@ -470,8 +470,8 @@ mod tests {
             };
             proofs.counterexample(
                 format!("C++ missing slot load {arch}"),
-                &velk_smt::smt::term(through),
-                &velk_smt::smt::term(addr),
+                &vlk_smt::smt::term(through),
+                &vlk_smt::smt::term(addr),
             );
         }
         proofs.check();

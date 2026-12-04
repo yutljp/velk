@@ -5,8 +5,8 @@ use std::fs;
 use std::process::Command;
 
 use super::{lifted, value};
-use velk_base::target::Isa;
-use velk_eval::eval;
+use vlk_base::target::Isa;
+use vlk_eval::eval;
 
 #[test]
 fn integer_instructions_match_linux_i386() {

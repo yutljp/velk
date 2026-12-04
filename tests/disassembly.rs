@@ -5,15 +5,15 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::service::Binary;
+use vlk::service::Binary;
 
-fn listing(path: &str, function: &str) -> Vec<velk::disasm::DisassemblyLine> {
+fn listing(path: &str, function: &str) -> Vec<vlk::disasm::DisassemblyLine> {
     let binary = Binary::open(&common::fixtures_dir().join(path)).expect("open fixture");
     let address = binary.find(function).expect("find function").addr;
     binary.disasm(address, 64).expect("disassemble function")
 }
 
-fn has_comment(lines: &[velk::disasm::DisassemblyLine], comment: &str) -> bool {
+fn has_comment(lines: &[vlk::disasm::DisassemblyLine], comment: &str) -> bool {
     lines
         .iter()
         .any(|line| line.comment.as_deref() == Some(comment))
@@ -63,7 +63,7 @@ fn adds_comments_for_elf_pe_macho_and_arm32_targets() {
 #[test]
 fn command_json_has_a_comment_field_and_text_comments_align() {
     let fixture = common::fixtures_dir().join("crt_windows.x86_64.exe");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--disasm"])
         .arg(&fixture)
         .args(["crt_string", "--json"])
@@ -79,7 +79,7 @@ fn command_json_has_a_comment_field_and_text_comments_align() {
     assert!(lines.iter().any(|line| line["comment"] == "strchr"));
 
     let fixture = common::fixtures_dir().join("go_probe");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--disasm"])
         .arg(&fixture)
         .args(["main.main", "--limit", "40"])
@@ -100,18 +100,18 @@ fn command_json_has_a_comment_field_and_text_comments_align() {
 fn javascript_mcp_and_serve_return_the_same_instruction_comments() {
     let fixture = common::fixtures_dir().join("crt_windows.x86_64.exe");
     let code = format!(
-        "const b=velk.open({:?}); JSON.stringify(b.getFunction('crt_string').disasm())",
+        "const b=vlk.open({:?}); JSON.stringify(b.getFunction('crt_string').disasm())",
         fixture.to_string_lossy()
     );
 
-    let mcp = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mcp = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("start MCP server");
     let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call",
-        "params":{"name":"velk_run_script","arguments":{"code":code}}});
+        "params":{"name":"vlk_run_script","arguments":{"code":code}}});
     let output = common::mcp_request(mcp, &request);
     assert!(output.status.success());
     let response: Value = serde_json::from_slice(&output.stdout).expect("MCP response");
@@ -122,7 +122,7 @@ fn javascript_mcp_and_serve_return_the_same_instruction_comments() {
     )
     .expect("MCP instruction records");
 
-    let mut serve = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut serve = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -154,10 +154,10 @@ fn javascript_mcp_and_serve_return_the_same_instruction_comments() {
 fn arm32_fixture_uses_a_literal_pool_pointer_to_find_the_string() {
     let path = common::fixtures_dir().join("arm32/strings.arm.O2.elf");
     let lines = listing_path(&path, "pick");
-    assert!(has_comment(&lines, "\"velk-aarch64-string\""), "{lines:?}");
+    assert!(has_comment(&lines, "\"test-aarch64-string\""), "{lines:?}");
 }
 
-fn listing_path(path: &Path, function: &str) -> Vec<velk::disasm::DisassemblyLine> {
+fn listing_path(path: &Path, function: &str) -> Vec<vlk::disasm::DisassemblyLine> {
     let binary = Binary::open(path).expect("open fixture");
     let address = binary.find(function).expect("find function").addr;
     binary.disasm(address, 16).expect("disassemble function")

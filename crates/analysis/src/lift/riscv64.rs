@@ -10,11 +10,11 @@ use decode::{Alu, Atomic, Branch, FloatBinary, FloatCompare, Fused, Instruction,
 
 use super::calls::bare;
 use super::{Decoded, Machine};
-use velk_arch::arch::riscv64::{F0, GP, RA, slot};
-use velk_ir::ir::{
+use vlk_arch::arch::riscv64::{F0, GP, RA, slot};
+use vlk_ir::ir::{
     AtomicOp, BinOp, Cond, Expr, MachineInstruction, Operation, Ordering, RegRef, Rounding, Stmt,
 };
-use velk_types::types::{CallKind, Convention, Precision};
+use vlk_types::types::{CallKind, Convention, Precision};
 
 const WORD: u64 = 0xffff_ffff;
 /// The high half of a float register that holds a single.
@@ -29,7 +29,7 @@ pub(super) struct Step {
 
 pub(super) struct Lifter<'a> {
     out: super::Emitter,
-    image: &'a velk_loader::loader::Image,
+    image: &'a vlk_loader::loader::Image,
 }
 
 fn sign_extend_word(value: Expr) -> Expr {
@@ -165,7 +165,7 @@ fn rounds_to_nearest(mode: u8) -> bool {
 }
 
 impl<'a> Lifter<'a> {
-    pub(super) fn new(image: &'a velk_loader::loader::Image) -> Self {
+    pub(super) fn new(image: &'a vlk_loader::loader::Image) -> Self {
         Self {
             out: super::Emitter::default(),
             image,
@@ -230,13 +230,13 @@ impl<'a> Lifter<'a> {
     fn hold(&mut self, value: Expr) -> Expr {
         self.out.stmts.push(Stmt::Assign {
             dest: RegRef {
-                index: velk_ir::ir::EXCHANGE,
+                index: vlk_ir::ir::EXCHANGE,
                 width: 64,
             },
             value,
             at: None,
         });
-        Expr::reg(velk_ir::ir::EXCHANGE, 64)
+        Expr::reg(vlk_ir::ir::EXCHANGE, 64)
     }
 
     fn alu(&self, op: Alu, word: bool, a: Expr, b: Expr) -> Expr {
@@ -592,7 +592,7 @@ impl<'a> Lifter<'a> {
             }
         };
         let output = RegRef {
-            index: velk_ir::ir::TEMP_BASE + 0x60,
+            index: vlk_ir::ir::TEMP_BASE + 0x60,
             width: 64,
         };
         self.out.stmts.push(Stmt::Machine {
@@ -619,7 +619,7 @@ impl<'a> Lifter<'a> {
             ..
         } = *instruction;
         let output = RegRef {
-            index: velk_ir::ir::TEMP_BASE + 0x60,
+            index: vlk_ir::ir::TEMP_BASE + 0x60,
             width: 64,
         };
         let address = self.read(rs1);
@@ -736,7 +736,7 @@ impl<'a> Lifter<'a> {
                         self.out.stmts.extend([
                             bare(CallKind::Tail, self.image, None),
                             Stmt::Ret {
-                                value: Expr::reg(velk_arch::arch::RETURN, 64),
+                                value: Expr::reg(vlk_arch::arch::RETURN, 64),
                                 at: None,
                             },
                         ]);
@@ -769,7 +769,7 @@ impl<'a> Lifter<'a> {
                 if rd == 0 {
                     if slot(rs1) == Some(RA) && imm == 0 {
                         self.out.stmts.push(Stmt::Ret {
-                            value: Expr::reg(velk_arch::arch::RETURN, 64),
+                            value: Expr::reg(vlk_arch::arch::RETURN, 64),
                             at: None,
                         });
                     } else if let Some(target) = known {
@@ -863,7 +863,7 @@ impl<'a> Lifter<'a> {
                     floats_named: true,
                     abi: None,
                     clobbers: None,
-                    outputs: velk_ir::ir::fallback_call_outputs(Convention::SyscallRiscv, None),
+                    outputs: vlk_ir::ir::fallback_call_outputs(Convention::SyscallRiscv, None),
                     via: None,
                     at: None,
                 });
@@ -888,7 +888,7 @@ impl<'a> Lifter<'a> {
                     vec![self.read(rs1)]
                 };
                 let output = RegRef {
-                    index: velk_ir::ir::TEMP_BASE + 0x60,
+                    index: vlk_ir::ir::TEMP_BASE + 0x60,
                     width: 64,
                 };
                 // A read with no destination still happens when nothing

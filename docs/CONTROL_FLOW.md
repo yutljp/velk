@@ -15,7 +15,7 @@ MCP), reports the result:
 ## Constant conditions
 
 Besides constant propagation and range analysis over tracked values, including private frame
-slots whose stored values can be safely forwarded, velk recognizes these identities: the even
+slots whose stored values can be safely forwarded, vlk recognizes these identities: the even
 low bit of `x * (x + odd)` and `x * (x - odd)`, the unsigned remainder by two of those
 products, subtraction or exclusive-or of an integer with itself, and an integer combined with
 its bitwise complement. They use the IR's integer widths and wrapping arithmetic, and exclude
@@ -24,7 +24,7 @@ expressions that read memory or may fault.
 ## Dispatcher recovery
 
 A dispatcher is a comparison chain or switch that tests only one state variable. Each incoming
-edge must set a constant state or choose between two constants. velk follows the tests for
+edge must set a constant state or choose between two constants. vlk follows the tests for
 those constants, replaces the incoming edges with direct branches, and removes the decision
 blocks once they are proved unreachable. Unknown state assignments, unresolved edges and
 exception handlers prevent recovery; headers that do other work stay unchanged.

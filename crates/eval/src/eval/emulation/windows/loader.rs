@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use velk_base::target::{Format, Isa};
+use vlk_base::target::{Format, Isa};
 
 use super::{Export, Module, Process, Runner, apis, crt, module_name};
 
@@ -29,7 +29,7 @@ fn word(bytes: &[u8], offset: usize, width: usize) -> Result<u64, String> {
     Ok(u64::from_le_bytes(value))
 }
 
-fn headers(image: &velk_loader::loader::Image) -> Result<Headers, String> {
+fn headers(image: &vlk_loader::loader::Image) -> Result<Headers, String> {
     // Any missing or invalid header field invalidates the entire process setup.
     let Some(dos) = image.read(0, 64).filter(|bytes| bytes.starts_with(b"MZ")) else {
         return Err("missing DOS header".to_owned());
@@ -54,7 +54,7 @@ fn headers(image: &velk_loader::loader::Image) -> Result<Headers, String> {
     else {
         return Err("missing PE optional header".to_owned());
     };
-    let width = velk_arch::arch::pointer_bytes(image.isa) as usize;
+    let width = vlk_arch::arch::pointer_bytes(image.isa) as usize;
     let magic = if width == 8 { 0x20b } else { 0x10b };
     let optional_magic = match word(optional, 0, 2) {
         Ok(value) => value,
@@ -291,7 +291,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         self.setup_store(address, u64::from(length), 2);
         self.setup_store(address + 2, u64::from(length) + 2, 2);
         self.setup_store(address + u64::from(width), pointer, width);
@@ -305,7 +305,7 @@ impl Runner<'_> {
         if !self.options.skip_calls {
             return;
         }
-        for name in velk_prototypes::prototypes::library_functions(&self.program.image, dll) {
+        for name in vlk_prototypes::prototypes::library_functions(&self.program.image, dll) {
             functions.insert(name.to_owned());
         }
     }
@@ -368,7 +368,7 @@ impl Runner<'_> {
             .map(|(name, _)| (*name).to_owned())
             .collect();
         self.list_known_functions(dll, &mut functions);
-        let width = velk_arch::arch::pointer_bytes(self.machine.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.machine.isa);
         let module = match self.map_module(dll, functions, width) {
             Ok(module) => module,
             Err(error) => return Err(error),
@@ -431,7 +431,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         if let Err(error) = self
             .machine
             .strict_memory
@@ -894,7 +894,7 @@ impl Runner<'_> {
         if directory == 0 {
             return Ok(Vec::new());
         }
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         // Invalid TLS metadata invalidates process setup before any callback executes.
         if size < u64::from(width) * 4 + 8 {
             return Err("truncated PE TLS directory".to_owned());

@@ -3,18 +3,18 @@
 0x180001040 80 array_sum dynamic
 0x180001090 16 bump dynamic
 0x1800010a0 11 banner_first dynamic
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
 
 extern uint32_t g_180003008; /* address: 0x180003008 */
 extern uint64_t g_180003000; /* address: 0x180003000 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x180001000 */
+/* vlk pseudo-C: point_dot @ 0x180001000 */
 int32_t point_dot(struct S1 *a0, struct S1 *a1) {
     return a0->f_0 * a1->f_0 + a0->f_4 * a1->f_4;
 }
@@ -31,7 +31,7 @@ fn point_dot @ 0x180001000 (size 64)
 
 == 0x180001040 array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x180001040 */
+/* vlk pseudo-C: array_sum @ 0x180001040 */
 int32_t array_sum(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
@@ -64,7 +64,7 @@ fn array_sum @ 0x180001040 (size 80)
 
 == 0x180001090 bump
 -- decompile
-/* velk pseudo-C: bump @ 0x180001090 */
+/* vlk pseudo-C: bump @ 0x180001090 */
 /* ref: 0x180003008 .data */
 int32_t bump(void) {
     int32_t v1 = g_180003008 + 1;
@@ -86,18 +86,18 @@ fn bump @ 0x180001090 (size 16)
 
 == 0x1800010a0 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0x1800010a0 */
-/* ref: 0x180003000 -> 0x180002000 "velk ladder" */
+/* vlk pseudo-C: banner_first @ 0x1800010a0 */
+/* ref: 0x180003000 -> 0x180002000 "test ladder" */
 int32_t banner_first(void) {
     return *(int8_t *)(g_180003000);
 }
 -- signature
 int32_t ()
 -- references
-0x180003000 -> 0x180002000 "velk ladder"
+0x180003000 -> 0x180002000 "test ladder"
 -- ir
 fn banner_first @ 0x1800010a0 (size 11)
   blk0 @ 0x1800010a0:
     ret (sext8(load8(load64(#0x180003000))) & #0xffffffff)
 -- card
-{"addr":"0x1800010a0","approxTokens":114,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["dynamic"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":11,"sizeEstimated":true,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x1800010a0","approxTokens":114,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["dynamic"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":11,"sizeEstimated":true,"strings":["test ladder"],"unsupported":0}

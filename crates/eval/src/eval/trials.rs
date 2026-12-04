@@ -3,9 +3,9 @@
 //! image's code, and the state Go code expects on entry.
 
 use super::{Convention, Setup, hash};
-use velk_base::target::{Format, Isa};
-use velk_loader::loader::Image;
-use velk_types::types::CType;
+use vlk_base::target::{Format, Isa};
+use vlk_loader::loader::Image;
+use vlk_types::types::CType;
 
 pub const TRIALS: u64 = 12;
 pub const STEP_LIMIT: usize = 20_000;
@@ -151,8 +151,8 @@ pub fn entry_state(image: &Image) -> Vec<(u16, u64)> {
     let goroutine = image.go.then_some((R14, GO_GOROUTINE_ADDRESS));
     let zero = (image.go && image.isa == Isa::X86_64)
         .then_some([
-            (velk_arch::arch::x86::XMM0 + 30, 0),
-            (velk_arch::arch::x86::XMM0 + 31, 0),
+            (vlk_arch::arch::x86::XMM0 + 30, 0),
+            (vlk_arch::arch::x86::XMM0 + 31, 0),
         ])
         .into_iter()
         .flatten();
@@ -162,17 +162,14 @@ pub fn entry_state(image: &Image) -> Vec<(u16, u64)> {
 /// The first core register of a logical integer parameter held in two
 /// registers: on ARM32 one of r0 to r3, on MIPS one of a0 to a3.
 #[must_use]
-pub fn register_pair(
-    ir: &velk_ir::ir::FunctionIr,
-    param: &velk_types::types::Param,
-) -> Option<u16> {
-    let first = velk_analysis::lift::pairs32::PARAMETER_BASE;
+pub fn register_pair(ir: &vlk_ir::ir::FunctionIr, param: &vlk_types::types::Param) -> Option<u16> {
+    let first = vlk_analysis::lift::pairs32::PARAMETER_BASE;
     let registers = match ir.isa {
         Isa::Arm32 => first..first + 4,
         Isa::Mips32 => first + 2..first + 6,
         _ => return None,
     };
-    if registers.contains(&param.index) && velk_analysis::lift::pairs32::wide(&param.ty) {
+    if registers.contains(&param.index) && vlk_analysis::lift::pairs32::wide(&param.ty) {
         Some(param.index - first)
     } else {
         None

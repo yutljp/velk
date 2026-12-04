@@ -5,9 +5,9 @@ use std::fs;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::render::Rendered;
-use velk::script::Engine;
-use velk::service::Binary;
+use vlk::render::Rendered;
+use vlk::script::Engine;
+use vlk::service::Binary;
 
 const FUNCTIONS: &[&str] = &[
     "fill13", "fill24", "zero13", "copy24", "move16", "length", "compare",
@@ -215,7 +215,7 @@ fn summaries_agree_in_cli_javascript_and_mcp() {
             let path = common::root().join(format!(
                 "tests/data/inline_functions/{architecture}.{compiler}.O2.elf"
             ));
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--summary")
                 .arg(&path)
                 .arg("fill13")
@@ -226,19 +226,19 @@ fn summaries_agree_in_cli_javascript_and_mcp() {
             let expected = json!([{"function":"memset", "bytes":13}]);
             assert_eq!(summary["inlineFunctions"], expected);
             let code = format!(
-                "const b=velk.open({path:?}); b.getFunction('fill13').summary().inlineFunctions"
+                "const b=vlk.open({path:?}); b.getFunction('fill13').summary().inlineFunctions"
             );
-            let result = Engine::new().unwrap().run(&format!("const b=velk.open({path:?}); JSON.stringify(b.getFunction('fill13').summary().inlineFunctions)"), None);
+            let result = Engine::new().unwrap().run(&format!("const b=vlk.open({path:?}); JSON.stringify(b.getFunction('fill13').summary().inlineFunctions)"), None);
             assert!(result.error.is_none(), "{:?}", result.error);
             let result: Value = serde_json::from_str(&result.output).unwrap();
             assert_eq!(result, expected);
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()
                 .unwrap();
-            let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":code}}});
+            let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":code}}});
             let output = common::mcp_request(child, &request);
             assert!(output.status.success());
             let response: Value = serde_json::from_slice(&output.stdout).unwrap();

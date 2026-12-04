@@ -1,19 +1,19 @@
 //! Properties every decompiled function should have. Current violations are
 //! listed in tests/golden/invariants.txt: a new one fails the test, and a fixed
-//! one must be removed from the list with `VELK_BLESS=1 cargo test --test invariants`.
+//! one must be removed from the list with `VLK_BLESS=1 cargo test --test invariants`.
 
 mod common;
 
 use std::collections::HashSet;
 use std::path::Path;
 
-use velk::ir::visit;
-use velk::ir::{FunctionIr, Stmt};
-use velk::loader::Function;
-use velk::render::structure::{Node, structure_best};
-use velk::service::Binary;
-use velk::target::Isa;
-use velk::types::CType;
+use vlk::ir::visit;
+use vlk::ir::{FunctionIr, Stmt};
+use vlk::loader::Function;
+use vlk::render::structure::{Node, structure_best};
+use vlk::service::Binary;
+use vlk::target::Isa;
+use vlk::types::CType;
 
 const BUDGETS: [usize; 4] = [0, 96, 240, 2000];
 
@@ -43,7 +43,7 @@ fn violations(path: &Path, fixture: &Path) -> Vec<String> {
         let label = format!(
             "{} {} {}",
             fixture.display(),
-            velk::addr::format(function.addr),
+            vlk::addr::format(function.addr),
             function.name.as_deref().unwrap_or("-")
         );
         for budget in BUDGETS {
@@ -99,7 +99,7 @@ fn violations(path: &Path, fixture: &Path) -> Vec<String> {
         for register in unassigned {
             found.push(format!(
                 "{label}: reads {} without assigning it",
-                velk::ir::reg_name(isa, register, 64)
+                vlk::ir::reg_name(isa, register, 64)
             ));
         }
     }
@@ -215,8 +215,8 @@ fn effect(stmt: &Stmt) -> String {
 fn effect_comparison_ignores_origins_and_retains_memory_operands() {
     let original = Stmt::Store {
         at: Some(0x10),
-        addr: velk::ir::Expr::Const(0x1000),
-        value: velk::ir::Expr::Const(7),
+        addr: vlk::ir::Expr::Const(0x1000),
+        value: vlk::ir::Expr::Const(7),
         width: 4,
     };
     let mut other = original.clone();
@@ -228,18 +228,18 @@ fn effect_comparison_ignores_origins_and_retains_memory_operands() {
     let Stmt::Store { value, .. } = &mut other else {
         panic!("a store");
     };
-    *value = velk::ir::Expr::Const(8);
+    *value = vlk::ir::Expr::Const(8);
     assert_ne!(effect(&other), effect(&original));
     let Stmt::Store { addr, value, .. } = &mut other else {
         panic!("a store");
     };
-    *value = velk::ir::Expr::Const(7);
-    *addr = velk::ir::Expr::Const(0x2000);
+    *value = vlk::ir::Expr::Const(7);
+    *addr = vlk::ir::Expr::Const(0x2000);
     assert_ne!(effect(&other), effect(&original));
     let Stmt::Store { addr, width, .. } = &mut other else {
         panic!("a store");
     };
-    *addr = velk::ir::Expr::Const(0x1000);
+    *addr = vlk::ir::Expr::Const(0x1000);
     *width = 8;
     assert_ne!(effect(&other), effect(&original));
 }
@@ -354,7 +354,7 @@ fn unassigned_reads(ir: &FunctionIr, isa: Isa) -> HashSet<u16> {
     }
     let mut written: HashSet<u16> = ir.params.iter().map(|param| param.index).collect();
     // A landing pad receives the exception and its selector.
-    written.extend([velk::ir::EXCEPTION, velk::ir::SELECTOR]);
+    written.extend([vlk::ir::EXCEPTION, vlk::ir::SELECTOR]);
     // A variadic function's further arguments arrive in the argument
     // registers its declaration leaves unnamed.
     if ir.variadic {

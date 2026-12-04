@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use flate2::read::GzDecoder;
 
 use super::{Database, Entry};
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 /// Returns all built-in library sets, including each entry's source set name.
 ///
@@ -82,18 +82,18 @@ fn string(reader: &mut Cursor<Vec<u8>>) -> String {
 }
 
 fn decode(compressed_bytes: &[u8], isa: Isa) -> Database {
-    velk_base::timing::scope!("sigs::decode");
+    vlk_base::timing::scope!("sigs::decode");
     let mut decoded = Vec::new();
     GzDecoder::new(compressed_bytes)
         .read_to_end(&mut decoded)
         .expect("embedded database is valid gzip");
     let mut reader = Cursor::new(decoded);
-    let mut magic = [0; 8];
+    let mut magic = [0; 7];
     reader
         .read_exact(&mut magic)
         .expect("embedded header is complete");
     assert_eq!(
-        &magic, b"VELKSIG1",
+        &magic, b"VLKSIG1",
         "embedded database has the expected format"
     );
     let mut sources = Vec::new();

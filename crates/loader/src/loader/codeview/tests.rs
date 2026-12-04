@@ -20,9 +20,9 @@ fn debug_fixtures_supply_names_signatures_and_fixed_locals() {
                 .expect("signature");
             assert_eq!(
                 types.params,
-                [(Some("x".into()), Some(velk_types::types::CType::U32))]
+                [(Some("x".into()), Some(vlk_types::types::CType::U32))]
             );
-            assert_eq!(types.ret, Some(velk_types::types::CType::I32));
+            assert_eq!(types.ret, Some(vlk_types::types::CType::I32));
             if level == 0 {
                 assert!(
                     types
@@ -216,7 +216,7 @@ fn damaged_msf_pages_and_type_streams_are_bounded() {
 #[test]
 fn partial_frame_register_writes_and_unknown_allocations_are_rejected() {
     let image = Image::from_code(
-        velk_base::target::Isa::X86_64,
+        vlk_base::target::Isa::X86_64,
         0x1000,
         vec![
             0x55, 0x48, 0x89, 0xe5, 0x31, 0xed, 0x48, 0x83, 0xec, 0x20, 0xc3,
@@ -224,7 +224,7 @@ fn partial_frame_register_writes_and_unknown_allocations_are_rejected() {
     );
     assert_eq!(locations::frame(&image, 0x1000, 11, 40), Some((-40, None)));
     let image = Image::from_code(
-        velk_base::target::Isa::X86_64,
+        vlk_base::target::Isa::X86_64,
         0x1000,
         vec![0x48, 0x29, 0xc4, 0xc3],
     );
@@ -242,12 +242,12 @@ fn arrays_preserve_element_counts_and_reject_fractional_sizes() {
     let layout = data.layout(0x1002, 16).expect("array layout");
     assert!(matches!(
         layout.kind,
-        velk_types::types::abi::LayoutKind::Array { count: 3, .. }
+        vlk_types::types::abi::LayoutKind::Array { count: 3, .. }
     ));
     assert_eq!(
         data.spelling(0x1002, 16),
-        Some(velk_types::types::CType::Array(Box::new(
-            velk_types::types::CType::I32
+        Some(vlk_types::types::CType::Array(Box::new(
+            vlk_types::types::CType::I32
         )))
     );
     array[8..10].copy_from_slice(&11u16.to_le_bytes());
@@ -296,10 +296,7 @@ fn dwarf_callee_declarations_remain_available_for_windows_images() {
         .unwrap()
         .addresses;
     assert!(!expected.is_empty());
-    for format in [
-        velk_base::target::Format::Pe,
-        velk_base::target::Format::Coff,
-    ] {
+    for format in [vlk_base::target::Format::Pe, vlk_base::target::Format::Coff] {
         image.format = format;
         assert_eq!(
             crate::loader::dwarf::calls::call_index(&image)

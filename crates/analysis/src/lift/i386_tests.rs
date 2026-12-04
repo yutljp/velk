@@ -1,11 +1,10 @@
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::FunctionIr;
-use velk_loader::loader::Image;
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::FunctionIr;
+use vlk_loader::loader::Image;
 
 fn execute_return_value(code: &[u8], registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u32 {
-    let program =
-        velk_program::program::Program::new(Image::from_code(Isa::I386, 0, code.to_vec()));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::I386, 0, code.to_vec()));
     let blocks = crate::lift::lift(&program, 0, code.len() as u64, &Default::default()).unwrap();
     let mut ir = FunctionIr::single_block(Isa::I386, vec![]);
     ir.blocks = blocks;
@@ -20,7 +19,7 @@ fn execute_return_value(code: &[u8], registers: &[(u16, u64)], memory: &[(u64, u
         step_limit: 1000,
     };
     match eval::run_with_machine(&ir, &setup, &|instruction, inputs| {
-        if instruction == velk_ir::ir::MachineInstruction::ReadFlags {
+        if instruction == vlk_ir::ir::MachineInstruction::ReadFlags {
             Ok(vec![(0x202 & !inputs[0]) | inputs[1]])
         } else {
             Err("machine state unavailable")

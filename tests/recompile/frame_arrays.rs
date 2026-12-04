@@ -58,14 +58,14 @@ fn check_against_original_with_flags(
             .clone();
         let printed = format!("printed_{function}");
         ir.name = Some(printed.clone());
-        let mut others = velk::render::Symbols::default();
+        let mut others = vlk::render::Symbols::default();
         for (other, at) in functions.iter().zip(&addresses) {
             if *at != address {
                 others.functions.insert(*at, (*other).into());
                 others.function_returns.insert(*at, CType::U32);
             }
         }
-        let code = velk::render::render(&ir, &[], &others, &[]);
+        let code = vlk::render::render(&ir, &[], &others, &[]);
         text.push_str(&code);
         printed_code.push(code.clone());
         for input in inputs {
@@ -226,7 +226,7 @@ fn optimized_frame_array_pointers_share_storage_and_loop_bounds() {
         let address = binary.find("frame_array").unwrap().addr;
         let code = binary.decompile(address, None, None).unwrap();
         assert!(
-            !code.contains("velk_entry_stack_pointer"),
+            !code.contains("vlk_entry_stack_pointer"),
             "{architecture}: {code}"
         );
         assert_eq!(

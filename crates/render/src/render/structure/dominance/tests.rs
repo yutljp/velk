@@ -1,7 +1,7 @@
 use super::structure;
 use crate::render::structure::Node;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
 
 fn cleanup_joins() -> FunctionIr {
     let branch = |target| Stmt::Br {
@@ -48,7 +48,7 @@ fn normal_cleanup_precedes_handlers_and_shared_tails_follow_predecessors() {
 #[test]
 fn cleanup_layout_preserves_each_entry_and_memory_smt() {
     use crate::render::structure::lower;
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     if !Proofs::available() {
         return;

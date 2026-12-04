@@ -2,13 +2,13 @@ use super::*;
 
 #[test]
 fn unknown_generic_prototypes_leave_linux_library_unloaded() {
-    if std::env::var_os("VELK_GENERIC_LOOKUP_CHILD").is_none() {
+    if std::env::var_os("VLK_GENERIC_LOOKUP_CHILD").is_none() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "prototypes::generated::tests::unknown_generic_prototypes_leave_linux_library_unloaded",
             ])
-            .env("VELK_GENERIC_LOOKUP_CHILD", "1")
+            .env("VLK_GENERIC_LOOKUP_CHILD", "1")
             .output()
             .unwrap();
         assert!(output.status.success(), "{output:?}");
@@ -66,9 +66,9 @@ fn target_library_entries_parse_only_when_looked_up() {
 
 #[test]
 fn unqualified_windows_names_leave_type_library_unloaded() {
-    use velk_loader::loader::{Function, NameSource};
+    use vlk_loader::loader::{Function, NameSource};
 
-    if std::env::var_os("VELK_PROTOTYPE_LOOKUP_CHILD").is_none() {
+    if std::env::var_os("VLK_PROTOTYPE_LOOKUP_CHILD").is_none() {
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
@@ -78,7 +78,7 @@ fn unqualified_windows_names_leave_type_library_unloaded() {
                 ),
                 "--nocapture",
             ])
-            .env("VELK_PROTOTYPE_LOOKUP_CHILD", "1")
+            .env("VLK_PROTOTYPE_LOOKUP_CHILD", "1")
             .output()
             .unwrap();
         assert!(
@@ -90,7 +90,7 @@ fn unqualified_windows_names_leave_type_library_unloaded() {
     assert!(WINDOWS.get().is_none());
     for isa in [Isa::I386, Isa::X86_64] {
         let mut program =
-            velk_program::program::Program::new(Image::from_code(isa, 0x1000, vec![0xc3]));
+            vlk_program::program::Program::new(Image::from_code(isa, 0x1000, vec![0xc3]));
         program.image.format = Format::Pe;
         program.image.functions.insert(
             0x1000,
@@ -104,7 +104,7 @@ fn unqualified_windows_names_leave_type_library_unloaded() {
                 library: None,
             },
         );
-        let symbols = velk_render::render::callee_names(&program);
+        let symbols = vlk_render::render::callee_names(&program);
         assert_eq!(symbols.functions[&0x1000], "reg_div");
         assert!(WINDOWS.get().is_none());
     }
@@ -119,7 +119,7 @@ fn guid_matches_require_complete_read_only_windows_data() {
         datasets["x86_64-w64-mingw32"].guids
     );
     for arch in ["x86_64", "i686"] {
-        let mut image = velk_analysis::lift::load(
+        let mut image = vlk_analysis::lift::load(
             &std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
                 .join(format!("tests/fixtures/com_{arch}.dll")),
         )
@@ -169,9 +169,9 @@ fn windows_vtables_retain_typed_methods_and_target_layouts() {
     for (target, data) in libraries {
         let width = if target.starts_with("i686") { 4 } else { 8 };
         let convention = if width == 4 {
-            velk_types::types::Convention::Stdcall
+            vlk_types::types::Convention::Stdcall
         } else {
-            velk_types::types::Convention::Win64
+            vlk_types::types::Convention::Win64
         };
         for interface in ["IUnknown", "IDispatch", "IStream"] {
             let name = format!("struct {interface}Vtbl");
@@ -274,15 +274,14 @@ fn i386_stdcall_import_cleanup_preserves_following_arguments() {
         0x00, 0x20, 0x00, 0x00, 0xc3,
     ];
     let size = code.len() as u64;
-    let mut program =
-        velk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
+    let mut program = vlk_program::program::Program::new(Image::from_code(Isa::I386, 0x1000, code));
     program.image.format = Format::Pe;
     program.image.imports.insert(0x2000, "GetFileType".into());
     program
         .image
         .qualified_imports
         .insert(0x2000, "kernel32.dll!GetFileType".into());
-    let function = velk_loader::loader::Function {
+    let function = vlk_loader::loader::Function {
         addr: 0x1000,
         size: Some(size),
         size_estimated: false,
@@ -295,11 +294,11 @@ fn i386_stdcall_import_cleanup_preserves_following_arguments() {
         .image
         .functions
         .insert(function.addr, function.clone());
-    let analysis = velk_analysis::analysis::analyze(&program, &function, None).unwrap();
-    let code = velk_render::render::render(
+    let analysis = vlk_analysis::analysis::analyze(&program, &function, None).unwrap();
+    let code = vlk_render::render::render(
         &analysis.ir,
         &[],
-        &velk_render::render::callee_names(&program),
+        &vlk_render::render::callee_names(&program),
         &[],
     );
     assert!(code.contains("GetFileType((void *)0x7)"), "{code}");
@@ -313,19 +312,19 @@ fn i386_import_conventions_and_cleanup_use_the_target_library() {
     image.format = Format::Pe;
     assert_eq!(
         i386_import(&image, "kernel32.dll!GetFileType"),
-        Some((velk_types::types::Convention::Stdcall, 4))
+        Some((vlk_types::types::Convention::Stdcall, 4))
     );
     assert_eq!(
         i386_import(&image, "kernel32.dll!GetLastError"),
-        Some((velk_types::types::Convention::Stdcall, 0))
+        Some((vlk_types::types::Convention::Stdcall, 0))
     );
     assert_eq!(
         i386_import(&image, "msvcrt.dll!calloc"),
-        Some((velk_types::types::Convention::Cdecl, 0))
+        Some((vlk_types::types::Convention::Cdecl, 0))
     );
     assert_eq!(
         i386_import(&image, "kernel32.dll!VirtualAlloc"),
-        Some((velk_types::types::Convention::Stdcall, 16))
+        Some((vlk_types::types::Convention::Stdcall, 16))
     );
     assert_eq!(i386_import(&image, "other.dll!GetFileType"), None);
     assert_eq!(

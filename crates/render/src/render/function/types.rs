@@ -50,15 +50,15 @@ pub(super) fn body_variable_types(
     ir: &FunctionIr,
     symbols: &FunctionSymbols<'_>,
     narrow_registers: &std::collections::HashSet<u16>,
-    float_return: Option<velk_types::types::Precision>,
+    float_return: Option<vlk_types::types::Precision>,
     incoming: Option<&stack_bytes::Plan>,
     logical: Option<&abi::Plan>,
 ) -> std::collections::BTreeMap<u16, CType> {
-    let mut variable_types = velk_analysis::analysis::variables::variable_types(
+    let mut variable_types = vlk_analysis::analysis::variables::variable_types(
         ir,
         narrow_registers,
         float_return,
-        velk_analysis::analysis::variables::MixedAccess::Bytes,
+        vlk_analysis::analysis::variables::MixedAccess::Bytes,
     );
     variable_types.extend(
         symbols
@@ -87,7 +87,7 @@ pub(super) fn readonly_floats(
     ir: &FunctionIr,
     float_entries: &std::collections::HashSet<u16>,
     written_registers: &std::collections::HashSet<u16>,
-) -> HashMap<u16, (String, velk_types::types::Precision)> {
+) -> HashMap<u16, (String, vlk_types::types::Precision)> {
     ir.params.iter()
         .filter(|param| float_entries.contains(&param.index) && !written_registers.contains(&param.index))
         .filter(|param| matches!(&param.ty, CType::Named(name) if name.split_whitespace().all(|word| matches!(word, "const" | "float" | "double"))))
@@ -110,7 +110,7 @@ pub(super) fn type_machine_integers(
         .map(|(index, _)| *index)
         .filter(|index| {
             written_registers.contains(index)
-                && velk_arch::arch::vector_half(ir.isa, *index).is_none()
+                && vlk_arch::arch::vector_half(ir.isa, *index).is_none()
                 && !ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
                     stmt.call_outputs()
                         .iter()
@@ -118,7 +118,7 @@ pub(super) fn type_machine_integers(
                 })
         })
         .collect();
-    let machine_widths = velk_analysis::analysis::widths::narrow_variables(
+    let machine_widths = vlk_analysis::analysis::widths::narrow_variables(
         ir,
         &machine_integers,
         narrow_registers,
@@ -133,18 +133,18 @@ pub(super) fn type_machine_integers(
 pub(super) fn float_registers(
     ir: &FunctionIr,
     variable_types: &std::collections::BTreeMap<u16, CType>,
-) -> HashMap<u16, velk_types::types::Precision> {
+) -> HashMap<u16, vlk_types::types::Precision> {
     variable_types
         .iter()
         .chain(
             ir.params
                 .iter()
-                .filter(|param| velk_arch::arch::vector_half(ir.isa, param.index).is_none())
+                .filter(|param| vlk_arch::arch::vector_half(ir.isa, param.index).is_none())
                 .map(|param| (&param.index, &param.ty)),
         )
         .filter_map(|(index, ty)| match ty.to_string().as_str() {
-            "double" => Some((*index, velk_types::types::Precision::Double)),
-            "float" => Some((*index, velk_types::types::Precision::Single)),
+            "double" => Some((*index, vlk_types::types::Precision::Double)),
+            "float" => Some((*index, vlk_types::types::Precision::Single)),
             _ => None,
         })
         .collect()
@@ -239,7 +239,7 @@ pub(super) fn plain_char_names(
             .filter(|(_, ty)| plain_char(ty))
             .map(|(index, _)| match names.get(index) {
                 Some(name) => (*name).to_owned(),
-                None => velk_ir::ir::reg_name(ir.isa, *index, 64),
+                None => vlk_ir::ir::reg_name(ir.isa, *index, 64),
             }),
     );
     plain_chars.extend(
@@ -298,7 +298,7 @@ pub(super) fn scaled_locals(
 /// The precision of each local typed `float` or `double`, by name.
 pub(super) fn local_floats(
     locals: &[super::super::locals::Local],
-) -> HashMap<String, velk_types::types::Precision> {
+) -> HashMap<String, vlk_types::types::Precision> {
     locals
         .iter()
         .flat_map(|local| local.named())
@@ -307,8 +307,8 @@ pub(super) fn local_floats(
                 return None;
             };
             let precision = match ty.to_string().as_str() {
-                "double" => velk_types::types::Precision::Double,
-                "float" => velk_types::types::Precision::Single,
+                "double" => vlk_types::types::Precision::Double,
+                "float" => vlk_types::types::Precision::Single,
                 _ => return None,
             };
             Some((local.name.clone(), precision))
@@ -332,22 +332,22 @@ pub(super) fn signed_locals(
 }
 
 pub(super) struct StructureMembers {
-    pub(super) members: HashMap<(String, i64), velk_types::types::Member>,
-    pub(super) member_views: HashMap<(String, i64), Vec<velk_types::types::Member>>,
+    pub(super) members: HashMap<(String, i64), vlk_types::types::Member>,
+    pub(super) member_views: HashMap<(String, i64), Vec<vlk_types::types::Member>>,
 }
 
 pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
     // Each field of a recovered structure, and for the fields that share a
     // cell, the union member naming each.
-    let mut member_views: HashMap<(String, i64), Vec<velk_types::types::Member>> = HashMap::new();
-    let mut members: HashMap<(String, i64), velk_types::types::Member> = ir
+    let mut member_views: HashMap<(String, i64), Vec<vlk_types::types::Member>> = HashMap::new();
+    let mut members: HashMap<(String, i64), vlk_types::types::Member> = ir
         .members
         .iter()
         .cloned()
         .map(|member| ((member.structure.clone(), member.offset), member))
         .collect();
     for structure in &ir.structures {
-        for (start, size, fields) in velk_types::types::unions::cells(&structure.fields) {
+        for (start, size, fields) in vlk_types::types::unions::cells(&structure.fields) {
             let Ok(start) = i64::try_from(start) else {
                 continue;
             };
@@ -355,7 +355,7 @@ pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
             if let [(_, ty)] = fields.as_slice() {
                 members.insert(
                     (structure.name.clone(), start),
-                    velk_types::types::Member {
+                    vlk_types::types::Member {
                         structure: structure.name.clone(),
                         offset: start,
                         name,
@@ -373,7 +373,7 @@ pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
                 let indexed = views
                     .iter()
                     .any(|(other, size, _)| size == width && *other != 0);
-                let member = velk_types::types::unions::member(
+                let member = vlk_types::types::unions::member(
                     *width,
                     *signed,
                     *offset,
@@ -387,7 +387,7 @@ pub(super) fn structure_members(ir: &FunctionIr) -> StructureMembers {
                 member_views
                     .entry((structure.name.clone(), at))
                     .or_default()
-                    .push(velk_types::types::Member {
+                    .push(vlk_types::types::Member {
                         structure: structure.name.clone(),
                         offset: at,
                         name: format!("{name}.{member}"),
@@ -411,20 +411,20 @@ pub(super) fn machine_registers(
     std::collections::HashSet<u16>,
 ) {
     let general = match ir.isa {
-        velk_base::target::Isa::I386 => 0..8,
-        velk_base::target::Isa::X86_64 => 0..16,
-        velk_base::target::Isa::AArch64 => 0..31,
-        velk_base::target::Isa::Arm32 => 0..15,
-        velk_base::target::Isa::RiscV64 => 0..31,
-        velk_base::target::Isa::Mips32 => 0..33,
-        velk_base::target::Isa::Unsupported => 0..0,
+        vlk_base::target::Isa::I386 => 0..8,
+        vlk_base::target::Isa::X86_64 => 0..16,
+        vlk_base::target::Isa::AArch64 => 0..31,
+        vlk_base::target::Isa::Arm32 => 0..15,
+        vlk_base::target::Isa::RiscV64 => 0..31,
+        vlk_base::target::Isa::Mips32 => 0..33,
+        vlk_base::target::Isa::Unsupported => 0..0,
     };
     let mut used = std::collections::HashSet::new();
     let mut written = std::collections::HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        written.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+        written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
         for value in stmt.operands() {
-            velk_ir::ir::visit::expr_reads(value, &mut used);
+            vlk_ir::ir::visit::expr_reads(value, &mut used);
         }
         if let Stmt::Assign { dest, .. } = stmt {
             used.insert(dest.index);
@@ -434,7 +434,7 @@ pub(super) fn machine_registers(
     let used = used
         .into_iter()
         .filter(|index| {
-            (general.contains(index) || velk_arch::arch::vector_half(ir.isa, *index).is_some())
+            (general.contains(index) || vlk_arch::arch::vector_half(ir.isa, *index).is_some())
                 && *index != stack_pointer(ir.isa)
         })
         .collect();

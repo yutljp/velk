@@ -4,17 +4,17 @@
 0x1122a 10 address_store symtab,unwind
 0x11234 24 address_branch symtab,unwind
 0x1124c 28 address_call symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t address_effect_value; /* address: 0x12268 */
 
 uint64_t address_effect();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1121c address_effect
 -- decompile
-/* velk pseudo-C: address_effect @ 0x1121c */
+/* vlk pseudo-C: address_effect @ 0x1121c */
 /* ref: 0x12268 .bss */
 void address_effect(int32_t a0) {
     address_effect_value = a0;
@@ -33,7 +33,7 @@ fn address_effect @ 0x1121c (size 10)
 
 == 0x11226 address_add
 -- decompile
-/* velk pseudo-C: address_add @ 0x11226 */
+/* vlk pseudo-C: address_add @ 0x11226 */
 int32_t address_add(int32_t a0) {
     return (uint32_t)a0 + 7;
 }
@@ -50,7 +50,7 @@ fn address_add @ 0x11226 (size 4)
 
 == 0x1122a address_store
 -- decompile
-/* velk pseudo-C: address_store @ 0x1122a */
+/* vlk pseudo-C: address_store @ 0x1122a */
 int32_t address_store(uint32_t *a0, uint32_t a1) {
     int32_t v1 = a1 + 3;
     *a0 = v1;
@@ -71,7 +71,7 @@ fn address_store @ 0x1122a (size 10)
 
 == 0x11234 address_branch
 -- decompile
-/* velk pseudo-C: address_branch @ 0x11234 */
+/* vlk pseudo-C: address_branch @ 0x11234 */
 int32_t address_branch(uint32_t *a0, uint64_t a1) {
     int32_t v2;
 
@@ -105,7 +105,7 @@ fn address_branch @ 0x11234 (size 24)
 
 == 0x1124c address_call
 -- decompile
-/* velk pseudo-C: address_call @ 0x1124c */
+/* vlk pseudo-C: address_call @ 0x1124c */
 int32_t address_call(int64_t a0) {
     address_effect((uint64_t)a0 << 32 >> 32);
     return (uint64_t)a0 + 7;

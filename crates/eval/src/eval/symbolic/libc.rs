@@ -6,9 +6,9 @@ use super::{Evaluation, Failure, State, Term};
 use crate::eval::emulation::hooks::{self, Hook};
 use crate::eval::emulation::io;
 use crate::symbolic::invalid;
-use velk_ir::ir::Expr;
-use velk_smt::smt;
-use velk_types::types::Convention;
+use vlk_ir::ir::Expr;
+use vlk_smt::smt;
+use vlk_types::types::Convention;
 
 #[derive(Clone, Copy)]
 enum IntegerKind {
@@ -86,14 +86,14 @@ impl State {
         else {
             return Err(invalid("invalid hook stack argument offset").into());
         };
-        let stack = match self.read_register(velk_arch::arch::stack_pointer(self.isa)) {
+        let stack = match self.read_register(vlk_arch::arch::stack_pointer(self.isa)) {
             Ok(term) => match self.resolve(term) {
                 Ok(stack) => stack,
                 Err(error) => return Err(error),
             },
             Err(error) => return Err(error.into()),
         };
-        let width = velk_arch::arch::pointer_bytes(self.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.isa);
         let address = super::super::emulation::stack_argument_address(
             stack.checked_add_signed(offset),
             (index - convention.arguments().len()) as u64,
@@ -484,7 +484,7 @@ impl State {
         binary: &dyn crate::emulation::Executable,
         convention: Convention,
     ) -> Evaluation<Term> {
-        if binary.image().format != velk_base::target::Format::Elf {
+        if binary.image().format != vlk_base::target::Format::Elf {
             return Err(invalid("signal model requires Linux ELF").into());
         }
         let signal = match self.number(binary, convention, 0) {
@@ -498,11 +498,11 @@ impl State {
             Ok(handler) => handler,
             Err(error) => return Err(error),
         };
-        let bits = u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8;
+        let bits = u32::from(vlk_arch::arch::pointer_bytes(self.isa)) * 8;
         if let Err(error) = self.require_defined(&handler, bits) {
             return Err(error.into());
         }
-        let mask = velk_ir::ir::semantics::mask(bits);
+        let mask = vlk_ir::ir::semantics::mask(bits);
         let invalid_handler = format!(
             "(= (bvand {} {}) {})",
             handler.text,
@@ -959,11 +959,11 @@ impl State {
         }
         let long_bits = if matches!(
             binary.image().format,
-            velk_base::target::Format::Pe | velk_base::target::Format::Coff
+            vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
         ) {
             32
         } else {
-            u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8
+            u32::from(vlk_arch::arch::pointer_bytes(self.isa)) * 8
         };
         let integer_kind = match hook {
             Hook::Integer => IntegerKind::Strtol,
@@ -998,7 +998,7 @@ impl State {
                     binary.image(),
                     end,
                     &Term::constant(address),
-                    velk_arch::arch::pointer_bytes(self.isa),
+                    vlk_arch::arch::pointer_bytes(self.isa),
                 ) {
                     return Err(error.into());
                 }
@@ -1400,7 +1400,7 @@ impl State {
         }
         let (bits, unsigned) = match kind {
             IntegerKind::Scan => (
-                u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8,
+                u32::from(vlk_arch::arch::pointer_bytes(self.isa)) * 8,
                 false,
             ),
             IntegerKind::Strtol => (long_bits, false),
@@ -1410,7 +1410,7 @@ impl State {
         };
         let negative_limit = 1u64 << (bits - 1);
         let positive_limit = if unsigned {
-            velk_ir::ir::semantics::mask(bits)
+            vlk_ir::ir::semantics::mask(bits)
         } else {
             negative_limit - 1
         };
@@ -1818,8 +1818,8 @@ impl State {
     pub(super) fn initialize_streams(
         &mut self,
         binary: &dyn crate::emulation::Executable,
-    ) -> velk_base::error::Result<()> {
-        let width = velk_arch::arch::pointer_bytes(self.isa);
+    ) -> vlk_base::error::Result<()> {
+        let width = vlk_arch::arch::pointer_bytes(self.isa);
         let memory = match self.mapped_memory(binary.image()) {
             Ok(value) => value,
             Err(error) => return Err(error),
@@ -1941,7 +1941,7 @@ impl State {
         }
         let length = bytes.len();
         bytes.push(Term::constant(0));
-        let width = velk_arch::arch::pointer_bytes(self.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.isa);
         let load = |address| Expr::Load {
             addr: Box::new(Expr::Const(address)),
             width,

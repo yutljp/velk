@@ -1,14 +1,14 @@
 # arm32/strings.arm.O2.elf: elf arm32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20118 20 pick symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t kName; /* address: 0x3012c */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20118 pick
 -- decompile
-/* velk pseudo-C: pick @ 0x20118 */
+/* vlk pseudo-C: pick @ 0x20118 */
 /* ref: 0x3012c .data */
 int pick(void) {
     return *(uint8_t *)(kName + 2);

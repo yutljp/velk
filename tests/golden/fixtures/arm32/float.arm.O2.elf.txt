@@ -4,16 +4,16 @@
 0x20148 12 truncate_to_int symtab,dwarf
 0x20154 12 widen symtab,dwarf
 0x20160 24 compare_doubles symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <math.h>
 #include <stdint.h>
 
 uint64_t sub_20134();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20104 average
 -- decompile
-/* velk pseudo-C: average @ 0x20104 */
+/* vlk pseudo-C: average @ 0x20104 */
 double average(int64_t a0, int32_t a1) {
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
     if (a1 < 1) {
@@ -41,7 +41,7 @@ fn average @ 0x20104 (size 56)
 
 == 0x2013c lerp
 -- decompile
-/* velk pseudo-C: lerp @ 0x2013c */
+/* vlk pseudo-C: lerp @ 0x2013c */
 float lerp(int32_t a0) {
     uint64_t v3;
     uint64_t v4;
@@ -68,7 +68,7 @@ fn lerp @ 0x2013c (size 12)
 
 == 0x20148 truncate_to_int
 -- decompile
-/* velk pseudo-C: truncate_to_int @ 0x20148 */
+/* vlk pseudo-C: truncate_to_int @ 0x20148 */
 int32_t truncate_to_int(void) {
     uint64_t v3;
 
@@ -93,7 +93,7 @@ fn truncate_to_int @ 0x20148 (size 12)
 
 == 0x20154 widen
 -- decompile
-/* velk pseudo-C: widen @ 0x20154 */
+/* vlk pseudo-C: widen @ 0x20154 */
 double widen(int32_t a0) {
     uint64_t v3;
 
@@ -118,7 +118,7 @@ fn widen @ 0x20154 (size 12)
 
 == 0x20160 compare_doubles
 -- decompile
-/* velk pseudo-C: compare_doubles @ 0x20160 */
+/* vlk pseudo-C: compare_doubles @ 0x20160 */
 int32_t compare_doubles(void) {
     uint64_t v4;
     uint64_t v5;

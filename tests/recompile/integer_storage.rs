@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
 
 #[test]
 fn ignored_calls_keep_explicit_results_before_a_shared_epilogue() {
@@ -62,7 +62,7 @@ fn folded_calls_keep_the_temporary_integer_conversion() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::types::CallKind::Invoke,
+                        kind: vlk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,
@@ -102,14 +102,14 @@ fn folded_calls_keep_the_temporary_integer_conversion() {
                 ],
             );
             ir.value_types.insert(VARIABLE_BASE, ty.clone());
-            let mut symbols = velk::render::Symbols {
+            let mut symbols = vlk::render::Symbols {
                 functions: [(0x1000, "small_result".into())].into(),
                 ..Default::default()
             };
             if op == BinOp::Sar {
                 symbols.function_returns.insert(0x1000, CType::U64);
             }
-            let printed = velk::render::render(&ir, &[], &symbols, &[]);
+            let printed = vlk::render::render(&ir, &[], &symbols, &[]);
             if op != BinOp::Sar || ty == CType::I64 {
                 assert!(printed.contains("64_t)(small_result())"), "{printed}");
             }
@@ -212,7 +212,7 @@ fn fused_memory_updates_keep_the_original_operand() {
             statements,
         );
         let original = ir.clone();
-        velk::passes::memory::fuse_load_op_store(&mut ir);
+        vlk::passes::memory::fuse_load_op_store(&mut ir);
         let mut candidate = printed_candidate(
             ir,
             vec![vec![REGION, 0xffff_ffff, 0xfffa], vec![REGION, 0, 1]],
@@ -299,7 +299,7 @@ fn fused_memory_updates_keep_truncation_and_memory_order() {
                 statements,
             );
             let original = ir.clone();
-            velk::passes::memory::fuse_load_op_store(&mut ir);
+            vlk::passes::memory::fuse_load_op_store(&mut ir);
             let mut candidate = printed_candidate(ir, vec![vec![REGION]]);
             candidate.ir = original;
             candidates.push(candidate);
@@ -373,7 +373,7 @@ fn data_page_bases_use_the_data_address() {
     );
     ir.isa = Isa::AArch64;
     ir.convention = Convention::Aapcs64;
-    let printed = velk::render::render(&ir, &[], &Default::default(), &[(0x1000019d0, 256)]);
+    let printed = vlk::render::render(&ir, &[], &Default::default(), &[(0x1000019d0, 256)]);
     assert!(!printed.contains("0x100001000"), "{printed}");
     assert!(printed.contains("0x1000019d0"), "{printed}");
     syntax::run_printed(

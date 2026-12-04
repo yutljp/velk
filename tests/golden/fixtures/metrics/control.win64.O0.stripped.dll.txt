@@ -6,13 +6,13 @@
 0x1800011d0 104 - unwind,prologue
 0x180001240 94 - unwind,prologue
 0x1800012a0 149 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 int32_t sub_180001000(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
@@ -64,7 +64,7 @@ fn <unnamed> @ 0x180001000 (size 138)
 
 == 0x180001090 -
 -- decompile
-/* velk pseudo-C: sub_180001090 @ 0x180001090 */
+/* vlk pseudo-C: sub_180001090 @ 0x180001090 */
 int32_t sub_180001090(int32_t a0, int32_t a1, uint32_t *a2) {
     uint32_t result; /* [sp-14] */
 
@@ -103,7 +103,7 @@ fn <unnamed> @ 0x180001090 (size 78)
 
 == 0x1800010e0 -
 -- decompile
-/* velk pseudo-C: sub_1800010e0 @ 0x1800010e0 */
+/* vlk pseudo-C: sub_1800010e0 @ 0x1800010e0 */
 /* ref: 0x180002000 .rdata */
 int32_t sub_1800010e0(int32_t a0) {
     uint32_t result; /* [sp-8] */
@@ -161,7 +161,7 @@ fn <unnamed> @ 0x1800010e0 (size 112)
 
 == 0x180001150 -
 -- decompile
-/* velk pseudo-C: sub_180001150 @ 0x180001150 */
+/* vlk pseudo-C: sub_180001150 @ 0x180001150 */
 int32_t sub_180001150(int32_t a0) {
     if ((uint32_t)a0 - 1 == 0) {
         return 10;
@@ -221,7 +221,7 @@ fn <unnamed> @ 0x180001150 (size 117)
 
 == 0x1800011d0 -
 -- decompile
-/* velk pseudo-C: sub_1800011d0 @ 0x1800011d0 */
+/* vlk pseudo-C: sub_1800011d0 @ 0x1800011d0 */
 int32_t sub_1800011d0(uint32_t *a0, int32_t a1) {
     uint8_t result; /* [sp-11] */
 
@@ -271,7 +271,7 @@ fn <unnamed> @ 0x1800011d0 (size 104)
 
 == 0x180001240 -
 -- decompile
-/* velk pseudo-C: sub_180001240 @ 0x180001240 */
+/* vlk pseudo-C: sub_180001240 @ 0x180001240 */
 int32_t sub_180001240(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
@@ -311,7 +311,7 @@ fn <unnamed> @ 0x180001240 (size 94)
 
 == 0x1800012a0 -
 -- decompile
-/* velk pseudo-C: sub_1800012a0 @ 0x1800012a0 */
+/* vlk pseudo-C: sub_1800012a0 @ 0x1800012a0 */
 int32_t sub_1800012a0(uint32_t *a0, int32_t a1, int32_t a2) {
     int32_t i; /* [sp-1c] */
 

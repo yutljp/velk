@@ -1,22 +1,22 @@
 //! Deterministic thread-local state for bounded execution, without a runtime loader.
 
 use crate::emulation::Memory;
-use velk_base::addr::Word;
-use velk_base::target::{Format, Isa};
-use velk_loader::loader::Image;
+use vlk_base::addr::Word;
+use vlk_base::target::{Format, Isa};
+use vlk_loader::loader::Image;
 
 pub(crate) fn register(image: &Image) -> Option<u16> {
     if image.format == Format::Pe {
         match image.isa {
-            Isa::X86_64 => return Some(velk_arch::arch::x86::GS_BASE),
-            Isa::I386 => return Some(velk_arch::arch::x86::FS_BASE),
+            Isa::X86_64 => return Some(vlk_arch::arch::x86::GS_BASE),
+            Isa::I386 => return Some(vlk_arch::arch::x86::FS_BASE),
             _ => {}
         }
     }
     match image.isa {
-        Isa::X86_64 => Some(velk_arch::arch::x86::FS_BASE),
-        Isa::I386 => Some(velk_arch::arch::x86::GS_BASE),
-        Isa::AArch64 => Some(velk_arch::arch::aarch64::TPIDR_EL0),
+        Isa::X86_64 => Some(vlk_arch::arch::x86::FS_BASE),
+        Isa::I386 => Some(vlk_arch::arch::x86::GS_BASE),
+        Isa::AArch64 => Some(vlk_arch::arch::aarch64::TPIDR_EL0),
         _ => None,
     }
 }
@@ -33,7 +33,7 @@ pub(crate) fn initial(
         },
         None => 0x6a09_e667_bb67_ae00,
     };
-    let width = velk_arch::arch::pointer_bytes(image.isa);
+    let width = vlk_arch::arch::pointer_bytes(image.isa);
     let mut words = Vec::new();
     if image.format == Format::Pe && matches!(image.isa, Isa::X86_64 | Isa::I386) {
         let offset = if width == 8 { 0x30 } else { 0x18 };
@@ -111,7 +111,7 @@ mod tests {
                 let expected = 0xfedcba9876543200u64.to_le_bytes();
                 assert_eq!(
                     actual,
-                    expected[..usize::from(velk_arch::arch::pointer_bytes(isa))]
+                    expected[..usize::from(vlk_arch::arch::pointer_bytes(isa))]
                 );
             }
         }

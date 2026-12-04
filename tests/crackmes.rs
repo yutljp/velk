@@ -7,9 +7,9 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::ir::{BinOp, Cond, Expr};
-use velk::service::Binary;
-use velk::symbolic::{self, Options, State, Term};
+use vlk::ir::{BinOp, Cond, Expr};
+use vlk::service::Binary;
+use vlk::symbolic::{self, Options, State, Term};
 
 fn fixtures() -> &'static Path {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
@@ -190,7 +190,7 @@ fn cli_javascript_and_mcp_agree_on_table_and_vector_searches() {
     if !solver_available() {
         return;
     }
-    let engine = velk::script::Engine::new().expect("script engine");
+    let engine = vlk::script::Engine::new().expect("script engine");
     for fixture in [
         "x86_64-O0-table-protected.elf",
         "aarch64-O2-sum-protected-tpidr.elf",
@@ -215,7 +215,7 @@ fn cli_javascript_and_mcp_agree_on_table_and_vector_searches() {
             };
             options["tlsBase"] = json!("0x31000000");
             options["canary"] = json!("0xfedcba9876543200");
-            let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+            let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
             let option_flag = if action == "emulate" {
                 "--emulation-options"
             } else {
@@ -270,7 +270,7 @@ fn cli_javascript_and_mcp_agree_on_table_and_vector_searches() {
             }
             let outcome = engine.run(
                 &format!(
-                    "velk.open({}).{action}({},{options})",
+                    "vlk.open({}).{action}({},{options})",
                     json!(path),
                     json!(start)
                 ),
@@ -281,7 +281,7 @@ fn cli_javascript_and_mcp_agree_on_table_and_vector_searches() {
                 serde_json::from_str::<Value>(&outcome.output).expect("JS report"),
                 cli
             );
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -291,7 +291,7 @@ fn cli_javascript_and_mcp_agree_on_table_and_vector_searches() {
                 child,
                 &json!({
                     "jsonrpc":"2.0","id":1,"method":"tools/call",
-                    "params":{"name":format!("velk_{action}"),
+                    "params":{"name":format!("vlk_{action}"),
                         "arguments":{"path":path,"start":start,"options":options}}
                 }),
             );
@@ -397,7 +397,7 @@ fn protected_crackmes_emulate_explore_and_replay() {
                             Value::Number(number) => number.as_u64().expect("guard"),
                             _ => 0x6a09e667bb67ae00,
                         };
-                        let report = velk::emulation::run(
+                        let report = vlk::emulation::run(
                             &binary,
                             "main",
                             &serde_json::from_value(options).expect("protected emulation options"),
@@ -417,10 +417,10 @@ fn protected_crackmes_emulate_explore_and_replay() {
                         let base = overrides["tlsBase"].as_str().unwrap_or("0x20000000");
                         assert_eq!(report.registers[register], base);
                     }
-                    let report = velk::emulation::run(
+                    let report = vlk::emulation::run(
                         &binary,
                         "corrupt_guard",
-                        &velk::emulation::Options::default(),
+                        &vlk::emulation::Options::default(),
                         None,
                     )
                     .expect("corrupted guard execution");

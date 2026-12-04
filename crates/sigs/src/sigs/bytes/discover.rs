@@ -8,10 +8,10 @@ use yaxpeax_arm::armv7::{InstDecoder, Opcode, Operand};
 
 use super::{MIN_BYTES, normalize};
 use crate::sigs::Database;
-use velk_base::deadline::passed;
-use velk_base::error::Result;
-use velk_base::target::Isa;
-use velk_loader::loader::{ArmMode, Function, Image, NameSource};
+use vlk_base::deadline::passed;
+use vlk_base::error::Result;
+use vlk_base::target::Isa;
+use vlk_loader::loader::{ArmMode, Function, Image, NameSource};
 
 mod unwind;
 
@@ -149,7 +149,7 @@ fn call_targets(image: &Image, deadline: Option<Instant>) -> Result<BTreeSet<u64
         let mut reader = ReaderBuilder::<u32, u8>::read_at(bytes, 0);
         let instruction = match decoder.decode(&mut reader) {
             Ok(instruction) => instruction,
-            Err(_) if velk_analysis::lift::arm32_position_independent_instruction(bytes) => {
+            Err(_) if vlk_analysis::lift::arm32_position_independent_instruction(bytes) => {
                 if let Some(next) = pc.checked_add(4) {
                     pending.push_back(next);
                 }

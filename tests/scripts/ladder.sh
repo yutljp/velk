@@ -10,7 +10,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 # A cache left beside a fixture by one run would decide what the next prints.
-export VELK_CACHE="${VELK_CACHE:-off}"
+export VLK_CACHE="${VLK_CACHE:-off}"
 FIXTURES_DIR=tests/fixtures
 
 BIN=${BIN:-}
@@ -28,7 +28,7 @@ done
 
 # A binary given in BIN is checked as built; otherwise the debug build is.
 if [ -z "$BIN" ]; then
-  BIN=${CARGO_TARGET_DIR:-target}/debug/velk
+  BIN=${CARGO_TARGET_DIR:-target}/debug/vlk
   cargo build --quiet || { echo "cargo build failed" >&2; exit 1; }
 fi
 [ -x "$BIN" ] || { echo "missing $BIN" >&2; exit 1; }

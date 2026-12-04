@@ -16,15 +16,15 @@ pub(crate) mod symbolic;
 mod syscalls;
 pub mod trials;
 
-use velk_ir::ir::semantics::{holds, mask, operand_width, sign_extend};
-use velk_ir::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
+use vlk_ir::ir::semantics::{holds, mask, operand_width, sign_extend};
+use vlk_ir::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
 
 pub const STACK_TOP: u64 = 0x7fff_ff00_0000;
 
 /// The initial stack address, within the architecture's address space.
 #[must_use]
-pub fn stack_top(isa: velk_base::target::Isa) -> u64 {
-    if velk_arch::arch::pointer_bytes(isa) == 4 {
+pub fn stack_top(isa: vlk_base::target::Isa) -> u64 {
+    if vlk_arch::arch::pointer_bytes(isa) == 4 {
         0x7f00_0000
     } else {
         STACK_TOP
@@ -77,7 +77,7 @@ enum Flow {
 struct Machine<'a> {
     strict_memory: Option<crate::emulation::Memory<'a>>,
     source: Option<&'a MachineSource<'a>>,
-    isa: velk_base::target::Isa,
+    isa: vlk_base::target::Isa,
     /// Whether memory holds the most significant byte of a value first.
     big_endian: bool,
     convention: &'a Convention<'a>,
@@ -92,7 +92,7 @@ struct Machine<'a> {
 /// Supplies raw instruction outputs in their declared order. For `WriteFlags`,
 /// return the effective flags after privilege and reserved-bit restrictions.
 pub type MachineSource<'a> =
-    dyn Fn(velk_ir::ir::MachineInstruction, &[u64]) -> Result<Vec<u64>, &'static str> + 'a;
+    dyn Fn(vlk_ir::ir::MachineInstruction, &[u64]) -> Result<Vec<u64>, &'static str> + 'a;
 
 #[must_use]
 pub fn run(ir: &FunctionIr, setup: &Setup<'_>) -> Outcome {
@@ -186,7 +186,7 @@ impl<'a> Machine<'a> {
         }
         machine
             .registers
-            .insert(velk_arch::arch::stack_pointer(ir.isa), stack_top(ir.isa));
+            .insert(vlk_arch::arch::stack_pointer(ir.isa), stack_top(ir.isa));
         for (addr, value) in setup.memory {
             machine.store(*addr, *value, 8);
         }
@@ -196,13 +196,13 @@ impl<'a> Machine<'a> {
 
 fn memory_outside_stack(
     memory: &HashMap<u64, u8>,
-    isa: velk_base::target::Isa,
+    isa: vlk_base::target::Isa,
 ) -> BTreeMap<u64, u8> {
     let top = stack_top(isa);
     memory
         .iter()
         .filter(|(addr, _)| {
-            !(top - velk_arch::arch::STACK_SPAN..top + velk_arch::arch::STACK_SPAN).contains(*addr)
+            !(top - vlk_arch::arch::STACK_SPAN..top + vlk_arch::arch::STACK_SPAN).contains(*addr)
         })
         .map(|(addr, byte)| (*addr, *byte))
         .collect()
@@ -211,9 +211,9 @@ fn memory_outside_stack(
 /// The NaN an x86 SSE operation gives, where the processor running the
 /// tests would give its own: the first NaN operand made quiet, or with none
 /// the negative quiet NaN x86 calls indefinite.
-fn x86_nan(op: velk_ir::ir::Operation, args: &[u64], result: u64) -> u64 {
-    use velk_ir::ir::Operation;
-    use velk_types::types::Precision;
+fn x86_nan(op: vlk_ir::ir::Operation, args: &[u64], result: u64) -> u64 {
+    use vlk_ir::ir::Operation;
+    use vlk_types::types::Precision;
     let (Operation::FloatAdd(precision)
     | Operation::FloatSub(precision)
     | Operation::FloatMul(precision)
@@ -264,7 +264,7 @@ impl Machine<'_> {
             .get(&index)
             .copied()
             .unwrap_or_else(|| hash(self.seed, 0x1_0000 + u64::from(index)));
-        if velk_arch::arch::narrow_registers(self.isa).contains(&index) {
+        if vlk_arch::arch::narrow_registers(self.isa).contains(&index) {
             value & 0xffff_ffff
         } else {
             value
@@ -340,14 +340,14 @@ impl Machine<'_> {
                         Err(reason) => return Err(reason),
                     }
                 }
-                if self.strict_memory.is_some() && *op == velk_ir::ir::Operation::Undefined {
+                if self.strict_memory.is_some() && *op == vlk_ir::ir::Operation::Undefined {
                     return Err("undefined operation result");
                 }
-                if velk_ir::ir::semantics::faults(*op, &values) {
+                if vlk_ir::ir::semantics::faults(*op, &values) {
                     return Err("division by zero");
                 }
-                let result = velk_ir::ir::semantics::apply(*op, &values);
-                if self.isa == velk_base::target::Isa::X86_64 {
+                let result = vlk_ir::ir::semantics::apply(*op, &values);
+                if self.isa == vlk_base::target::Isa::X86_64 {
                     x86_nan(*op, &values, result)
                 } else {
                     result
@@ -428,7 +428,7 @@ impl Machine<'_> {
                     },
                 );
                 let bits = operand_width(lhs, rhs);
-                match velk_ir::ir::semantics::scalar(*op, a, b, bits) {
+                match vlk_ir::ir::semantics::scalar(*op, a, b, bits) {
                     Some(value) => value,
                     None => return Err("division by zero"),
                 }
@@ -447,7 +447,7 @@ impl Machine<'_> {
             Some(index) => Flow::Block(*index),
             None => {
                 self.call(Some(target));
-                Flow::Return(self.register(velk_arch::arch::RETURN))
+                Flow::Return(self.register(vlk_arch::arch::RETURN))
             }
         }
     }
@@ -455,7 +455,7 @@ impl Machine<'_> {
     /// A call the code leaves by, passing what the convention passes; it
     /// changes what the convention lets it.
     fn call(&mut self, target: Option<u64>) {
-        let target = target.map(|target| velk_arch::arch::code_address(self.isa, target));
+        let target = target.map(|target| vlk_arch::arch::code_address(self.isa, target));
         let arguments = self
             .convention
             .arguments
@@ -567,7 +567,7 @@ impl Machine<'_> {
                             Ok(value) => value,
                             Err(reason) => return Err(reason),
                         };
-                        let target = velk_arch::arch::code_address(self.isa, target);
+                        let target = vlk_arch::arch::code_address(self.isa, target);
                         match self.jump(target) {
                             Flow::Block(index) => {
                                 next = index;
@@ -616,7 +616,7 @@ impl Machine<'_> {
                             }),
                             None => *target,
                         }
-                        .map(|target| velk_arch::arch::code_address(self.isa, target));
+                        .map(|target| vlk_arch::arch::code_address(self.isa, target));
                         let arguments = match args {
                             Some(args) => {
                                 match args
@@ -710,20 +710,20 @@ impl Machine<'_> {
     /// or one whose outputs the machine source supplied by the caller computes.
     fn machine_statement(
         &mut self,
-        instruction: &velk_ir::ir::MachineInstruction,
+        instruction: &vlk_ir::ir::MachineInstruction,
         inputs: &[Expr],
         outputs: &[RegRef],
     ) -> Result<(), &'static str> {
-        if *instruction == velk_ir::ir::MachineInstruction::ArmCacheZero {
+        if *instruction == vlk_ir::ir::MachineInstruction::ArmCacheZero {
             return Err("cache maintenance requires external memory state");
         }
         if matches!(
             instruction,
-            velk_ir::ir::MachineInstruction::ArmExclusive { .. }
+            vlk_ir::ir::MachineInstruction::ArmExclusive { .. }
         ) {
             return Err("exclusive access requires an external memory monitor");
         }
-        if let velk_ir::ir::MachineInstruction::ArmLoadAcquire { width } = instruction {
+        if let vlk_ir::ir::MachineInstruction::ArmLoadAcquire { width } = instruction {
             let Some(input) = inputs.first() else {
                 return Err("missing acquire-load address");
             };
@@ -737,8 +737,8 @@ impl Machine<'_> {
             }
             return Ok(());
         }
-        if let velk_ir::ir::MachineInstruction::Atomic { op, width, .. } = instruction {
-            use velk_ir::ir::AtomicOp;
+        if let vlk_ir::ir::MachineInstruction::Atomic { op, width, .. } = instruction {
+            use vlk_ir::ir::AtomicOp;
             let mut args = Vec::new();
             for input in inputs {
                 match self.eval(input) {
@@ -788,7 +788,7 @@ impl Machine<'_> {
         if values.len() != outputs.len() {
             return Err("invalid machine-state output count");
         }
-        if *instruction == velk_ir::ir::MachineInstruction::ReadFlags {
+        if *instruction == vlk_ir::ir::MachineInstruction::ReadFlags {
             values[0] = (values[0] & !(arguments[0] | 0x30000)) | arguments[1];
         }
         for (dest, value) in outputs.iter().zip(values) {

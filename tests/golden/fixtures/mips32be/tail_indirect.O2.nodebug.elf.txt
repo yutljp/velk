@@ -1,13 +1,13 @@
 # mips32be/tail_indirect.O2.nodebug.elf: elf mips32 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20150 32 via_ptr symtab
 0x20170 24 after_ptr symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 via_ptr
 -- decompile
-/* velk pseudo-C: via_ptr @ 0x20150 */
+/* vlk pseudo-C: via_ptr @ 0x20150 */
 int32_t via_ptr(int32_t a0, uint32_t a1) {
     return ((uint32_t (*)())(uint32_t)a0)(a1 + 1);
 }
@@ -25,7 +25,7 @@ fn via_ptr @ 0x20150 (size 32)
 
 == 0x20170 after_ptr
 -- decompile
-/* velk pseudo-C: after_ptr @ 0x20170 */
+/* vlk pseudo-C: after_ptr @ 0x20170 */
 int32_t after_ptr(uint32_t a0) {
     return a0 + 5;
 }

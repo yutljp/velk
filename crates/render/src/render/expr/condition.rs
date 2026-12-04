@@ -1,7 +1,7 @@
 use super::operation::{is_comparison, render_operation};
 use super::{Ctx, load, print};
 use crate::render::int::{ALL, Int, Printed, converted, value_width};
-use velk_ir::ir::{BinOp, Cond, Expr};
+use vlk_ir::ir::{BinOp, Cond, Expr};
 
 pub(crate) fn condition(cond: Cond, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>) -> String {
     if matches!(cond, Cond::Eq | Cond::Ne)
@@ -89,7 +89,7 @@ pub(crate) fn condition(cond: Cond, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>) -> St
         && !common.signed
         && !(below_sign(&a, lhs) && below_sign(&b, rhs))
     {
-        let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+        let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
         a = a.cast(bits, true, bits);
         b = b.cast(bits, true, bits);
     }
@@ -142,22 +142,22 @@ fn reading(cond: Cond) -> Reading {
 /// otherwise is cast to the type of that width and sign.
 fn compared(cond: Cond, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>) -> [Printed; 2] {
     let reading = reading(cond);
-    let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+    let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
     let side = |side: &Expr| match side {
         // A signed comparison reads a constant with the top bit of the
         // operands' width set as the negative number it is.
         Expr::Const(value)
             if reading == Reading::Signed
-                && *value & velk_ir::ir::semantics::mask(bits) == *value
+                && *value & vlk_ir::ir::semantics::mask(bits) == *value
                 && (*value >> (bits - 1)) & 1 == 1 =>
         {
             super::signed_constant(*value, bits)
         }
         _ if bits == 64
-            && velk_analysis::passes::frame_slots::frame_slot(
+            && vlk_analysis::passes::frame_slots::frame_slot(
                 side,
                 0,
-                velk_arch::arch::stack_pointer(ctx.isa),
+                vlk_arch::arch::stack_pointer(ctx.isa),
             )
             .is_some() =>
         {
@@ -181,10 +181,10 @@ fn compared(cond: Cond, lhs: &Expr, rhs: &Expr, ctx: &Ctx<'_>) -> [Printed; 2] {
         for (index, expr) in exprs.iter().enumerate() {
             if sides[index].is_pointer()
                 && sides[1 - index].is_pointer()
-                && velk_analysis::passes::frame_slots::frame_slot(
+                && vlk_analysis::passes::frame_slots::frame_slot(
                     expr,
                     0,
-                    velk_arch::arch::stack_pointer(ctx.isa),
+                    vlk_arch::arch::stack_pointer(ctx.isa),
                 )
                 .is_some()
                 && crate::render::naming::pointer_target(expr, ctx)
@@ -262,7 +262,7 @@ fn reread(printed: &Printed, expr: &Expr, reading: Reading, bits: u32, ctx: &Ctx
             op: BinOp::And,
             lhs,
             rhs,
-        } if matches!(rhs.as_ref(), Expr::Const(mask) if *mask == velk_ir::ir::semantics::mask(bits)) => {
+        } if matches!(rhs.as_ref(), Expr::Const(mask) if *mask == vlk_ir::ir::semantics::mask(bits)) => {
             Some(lhs.as_ref())
         }
         _ => None,

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::fmt;
 use std::sync::{Mutex, OnceLock};
 
-use velk_types::types::CType;
+use vlk_types::types::CType;
 
 /// The parameter and result types inferred for a function.
 #[derive(Clone)]

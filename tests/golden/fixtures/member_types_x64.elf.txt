@@ -1,12 +1,12 @@
 # member_types_x64.elf: elf x86_64 0x201160, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x201160 36 read_outer symtab,entry,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201160 read_outer
 -- decompile
-/* velk pseudo-C: read_outer @ 0x201160 */
+/* vlk pseudo-C: read_outer @ 0x201160 */
 struct inner { __attribute__((aligned(4))) unsigned int head; };
 struct outer {
     __attribute__((aligned(8))) struct inner first;

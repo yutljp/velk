@@ -2,10 +2,10 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::{Block, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Block, Expr, FunctionIr, Stmt};
 
 pub(super) fn remove(ir: &mut FunctionIr) -> usize {
-    velk_base::timing::scope!("deobfuscation::dispatcher");
+    vlk_base::timing::scope!("deobfuscation::dispatcher");
     if !ir
         .blocks
         .iter()
@@ -14,7 +14,7 @@ pub(super) fn remove(ir: &mut FunctionIr) -> usize {
     {
         return 0;
     }
-    if !ir.landing_pads.is_empty() || ir.blocks.iter().any(velk_ir::ir::cfg::opaque) {
+    if !ir.landing_pads.is_empty() || ir.blocks.iter().any(vlk_ir::ir::cfg::opaque) {
         return 0;
     }
     let starts: HashSet<u64> = ir.blocks.iter().map(|block| block.start).collect();
@@ -68,11 +68,11 @@ fn state_register(block: &Block) -> Option<u16> {
             if !super::total(lhs) || !super::total(rhs) {
                 return None;
             }
-            velk_ir::ir::visit::collect_reads(lhs, &mut reads);
-            velk_ir::ir::visit::collect_reads(rhs, &mut reads);
+            vlk_ir::ir::visit::collect_reads(lhs, &mut reads);
+            vlk_ir::ir::visit::collect_reads(rhs, &mut reads);
         }
         Stmt::Switch { index, .. } if super::total(index) => {
-            velk_ir::ir::visit::collect_reads(index, &mut reads);
+            vlk_ir::ir::visit::collect_reads(index, &mut reads);
         }
         _ => return None,
     }
@@ -82,7 +82,7 @@ fn state_register(block: &Block) -> Option<u16> {
     reads
         .into_iter()
         .next()
-        .filter(|register| *register >= velk_ir::ir::VARIABLE_BASE)
+        .filter(|register| *register >= vlk_ir::ir::VARIABLE_BASE)
 }
 
 fn dispatcher_block(block: &Block, state: u16) -> bool {
@@ -120,16 +120,16 @@ fn resolve(
             }) => {
                 let register = |index| (index == state).then_some(value);
                 let (Some(a), Some(b)) = (
-                    velk_ir::ir::semantics::evaluate(lhs, &register),
-                    velk_ir::ir::semantics::evaluate(rhs, &register),
+                    vlk_ir::ir::semantics::evaluate(lhs, &register),
+                    vlk_ir::ir::semantics::evaluate(rhs, &register),
                 ) else {
                     return None;
                 };
-                if velk_ir::ir::semantics::holds(
+                if vlk_ir::ir::semantics::holds(
                     *cond,
                     a,
                     b,
-                    velk_ir::ir::semantics::operand_width(lhs, rhs),
+                    vlk_ir::ir::semantics::operand_width(lhs, rhs),
                 ) {
                     *target
                 } else {
@@ -145,7 +145,7 @@ fn resolve(
                 default,
                 ..
             }) => {
-                let Some(value) = velk_ir::ir::semantics::evaluate(index, &|index| {
+                let Some(value) = vlk_ir::ir::semantics::evaluate(index, &|index| {
                     (index == state).then_some(value)
                 }) else {
                     return None;
@@ -208,7 +208,7 @@ fn region(ir: &FunctionIr, header: usize, state: u16) -> HashSet<usize> {
     let mut pending = vec![header];
     while let Some(at) = pending.pop() {
         if dispatcher_block(&ir.blocks[at], state) && region.insert(at) {
-            pending.extend(velk_ir::ir::cfg::successors(ir, at));
+            pending.extend(vlk_ir::ir::cfg::successors(ir, at));
         }
     }
     // Empty return-to-dispatcher blocks are shared by the case bodies.
@@ -226,7 +226,7 @@ fn region(ir: &FunctionIr, header: usize, state: u16) -> HashSet<usize> {
             {
                 continue;
             }
-            let next = velk_ir::ir::cfg::successors(ir, at);
+            let next = vlk_ir::ir::cfg::successors(ir, at);
             if next.len() == 1 && region.contains(&next[0]) {
                 region.insert(at);
                 added = true;
@@ -242,7 +242,7 @@ fn region(ir: &FunctionIr, header: usize, state: u16) -> HashSet<usize> {
 fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Option<Transitions> {
     // Unknown state definitions anywhere in the function require the original CFG.
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (written, _) = velk_ir::ir::visit::statement_registers(stmt);
+        let (written, _) = vlk_ir::ir::visit::statement_registers(stmt);
         if !written.contains(&state) {
             continue;
         }
@@ -255,10 +255,10 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
             _ => return None,
         }
     }
-    let counts = velk_ir::ir::cfg::predecessor_counts(ir);
+    let counts = vlk_ir::ir::cfg::predecessor_counts(ir);
     let mut predecessors = vec![Vec::new(); ir.blocks.len()];
     for at in 0..ir.blocks.len() {
-        for next in velk_ir::ir::cfg::successors(ir, at) {
+        for next in vlk_ir::ir::cfg::successors(ir, at) {
             predecessors[next].push(at);
         }
     }
@@ -268,7 +268,7 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
         if region.contains(&at) {
             continue;
         }
-        let next = velk_ir::ir::cfg::successors(ir, at);
+        let next = vlk_ir::ir::cfg::successors(ir, at);
         let entries: Vec<usize> = next
             .iter()
             .copied()
@@ -297,7 +297,7 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
                 })
             {
                 let mut value = value.clone();
-                let mask = velk_ir::ir::semantics::mask(u32::from(dest.width));
+                let mask = vlk_ir::ir::semantics::mask(u32::from(dest.width));
                 match &mut value {
                     Expr::Const(value) => *value &= mask,
                     Expr::Select {
@@ -310,8 +310,8 @@ fn prove_transitions(ir: &FunctionIr, region: &HashSet<usize>, state: u16) -> Op
                         // Reusing the condition is valid only while its operands
                         // still have the values read by the state assignment.
                         let mut reads = HashSet::new();
-                        velk_ir::ir::visit::collect_reads(lhs, &mut reads);
-                        velk_ir::ir::visit::collect_reads(rhs, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(lhs, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(rhs, &mut reads);
                         if reads.contains(&state)
                             || from != at
                             || !matches!(
@@ -479,7 +479,7 @@ fn rewrite(ir: &mut FunctionIr, header: usize, state: u16) -> Option<usize> {
     let Some(mut rewritten) = edit_blocks(ir, &transitions.edits) else {
         return None;
     };
-    let reached = velk_ir::ir::cfg::reached(&rewritten);
+    let reached = vlk_ir::ir::cfg::reached(&rewritten);
     if region
         .iter()
         .any(|at| reached.contains(&ir.blocks[*at].start))

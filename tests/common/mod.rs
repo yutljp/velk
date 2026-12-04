@@ -49,7 +49,7 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
         } else if path.extension().is_none_or(|extension| {
             !matches!(
                 extension.to_str(),
-                Some("txt" | "pdb" | "velk-cache" | "tmp")
+                Some("txt" | "pdb" | "vlk-cache" | "tmp")
             )
         }) {
             found.push(relative.join(name));
@@ -91,7 +91,7 @@ pub fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync)
 
 /// True when expected files should be rewritten from the current output.
 pub fn blessing() -> bool {
-    std::env::var_os("VELK_BLESS").is_some_and(|value| value == "1")
+    std::env::var_os("VLK_BLESS").is_some_and(|value| value == "1")
 }
 
 /// Compares `actual` with the file at `path`, or rewrites the file when blessing.
@@ -109,7 +109,7 @@ pub fn check_expected(path: &Path, actual: &str) -> Option<String> {
         Ok(text) => text,
         Err(error) => {
             return Some(format!(
-                "{}: {error} (run with VELK_BLESS=1 to create it)",
+                "{}: {error} (run with VLK_BLESS=1 to create it)",
                 path.display()
             ));
         }
@@ -136,8 +136,8 @@ pub fn check_expected(path: &Path, actual: &str) -> Option<String> {
 }
 
 /// Fixture language groups, with C/C++ separated by available debug names.
-pub fn fixture_group(fixture: &Path, image: &velk::loader::Image) -> &'static str {
-    use velk::loader::NameSource;
+pub fn fixture_group(fixture: &Path, image: &vlk::loader::Image) -> &'static str {
+    use vlk::loader::NameSource;
 
     let name = fixture.to_string_lossy();
     if name.contains("rust_") {
@@ -166,7 +166,7 @@ pub fn mcp_request(mut child: Child, request: &Value) -> Output {
 }
 
 /// Whether an SMT solver can be run for `what`. A test without one prints a
-/// skip line and passes, unless `VELK_REQUIRE_SOLVER` is set, which makes it
+/// skip line and passes, unless `VLK_REQUIRE_SOLVER` is set, which makes it
 /// fail.
 pub fn solver_available(what: &str) -> bool {
     let available = ["z3", "bitwuzla"].iter().any(|program| {
@@ -177,8 +177,8 @@ pub fn solver_available(what: &str) -> bool {
     });
     if !available {
         assert!(
-            std::env::var_os("VELK_REQUIRE_SOLVER").is_none(),
-            "{what}: VELK_REQUIRE_SOLVER is set and no SMT solver is on PATH"
+            std::env::var_os("VLK_REQUIRE_SOLVER").is_none(),
+            "{what}: VLK_REQUIRE_SOLVER is set and no SMT solver is on PATH"
         );
         eprintln!("SKIP {what}: no SMT solver on PATH");
     }

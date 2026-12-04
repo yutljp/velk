@@ -5,7 +5,7 @@ use std::hash::Hash;
 use std::io::{BufRead, BufReader, Write};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 
-use velk_base::error::{Error, Result};
+use vlk_base::error::{Error, Result};
 
 const CACHE_LIMIT_BYTES: usize = 8 * 1024 * 1024;
 
@@ -43,9 +43,9 @@ pub struct Solver {
 
 impl Solver {
     pub(crate) fn new() -> Result<Self> {
-        if let Some(command) = std::env::var_os("VELK_SOLVER") {
+        if let Some(command) = std::env::var_os("VLK_SOLVER") {
             let Some(command) = command.to_str() else {
-                return Err(invalid("VELK_SOLVER is not valid UTF-8"));
+                return Err(invalid("VLK_SOLVER is not valid UTF-8"));
             };
             return Self::command(command);
         }
@@ -55,7 +55,7 @@ impl Solver {
             }
         }
         Err(invalid(
-            "no SMT solver available; install z3 or bitwuzla, or set VELK_SOLVER",
+            "no SMT solver available; install z3 or bitwuzla, or set VLK_SOLVER",
         ))
     }
 
@@ -84,13 +84,13 @@ impl Solver {
             }
         }
         if quote.is_some() || escaped {
-            return Err(invalid("unclosed quote or escape in VELK_SOLVER"));
+            return Err(invalid("unclosed quote or escape in VLK_SOLVER"));
         }
         if !word.is_empty() {
             words.push(word);
         }
         let Some(program) = words.first() else {
-            return Err(invalid("VELK_SOLVER is empty"));
+            return Err(invalid("VLK_SOLVER is empty"));
         };
         let mut child = match Command::new(program)
             .args(&words[1..])
@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn scopes_and_values() {
-        if !velk_smt::smt::z3_available("solver protocol test") {
+        if !vlk_smt::smt::z3_available("solver protocol test") {
             return;
         }
         let mut solver = Solver::command("z3 -in").unwrap();
@@ -373,7 +373,7 @@ mod tests {
 
     #[test]
     fn unknown_includes_the_solver_reason() {
-        if !velk_smt::smt::z3_available("solver protocol test") {
+        if !vlk_smt::smt::z3_available("solver protocol test") {
             return;
         }
         let mut solver = Solver::command("z3 -in").unwrap();
@@ -390,10 +390,10 @@ mod tests {
 
     #[test]
     fn command_errors() {
-        assert!(Solver::command("velk-missing-smt-solver").is_err());
+        assert!(Solver::command("vlk-missing-smt-solver").is_err());
         assert!(Solver::command("'unclosed").is_err());
         assert!(Solver::command("").is_err());
-        if !velk_smt::smt::z3_available("solver protocol test") {
+        if !vlk_smt::smt::z3_available("solver protocol test") {
             return;
         }
         let mut solver = Solver::command("z3 -in").unwrap();

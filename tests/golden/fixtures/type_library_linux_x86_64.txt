@@ -20,7 +20,7 @@
 0x11f0 7 linux_thread symtab,unwind
 0x1200 3 main symtab,unwind,call
 0x1204 13 _fini symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stddef.h>
 #include <stdint.h>
 
@@ -48,13 +48,13 @@ int32_t deregister_tm_clones();
 int32_t register_tm_clones();
 struct group; int (getgrgid_r)(unsigned int, struct group *, char *, size_t, struct group **);
 uint64_t __gmon_start__();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
 void (__cxa_finalize)(void *);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1000 _init
 -- decompile
-/* velk pseudo-C: _init @ 0x1000 */
+/* vlk pseudo-C: _init @ 0x1000 */
 int64_t _init(void) {
     int64_t v1 = __gmon_start___3fd0;
     if (v1 == 0) {
@@ -178,9 +178,9 @@ fn __cxa_finalize @ 0x1090 (size 8)
 
 == 0x10a0 _start
 -- decompile
-/* velk pseudo-C: _start @ 0x10a0 */
+/* vlk pseudo-C: _start @ 0x10a0 */
 int32_t _start(int64_t a0, int64_t a1, void (*a2)(void)) {
-    uint64_t rsp = velk_entry_stack_pointer();
+    uint64_t rsp = vlk_entry_stack_pointer();
     uint64_t v1;
     int64_t local_0; /* [sp-8] */
     int64_t *local_1; /* [sp-10] */
@@ -207,7 +207,7 @@ fn _start @ 0x10a0 (size 38)
 
 == 0x10d0 deregister_tm_clones
 -- decompile
-/* velk pseudo-C: deregister_tm_clones @ 0x10d0 */
+/* vlk pseudo-C: deregister_tm_clones @ 0x10d0 */
 int32_t deregister_tm_clones(void) {
     return (uintptr_t)(&completed_0);
 }
@@ -226,7 +226,7 @@ fn deregister_tm_clones @ 0x10d0 (size 48)
 
 == 0x1100 register_tm_clones
 -- decompile
-/* velk pseudo-C: register_tm_clones @ 0x1100 */
+/* vlk pseudo-C: register_tm_clones @ 0x1100 */
 int32_t register_tm_clones(void) {
     return 0;
 }
@@ -245,7 +245,7 @@ fn register_tm_clones @ 0x1100 (size 64)
 
 == 0x1140 __do_global_dtors_aux
 -- decompile
-/* velk pseudo-C: __do_global_dtors_aux @ 0x1140 */
+/* vlk pseudo-C: __do_global_dtors_aux @ 0x1140 */
 void __do_global_dtors_aux(void) {
     if (completed_0 != 0) {
         return;
@@ -279,7 +279,7 @@ fn __do_global_dtors_aux @ 0x1140 (size 64)
 
 == 0x1180 frame_dummy
 -- decompile
-/* velk pseudo-C: frame_dummy @ 0x1180 */
+/* vlk pseudo-C: frame_dummy @ 0x1180 */
 int32_t frame_dummy(void) {
     return register_tm_clones();
 }
@@ -297,7 +297,7 @@ fn frame_dummy @ 0x1180 (size 16)
 
 == 0x1190 linux_group
 -- decompile
-/* velk pseudo-C: linux_group @ 0x1190 */
+/* vlk pseudo-C: linux_group @ 0x1190 */
 int32_t linux_group(struct group *__resultbuf) {
     getgrgid_r(7, __resultbuf, 0x0, 0, 0x0);
     return __resultbuf->gr_gid;
@@ -317,7 +317,7 @@ fn linux_group @ 0x1190 (size 29)
 
 == 0x11b0 linux_file
 -- decompile
-/* velk pseudo-C: linux_file @ 0x11b0 */
+/* vlk pseudo-C: linux_file @ 0x11b0 */
 int linux_file(int __fd) {
     return fsync(__fd);
 }
@@ -335,7 +335,7 @@ fn linux_file @ 0x11b0 (size 5)
 
 == 0x11c0 linux_process
 -- decompile
-/* velk pseudo-C: linux_process @ 0x11c0 */
+/* vlk pseudo-C: linux_process @ 0x11c0 */
 int linux_process(int __pid) {
     return kill(__pid, 0);
 }
@@ -353,7 +353,7 @@ fn linux_process @ 0x11c0 (size 7)
 
 == 0x11d0 linux_memory
 -- decompile
-/* velk pseudo-C: linux_memory @ 0x11d0 */
+/* vlk pseudo-C: linux_memory @ 0x11d0 */
 int linux_memory(void *__addr, size_t __len) {
     return mprotect(__addr, __len, 1);
 }
@@ -371,7 +371,7 @@ fn linux_memory @ 0x11d0 (size 10)
 
 == 0x11e0 linux_socket
 -- decompile
-/* velk pseudo-C: linux_socket @ 0x11e0 */
+/* vlk pseudo-C: linux_socket @ 0x11e0 */
 int linux_socket(int __fd) {
     return shutdown(__fd, 0);
 }
@@ -389,7 +389,7 @@ fn linux_socket @ 0x11e0 (size 7)
 
 == 0x11f0 linux_thread
 -- decompile
-/* velk pseudo-C: linux_thread @ 0x11f0 */
+/* vlk pseudo-C: linux_thread @ 0x11f0 */
 int linux_thread(unsigned long __threadid) {
     return pthread_kill(__threadid, 0);
 }
@@ -407,7 +407,7 @@ fn linux_thread @ 0x11f0 (size 7)
 
 == 0x1200 main
 -- decompile
-/* velk pseudo-C: main @ 0x1200 */
+/* vlk pseudo-C: main @ 0x1200 */
 int main(void) {
     return 0;
 }
@@ -424,7 +424,7 @@ fn main @ 0x1200 (size 3)
 
 == 0x1204 _fini
 -- decompile
-/* velk pseudo-C: _fini @ 0x1204 */
+/* vlk pseudo-C: _fini @ 0x1204 */
 void _fini(void) {
 }
 -- signature

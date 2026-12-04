@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, FLAG_OPERANDS, RegRef, Stmt};
 
 use super::{constants, flags, x86_64};
 
@@ -27,14 +27,14 @@ pub(super) struct Carried {
     pub(super) condition_exporters: HashSet<u64>,
 }
 
-const ZERO_CARRIED: u16 = velk_ir::ir::TEMP_BASE + 0x4c;
-const CONDITION_BYTE: u16 = velk_ir::ir::TEMP_BASE + 0x55;
-const CONDITION_OVERFLOW: u16 = velk_ir::ir::TEMP_BASE + 0x56;
+const ZERO_CARRIED: u16 = vlk_ir::ir::TEMP_BASE + 0x4c;
+const CONDITION_BYTE: u16 = vlk_ir::ir::TEMP_BASE + 0x55;
+const CONDITION_OVERFLOW: u16 = vlk_ir::ir::TEMP_BASE + 0x56;
 
 /// The register a block's zero flag is carried in.
 fn zero_carried(isa: Isa) -> u16 {
     if isa == Isa::Arm32 {
-        velk_ir::ir::TEMP_BASE + 0x54
+        vlk_ir::ir::TEMP_BASE + 0x54
     } else {
         ZERO_CARRIED
     }
@@ -43,7 +43,7 @@ fn zero_carried(isa: Isa) -> u16 {
 /// The flags as a byte laid out as x86's `lahf` gives them, and the
 /// overflow flag, where the value of each is known.
 pub(super) fn condition_values(flags: &flags::Flags, isa: Isa) -> Option<(Expr, Expr)> {
-    use velk_ir::ir::{BinOp, Cond};
+    use vlk_ir::ir::{BinOp, Cond};
     let [
         (negative, _),
         (zero, _),
@@ -174,7 +174,7 @@ fn carry_conditions(
 pub(super) fn flag_predecessors(blocks: &[Block]) -> Vec<Vec<usize>> {
     let mut predecessors = vec![Vec::new(); blocks.len()];
     for index in 0..blocks.len() {
-        for next in velk_ir::ir::cfg::block_successors(blocks, index) {
+        for next in vlk_ir::ir::cfg::block_successors(blocks, index) {
             predecessors[next].push(index);
         }
     }
@@ -187,7 +187,7 @@ fn reads_unknown_flags(block: &Block) -> bool {
     block.stmts.iter().any(|stmt| match stmt {
         Stmt::BrifFlags { .. }
         | Stmt::Machine {
-            instruction: velk_ir::ir::MachineInstruction::ReadFlags,
+            instruction: vlk_ir::ir::MachineInstruction::ReadFlags,
             ..
         } => true,
         Stmt::Unsupported { text, .. } => {
@@ -276,7 +276,7 @@ pub(super) fn carry_zero(
     let zero = |exit: &Exit| {
         exit.flags.as_ref().and_then(|flags| {
             flags
-                .test(velk_ir::ir::Cond::Eq, isa)
+                .test(vlk_ir::ir::Cond::Eq, isa)
                 .select(Expr::constant(1), Expr::constant(0))
         })
     };
@@ -321,7 +321,7 @@ fn known_flag_entries(
             continue;
         }
         reachable[index] = true;
-        work.extend(velk_ir::ir::cfg::block_successors(blocks, index));
+        work.extend(vlk_ir::ir::cfg::block_successors(blocks, index));
     }
     let mut known: Vec<_> = blocks
         .iter()
@@ -437,7 +437,7 @@ pub(super) fn finish_block(
             ) => stmts.len() - 1,
             _ => stmts.len(),
         };
-        let passes = velk_ir::ir::FLAG_CARRIED
+        let passes = vlk_ir::ir::FLAG_CARRIED
             .into_iter()
             .zip(values)
             .map(|(slot, value)| Stmt::Assign {
@@ -453,7 +453,7 @@ pub(super) fn finish_block(
     if carried.zero_exporters.contains(&start)
         && let Some(flags) = &exit
         && let Some(value) = flags
-            .test(velk_ir::ir::Cond::Eq, isa)
+            .test(vlk_ir::ir::Cond::Eq, isa)
             .select(Expr::constant(1), Expr::constant(0))
     {
         let at = stmts
@@ -497,7 +497,7 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
     let mut read = HashSet::new();
     for stmt in blocks.iter().flat_map(|block| &block.stmts) {
         read.extend(
-            velk_ir::ir::visit::statement_registers(stmt)
+            vlk_ir::ir::visit::statement_registers(stmt)
                 .1
                 .into_iter()
                 .filter(|register| FLAG_OPERANDS.contains(register)),
@@ -529,12 +529,12 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
         let mut changed = false;
         for index in (0..blocks.len()).rev() {
             let mut live = 0;
-            for next in velk_ir::ir::cfg::block_successors(blocks, index) {
+            for next in vlk_ir::ir::cfg::block_successors(blocks, index) {
                 live |= incoming[next];
             }
             outgoing[index] = live;
             for stmt in blocks[index].stmts.iter().rev() {
-                let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                 live = (live & !bits(&writes)) | bits(&reads);
             }
             changed |= incoming[index] != live;
@@ -551,7 +551,7 @@ pub(super) fn drop_unread_compare_operands(blocks: &mut [Block]) {
             {
                 continue;
             }
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(&stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(&stmt);
             live = (live & !bits(&writes)) | bits(&reads);
             kept.push(stmt);
         }

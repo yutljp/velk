@@ -5,8 +5,8 @@ use iced_x86::{
     Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mnemonic, OpAccess, OpKind,
     Register,
 };
-use velk_loader::loader::Image;
-use velk_loader::loader::discover::{Step, Transfer};
+use vlk_loader::loader::Image;
+use vlk_loader::loader::discover::{Step, Transfer};
 
 /// The instruction at the start of `bytes`.
 pub(super) fn step(bytes: &[u8], address: u64, bitness: u32) -> Option<Step> {

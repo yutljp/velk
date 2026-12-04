@@ -18,7 +18,7 @@
 //!
 //! A run ends at a return, and stops where the model leaves a choice this
 //! does not make: a division by zero, a floating-point result the processor
-//! running velk would choose, a statement other than an assignment, store,
+//! running vlk would choose, a statement other than an assignment, store,
 //! call, machine statement or branch. A rewritten side with undefined
 //! values of its own, or with calls or machine statements that change or
 //! set other registers than the original's, is not run: the product takes
@@ -29,8 +29,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use velk_ir::ir::semantics::{fold, holds, mask, operand_width, scalar, sign_extend};
-use velk_ir::ir::{Block, Expr, Operation, RegRef, Stmt};
+use vlk_ir::ir::semantics::{fold, holds, mask, operand_width, scalar, sign_extend};
+use vlk_ir::ir::{Block, Expr, Operation, RegRef, Stmt};
 
 use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::modeled;
@@ -93,7 +93,7 @@ fn applies_undefined(expr: &Expr) -> bool {
             op: Operation::Undefined,
             ..
         }
-    ) || velk_ir::ir::visit::children(expr)
+    ) || vlk_ir::ir::visit::children(expr)
         .into_iter()
         .any(applies_undefined)
 }

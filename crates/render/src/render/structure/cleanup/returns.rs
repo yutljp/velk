@@ -1,7 +1,7 @@
 use super::{children, children_mut, terminates, writes_in};
 use crate::render::structure::Node;
 use std::collections::HashMap;
-use velk_ir::ir::Stmt;
+use vlk_ir::ir::Stmt;
 
 /// The most statements a copied return tail runs before it returns.
 const TAIL_STATEMENTS: usize = 6;
@@ -266,7 +266,7 @@ fn added_lines(tail: &[Node]) -> usize {
 /// Returns the constant a variable holds on each path to a return, where
 /// the path set it last, and drops assignments nothing reads any more.
 pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
-    use velk_ir::ir::Expr;
+    use vlk_ir::ir::Expr;
     type Known = std::collections::HashMap<u16, u64>;
     fn walk(nodes: &mut [Node], known: &mut Known) {
         for node in nodes.iter_mut() {
@@ -279,7 +279,7 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
                     let replaced = match value {
                         Expr::Reg { index, .. } => known.get(index).map(|c| Expr::Const(*c)),
                         Expr::Bin {
-                            op: velk_ir::ir::BinOp::And,
+                            op: vlk_ir::ir::BinOp::And,
                             lhs,
                             rhs,
                         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -295,7 +295,7 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
                     }
                 }
                 Node::Stmt(stmt) => {
-                    velk_ir::ir::visit::for_each_write(stmt, |written| {
+                    vlk_ir::ir::visit::for_each_write(stmt, |written| {
                         known.remove(&written);
                     });
                     if let Stmt::Assign {
@@ -303,7 +303,7 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
                         value: Expr::Const(c),
                         ..
                     } = stmt
-                        && dest.index >= velk_ir::ir::VARIABLE_BASE
+                        && dest.index >= vlk_ir::ir::VARIABLE_BASE
                         && dest.width == 64
                     {
                         known.insert(dest.index, *c);
@@ -348,7 +348,7 @@ pub(crate) fn return_known_constants(nodes: &mut Vec<Node>) {
 fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
     for node in nodes {
         match node {
-            Node::Stmt(stmt) => velk_ir::ir::visit::collect_statement_reads(stmt, out),
+            Node::Stmt(stmt) => vlk_ir::ir::visit::collect_statement_reads(stmt, out),
             Node::If {
                 lhs,
                 rhs,
@@ -356,14 +356,14 @@ fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
                 els,
                 ..
             } => {
-                velk_ir::ir::visit::collect_reads(lhs, out);
-                velk_ir::ir::visit::collect_reads(rhs, out);
+                vlk_ir::ir::visit::collect_reads(lhs, out);
+                vlk_ir::ir::visit::collect_reads(rhs, out);
                 reads_in(then, out);
                 reads_in(els, out);
             }
             Node::DoWhile { lhs, rhs, body, .. } => {
-                velk_ir::ir::visit::collect_reads(lhs, out);
-                velk_ir::ir::visit::collect_reads(rhs, out);
+                vlk_ir::ir::visit::collect_reads(lhs, out);
+                vlk_ir::ir::visit::collect_reads(rhs, out);
                 reads_in(body, out);
             }
             Node::While {
@@ -373,8 +373,8 @@ fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
                 body,
                 ..
             } => {
-                velk_ir::ir::visit::collect_reads(lhs, out);
-                velk_ir::ir::visit::collect_reads(rhs, out);
+                vlk_ir::ir::visit::collect_reads(lhs, out);
+                vlk_ir::ir::visit::collect_reads(rhs, out);
                 reads_in(prefix, out);
                 reads_in(body, out);
             }
@@ -385,7 +385,7 @@ fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
                 default,
                 ..
             } => {
-                velk_ir::ir::visit::collect_reads(index, out);
+                vlk_ir::ir::visit::collect_reads(index, out);
                 for (_, body) in arms {
                     reads_in(body, out);
                 }
@@ -402,21 +402,21 @@ fn reads_in(nodes: &[Node], out: &mut std::collections::HashSet<u16>) {
 /// and those right before a return that does not read them.
 fn drop_unread(nodes: &mut Vec<Node>, read: &std::collections::HashSet<u16>) {
     nodes.retain(|node| {
-        !matches!(node, Node::Stmt(Stmt::Assign { dest, value: velk_ir::ir::Expr::Const(_), .. })
-            if dest.index >= velk_ir::ir::VARIABLE_BASE && !read.contains(&dest.index))
+        !matches!(node, Node::Stmt(Stmt::Assign { dest, value: vlk_ir::ir::Expr::Const(_), .. })
+            if dest.index >= vlk_ir::ir::VARIABLE_BASE && !read.contains(&dest.index))
     });
     let mut index = 0;
     while index + 1 < nodes.len() {
         if let (
             Node::Stmt(Stmt::Assign {
                 dest,
-                value: velk_ir::ir::Expr::Const(_),
+                value: vlk_ir::ir::Expr::Const(_),
                 ..
             }),
             Node::Stmt(ret @ Stmt::Ret { .. }),
         ) = (&nodes[index], &nodes[index + 1])
-            && dest.index >= velk_ir::ir::VARIABLE_BASE
-            && !velk_ir::ir::visit::statement_registers(ret)
+            && dest.index >= vlk_ir::ir::VARIABLE_BASE
+            && !vlk_ir::ir::visit::statement_registers(ret)
                 .1
                 .contains(&dest.index)
         {

@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{RegRef, VARIABLE_BASE};
+use vlk::ir::{RegRef, VARIABLE_BASE};
 
 #[test]
 fn branch_local_initializers_preserve_loads_and_stores() {
@@ -56,7 +56,7 @@ fn branch_local_initializers_preserve_loads_and_stores() {
             ],
         });
     }
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("        uint32_t v2 = *p;"), "{code}");
     assert!(!code.contains("uint32_t v2;"), "{code}");
     syntax::run_printed(
@@ -124,7 +124,7 @@ fn initializers_after_guards_preserve_control_and_memory_order() {
             }],
         },
     ];
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("uint32_t v1 = *p;"), "{code}");
     assert!(!code.contains("uint32_t v1;"), "{code}");
     syntax::run_printed(
@@ -238,7 +238,7 @@ fn local_initializers_keep_loads_on_each_side_of_a_store() {
             },
         ],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("int64_t v1 = *p;"), "{code}");
     assert!(code.contains("int64_t v2 = *p;"), "{code}");
     syntax::run_printed(
@@ -287,7 +287,7 @@ fn a_reused_parameter_keeps_its_debug_name_on_the_incoming_value() {
         ],
     );
     ir.debug_registers.push((6, "dst".into()));
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(!code.contains("dst_2") && !code.contains("dst ="), "{code}");
     syntax::run_printed(
         &code,

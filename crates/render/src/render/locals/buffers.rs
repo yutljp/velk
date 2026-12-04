@@ -166,7 +166,7 @@ pub(super) fn buffer_extents(
                 };
                 let name = name.map(|name| name.trim_start_matches('_'));
                 let buffer = name
-                    .and_then(velk_prototypes::prototypes::effects::lookup)
+                    .and_then(vlk_prototypes::prototypes::effects::lookup)
                     .and_then(|effects| effects.buffer.as_ref());
                 let size = buffer.and_then(|buffer| match args.get(buffer.size_argument) {
                     Some(Expr::Const(size)) => i64::try_from(*size).ok(),

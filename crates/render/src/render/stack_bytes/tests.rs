@@ -1,8 +1,8 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::{Block, RegRef};
-use velk_types::types::{Convention, StackParam};
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::{Block, RegRef};
+use vlk_types::types::{Convention, StackParam};
 
 fn at(register: u16, offset: i64) -> Expr {
     address(register, offset)
@@ -86,7 +86,7 @@ fn stack_parameter_names_avoid_c_keywords_and_existing_suffixes() {
 
 #[test]
 fn held_parameter_addresses_keep_reads_before_writes_without_an_array() {
-    let held = velk_ir::ir::VARIABLE_BASE;
+    let held = vlk_ir::ir::VARIABLE_BASE;
     let saved = held + 1;
     let indirect = || Expr::Load {
         addr: Box::new(Expr::reg(held, 64)),
@@ -142,7 +142,7 @@ fn held_parameter_addresses_keep_reads_before_writes_without_an_array() {
 
 #[test]
 fn held_scalar_parts_preserve_signed_extension_without_an_array() {
-    let held = velk_ir::ir::VARIABLE_BASE;
+    let held = vlk_ir::ir::VARIABLE_BASE;
     for signed in [false, true] {
         let original = function(vec![
             assign(held, at(31, 8)),
@@ -176,7 +176,7 @@ fn held_scalar_parts_preserve_signed_extension_without_an_array() {
 
 #[test]
 fn held_and_current_frame_addresses_keep_distinct_offsets_without_an_array() {
-    let held = velk_ir::ir::VARIABLE_BASE;
+    let held = vlk_ir::ir::VARIABLE_BASE;
     let original = function(vec![
         assign(held, at(31, 8)),
         assign(31, at(31, 8)),
@@ -207,7 +207,7 @@ fn held_and_current_frame_addresses_keep_distinct_offsets_without_an_array() {
 
 #[test]
 fn unbound_wide_or_escaping_held_accesses_do_not_commit() {
-    let held = velk_ir::ir::VARIABLE_BASE;
+    let held = vlk_ir::ir::VARIABLE_BASE;
     let indirect = |width| Expr::Load {
         addr: Box::new(Expr::reg(held, 64)),
         width,
@@ -302,7 +302,7 @@ fn crossing_reads_and_overlapping_writes_preserve_all_words() {
 
 #[test]
 fn frame_and_held_addresses_are_normalized_at_their_uses() {
-    let held = velk_ir::ir::VARIABLE_BASE;
+    let held = vlk_ir::ir::VARIABLE_BASE;
     let original = function(vec![
         assign(
             31,
@@ -332,12 +332,12 @@ fn frame_and_held_addresses_are_normalized_at_their_uses() {
 #[test]
 fn the_same_address_text_at_different_frame_heights_is_not_conflated() {
     let original = function(vec![
-        assign(velk_ir::ir::VARIABLE_BASE, load(4, 8)),
+        assign(vlk_ir::ir::VARIABLE_BASE, load(4, 8)),
         assign(31, at(31, 8)),
         Stmt::Ret {
             value: Expr::bin(
                 BinOp::Xor,
-                Expr::reg(velk_ir::ir::VARIABLE_BASE, 64),
+                Expr::reg(vlk_ir::ir::VARIABLE_BASE, 64),
                 load(4, 8),
             ),
             at: None,
@@ -366,7 +366,7 @@ fn diamond(write_right: bool) -> FunctionIr {
         Block {
             start: 0,
             stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(0, 64),
                 rhs: Expr::Const(0),
                 target: 20,
@@ -442,14 +442,14 @@ fn unseeded_bytes_require_initialization_on_every_path() {
 
 #[test]
 fn held_origins_merge_only_when_their_offsets_agree() {
-    let held = velk_ir::ir::VARIABLE_BASE;
+    let held = vlk_ir::ir::VARIABLE_BASE;
     for right in [4, 12] {
         let mut ir = function(Vec::new());
         ir.blocks = vec![
             Block {
                 start: 0,
                 stmts: vec![Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Expr::reg(0, 64),
                     rhs: Expr::Const(0),
                     target: 20,
@@ -530,7 +530,7 @@ fn invalid_storage_bounds_and_address_uses_leave_the_ir_unchanged() {
             },
         ],
         vec![
-            assign(velk_ir::ir::VARIABLE_BASE, Expr::reg(31, 32)),
+            assign(vlk_ir::ir::VARIABLE_BASE, Expr::reg(31, 32)),
             Stmt::Ret {
                 value: load(4, 8),
                 at: None,
@@ -556,12 +556,12 @@ fn invalid_storage_bounds_and_address_uses_leave_the_ir_unchanged() {
 #[test]
 fn known_value_only_calls_survive_but_frame_arguments_do_not() {
     let call = |argument| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x4000),
         through: None,
         convention: Convention::Aapcs64,
         args: Some(vec![argument]),
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
         clobbers: None,
         floats_named: false,
         abi: None,
@@ -595,7 +595,7 @@ fn known_value_only_calls_survive_but_frame_arguments_do_not() {
         if overwrite {
             stmts.push(assign(10, Expr::Const(0x1000)));
         }
-        stmts.push(assign(velk_ir::ir::VARIABLE_BASE, load(4, 8)));
+        stmts.push(assign(vlk_ir::ir::VARIABLE_BASE, load(4, 8)));
         stmts.push(Stmt::Ret {
             value: Expr::Load {
                 addr: Box::new(Expr::reg(10, 64)),
@@ -611,12 +611,12 @@ fn known_value_only_calls_survive_but_frame_arguments_do_not() {
 #[test]
 fn hidden_call_reads_reject_frame_addresses_and_unknown_origins() {
     let call = |floats_named| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x4000),
         through: None,
         convention: Convention::Aapcs64,
         args: Some(vec![]),
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
         clobbers: None,
         floats_named,
         abi: None,
@@ -649,7 +649,7 @@ fn hidden_call_reads_reject_frame_addresses_and_unknown_origins() {
         Block {
             start: 0,
             stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(0, 64),
                 rhs: Expr::Const(0),
                 target: 20,
@@ -694,14 +694,14 @@ fn hidden_call_reads_reject_frame_addresses_and_unknown_origins() {
 
 #[test]
 fn hidden_call_reads_also_reject_mapped_frame_origins() {
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let call = |floats_named| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x4000),
         through: None,
         convention: Convention::Aapcs64,
         args: Some(vec![]),
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
         clobbers: None,
         floats_named,
         abi: None,
@@ -736,7 +736,7 @@ fn hidden_call_reads_also_reject_mapped_frame_origins() {
         Block {
             start: 0,
             stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(0, 64),
                 rhs: Expr::Const(0),
                 target: 20,

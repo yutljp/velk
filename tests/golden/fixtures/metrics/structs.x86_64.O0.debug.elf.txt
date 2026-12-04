@@ -7,13 +7,13 @@
 0x201370 13 word_low_byte symtab,dwarf,unwind
 0x201380 59 flags_level symtab,dwarf,unwind
 0x2013c0 36 flags_set_mode symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201240 rect_area
 -- decompile
-/* velk pseudo-C: rect_area @ 0x201240 */
+/* vlk pseudo-C: rect_area @ 0x201240 */
 struct point { __attribute__((aligned(4))) int x; int y; };
 struct rect { __attribute__((aligned(4))) struct point min; struct point max; };
 int rect_area(struct rect *r) {
@@ -32,7 +32,7 @@ fn rect_area @ 0x201240 (size 40)
 
 == 0x201270 record_total
 -- decompile
-/* velk pseudo-C: record_total @ 0x201270 */
+/* vlk pseudo-C: record_total @ 0x201270 */
 struct record {
     __attribute__((aligned(8))) char tag;
     uint8_t gap_0x1[0x7];
@@ -76,7 +76,7 @@ fn record_total @ 0x201270 (size 109)
 
 == 0x2012e0 point_add
 -- decompile
-/* velk pseudo-C: point_add @ 0x2012e0 */
+/* vlk pseudo-C: point_add @ 0x2012e0 */
 struct point { __attribute__((aligned(4))) int x; int y; };
 struct point point_add(struct point a, struct point b) {
     struct point result = {0};
@@ -108,7 +108,7 @@ fn point_add @ 0x2012e0 (size 36)
 
 == 0x201310 big_make
 -- decompile
-/* velk pseudo-C: big_make @ 0x201310 */
+/* vlk pseudo-C: big_make @ 0x201310 */
 /* struct: rdi +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t */
 struct big { __attribute__((aligned(8))) long a; long b; long c; long d; };
 struct big big_make(long seed) {
@@ -139,7 +139,7 @@ fn big_make @ 0x201310 (size 52)
 
 == 0x201350 big_sum
 -- decompile
-/* velk pseudo-C: big_sum @ 0x201350 */
+/* vlk pseudo-C: big_sum @ 0x201350 */
 struct big { __attribute__((aligned(8))) long a; long b; long c; long d; };
 long big_sum(struct big value) {
     return (uint64_t)value.a + value.b + value.c + value.d;
@@ -158,7 +158,7 @@ fn big_sum @ 0x201350 (size 25)
 
 == 0x201370 word_low_byte
 -- decompile
-/* velk pseudo-C: word_low_byte @ 0x201370 */
+/* vlk pseudo-C: word_low_byte @ 0x201370 */
 union word { __attribute__((aligned(4))) unsigned int u; float f; unsigned char bytes[4]; };
 unsigned char word_low_byte(union word w) {
     uint64_t w_bits = 0;
@@ -180,7 +180,7 @@ fn word_low_byte @ 0x201370 (size 13)
 
 == 0x201380 flags_level
 -- decompile
-/* velk pseudo-C: flags_level @ 0x201380 */
+/* vlk pseudo-C: flags_level @ 0x201380 */
 struct flags { __attribute__((aligned(4))) uint8_t gap_0x0[0x4]; };
 unsigned int flags_level(struct flags f) {
     uint64_t f_bits = 0;
@@ -214,7 +214,7 @@ fn flags_level @ 0x201380 (size 59)
 
 == 0x2013c0 flags_set_mode
 -- decompile
-/* velk pseudo-C: flags_set_mode @ 0x2013c0 */
+/* vlk pseudo-C: flags_set_mode @ 0x2013c0 */
 void flags_set_mode(struct flags *f, unsigned int mode) {
     *(uint8_t *)(f) = *(uint8_t *)(f) & 0xf1 | (mode & 0x7) << 1;
 }

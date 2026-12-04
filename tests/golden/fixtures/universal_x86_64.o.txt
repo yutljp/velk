@@ -3,15 +3,15 @@
 0x10 50 _helper symtab,dynamic,unwind
 0x50 11 _pair_sum symtab,dynamic,unwind
 0x60 125 _sum_arr symtab,dynamic,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 _sum3
 -- decompile
-/* velk pseudo-C: _sum3 @ 0x0 */
+/* vlk pseudo-C: _sum3 @ 0x0 */
 int32_t sum3(uint32_t a0, uint32_t a1, uint32_t a2) {
     return a0 + a1 + a2;
 }
@@ -28,7 +28,7 @@ fn _sum3 @ 0x0 (size 11)
 
 == 0x10 _helper
 -- decompile
-/* velk pseudo-C: _helper @ 0x10 */
+/* vlk pseudo-C: _helper @ 0x10 */
 int32_t helper(int32_t a0) {
     if (a0 <= 0) {
         return 0;
@@ -54,7 +54,7 @@ fn _helper @ 0x10 (size 50)
 
 == 0x50 _pair_sum
 -- decompile
-/* velk pseudo-C: _pair_sum @ 0x50 */
+/* vlk pseudo-C: _pair_sum @ 0x50 */
 int32_t pair_sum(struct S1 *a0) {
     return a0->f_4 + a0->f_0;
 }
@@ -71,7 +71,7 @@ fn _pair_sum @ 0x50 (size 11)
 
 == 0x60 _sum_arr
 -- decompile
-/* velk pseudo-C: _sum_arr @ 0x60 */
+/* vlk pseudo-C: _sum_arr @ 0x60 */
 int32_t sum_arr(uint32_t *a0, int32_t a1) {
     int64_t v3;
     int32_t v4;

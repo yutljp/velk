@@ -11,7 +11,7 @@ use std::sync::Arc;
 #[cfg(target_os = "linux")]
 use memmap2::Mmap;
 
-use velk_base::error::{Error, Result};
+use vlk_base::error::{Error, Result};
 
 #[derive(Debug, Clone)]
 pub enum Bytes {
@@ -127,13 +127,11 @@ fn snapshot(path: &Path) -> std::io::Result<Mmap> {
         Ok(input) => input,
         Err(error) => return Err(error),
     };
-    let descriptor = match fs::memfd_create(
-        "velk-input",
-        MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING,
-    ) {
-        Ok(descriptor) => descriptor,
-        Err(error) => return Err(error.into()),
-    };
+    let descriptor =
+        match fs::memfd_create("vlk-input", MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING) {
+            Ok(descriptor) => descriptor,
+            Err(error) => return Err(error.into()),
+        };
     let mut snapshot = File::from(descriptor);
     match io::copy(&mut input, &mut snapshot) {
         Ok(0) => return Err(io::Error::new(io::ErrorKind::Unsupported, "empty input")),

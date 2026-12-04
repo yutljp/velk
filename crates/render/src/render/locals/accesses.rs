@@ -12,10 +12,7 @@ pub(super) fn frame_after(stmt: &Stmt, frame: Option<i64>, sp: u16) -> Option<i6
         frame
             .filter(|_| dest.width == 64)
             .and_then(|frame| stack_offset(value, frame, sp))
-    } else if velk_ir::ir::visit::statement_registers(stmt)
-        .0
-        .contains(&sp)
-    {
+    } else if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) {
         None
     } else {
         frame
@@ -58,7 +55,7 @@ pub(super) fn stack_arguments(
                 *width,
             ));
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             visit(child, frame, sp, out);
         }
     }
@@ -85,7 +82,7 @@ pub(super) fn stack_arguments(
     let mut consistent = frames.first() == Some(&Some(0));
     for (position, block) in ir.blocks.iter().enumerate() {
         let mut frame = frame_at(position);
-        let edges = velk_ir::ir::cfg::block_successors_with_exceptions(
+        let edges = vlk_ir::ir::cfg::block_successors_with_exceptions(
             &ir.blocks,
             position,
             &ir.landing_pads,
@@ -252,8 +249,8 @@ pub(super) fn frame_accesses(
     let mut elements: HashMap<i64, Option<u8>> = HashMap::new();
     // The bytes above the return address the callee may use as its own.
     let home = match ir.convention {
-        velk_types::types::Convention::Win64 | velk_types::types::Convention::O32 => {
-            velk_analysis::passes::memory::spill_range(ir)
+        vlk_types::types::Convention::Win64 | vlk_types::types::Convention::O32 => {
+            vlk_analysis::passes::memory::spill_range(ir)
         }
         _ => None,
     };
@@ -447,7 +444,7 @@ pub(super) fn frame_addresses(
         Expr::Load { addr, .. } if frame_slot(addr, frame, sp).is_some() => {}
         Expr::Load { addr, width, .. } => frame_addresses(addr, frame, sp, Some(*width), home, out),
         other => {
-            for child in velk_ir::ir::visit::children(other) {
+            for child in vlk_ir::ir::visit::children(other) {
                 frame_addresses(child, frame, sp, None, home, out);
             }
         }
@@ -466,7 +463,7 @@ pub(super) fn comparison_addresses(
         frame_addresses(expr, frame, sp, None, home, out);
         return;
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         comparison_addresses(child, frame, sp, home, out);
     }
 }

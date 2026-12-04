@@ -4,13 +4,13 @@
 0x201270 5 - unwind,prologue
 0x201280 9 - unwind,prologue
 0x201290 22 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011b0 -
 -- decompile
-/* velk pseudo-C: sub_2011b0 @ 0x2011b0 */
+/* vlk pseudo-C: sub_2011b0 @ 0x2011b0 */
 double sub_2011b0(double *a0, int32_t a1) {
     int64_t i;
 
@@ -100,7 +100,7 @@ fn <unnamed> @ 0x2011b0 (size 161)
 
 == 0x201260 -
 -- decompile
-/* velk pseudo-C: sub_201260 @ 0x201260 */
+/* vlk pseudo-C: sub_201260 @ 0x201260 */
 float sub_201260(float a0, float a1, float a2) {
     return a0 + (a1 - a0) * a2;
 }
@@ -117,7 +117,7 @@ fn <unnamed> @ 0x201260 (size 13)
 
 == 0x201270 -
 -- decompile
-/* velk pseudo-C: sub_201270 @ 0x201270 */
+/* vlk pseudo-C: sub_201270 @ 0x201270 */
 int32_t sub_201270(double a0) {
     return (int32_t)a0;
 }
@@ -134,7 +134,7 @@ fn <unnamed> @ 0x201270 (size 5)
 
 == 0x201280 -
 -- decompile
-/* velk pseudo-C: sub_201280 @ 0x201280 */
+/* vlk pseudo-C: sub_201280 @ 0x201280 */
 double sub_201280(float a0) {
     double v1 = a0;
     return v1 + v1;
@@ -153,7 +153,7 @@ fn <unnamed> @ 0x201280 (size 9)
 
 == 0x201290 -
 -- decompile
-/* velk pseudo-C: sub_201290 @ 0x201290 */
+/* vlk pseudo-C: sub_201290 @ 0x201290 */
 int32_t sub_201290(double a0, double a1) {
     int32_t v1 = a1 < a0;
     return (!(a0 < a1) ? v1 : 0xffffffff);

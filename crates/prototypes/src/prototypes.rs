@@ -14,9 +14,9 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use velk_ir::ir::Stmt;
-use velk_loader::loader::{Image, NameSource};
-use velk_types::types::CType;
+use vlk_ir::ir::Stmt;
+use vlk_loader::loader::{Image, NameSource};
+use vlk_types::types::CType;
 
 pub mod effects;
 mod generated;
@@ -320,15 +320,15 @@ pub fn parse_type(text: &str) -> CType {
         {
             let (result, convention) =
                 if let Some(result) = head.strip_suffix("__attribute__((stdcall))") {
-                    (result, velk_types::types::Convention::Stdcall)
+                    (result, vlk_types::types::Convention::Stdcall)
                 } else if let Some(result) = head.strip_suffix("__attribute__((ms_abi))") {
-                    (result, velk_types::types::Convention::Win64)
+                    (result, vlk_types::types::Convention::Win64)
                 } else if let Some(result) = head.strip_suffix("__attribute__((fastcall))") {
-                    (result, velk_types::types::Convention::Fastcall)
+                    (result, vlk_types::types::Convention::Fastcall)
                 } else if let Some(result) = head.strip_suffix("__attribute__((thiscall))") {
-                    (result, velk_types::types::Convention::Thiscall)
+                    (result, vlk_types::types::Convention::Thiscall)
                 } else {
-                    (head, velk_types::types::Convention::Cdecl)
+                    (head, vlk_types::types::Convention::Cdecl)
                 };
             let mut params = Vec::new();
             let mut variadic = false;
@@ -398,17 +398,17 @@ pub fn for_image(name: &str, image: &Image) -> Option<&'static Prototype> {
     if let Some(prototype) = generated::for_image(name, image) {
         return Some(prototype);
     }
-    let c_name = undecorated(name, image.format == velk_base::target::Format::MachO);
-    let c_name = if image.format == velk_base::target::Format::MachO {
+    let c_name = undecorated(name, image.format == vlk_base::target::Format::MachO);
+    let c_name = if image.format == vlk_base::target::Format::MachO {
         c_name.strip_prefix('_').unwrap_or(c_name)
     } else {
         c_name
     };
     if c_name == "vprintf"
-        && image.isa == velk_base::target::Isa::X86_64
+        && image.isa == vlk_base::target::Isa::X86_64
         && matches!(
             image.format,
-            velk_base::target::Format::Elf | velk_base::target::Format::MachO
+            vlk_base::target::Format::Elf | vlk_base::target::Format::MachO
         )
     {
         // The array va_list parameter decays to a pointer on System V x86-64.
@@ -416,7 +416,7 @@ pub fn for_image(name: &str, image: &Image) -> Option<&'static Prototype> {
         static VPRINTF: OnceLock<Prototype> = OnceLock::new();
         return Some(VPRINTF.get_or_init(|| parse("int vprintf(const char *, void *)").1));
     }
-    of(name, image.format == velk_base::target::Format::MachO).or_else(|| runtime(name))
+    of(name, image.format == vlk_base::target::Format::MachO).or_else(|| runtime(name))
 }
 
 /// The prototype of a function of the Go or Rust runtime, by its name.
@@ -426,21 +426,21 @@ pub fn runtime(name: &str) -> Option<&'static Prototype> {
     runtime_table().get(name)
 }
 
-pub fn pointer_slot(image: &Image, through: &velk_ir::ir::Expr) -> Option<u64> {
-    let velk_ir::ir::Expr::Load { addr, width, .. } = through else {
+pub fn pointer_slot(image: &Image, through: &vlk_ir::ir::Expr) -> Option<u64> {
+    let vlk_ir::ir::Expr::Load { addr, width, .. } = through else {
         return None;
     };
-    if *width != velk_arch::arch::pointer_bytes(image.isa) {
+    if *width != vlk_arch::arch::pointer_bytes(image.isa) {
         return None;
     }
-    let velk_ir::ir::Expr::Const(slot) = addr.as_ref() else {
+    let vlk_ir::ir::Expr::Const(slot) = addr.as_ref() else {
         return None;
     };
     Some(*slot)
 }
 
 /// The name of the import whose slot `through` loads.
-pub fn import_name<'a>(image: &'a Image, through: &velk_ir::ir::Expr) -> Option<&'a str> {
+pub fn import_name<'a>(image: &'a Image, through: &vlk_ir::ir::Expr) -> Option<&'a str> {
     let Some(slot) = pointer_slot(image, through) else {
         return None;
     };
@@ -484,18 +484,18 @@ pub fn called(image: &Image, stmt: &Stmt) -> Option<&'static Prototype> {
     }
 }
 
-pub fn scalar_call_output<'a>(stmt: &'a Stmt, ret: &CType) -> Option<&'a velk_ir::ir::CallOutput> {
+pub fn scalar_call_output<'a>(stmt: &'a Stmt, ret: &CType) -> Option<&'a vlk_ir::ir::CallOutput> {
     if ret.is_sse_float() {
         let Stmt::Call { convention, .. } = stmt else {
             return None;
         };
         let register = match convention {
-            velk_types::types::Convention::SysV | velk_types::types::Convention::Win64 => {
-                velk_arch::arch::x86::XMM0
+            vlk_types::types::Convention::SysV | vlk_types::types::Convention::Win64 => {
+                vlk_arch::arch::x86::XMM0
             }
-            velk_types::types::Convention::Aapcs64 => velk_arch::arch::aarch64::V0,
-            velk_types::types::Convention::Lp64 => velk_arch::arch::riscv64::FA0,
-            velk_types::types::Convention::O32 => velk_arch::arch::mips32::F0,
+            vlk_types::types::Convention::Aapcs64 => vlk_arch::arch::aarch64::V0,
+            vlk_types::types::Convention::Lp64 => vlk_arch::arch::riscv64::FA0,
+            vlk_types::types::Convention::O32 => vlk_arch::arch::mips32::F0,
             _ => return None,
         };
         stmt.call_outputs()

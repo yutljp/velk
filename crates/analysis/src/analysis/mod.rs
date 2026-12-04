@@ -38,19 +38,19 @@ pub mod variadic;
 pub mod widths;
 
 use std::time::Instant;
-use velk_program::program::Program;
-use velk_prototypes::prototypes;
+use vlk_program::program::Program;
+use vlk_prototypes::prototypes;
 
 pub use lifted::absorb_jump_table_cases;
 use lifted::lift_function;
 use optimization::optimize;
 use refs::Reference;
 pub use summary::summary;
-use velk_base::deadline::passed;
-use velk_base::error::Error;
-use velk_ir::ir::FunctionIr;
-use velk_loader::loader::Function;
-use velk_types::types::CType;
+use vlk_base::deadline::passed;
+use vlk_base::error::Error;
+use vlk_ir::ir::FunctionIr;
+use vlk_loader::loader::Function;
+use vlk_types::types::CType;
 
 /// Bytes lifted for a function whose extent neither symbols nor scanning give.
 pub const UNKNOWN_SIZE: u64 = 256;

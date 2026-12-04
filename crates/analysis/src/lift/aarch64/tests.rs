@@ -14,18 +14,18 @@ fn the_undefined_word_of_go_decodes_as_a_trap_and_other_unknown_words_do_not() {
     assert!(stop.is_some());
 }
 
-use velk_arch::arch::aarch64::V0;
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Convention, Outcome, Setup};
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_arch::arch::aarch64::V0;
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Convention, Outcome, Setup};
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 const RET: u32 = 0xd65f_03c0;
 
 fn lifted(words: &[u32]) -> FunctionIr {
     let code: Vec<_> = words.iter().flat_map(|word| word.to_le_bytes()).collect();
     let size = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
     let mut ir = FunctionIr::single_block(Isa::AArch64, Vec::new());
     ir.blocks = crate::lift::lift(&program, 0, size, &HashSet::new()).expect("decoded lift");
     ir
@@ -40,10 +40,10 @@ fn calling_a_sequence(name: Option<&str>, words: &[u32]) -> FunctionIr {
         .chain(words)
         .flat_map(|word| word.to_le_bytes())
         .collect();
-    let mut program = velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+    let mut program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
     program.image.functions.insert(
         12,
-        velk_loader::loader::Function {
+        vlk_loader::loader::Function {
             addr: 12,
             size: Some(words.len() as u64 * 4),
             size_estimated: false,
@@ -117,11 +117,11 @@ fn arm64_literal_loads_use_the_instruction_address_and_load_width() {
     ] {
         let bytes = [word.to_le_bytes(), 0xd65f03c0u32.to_le_bytes()].concat();
         let program =
-            velk_program::program::Program::new(Image::from_code(Isa::AArch64, REGION, bytes));
+            vlk_program::program::Program::new(Image::from_code(Isa::AArch64, REGION, bytes));
         let mut ir = FunctionIr::single_block(Isa::AArch64, vec![]);
         ir.name = Some("literal_load".into());
         ir.blocks = crate::lift::lift(&program, REGION, 8, &Default::default()).unwrap();
-        let code = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
         assert!(!code.contains("unsupported"), "{code}");
         assert!(code.contains("0x300000000008"), "{code}");
         crate::lift::atomic_tests::compile_run(
@@ -298,9 +298,9 @@ fn sqdmulh_vectors_match_signed_saturating_products() {
 fn a_system_register_write_reads_the_register_its_word_names() {
     // msr dit, xzr; msr dit, x16; msr dit, x3
     for (word, expected) in [
-        (0xd51b_42bfu32, velk_ir::ir::Expr::constant(0)),
-        (0xd51b_42b0, velk_ir::ir::Expr::reg(16, 64)),
-        (0xd51b_42a3, velk_ir::ir::Expr::reg(3, 64)),
+        (0xd51b_42bfu32, vlk_ir::ir::Expr::constant(0)),
+        (0xd51b_42b0, vlk_ir::ir::Expr::reg(16, 64)),
+        (0xd51b_42a3, vlk_ir::ir::Expr::reg(3, 64)),
     ] {
         let ir = lifted(&[word, RET]);
         let written: Vec<_> = ir
@@ -309,7 +309,7 @@ fn a_system_register_write_reads_the_register_its_word_names() {
             .flat_map(|block| &block.stmts)
             .filter_map(|stmt| match stmt {
                 Stmt::Machine {
-                    instruction: velk_ir::ir::MachineInstruction::ArmSystem { write: true, .. },
+                    instruction: vlk_ir::ir::MachineInstruction::ArmSystem { write: true, .. },
                     inputs,
                     ..
                 } => Some(inputs.clone()),
@@ -354,12 +354,8 @@ fn sqdmulh_status_accesses_stay_unsupported_after_optimization() {
                 Outcome::Unknown("unsupported instruction")
             );
             assert!(crate::ssa::entry_demands(&ir, &[]).is_none());
-            let rendered = velk_render::render::render(
-                &ir,
-                &[],
-                &velk_render::render::Symbols::default(),
-                &[],
-            );
+            let rendered =
+                vlk_render::render::render(&ir, &[], &vlk_render::render::Symbols::default(), &[]);
             assert!(rendered.contains("unsupported: MRS"), "{rendered}");
         }
     }
@@ -417,7 +413,7 @@ fn sqdmulh_preserves_a_retained_integer_comparison() {
 fn scalar_half_immediates_preserve_exact_bits_and_other_registers() {
     let registers: Vec<_> = (0u16..96)
         .map(|index| {
-            let value = if index == velk_arch::arch::stack_pointer(Isa::AArch64) {
+            let value = if index == vlk_arch::arch::stack_pointer(Isa::AArch64) {
                 eval::STACK_TOP
             } else {
                 eval::hash(0x5eed, u64::from(index))
@@ -567,7 +563,7 @@ mod half_immediate_decoder {
 }
 
 fn precise_calls(ir: &mut FunctionIr, changed: &[u16]) {
-    let mut registers = velk_types::types::Registers::default();
+    let mut registers = vlk_types::types::Registers::default();
     for register in changed {
         registers.insert(*register);
     }
@@ -590,18 +586,18 @@ fn decoded_bl_defines_original_next_pc_before_a_preserving_leaf() {
     assert!(matches!(
         statements[call - 1],
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 30,
                 width: 64
             },
-            value: velk_ir::ir::Expr::Const(4),
+            value: vlk_ir::ir::Expr::Const(4),
             ..
         }
     ));
     assert!(matches!(
         statements[call],
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(32),
             ..
         }
@@ -627,11 +623,11 @@ fn decoded_blr_x30_captures_old_target_before_link_definition_once() {
     assert!(matches!(
         statements[call - 2],
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
-                index: velk_ir::ir::EXCHANGE,
+            dest: vlk_ir::ir::RegRef {
+                index: vlk_ir::ir::EXCHANGE,
                 width: 64
             },
-            value: velk_ir::ir::Expr::Reg {
+            value: vlk_ir::ir::Expr::Reg {
                 index: 30,
                 width: 64
             },
@@ -641,19 +637,19 @@ fn decoded_blr_x30_captures_old_target_before_link_definition_once() {
     assert!(matches!(
         statements[call - 1],
         Stmt::Assign {
-            dest: velk_ir::ir::RegRef {
+            dest: vlk_ir::ir::RegRef {
                 index: 30,
                 width: 64
             },
-            value: velk_ir::ir::Expr::Const(4),
+            value: vlk_ir::ir::Expr::Const(4),
             ..
         }
     ));
     assert!(matches!(
         statements[call],
         Stmt::Call {
-            through: Some(velk_ir::ir::Expr::Reg {
-                index: velk_ir::ir::EXCHANGE,
+            through: Some(vlk_ir::ir::Expr::Reg {
+                index: vlk_ir::ir::EXCHANGE,
                 width: 64
             }),
             ..
@@ -672,7 +668,7 @@ fn decoded_blr_other_register_defines_link_without_an_unneeded_snapshot() {
     let mut ir = lifted(&[0xd63f_0000, 0xaa1e_03e0, RET]);
     precise_calls(&mut ir, &[]);
     assert!(!ir.blocks.iter().flat_map(|block| &block.stmts).any(
-        |stmt| matches!(stmt, Stmt::Assign { dest, .. } if dest.index == velk_ir::ir::EXCHANGE)
+        |stmt| matches!(stmt, Stmt::Assign { dest, .. } if dest.index == vlk_ir::ir::EXCHANGE)
     ));
     let Outcome::Return { value, calls, .. } = eval::run(&ir, &setup(&[(0, 0x7654), (30, 0x9999)]))
     else {
@@ -697,11 +693,7 @@ fn callee_link_clobbers_are_separate_from_the_decoded_link_definition() {
             .find(|stmt| matches!(stmt, Stmt::Call { .. }))
             .unwrap();
         assert!(call.call_clobbers().contains(&30));
-        assert!(
-            velk_ir::ir::visit::statement_registers(call)
-                .0
-                .contains(&30)
-        );
+        assert!(vlk_ir::ir::visit::statement_registers(call).0.contains(&30));
         assert!(
             !call
                 .preserved_output_sources()

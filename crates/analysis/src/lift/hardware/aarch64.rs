@@ -11,9 +11,9 @@ use super::{
     Findings, branches_on_unknown_flags, condition_differs, float_bits, lifted,
     register_differences, same_float_bits, unsupported, value,
 };
-use velk_base::target::Isa;
-use velk_eval::eval::{self, hash};
-use velk_ir::ir::FunctionIr;
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, hash};
+use vlk_ir::ir::FunctionIr;
 
 /// The general registers a case may use: the harness keeps its state
 /// pointer in x28, x18 belongs to the platform, and x29, x30 and sp hold
@@ -100,7 +100,7 @@ fn registers(initial: &State) -> Vec<(u16, u64)> {
         .map(|index| (index, initial[usize::from(index)]))
         .chain((0..16).map(|half| {
             (
-                velk_arch::arch::aarch64::V0 + half as u16,
+                vlk_arch::arch::aarch64::V0 + half as u16,
                 initial[VECTORS + half],
             )
         }))
@@ -386,11 +386,11 @@ fn check_instruction(page: &Page, seed: u64, findings: &mut Findings) {
     findings.tried += 1;
 
     let registers = registers(&initial);
-    let processor = |index: u16| match index.checked_sub(velk_arch::arch::aarch64::V0) {
+    let processor = |index: u16| match index.checked_sub(vlk_arch::arch::aarch64::V0) {
         Some(half) => state[VECTORS + usize::from(half)],
         None => state[usize::from(index)],
     };
-    let name = |index: u16| match index.checked_sub(velk_arch::arch::aarch64::V0) {
+    let name = |index: u16| match index.checked_sub(vlk_arch::arch::aarch64::V0) {
         Some(half) if half % 2 == 1 => format!("v{}_hi", half / 2),
         Some(half) => format!("d{}", half / 2),
         None => format!("x{index}"),
@@ -415,7 +415,7 @@ fn check_instruction(page: &Page, seed: u64, findings: &mut Findings) {
         )
     };
     if let Some(differ) = register_differences(&ir, &registers, processor, name, |index, a, b| {
-        if index >= velk_arch::arch::aarch64::V0 {
+        if index >= vlk_arch::arch::aarch64::V0 {
             same_float_bits(a, b)
         } else {
             a == b
@@ -549,7 +549,7 @@ fn sqdmulh_vector_results_match_the_processor() {
                     eval::state_after(&ir, &setup).expect("modeled SQDMULH result");
                 assert!(memory.is_empty());
                 for &(index, start) in &registers {
-                    let actual = match index.checked_sub(velk_arch::arch::aarch64::V0) {
+                    let actual = match index.checked_sub(vlk_arch::arch::aarch64::V0) {
                         Some(half) => state[VECTORS + usize::from(half)],
                         None => state[usize::from(index)],
                     };
@@ -753,7 +753,7 @@ fn lifted_memory_accesses_match_the_processor() {
                 continue;
             }
         };
-        let processor = |index: u16| match index.checked_sub(velk_arch::arch::aarch64::V0) {
+        let processor = |index: u16| match index.checked_sub(vlk_arch::arch::aarch64::V0) {
             Some(half) => state[VECTORS + usize::from(half)],
             None => state[usize::from(index)],
         };
@@ -892,13 +892,13 @@ fn scalar_half_immediates_match_the_processor_without_status_changes() {
                 let (after, memory) = eval::state_after(&ir, &setup).expect("a complete move");
                 assert!(memory.is_empty());
                 for &(index, start) in &registers {
-                    let processor = match index.checked_sub(velk_arch::arch::aarch64::V0) {
+                    let processor = match index.checked_sub(vlk_arch::arch::aarch64::V0) {
                         Some(half) => state[VECTORS + usize::from(half)],
                         None => state[usize::from(index)],
                     };
-                    let wanted = if index == velk_arch::arch::aarch64::V0 + 2 * destination {
+                    let wanted = if index == vlk_arch::arch::aarch64::V0 + 2 * destination {
                         expected
-                    } else if index == velk_arch::arch::aarch64::V0 + 2 * destination + 1 {
+                    } else if index == vlk_arch::arch::aarch64::V0 + 2 * destination + 1 {
                         0
                     } else {
                         start
@@ -956,7 +956,7 @@ fn table_shift_and_aes_results_match_the_processor() {
             let registers: Vec<_> = (0..16)
                 .map(|half| {
                     (
-                        velk_arch::arch::aarch64::V0 + half as u16,
+                        vlk_arch::arch::aarch64::V0 + half as u16,
                         state[VECTORS + half],
                     )
                 })
@@ -967,7 +967,7 @@ fn table_shift_and_aes_results_match_the_processor() {
             for (index, initial) in registers {
                 assert_eq!(
                     after.get(&index).copied().unwrap_or(initial),
-                    state[VECTORS + usize::from(index - velk_arch::arch::aarch64::V0)],
+                    state[VECTORS + usize::from(index - vlk_arch::arch::aarch64::V0)],
                     "{word:08x}, seed {seed}, register {index}"
                 );
             }

@@ -197,7 +197,7 @@ fn relocated(image: &super::Image, address: u64, target: u64) -> u64 {
 
 /// Names the function that ELF startup code passes to the C runtime `main`.
 pub fn startup_main(image: &mut super::Image, scan: &dyn Scan) {
-    if image.format != velk_base::target::Format::Elf {
+    if image.format != vlk_base::target::Format::Elf {
         return;
     }
     let Some(target) = scan.startup_main(image) else {
@@ -304,7 +304,7 @@ mod tests {
     #[test]
     fn estimated_sizes_respect_nearby_starts_explicit_sizes_and_section_ends() {
         use crate::loader::{Function, Image, NameSource};
-        use velk_base::target::Isa;
+        use vlk_base::target::Isa;
 
         let mut image = Image::from_code(Isa::X86_64, 0, vec![0xc3; 0x10020]);
         for (addr, size) in [

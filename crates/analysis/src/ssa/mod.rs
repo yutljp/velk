@@ -23,9 +23,9 @@ pub mod sccp;
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::cfg::live_in;
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, FunctionIr, Stmt, VALUE_BASE};
+use vlk_ir::ir::cfg::live_in;
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt, VALUE_BASE};
 
 /// The predecessor standing for the call into the function.
 pub const ENTRY: usize = usize::MAX;
@@ -73,7 +73,7 @@ impl Ssa {
 
 /// The registers an expression names.
 fn named(expr: &Expr, out: &mut HashSet<u16>) {
-    velk_ir::ir::visit::expr_reads(expr, out);
+    vlk_ir::ir::visit::expr_reads(expr, out);
 }
 
 fn explicit_reads(stmt: &Stmt) -> HashSet<u16> {
@@ -89,7 +89,7 @@ fn rename_expr(expr: &mut Expr, rename: &mut dyn FnMut(u16) -> u16) {
     if let Expr::Reg { index, .. } = expr {
         *index = rename(*index);
     } else {
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             rename_expr(child, rename);
         }
     }
@@ -147,7 +147,7 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
         }
     }
     let count = ir.blocks.len();
-    let successors = velk_ir::ir::cfg::all_successors(ir);
+    let successors = vlk_ir::ir::cfg::all_successors(ir);
     let mut predecessors = dom::predecessors(&successors);
     if count > 0 {
         predecessors[0].insert(0, ENTRY);
@@ -279,7 +279,7 @@ pub fn build(ir: &FunctionIr) -> Option<Ssa> {
                     let value = builder.fresh(register);
                     builder.stacks.entry(register).or_default().push(value);
                     pushed.push(register);
-                    if let Some(dest) = velk_ir::ir::visit::statement_destinations_mut(stmt)
+                    if let Some(dest) = vlk_ir::ir::visit::statement_destinations_mut(stmt)
                         .into_iter()
                         .find(|dest| dest.index == register)
                     {
@@ -359,7 +359,7 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
             if let Stmt::Ret {
                 value:
                     Expr::Apply {
-                        op: velk_ir::ir::Operation::Results,
+                        op: vlk_ir::ir::Operation::Results,
                         args,
                     },
                 ..
@@ -406,7 +406,7 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
             defined
                 .iter()
                 .filter(|(register, _)| {
-                    velk_arch::arch::machine_registers().contains(register)
+                    vlk_arch::arch::machine_registers().contains(register)
                         && !results.contains(register)
                 })
                 .map(|(_, value)| *value),
@@ -419,11 +419,11 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
         if let Expr::Reg { index, .. } = renamed
             && undefined.contains(index)
         {
-            *original = Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new());
+            *original = Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new());
             return;
         }
-        let children = velk_ir::ir::visit::children(renamed);
-        for (original, renamed) in velk_ir::ir::visit::children_mut(original)
+        let children = vlk_ir::ir::visit::children(renamed);
+        for (original, renamed) in vlk_ir::ir::visit::children_mut(original)
             .into_iter()
             .zip(children)
         {
@@ -441,8 +441,8 @@ fn undefine_clobbered_reads_unchecked(ir: &mut FunctionIr) {
 
 /// Gives each call to a variadic library function the arguments its format
 /// string's conversions take, where a constant format reaches the call.
-pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &velk_loader::loader::Image) {
-    if ir.isa == velk_base::target::Isa::I386 {
+pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &vlk_loader::loader::Image) {
+    if ir.isa == vlk_base::target::Isa::I386 {
         variadic::recover_i386_arguments(ir, image);
         return;
     }
@@ -454,7 +454,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &velk_loader::loader
         else {
             return None;
         };
-        let Some(prototype) = velk_prototypes::prototypes::for_image(name, image) else {
+        let Some(prototype) = vlk_prototypes::prototypes::for_image(name, image) else {
             return None;
         };
         if prototype.format.is_none() {
@@ -511,11 +511,11 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &velk_loader::loader
             let Some(format) = c_string(image, *address) else {
                 continue;
             };
-            if velk_base::target::apple_arm64(image.isa, image.format) {
+            if vlk_base::target::apple_arm64(image.isa, image.format) {
                 // Apple places unnamed arguments in eight-byte stack slots, even
                 // when unused integer argument registers remain.
                 let conversions =
-                    velk_prototypes::prototypes::all_conversion_types(&format, prototype.scans);
+                    vlk_prototypes::prototypes::all_conversion_types(&format, prototype.scans);
                 if prototype.floats() != 0
                     || fixed > registers.len()
                     || conversions.iter().any(|ty| {
@@ -544,7 +544,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &velk_loader::loader
                 continue;
             }
             let count = fixed.saturating_add(
-                velk_prototypes::prototypes::conversion_types(&format, prototype.scans).len(),
+                vlk_prototypes::prototypes::conversion_types(&format, prototype.scans).len(),
             );
             // The rest are read from the stack, where the call finds them.
             *args = crate::lift::arguments(
@@ -559,7 +559,7 @@ pub fn count_variadic_arguments(ir: &mut FunctionIr, image: &velk_loader::loader
 }
 
 /// The text at `address`, up to a NUL byte or 256 bytes within its section.
-pub(crate) fn c_string(image: &velk_loader::loader::Image, address: u64) -> Option<String> {
+pub(crate) fn c_string(image: &vlk_loader::loader::Image, address: u64) -> Option<String> {
     let section = image.section_at(address)?;
     let available = (section.vaddr + section.size)
         .saturating_sub(address)
@@ -622,7 +622,7 @@ fn take_results_directly_unchecked(ir: &mut FunctionIr) {
             *definitions.entry(register).or_default() += 1;
         }
     }
-    let variable = |index: u16| index >= velk_ir::ir::VARIABLE_BASE;
+    let variable = |index: u16| index >= vlk_ir::ir::VARIABLE_BASE;
     for block in &mut ir.blocks {
         let mut position = 0;
         while position < block.stmts.len() {
@@ -655,7 +655,7 @@ fn take_results_directly_unchecked(ir: &mut FunctionIr) {
                     continue;
                 }
                 let Some(definition) = block.stmts[position..next].iter_mut().find_map(|stmt| {
-                    velk_ir::ir::visit::statement_destinations_mut(stmt)
+                    vlk_ir::ir::visit::statement_destinations_mut(stmt)
                         .into_iter()
                         .find(|dest| dest.index == taken && dest.width == 64)
                 }) else {
@@ -684,7 +684,7 @@ fn lower_with(ssa: &Ssa, renames: &HashMap<u16, u16>) -> FunctionIr {
     for block in &mut ir.blocks {
         for stmt in &mut block.stmts {
             rename_reads(stmt, &mut back);
-            for dest in velk_ir::ir::visit::statement_destinations_mut(stmt) {
+            for dest in vlk_ir::ir::visit::statement_destinations_mut(stmt) {
                 dest.index = back(dest.index);
             }
         }
@@ -720,7 +720,7 @@ pub fn verify(ssa: &Ssa) -> Result<(), String> {
     for (block, contents) in ssa.ir.blocks.iter().enumerate() {
         for (position, stmt) in contents.stmts.iter().enumerate() {
             let mut destinations = stmt.clone();
-            for dest in velk_ir::ir::visit::statement_destinations_mut(&mut destinations) {
+            for dest in vlk_ir::ir::visit::statement_destinations_mut(&mut destinations) {
                 if !Ssa::is_value(dest.index) {
                     return Err(format!("block {block} assigns a register, not a value"));
                 }

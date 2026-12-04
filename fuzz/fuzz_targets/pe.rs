@@ -3,5 +3,5 @@
 mod input;
 
 libfuzzer_sys::fuzz_target!(|bytes: &[u8]| {
-    let _ = velk::lift::load(input::path(bytes));
+    let _ = vlk::lift::load(input::path(bytes));
 });

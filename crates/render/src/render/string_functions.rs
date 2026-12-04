@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::render::{Ctx, InlineFunction, Node, render_expr};
-use velk_ir::ir::{BinOp, Cond, Expr, Stmt};
+use vlk_ir::ir::{BinOp, Cond, Expr, Stmt};
 
 mod bounded;
 mod loops;
@@ -19,7 +19,7 @@ pub(super) fn is_current_function(function: &str, ctx: &Ctx<'_>) -> bool {
         .get(&ctx.ir.addr)
         .or(ctx.ir.name.as_ref());
     match name {
-        Some(name) => velk_types::types::sanitize(name) == function,
+        Some(name) => vlk_types::types::sanitize(name) == function,
         None => false,
     }
 }
@@ -55,7 +55,7 @@ fn constant(value: &Expr, predicate: &impl Fn(Cond, &Expr, &Expr) -> Option<bool
             let Some(value) = constant(value, predicate) else {
                 return None;
             };
-            Some(velk_ir::ir::semantics::sign_extend(value, u32::from(*width)) as u64)
+            Some(vlk_ir::ir::semantics::sign_extend(value, u32::from(*width)) as u64)
         }
         _ => None,
     }
@@ -81,7 +81,7 @@ fn comparison(call: &str, function: &str, bytes: Option<u64>, ctx: &Ctx<'_>) -> 
     reserved.extend(ctx.slots.values().cloned());
     for block in &ctx.ir.blocks {
         for stmt in &block.stmts {
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
             for index in writes.into_iter().chain(reads) {
                 reserved.insert(ctx.register(index, 64));
             }
@@ -184,7 +184,7 @@ fn narrow(value: Expr, bits: u8) -> Expr {
     if bits == 64 || (bits >= 8 && byte(&value)) {
         value
     } else {
-        let mask = velk_ir::ir::semantics::mask(u32::from(bits));
+        let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
         if let Expr::Bin {
             op: BinOp::And,
             lhs,
@@ -251,7 +251,7 @@ fn evaluate(value: &Expr, values: &Values, reads: &mut Vec<Expr>) -> Option<Expr
             then,
             els,
         } => {
-            let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             let Some(lhs) = evaluate(lhs, values, reads) else {
                 return None;
             };
@@ -285,10 +285,9 @@ fn evaluate(value: &Expr, values: &Values, reads: &mut Vec<Expr>) -> Option<Expr
                 return Some(value);
             }
             if let Expr::Const(value) = value {
-                return Some(Expr::Const(velk_ir::ir::semantics::sign_extend(
-                    value,
-                    u32::from(*width),
-                ) as u64));
+                return Some(Expr::Const(
+                    vlk_ir::ir::semantics::sign_extend(value, u32::from(*width)) as u64,
+                ));
             }
             Some(Expr::SignExtend {
                 value: Box::new(value),
@@ -298,7 +297,7 @@ fn evaluate(value: &Expr, values: &Values, reads: &mut Vec<Expr>) -> Option<Expr
         _ => None,
     };
     match result {
-        Some(value) if velk_analysis::passes::copies::expr_size(&value) <= 128 => Some(value),
+        Some(value) if vlk_analysis::passes::copies::expr_size(&value) <= 128 => Some(value),
         _ => None,
     }
 }
@@ -460,7 +459,7 @@ fn length(nodes: &[Node], initial: &Values, iteration: u16) -> Option<Expr> {
     let mut defined = std::collections::HashSet::new();
     for node in body {
         let Node::Stmt(stmt) = node else { return None };
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         for read in reads {
             if !defined.contains(&read)
                 && !carried.contains(&read)
@@ -501,8 +500,8 @@ fn length(nodes: &[Node], initial: &Values, iteration: u16) -> Option<Expr> {
         first
     };
     let mut source_reads = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(&source, &mut source_reads);
-    if velk_ir::ir::visit::reads_memory(&source) || source_reads.contains(&iteration) {
+    vlk_ir::ir::visit::collect_reads(&source, &mut source_reads);
+    if vlk_ir::ir::visit::reads_memory(&source) || source_reads.contains(&iteration) {
         return None;
     }
     let Some(result) = returned(&nodes[loop_index + 1..], &symbolic) else {
@@ -516,7 +515,7 @@ fn length(nodes: &[Node], initial: &Values, iteration: u16) -> Option<Expr> {
 }
 
 pub(super) fn render(nodes: &[Node], ctx: &Ctx<'_>) -> Option<String> {
-    if ctx.void_return || ctx.float_return.is_some() || velk_arch::arch::pointer_bytes(ctx.isa) != 8
+    if ctx.void_return || ctx.float_return.is_some() || vlk_arch::arch::pointer_bytes(ctx.isa) != 8
     {
         return None;
     }
@@ -570,7 +569,7 @@ pub(super) fn render(nodes: &[Node], ctx: &Ctx<'_>) -> Option<String> {
         if let Expr::SignExtend { value, width } = value {
             return narrow_reads(value, widths, demand.min(*width));
         }
-        velk_ir::ir::visit::children(value)
+        vlk_ir::ir::visit::children(value)
             .iter()
             .all(|child| narrow_reads(child, widths, 64))
     }
@@ -612,7 +611,7 @@ pub(super) fn render(nodes: &[Node], ctx: &Ctx<'_>) -> Option<String> {
             },
         );
     }
-    let Some(iteration) = velk_ir::ir::visit::unused_temporaries(ctx.ir)
+    let Some(iteration) = vlk_ir::ir::visit::unused_temporaries(ctx.ir)
         .first()
         .copied()
     else {

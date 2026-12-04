@@ -4,8 +4,8 @@ use std::collections::{HashMap, HashSet};
 
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
-use velk_ir::ir::visit::reads_memory;
-use velk_ir::ir::{BinOp, CallOutput, Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_ir::ir::visit::reads_memory;
+use vlk_ir::ir::{BinOp, CallOutput, Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 /// The longest statement, without its indentation, a call may be written
 /// into.
@@ -27,10 +27,10 @@ type Bindings = Vec<(u16, u16, u8)>;
 struct CallKey {
     target: Option<u64>,
     through: Option<Expr>,
-    convention: std::mem::Discriminant<velk_types::types::Convention>,
+    convention: std::mem::Discriminant<vlk_types::types::Convention>,
     args: Option<Vec<Expr>>,
     floats_named: bool,
-    clobbers: Option<velk_types::types::Registers>,
+    clobbers: Option<vlk_types::types::Registers>,
     outputs: Bindings,
 }
 
@@ -156,10 +156,10 @@ impl Outputs {
                 }
             )
         }) {
-            outputs.dynamic_target = super::vacant_name("velk_dynamic_call_target", reserved);
+            outputs.dynamic_target = super::vacant_name("vlk_dynamic_call_target", reserved);
         }
-        let incoming = velk_ir::ir::cfg::live_in(ir);
-        let live_outs = velk_ir::ir::cfg::live_outs(ir, &incoming);
+        let incoming = vlk_ir::ir::cfg::live_in(ir);
+        let live_outs = vlk_ir::ir::cfg::live_outs(ir, &incoming);
         for (block, mut live) in ir.blocks.iter().zip(live_outs) {
             for stmt in block.stmts.iter().rev() {
                 if matches!(stmt, Stmt::Call { .. }) {
@@ -171,7 +171,7 @@ impl Outputs {
                             .map(|output| output.dest.index),
                     );
                 }
-                let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                 live.retain(|register| !writes.contains(register));
                 live.extend(reads);
             }
@@ -228,7 +228,7 @@ impl Outputs {
     pub(super) fn find_selector_slots(&mut self, ir: &FunctionIr) {
         let mut writes = HashMap::<u16, usize>::new();
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 *writes.entry(register).or_default() += 1;
             }
             if let Stmt::Assign {
@@ -288,7 +288,7 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
         return found;
     }
     let step = |stmt: &Stmt, live: &mut HashSet<u16>| {
-        let (writes, mut reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, mut reads) = vlk_ir::ir::visit::statement_registers(stmt);
         if let Stmt::Call {
             target,
             through,
@@ -298,19 +298,19 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
         {
             reads.clear();
             if let Some(through) = through {
-                velk_ir::ir::visit::collect_reads(through, &mut reads);
+                vlk_ir::ir::visit::collect_reads(through, &mut reads);
             }
             if through.is_none() && target.is_some_and(|target| ir.listed_callees.contains(&target))
             {
                 for value in args.iter().flatten() {
-                    velk_ir::ir::visit::collect_reads(value, &mut reads);
+                    vlk_ir::ir::visit::collect_reads(value, &mut reads);
                 }
             }
         }
         live.retain(|register| !writes.contains(register));
         live.extend(reads);
     };
-    let edges = velk_ir::ir::cfg::all_edges(&ir.blocks, &ir.landing_pads);
+    let edges = vlk_ir::ir::cfg::all_edges(&ir.blocks, &ir.landing_pads);
     let mut entering = vec![HashSet::new(); ir.blocks.len()];
     let leaving = |entering: &[HashSet<u16>], index: usize| {
         let mut live = HashSet::new();
@@ -347,12 +347,12 @@ fn read_after_pointer_calls(ir: &FunctionIr) -> Vec<(&Stmt, HashSet<u16>)> {
 
 pub(super) fn scalar_output<'a>(call: &'a Stmt, ctx: &Ctx<'_>) -> Option<&'a CallOutput> {
     match return_type(call, ctx) {
-        Some(ty) => velk_prototypes::prototypes::scalar_call_output(call, ty),
+        Some(ty) => vlk_prototypes::prototypes::scalar_call_output(call, ty),
         None => call.primary_call_output(),
     }
 }
 
-fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a velk_types::types::CType> {
+fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a vlk_types::types::CType> {
     let Stmt::Call {
         target, through, ..
     } = call
@@ -364,7 +364,7 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a velk_types::type
     }
     match through {
         Some(Expr::Load { addr, width, .. })
-            if *width == velk_arch::arch::pointer_bytes(ctx.isa)
+            if *width == vlk_arch::arch::pointer_bytes(ctx.isa)
                 && let Expr::Const(slot) = addr.as_ref() =>
         {
             ctx.symbols.import_returns.get(slot)
@@ -387,7 +387,7 @@ fn return_type<'a>(call: &Stmt, ctx: &'a Ctx<'_>) -> Option<&'a velk_types::type
                             return None;
                         };
                         if !prototype.params.is_empty()
-                            || (prototype.ret == velk_types::types::CType::Void
+                            || (prototype.ret == vlk_types::types::CType::Void
                                 && call
                                     .call_outputs()
                                     .iter()
@@ -433,7 +433,7 @@ fn result_position(call: &Stmt, output: &CallOutput) -> Option<usize> {
         .position(|register| *register == output.register)
 }
 
-pub(super) fn scalar_fusion(call: &Stmt, ctx: &Ctx<'_>) -> Option<velk_ir::ir::RegRef> {
+pub(super) fn scalar_fusion(call: &Stmt, ctx: &Ctx<'_>) -> Option<vlk_ir::ir::RegRef> {
     let Some(output) = scalar_output(call, ctx) else {
         return None;
     };
@@ -463,7 +463,7 @@ fn identity_output(call: &Stmt, output: &CallOutput, ctx: &Ctx<'_>) -> bool {
         return false;
     }
     let preserved = call.preserved_output_sources();
-    let void_clobber = return_type(call, ctx) == Some(&velk_types::types::CType::Void)
+    let void_clobber = return_type(call, ctx) == Some(&vlk_types::types::CType::Void)
         && !preserved
             .iter()
             .any(|(index, _)| call.call_outputs()[*index] == *output);
@@ -567,7 +567,7 @@ fn count_expr(expr: &Expr, counts: &mut HashMap<u16, usize>) {
     match expr {
         Expr::Reg { index, .. } => *counts.entry(*index).or_default() += 1,
         _ => {
-            for child in velk_ir::ir::visit::children(expr) {
+            for child in vlk_ir::ir::visit::children(expr) {
                 count_expr(child, counts);
             }
         }

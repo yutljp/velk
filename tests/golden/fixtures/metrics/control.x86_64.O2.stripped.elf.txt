@@ -6,15 +6,15 @@
 0x2013a0 34 - unwind,prologue
 0x2013d0 183 - unwind,prologue
 0x201490 112 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint32_t g_200120[]; /* address: 0x200120 */
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -27,8 +27,8 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_greater_lanes32
-#define VELK_greater_lanes32
+#ifndef VLK_greater_lanes32
+#define VLK_greater_lanes32
 static inline uint64_t greater_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -41,11 +41,11 @@ static inline uint64_t greater_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201220 -
 -- decompile
-/* velk pseudo-C: sub_201220 @ 0x201220 */
+/* vlk pseudo-C: sub_201220 @ 0x201220 */
 int32_t sub_201220(uint32_t *a0, int32_t a1) {
     uint64_t v10;
 
@@ -182,7 +182,7 @@ fn <unnamed> @ 0x201220 (size 242)
 
 == 0x201320 -
 -- decompile
-/* velk pseudo-C: sub_201320 @ 0x201320 */
+/* vlk pseudo-C: sub_201320 @ 0x201320 */
 int32_t sub_201320(int32_t a0, int32_t a1, uint32_t *a2) {
     if (a0 < 0 || a1 == 0) {
         return -1;
@@ -211,7 +211,7 @@ fn <unnamed> @ 0x201320 (size 26)
 
 == 0x201340 -
 -- decompile
-/* velk pseudo-C: sub_201340 @ 0x201340 */
+/* vlk pseudo-C: sub_201340 @ 0x201340 */
 /* ref: 0x200120 .rodata */
 int32_t sub_201340(uint32_t a0) {
     if (a0 > 3) {
@@ -237,7 +237,7 @@ fn <unnamed> @ 0x201340 (size 23)
 
 == 0x201360 -
 -- decompile
-/* velk pseudo-C: sub_201360 @ 0x201360 */
+/* vlk pseudo-C: sub_201360 @ 0x201360 */
 int32_t sub_201360(int32_t a0) {
     if (a0 > 0x3e7) {
         switch (a0) {
@@ -290,7 +290,7 @@ fn <unnamed> @ 0x201360 (size 61)
 
 == 0x2013a0 -
 -- decompile
-/* velk pseudo-C: sub_2013a0 @ 0x2013a0 */
+/* vlk pseudo-C: sub_2013a0 @ 0x2013a0 */
 int32_t sub_2013a0(uint32_t *a0, int32_t a1) {
     if (a0 == 0 || a1 <= 0) {
         return 0;
@@ -323,7 +323,7 @@ fn <unnamed> @ 0x2013a0 (size 34)
 
 == 0x2013d0 -
 -- decompile
-/* velk pseudo-C: sub_2013d0 @ 0x2013d0 */
+/* vlk pseudo-C: sub_2013d0 @ 0x2013d0 */
 int32_t sub_2013d0(uint32_t *a0, int32_t a1) {
     int64_t v2;
     int32_t v3;
@@ -335,11 +335,11 @@ int32_t sub_2013d0(uint32_t *a0, int32_t a1) {
         v2 = (uint32_t)a1 & 0x7ffffff8;
         int64_t v4 = (uint64_t)((a1 & 0xffffffff) >> 3) << 5;
         int64_t v6 = 0;
-        struct velk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
-        struct velk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
+        struct vlk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
+        struct vlk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
         do {
-            struct velk_vector vector_3 = { .low.u64 = *(uint64_t *)(a0 + v6 / 4), .high.u64 = *(uint64_t *)(a0 + (int64_t)((uint64_t)(v6 / 4) + 0x2)) };
-            struct velk_vector vector_4 = { .low.u64 = *(uint64_t *)(a0 + (int64_t)((uint64_t)(v6 / 4) + 0x4)), .high.u64 = *(uint64_t *)(a0 + (int64_t)((uint64_t)(v6 / 4) + 0x6)) };
+            struct vlk_vector vector_3 = { .low.u64 = *(uint64_t *)(a0 + v6 / 4), .high.u64 = *(uint64_t *)(a0 + (int64_t)((uint64_t)(v6 / 4) + 0x2)) };
+            struct vlk_vector vector_4 = { .low.u64 = *(uint64_t *)(a0 + (int64_t)((uint64_t)(v6 / 4) + 0x4)), .high.u64 = *(uint64_t *)(a0 + (int64_t)((uint64_t)(v6 / 4) + 0x6)) };
             vector.low.u64 = add_lanes32(vector.low.u64, greater_lanes32(vector_3.low.u64, 0) & vector_3.low.u64);
             vector.high.u64 = add_lanes32(vector.high.u64, greater_lanes32(vector_3.high.u64, 0) & vector_3.high.u64);
             vector_2.low.u64 = add_lanes32(vector_2.low.u64, greater_lanes32(vector_4.low.u64, 0) & vector_4.low.u64);
@@ -414,7 +414,7 @@ fn <unnamed> @ 0x2013d0 (size 183)
 
 == 0x201490 -
 -- decompile
-/* velk pseudo-C: sub_201490 @ 0x201490 */
+/* vlk pseudo-C: sub_201490 @ 0x201490 */
 int32_t sub_201490(uint32_t *a0, int32_t a1, int32_t a2) {
     int32_t v1 = -1;
     if (a1 <= 0) {

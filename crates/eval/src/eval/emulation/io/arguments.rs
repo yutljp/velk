@@ -1,7 +1,7 @@
 //! Integer argument slots in direct and `va_list` calls.
 
-use velk_base::target::{Format, Isa};
-use velk_types::types::{CallKind, Convention};
+use vlk_base::target::{Format, Isa};
+use vlk_types::types::{CallKind, Convention};
 
 use super::{Runner, Stop, address, error};
 
@@ -170,7 +170,7 @@ impl Arguments {
             };
             return load(runner, location, width);
         }
-        let pointer_bytes = velk_arch::arch::pointer_bytes(runner.program.image.isa);
+        let pointer_bytes = vlk_arch::arch::pointer_bytes(runner.program.image.isa);
         if width == 8 && pointer_bytes == 4 && runner.program.image.isa == Isa::Arm32 {
             self.index = (self.index + 1) & !1;
         }

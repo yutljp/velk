@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
+use vlk::service::Binary;
 
 fn fixtures() -> &'static Path {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
@@ -156,7 +156,7 @@ fn cli_javascript_and_mcp_expose_counts() {
     use std::io::Write as _;
 
     let path = fixtures().join("x86_64_O0.o");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--card")
         .arg(&path)
         .arg("mba_add")
@@ -169,19 +169,19 @@ fn cli_javascript_and_mcp_expose_counts() {
     assert!(expected["mbaExpressionsSimplified"].as_u64().unwrap() > 0);
     // This is also the documented JavaScript example.
     let script = format!(
-        "const f = velk.open({path:?}).getFunction('mba_add'); [f.card().simplification, f.summary().simplification]"
+        "const f = vlk.open({path:?}).getFunction('mba_add'); [f.card().simplification, f.summary().simplification]"
     );
-    let output = velk::script::Engine::new().unwrap().run(&script, None);
+    let output = vlk::script::Engine::new().unwrap().run(&script, None);
     assert!(output.error.is_none(), "{:?}", output.error);
     let javascript: Value = serde_json::from_str(&output.output).unwrap();
     assert_eq!(javascript, json!([expected, expected]));
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
-    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":script}}});
+    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":script}}});
     writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success());

@@ -3,7 +3,7 @@
 0x20134 108 array_sum symtab,dwarf
 0x201a0 16 bump symtab,dwarf
 0x201b0 14 banner_first symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -12,11 +12,11 @@ struct S2 { uint32_t f_0; uint32_t f_4; uint32_t f_8; };
 
 extern int g_counter; /* address: 0x301c4 */
 extern uint32_t banner; /* address: 0x301c0 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20128 point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x20128 */
+/* vlk pseudo-C: point_dot @ 0x20128 */
 int point_dot(struct point *a, struct point *b) {
     struct S1 *v1 = (struct S1 *)a;
     return *(uint32_t *)((uint32_t)(uintptr_t)b) * v1->f_0 + *(uint32_t *)((uint64_t)(uint32_t)(uintptr_t)b + 0x4) * v1->f_4;
@@ -35,7 +35,7 @@ fn point_dot @ 0x20128 (size 12)
 
 == 0x20134 array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x20134 */
+/* vlk pseudo-C: array_sum @ 0x20134 */
 int array_sum(int *a, int n) {
     uintptr_t v7;
     uintptr_t v15;
@@ -161,7 +161,7 @@ fn array_sum @ 0x20134 (size 108)
 
 == 0x201a0 bump
 -- decompile
-/* velk pseudo-C: bump @ 0x201a0 */
+/* vlk pseudo-C: bump @ 0x201a0 */
 /* ref: 0x301c4 .bss */
 void bump(void) {
     g_counter += 1;
@@ -180,7 +180,7 @@ fn bump @ 0x201a0 (size 16)
 
 == 0x201b0 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0x201b0 */
+/* vlk pseudo-C: banner_first @ 0x201b0 */
 /* ref: 0x301c0 .data */
 int banner_first(void) {
     return *(uint8_t *)(banner);

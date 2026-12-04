@@ -1,6 +1,6 @@
 # SMT checks
 
-velk uses the Z3 SMT solver to check that its rewrites preserve meaning. There are two kinds of
+vlk uses the Z3 SMT solver to check that its rewrites preserve meaning. There are two kinds of
 check. Rule checks are unit tests that take rewrite rules from the
 [inventory](../tests/smt_inventory.tsv), apply the real Rust code to chosen expressions, and prove
 the result equal to the input for every value of the symbolic registers. A separate, much slower
@@ -12,20 +12,20 @@ function where it happens.
 Z3 must be on `PATH`; without it, the tests print a skip message and pass. The checks of printed C
 also need Clang and uv; their script, [tests/scripts/smt_c.py](../tests/scripts/smt_c.py), runs as
 `uv run --no-project tests/scripts/smt_c.py` and uses only the Python standard library. None of
-this is needed to run velk.
+this is needed to run vlk.
 
-The rule checks are unit tests in the workspace crates, mostly `velk-smt`, `velk-analysis`,
-`velk-render` and `velk-eval`, so the unit suite runs them:
+The rule checks are unit tests in the workspace crates, mostly `vlk-smt`, `vlk-analysis`,
+`vlk-render` and `vlk-eval`, so the unit suite runs them:
 
 ```sh
 cargo test --release --workspace --lib -- --test-threads 3
 ```
 
-The checks in `velk-smt` alone, and the integer predicate and dominating-guard checks, run with:
+The checks in `vlk-smt` alone, and the integer predicate and dominating-guard checks, run with:
 
 ```sh
-cargo test --release -p velk-smt --lib -- --test-threads 3 --nocapture
-cargo test --release -p velk-analysis --lib passes::deobfuscation -- --test-threads 3
+cargo test --release -p vlk-smt --lib -- --test-threads 3 --nocapture
+cargo test --release -p vlk-analysis --lib passes::deobfuscation -- --test-threads 3
 ```
 
 Checking every applied rewrite needs the `validate` feature and takes hours; see
@@ -52,7 +52,7 @@ regenerated, and edits outside the span leave its review valid.
 The `site` line numbers and the digest list are generated in bless mode:
 
 ```sh
-VELK_BLESS=1 cargo test --release -p velk-smt --lib inventory -- --test-threads 3
+VLK_BLESS=1 cargo test --release -p vlk-smt --lib inventory -- --test-threads 3
 ```
 
 The other fields (`rewrite`, `side_conditions`, `widths`, `coverage`, `anchor` and
@@ -95,7 +95,7 @@ with the IR, and the C must be defined wherever the IR is defined. A separate re
 with UndefinedBehaviorSanitizer enabled and runs a masked sum, a negation, negative pointer
 indexes, and quotient and remainder functions with a variable divisor.
 
-The main entry points are the `rewrite_tests` and `program` modules of `velk-smt`, the
+The main entry points are the `rewrite_tests` and `program` modules of `vlk-smt`, the
 `division::smt_tests` and `division::proof::smt_tests` modules, the SMT tests of the architecture
 lowering, and `compiled_assignments_and_return_conversions_are_equivalent`. All of them collect
 obligations in `Proofs`. An equality must be UNSAT. `Proofs::counterexample` states a deliberately
@@ -144,10 +144,10 @@ control it:
 
 | Variable | Effect |
 | --- | --- |
-| `VELK_VALIDATE_FIXTURES` | Checks only test binaries whose paths contain one of its comma-separated parts. |
-| `VELK_VALIDATE_WORKERS` | How many checks run at once; one per processor by default. |
-| `VELK_VALIDATE_SECONDS` | Elapsed time the check of one application may take; 60 by default, `0` for no bound. |
-| `VELK_VALIDATE_APPLICATIONS` | Checks only the listed application numbers, which a run prints, and reuses no saved answers. |
+| `VLK_VALIDATE_FIXTURES` | Checks only test binaries whose paths contain one of its comma-separated parts. |
+| `VLK_VALIDATE_WORKERS` | How many checks run at once; one per processor by default. |
+| `VLK_VALIDATE_SECONDS` | Elapsed time the check of one application may take; 60 by default, `0` for no bound. |
+| `VLK_VALIDATE_APPLICATIONS` | Checks only the listed application numbers, which a run prints, and reuses no saved answers. |
 
 Answers are kept in `target/validate-kept/` and reused by later runs, so after a change to the
 passes a run repeats only the checks whose queries changed. They are filed under a digest of the

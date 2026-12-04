@@ -3,13 +3,13 @@
 0x2015c 16 scale symtab,dwarf
 0x2016c 16 pick symtab,dwarf
 0x2017c 8 negate symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 add3
 -- decompile
-/* velk pseudo-C: add3 @ 0x20150 */
+/* vlk pseudo-C: add3 @ 0x20150 */
 int add3(int a, int b, int c) {
     return (uint32_t)b + a + c;
 }
@@ -26,7 +26,7 @@ fn add3 @ 0x20150 (size 12)
 
 == 0x2015c scale
 -- decompile
-/* velk pseudo-C: scale @ 0x2015c */
+/* vlk pseudo-C: scale @ 0x2015c */
 int scale(int x) {
     return (uint32_t)x * 7 + 3;
 }
@@ -43,7 +43,7 @@ fn scale @ 0x2015c (size 16)
 
 == 0x2016c pick
 -- decompile
-/* velk pseudo-C: pick @ 0x2016c */
+/* vlk pseudo-C: pick @ 0x2016c */
 int pick(int a, int b) {
     return (b < a ? a : b);
 }
@@ -60,7 +60,7 @@ fn pick @ 0x2016c (size 16)
 
 == 0x2017c negate
 -- decompile
-/* velk pseudo-C: negate @ 0x2017c */
+/* vlk pseudo-C: negate @ 0x2017c */
 int negate(int x) {
     return -(uint32_t)x;
 }

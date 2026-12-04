@@ -2,13 +2,13 @@
 0x10001000 64 classify dynamic
 0x10001040 64 clamp dynamic
 0x10001080 50 sign_of dynamic
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x10001000 classify
 -- decompile
-/* velk pseudo-C: classify @ 0x10001000 */
+/* vlk pseudo-C: classify @ 0x10001000 */
 int32_t classify(uint32_t a0) {
     if ((int32_t)a0 >= 0) {
         if (a0 != 0) {
@@ -43,7 +43,7 @@ fn classify @ 0x10001000 (size 64)
 
 == 0x10001040 clamp
 -- decompile
-/* velk pseudo-C: clamp @ 0x10001040 */
+/* vlk pseudo-C: clamp @ 0x10001040 */
 int32_t clamp(uint32_t a0, uint32_t a1, uint32_t a2) {
     if ((int32_t)a0 >= (int32_t)a1) {
         if ((int32_t)a0 <= (int32_t)a2) {
@@ -81,7 +81,7 @@ fn clamp @ 0x10001040 (size 64)
 
 == 0x10001080 sign_of
 -- decompile
-/* velk pseudo-C: sign_of @ 0x10001080 */
+/* vlk pseudo-C: sign_of @ 0x10001080 */
 int32_t sign_of(uint32_t a0) {
     if ((int32_t)a0 <= 0) {
         return ((int32_t)a0 < 0 ? 0xffffffff : 0);

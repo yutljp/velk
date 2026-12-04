@@ -2,8 +2,8 @@ use super::{
     block_entry_frame_offsets, canonical_frame, frame_slot, rewrite_frame, substitute_frame_pointer,
 };
 use std::collections::HashMap;
-use velk_arch::arch::stack_pointer;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_arch::arch::stack_pointer;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 pub(crate) fn settle_i386(ir: &mut FunctionIr) {
     crate::passes::checked("passes::frame_slots::settle_i386", ir, settle_unchecked)
@@ -27,7 +27,7 @@ fn settle_unchecked(ir: &mut FunctionIr) {
         }
     }
     fn remove_redundant_32_bit_mask(expr: &mut Expr, sp: u16) {
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             remove_redundant_32_bit_mask(child, sp);
         }
         if let Expr::Bin {
@@ -43,7 +43,7 @@ fn settle_unchecked(ir: &mut FunctionIr) {
         }
     }
     fn fold_addresses(expr: &mut Expr, frame: i64, sp: u16) {
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             fold_addresses(child, frame, sp);
         }
         if let Expr::Bin {
@@ -110,7 +110,7 @@ fn settle_unchecked(ir: &mut FunctionIr) {
                     Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::constant(delta as u64)),
                 ));
             }
-            velk_ir::ir::visit::replace_reads(stmt, &replacements);
+            vlk_ir::ir::visit::replace_reads(stmt, &replacements);
             for operand in stmt.operands_mut() {
                 remove_redundant_32_bit_mask(operand, sp);
                 fold_addresses(operand, frame, sp);
@@ -121,7 +121,7 @@ fn settle_unchecked(ir: &mut FunctionIr) {
                 }
                 _ => None,
             };
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 aliases.remove(&register);
             }
             if let Some((register, offset)) = alias {

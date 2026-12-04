@@ -1,8 +1,8 @@
 use super::fold_values_read_once;
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Outcome, Setup};
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, Convention, Param};
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Outcome, Setup};
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, Convention, Param};
 
 const V1: u16 = VARIABLE_BASE;
 const V2: u16 = VARIABLE_BASE + 1;
@@ -25,14 +25,14 @@ fn load(addr: Expr) -> Expr {
 
 fn call(args: Vec<Expr>) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,
         args: Some(args),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -100,7 +100,7 @@ fn allocated_frame_loads_stay_before_calls_and_atomics() {
         call(Vec::new()),
         Stmt::Machine {
             at: None,
-            instruction: velk_ir::ir::MachineInstruction::ArmBarrier { kind: 0, option: 0 },
+            instruction: vlk_ir::ir::MachineInstruction::ArmBarrier { kind: 0, option: 0 },
             inputs: Vec::new(),
             outputs: Vec::new(),
         },

@@ -1,8 +1,8 @@
 use super::{ConstantUse, Ctx, print, print_in, render_expr, type_of};
 use crate::render::int::{ALL, Int, Printed, Range};
 use crate::render::naming::{array_access, global_access, member_access};
-use velk_ir::ir::{BinOp, Expr};
-use velk_types::types::CType;
+use vlk_ir::ir::{BinOp, Expr};
+use vlk_types::types::CType;
 
 /// A pointer whose arithmetic C scales, cast to count bytes.
 pub(in crate::render) fn byte_pointer(expr: &Expr, ctx: &Ctx<'_>) -> Option<String> {
@@ -48,7 +48,7 @@ pub(super) fn byte_sum(value: &Expr, ctx: &Ctx<'_>) -> Option<String> {
         return None;
     };
     let mut terms = Vec::new();
-    velk_ir::ir::visit::sum_terms(value, false, &mut terms);
+    vlk_ir::ir::visit::sum_terms(value, false, &mut terms);
     let Some(at) = terms
         .iter()
         .position(|(term, negative)| !negative && byte_pointer(term, ctx).is_some())
@@ -136,7 +136,7 @@ pub(super) fn load(addr: &Expr, width: u8, signed: bool, ctx: &Ctx<'_>) -> Print
         if plan.floating {
             return super::operation::float_bits(
                 format!("va_arg({}, double)", plan.name),
-                velk_types::types::Precision::Double,
+                vlk_types::types::Precision::Double,
             );
         }
         let ty = if width == 4 { "int" } else { "long long" };
@@ -281,7 +281,7 @@ pub(crate) fn local_plus_offset(value: &Expr, ctx: &Ctx<'_>) -> Option<String> {
 
 pub(in crate::render) fn local_offset_integer(value: &Expr, ctx: &Ctx<'_>) -> Option<String> {
     let Some((slot, rest)) =
-        crate::render::locals::offset_local(value, velk_arch::arch::stack_pointer(ctx.isa))
+        crate::render::locals::offset_local(value, vlk_arch::arch::stack_pointer(ctx.isa))
     else {
         return None;
     };

@@ -1,9 +1,9 @@
 mod typed;
 
 use super::recover;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, Param};
 
 fn store(offset: u64, width: u8) -> Stmt {
     Stmt::Store {
@@ -92,7 +92,7 @@ fn a_pointer_variable_accessed_at_fixed_offsets_points_at_a_structure() {
 
 #[test]
 fn atomic_fields_contribute_to_layout_without_moving_loads() {
-    use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+    use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
     for base in [7, VARIABLE_BASE] {
         let mut stmts = Vec::new();
@@ -133,7 +133,7 @@ fn atomic_fields_contribute_to_layout_without_moving_loads() {
                 .iter()
                 .any(|s| s.fields == vec![(0, CType::U64), (8, CType::U64)])
         );
-        let code = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
         assert!(code.contains("->f_8"), "{code}");
         assert!(code.contains("__atomic_fetch_add(&"), "{code}");
         assert!(code.contains("->f_0, 0x1, __ATOMIC_SEQ_CST)"), "{code}");
@@ -142,7 +142,7 @@ fn atomic_fields_contribute_to_layout_without_moving_loads() {
 
 #[test]
 fn overlapping_atomic_fields_refuse_structure_layout() {
-    use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+    use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
     let mut ir = pointer_function(vec![
         store(4, 8),

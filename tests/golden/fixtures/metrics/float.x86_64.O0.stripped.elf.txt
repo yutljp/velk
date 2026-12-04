@@ -4,15 +4,15 @@
 0x2012c0 16 - unwind,prologue
 0x2012d0 32 - unwind,prologue
 0x2012f0 79 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern double g_200120; /* address: 0x200120 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011f0 -
 -- decompile
-/* velk pseudo-C: sub_2011f0 @ 0x2011f0 */
+/* vlk pseudo-C: sub_2011f0 @ 0x2011f0 */
 double sub_2011f0(double *a0, int32_t a1) {
     double local_0; /* [sp-20] */
     int32_t i; /* [sp-24] */
@@ -58,7 +58,7 @@ fn <unnamed> @ 0x2011f0 (size 129)
 
 == 0x201280 -
 -- decompile
-/* velk pseudo-C: sub_201280 @ 0x201280 */
+/* vlk pseudo-C: sub_201280 @ 0x201280 */
 float sub_201280(float a0, float a1, float a2) {
     return (a1 - a0) * a2 + a0;
 }
@@ -75,7 +75,7 @@ fn <unnamed> @ 0x201280 (size 49)
 
 == 0x2012c0 -
 -- decompile
-/* velk pseudo-C: sub_2012c0 @ 0x2012c0 */
+/* vlk pseudo-C: sub_2012c0 @ 0x2012c0 */
 int32_t sub_2012c0(double a0) {
     return (int32_t)a0;
 }
@@ -92,7 +92,7 @@ fn <unnamed> @ 0x2012c0 (size 16)
 
 == 0x2012d0 -
 -- decompile
-/* velk pseudo-C: sub_2012d0 @ 0x2012d0 */
+/* vlk pseudo-C: sub_2012d0 @ 0x2012d0 */
 /* ref: 0x200120 .rodata */
 double sub_2012d0(float a0) {
     return a0 * g_200120;
@@ -110,7 +110,7 @@ fn <unnamed> @ 0x2012d0 (size 32)
 
 == 0x2012f0 -
 -- decompile
-/* velk pseudo-C: sub_2012f0 @ 0x2012f0 */
+/* vlk pseudo-C: sub_2012f0 @ 0x2012f0 */
 int32_t sub_2012f0(double a0, double a1) {
     if (!(a0 < a1)) {
         return a1 < a0;

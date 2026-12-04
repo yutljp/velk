@@ -5,8 +5,8 @@ use std::collections::HashSet;
 use std::io::BufReader;
 use std::process::{Command, Stdio};
 
-use velk_ir::ir::Stmt;
-use velk_ir::ir::{BinOp, Cond, Expr, LaneOp, Operation};
+use vlk_ir::ir::Stmt;
+use vlk_ir::ir::{BinOp, Cond, Expr, LaneOp, Operation};
 
 #[cfg(test)]
 mod agreement_tests;
@@ -198,7 +198,7 @@ fn operation(op: Operation, args: &[Value]) -> String {
                 let truth = |test| {
                     format!(
                         "(ite {test} {} {})",
-                        constant(velk_ir::ir::semantics::mask(bits)),
+                        constant(vlk_ir::ir::semantics::mask(bits)),
                         constant(0)
                     )
                 };
@@ -258,7 +258,7 @@ fn operation(op: Operation, args: &[Value]) -> String {
                     LaneOp::AddSaturatingUnsigned => {
                         assert!(bits <= 32, "wide saturating lanes are not modeled");
                         let sum = binary("bvadd", &a, &b);
-                        let maximum = constant(velk_ir::ir::semantics::mask(bits));
+                        let maximum = constant(vlk_ir::ir::semantics::mask(bits));
                         format!("(ite (bvugt {sum} {maximum}) {maximum} {sum})")
                     }
                     LaneOp::SubSaturatingUnsigned => {
@@ -405,7 +405,7 @@ pub(crate) fn memory_value_resolved(
             let a = memory_value_resolved(lhs, registers, memory, resolved);
             let b = memory_value_resolved(rhs, registers, memory, resolved);
             defined.extend([a.defined, b.defined]);
-            let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             let (a, b) = (a.term, b.term);
             match op {
                 BinOp::Add => binary("bvadd", &a, &b),
@@ -474,7 +474,7 @@ pub(crate) fn memory_value_resolved(
                 *cond,
                 &a.term,
                 &b.term,
-                velk_ir::ir::semantics::operand_width(lhs, rhs),
+                vlk_ir::ir::semantics::operand_width(lhs, rhs),
             );
             let then = memory_value_resolved(then, registers, memory, resolved);
             let els = memory_value_resolved(els, registers, memory, resolved);
@@ -504,19 +504,19 @@ pub fn term(expr: &Expr) -> String {
     value(expr, &BTreeMap::new()).term
 }
 
-pub fn returned(statements: &[velk_ir::ir::Stmt]) -> Value {
+pub fn returned(statements: &[vlk_ir::ir::Stmt]) -> Value {
     let mut registers = BTreeMap::new();
     let mut defined = Vec::new();
     for statement in statements {
         match statement {
-            velk_ir::ir::Stmt::Assign {
+            vlk_ir::ir::Stmt::Assign {
                 dest, value: expr, ..
             } => {
                 let assigned = value(expr, &registers);
                 defined.push(assigned.defined);
                 registers.insert(dest.index, low(&assigned.term, u32::from(dest.width)));
             }
-            velk_ir::ir::Stmt::Ret { value: expr, .. } => {
+            vlk_ir::ir::Stmt::Ret { value: expr, .. } => {
                 let result = value(expr, &registers);
                 defined.push(result.defined);
                 return Value {
@@ -531,15 +531,15 @@ pub fn returned(statements: &[velk_ir::ir::Stmt]) -> Value {
 }
 
 /// Whether z3 can be run for `what`. A test without it prints a skip line
-/// and passes, unless `VELK_REQUIRE_SOLVER` is set, which makes it fail.
+/// and passes, unless `VLK_REQUIRE_SOLVER` is set, which makes it fail.
 pub fn z3_available(what: &str) -> bool {
     use std::process::Command;
     match Command::new("z3").arg("-version").output() {
         Ok(output) if output.status.success() => true,
         result => {
             assert!(
-                std::env::var_os("VELK_REQUIRE_SOLVER").is_none(),
-                "{what}: VELK_REQUIRE_SOLVER is set and z3 cannot be run ({result:?})"
+                std::env::var_os("VLK_REQUIRE_SOLVER").is_none(),
+                "{what}: VLK_REQUIRE_SOLVER is set and z3 cannot be run ({result:?})"
             );
             eprintln!("SKIP {what}: z3 executable unavailable ({result:?})");
             false

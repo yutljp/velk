@@ -24,8 +24,8 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::emulation::{self, Options, Report};
-use velk::service::Binary;
+use vlk::emulation::{self, Options, Report};
+use vlk::service::Binary;
 
 const SOURCE: &str = r#"
 typedef unsigned int u32;
@@ -171,7 +171,7 @@ fn execute(binary: &Binary, start: &str, value: Value) -> Report {
 fn assert_returned_value(report: &Report, value: u32) {
     assert_eq!(report.reason, "return", "{report:?}");
     assert_eq!(
-        velk::addr::parse(&report.return_value).expect("valid compiled fixture state") as u32,
+        vlk::addr::parse(&report.return_value).expect("valid compiled fixture state") as u32,
         value,
         "{report:?}"
     );
@@ -252,8 +252,8 @@ fn check_architecture(architecture: &str) {
         let name = if architecture == "i386" { "esp" } else { "rsp" };
         let width = if architecture == "i386" { 4 } else { 8 };
         assert_eq!(
-            velk::addr::parse(&report.registers[name]),
-            velk::addr::parse(&report.stack_pointer).map(|stack| stack + width)
+            vlk::addr::parse(&report.registers[name]),
+            vlk::addr::parse(&report.stack_pointer).map(|stack| stack + width)
         );
     }
 
@@ -262,7 +262,7 @@ fn check_architecture(architecture: &str) {
             let address = data_address + offset;
             for region in &report.memory {
                 let start =
-                    velk::addr::parse(&region.address).expect("valid compiled fixture state");
+                    vlk::addr::parse(&region.address).expect("valid compiled fixture state");
                 if address >= start
                     && let Some(byte) = region.bytes.get((address - start) as usize)
                 {
@@ -389,7 +389,7 @@ fn faults_limits_initial_state_and_end_addresses_are_reported() {
         .addr;
     let stopped = execute(
         &binary,
-        &velk::addr::format(address),
+        &vlk::addr::format(address),
         json!({"end":[address],"registers":{"rax":123}}),
     );
     assert_eq!(stopped.reason, "end address");
@@ -401,12 +401,12 @@ fn faults_limits_initial_state_and_end_addresses_are_reported() {
     let end = listing[1].addr;
     let report = execute(
         &binary,
-        &velk::addr::format(address),
+        &vlk::addr::format(address),
         json!({"arguments":[1,2,3,4,5,6,7,8,9],"end":[end],"trace":true}),
     );
     assert_eq!(report.reason, "end address", "{report:?}");
-    assert_eq!(report.address, velk::addr::format(end));
-    assert_eq!(report.trace, vec![velk::addr::format(address)]);
+    assert_eq!(report.address, vlk::addr::format(end));
+    assert_eq!(report.trace, vec![vlk::addr::format(address)]);
 
     let bad: Options = serde_json::from_value(json!({"memory":[{"address":address,"bytes":[0]}]}))
         .expect("valid compiled fixture state");
@@ -429,7 +429,7 @@ fn faults_limits_initial_state_and_end_addresses_are_reported() {
 fn cli_javascript_and_mcp_share_the_execution_result() {
     let path = fixture("i386");
     let options = json!({"arguments":[1,2,3,4,5,6,7,8,9]});
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--emulate", "--json"])
         .arg(&path)
         .arg("sum9")
@@ -439,9 +439,9 @@ fn cli_javascript_and_mcp_share_the_execution_result() {
         .expect("valid compiled fixture state");
     assert!(output.status.success(), "{output:?}");
     let cli: Value = serde_json::from_slice(&output.stdout).expect("valid compiled fixture state");
-    let engine = velk::script::Engine::new().expect("valid compiled fixture state");
+    let engine = vlk::script::Engine::new().expect("valid compiled fixture state");
     let script = format!(
-        "velk.open({}).getFunction('sum9').emulate({options})",
+        "vlk.open({}).getFunction('sum9').emulate({options})",
         json!(path)
     );
     let output = engine.run(&script, None);
@@ -451,13 +451,13 @@ fn cli_javascript_and_mcp_share_the_execution_result() {
         cli
     );
     use std::process::Stdio;
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("valid compiled fixture state");
-    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_emulate","arguments":{"path":path,"start":"sum9","options":options}}});
+    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_emulate","arguments":{"path":path,"start":"sum9","options":options}}});
     let output = common::mcp_request(child, &request);
     let response: Value =
         serde_json::from_slice(&output.stdout).expect("valid compiled fixture state");
@@ -577,7 +577,7 @@ int main(void) {
     );
     let mut bytes = [0u8; 32];
     for region in &report.memory {
-        let address = velk::addr::parse(&region.address).expect("valid compiled fixture state");
+        let address = vlk::addr::parse(&region.address).expect("valid compiled fixture state");
         for (offset, &byte) in region.bytes.iter().enumerate() {
             if let Some(index) = (address + offset as u64)
                 .checked_sub(0x1000_0000)

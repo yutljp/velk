@@ -4,16 +4,16 @@
 0x1330 33 via_plt dynamic,unwind
 0x1370 16 add_bias plt
 0x1380 16 abs plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 #include <stdlib.h>
 
 uint64_t add_bias();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x12f0 add_bias
 -- decompile
-/* velk pseudo-C: add_bias @ 0x12f0 */
+/* vlk pseudo-C: add_bias @ 0x12f0 */
 int32_t add_bias(uint32_t a0) {
     return a0 + 7;
 }
@@ -30,7 +30,7 @@ fn add_bias @ 0x12f0 (size 8)
 
 == 0x1300 imported
 -- decompile
-/* velk pseudo-C: imported @ 0x1300 */
+/* vlk pseudo-C: imported @ 0x1300 */
 uint32_t imported(uint32_t a0) {
     return (uint32_t)abs(a0) + 3;
 }
@@ -48,7 +48,7 @@ fn imported @ 0x1300 (size 36)
 
 == 0x1330 via_plt
 -- decompile
-/* velk pseudo-C: via_plt @ 0x1330 */
+/* vlk pseudo-C: via_plt @ 0x1330 */
 int32_t via_plt(uint32_t a0) {
     return ((int32_t)(add_bias(a0)));
 }

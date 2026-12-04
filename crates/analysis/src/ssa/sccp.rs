@@ -5,8 +5,8 @@
 use std::collections::{HashMap, HashSet};
 
 use super::Ssa;
-use velk_ir::ir::semantics::{evaluate, holds, mask, operand_width};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use vlk_ir::ir::semantics::{evaluate, holds, mask, operand_width};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Lattice {
@@ -52,7 +52,7 @@ impl Solver<'_> {
             return Lattice::Varying;
         }
         let mut reads = HashSet::new();
-        velk_ir::ir::visit::expr_reads(expr, &mut reads);
+        vlk_ir::ir::visit::expr_reads(expr, &mut reads);
         if reads
             .iter()
             .any(|value| self.of(*value) == Lattice::Unknown)

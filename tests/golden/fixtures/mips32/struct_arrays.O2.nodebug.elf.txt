@@ -2,13 +2,13 @@
 0x20150 32 item_weight symtab
 0x20170 32 cell_set symtab
 0x20190 84 item_last_key symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 item_weight
 -- decompile
-/* velk pseudo-C: item_weight @ 0x20150 */
+/* vlk pseudo-C: item_weight @ 0x20150 */
 int32_t item_weight(uint32_t a0, uint32_t a1) {
     uintptr_t v1;
 
@@ -29,7 +29,7 @@ fn item_weight @ 0x20150 (size 32)
 
 == 0x20170 cell_set
 -- decompile
-/* velk pseudo-C: cell_set @ 0x20170 */
+/* vlk pseudo-C: cell_set @ 0x20170 */
 int32_t cell_set(uint32_t a0, uint32_t a1, uint32_t a2) {
     uintptr_t v1;
 
@@ -56,7 +56,7 @@ fn cell_set @ 0x20170 (size 32)
 
 == 0x20190 item_last_key
 -- decompile
-/* velk pseudo-C: item_last_key @ 0x20190 */
+/* vlk pseudo-C: item_last_key @ 0x20190 */
 int32_t item_last_key(uint32_t a0, int32_t a1) {
     uintptr_t v1;
 

@@ -5,8 +5,8 @@ use super::{
     type_name, type_size,
 };
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, Unit};
-use velk_types::types::calls::CallMember;
-use velk_types::types::{AbiProfile, CType, Definition, Member};
+use vlk_types::types::calls::CallMember;
+use vlk_types::types::{AbiProfile, CType, Definition, Member};
 
 /// The C definition of each named structure and union in the unit whose
 /// members all have a known type and size; a member that is a bit-field,
@@ -47,7 +47,7 @@ pub(super) fn definitions_with_sources(
                 let (Ok(original), Ok(generated)) = (&original, &generated) else {
                     return false;
                 };
-                velk_types::types::abi::compatible(*profile, original, generated).is_ok()
+                vlk_types::types::abi::compatible(*profile, original, generated).is_ok()
             })
             .into_iter()
             .collect();

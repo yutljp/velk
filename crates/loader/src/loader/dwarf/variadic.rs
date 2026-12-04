@@ -9,7 +9,7 @@ use crate::loader::Image;
 pub fn functions(image: &Image) -> HashMap<u64, usize> {
     let mut found = HashMap::new();
     let mut conflicts = HashSet::new();
-    if !velk_base::target::apple_arm64(image.isa, image.format)
+    if !vlk_base::target::apple_arm64(image.isa, image.format)
         || image.byte_order() != Some(object::Endianness::Little)
     {
         return found;

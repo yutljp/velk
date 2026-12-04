@@ -3,8 +3,8 @@ use super::{Ctx, binary, integral, operand, precedence, print, render_expr, type
 use crate::render::globals::View;
 use crate::render::int::{ALL, Int, Printed, Range};
 use crate::render::naming::{global_pointer, member_access};
-use velk_ir::ir::{BinOp, Expr, Operation, Rounding};
-use velk_types::types::Precision;
+use vlk_ir::ir::{BinOp, Expr, Operation, Rounding};
+use vlk_types::types::Precision;
 
 pub(super) fn unmasked_float(expr: &Expr, precision: Precision) -> Option<&Expr> {
     let Expr::Bin {
@@ -18,7 +18,7 @@ pub(super) fn unmasked_float(expr: &Expr, precision: Precision) -> Option<&Expr>
     let Expr::Apply { op, .. } = lhs.as_ref() else {
         return None;
     };
-    let kept = velk_ir::ir::semantics::mask(u32::from(precision.bits()));
+    let kept = vlk_ir::ir::semantics::mask(u32::from(precision.bits()));
     (op.result_precision() == Some(precision)
         && matches!(rhs.as_ref(), Expr::Const(mask) if mask & kept == kept))
     .then_some(lhs.as_ref())
@@ -298,7 +298,7 @@ pub(super) fn render_operation(op: Operation, args: &[Expr], ctx: &Ctx<'_>) -> S
         | Operation::SumAbsoluteDifferences
         | Operation::SumLanesLong { .. }
         | Operation::Crc32 { .. }
-        | Operation::Results => call(&velk_ir::ir::operation_name(op), None),
+        | Operation::Results => call(&vlk_ir::ir::operation_name(op), None),
         // Any value would do; the comment says none was meant.
         Operation::Undefined => "0 /* undefined */".to_owned(),
         Operation::CountLeadingZeros(bits) => zero_count("clz", bits, &args[0], ctx),
@@ -408,7 +408,7 @@ fn implicit_conversion(
 /// `op` applied to `args`: the bit counts C has builtins for take their
 /// argument at the builtin's width.
 pub(super) fn operation(op: Operation, args: &[Expr], expr: &Expr, ctx: &Ctx<'_>) -> Printed {
-    if op == Operation::Lanes(velk_ir::ir::LaneOp::Add, 64) && args.len() == 2 {
+    if op == Operation::Lanes(vlk_ir::ir::LaneOp::Add, 64) && args.len() == 2 {
         return binary(
             BinOp::Add,
             (integral(&args[0], ctx, 64), &args[0]),

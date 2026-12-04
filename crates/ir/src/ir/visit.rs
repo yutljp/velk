@@ -284,7 +284,7 @@ pub fn for_each_write(stmt: &Stmt, mut write: impl FnMut(u16)) {
         // or any machine register when they are not known.
         Stmt::Unsupported { writes: named, .. } => match named {
             Some(named) => named.iter().copied().for_each(write),
-            None => velk_arch::arch::machine_registers().for_each(write),
+            None => vlk_arch::arch::machine_registers().for_each(write),
         },
         _ => {}
     }
@@ -311,7 +311,7 @@ pub fn statement_writes_register(stmt: &Stmt, register: u16) -> bool {
         }
         Stmt::Unsupported { writes: named, .. } => match named {
             Some(named) => named.contains(&register),
-            None => velk_arch::arch::machine_registers().contains(&register),
+            None => vlk_arch::arch::machine_registers().contains(&register),
         },
         _ => false,
     }

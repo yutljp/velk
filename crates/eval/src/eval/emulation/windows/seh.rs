@@ -4,10 +4,10 @@ mod unwind;
 
 use std::collections::{HashMap, HashSet};
 
-use velk_analysis::ssa::ranges::Fact;
-use velk_base::target::Isa;
-use velk_ir::ir::RegRef;
-use velk_types::types::Convention;
+use vlk_analysis::ssa::ranges::Fact;
+use vlk_base::target::Isa;
+use vlk_ir::ir::RegRef;
+use vlk_types::types::Convention;
 
 use super::{Runner, Stop};
 
@@ -83,7 +83,7 @@ impl Runner<'_> {
     }
 
     fn exception_context(&mut self) -> Result<Context, Stop> {
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let mut bytes = vec![0; if width == 8 { 1232 } else { 716 }];
         let mut supported = vec![false; bytes.len()];
         let flags_offset = if width == 8 { 48 } else { 0 };
@@ -105,7 +105,7 @@ impl Runner<'_> {
         supported[ip..ip + usize::from(width)].fill(true);
         let vectors = if width == 8 { 416 } else { 364 };
         for index in 0..if width == 8 { 32 } else { 16 } {
-            let value = self.machine.register(velk_arch::arch::x86::XMM0 + index);
+            let value = self.machine.register(vlk_arch::arch::x86::XMM0 + index);
             put(&mut bytes, vectors + usize::from(index) * 8, value, 8);
         }
         supported[vectors..vectors + if width == 8 { 256 } else { 128 }].fill(true);
@@ -127,12 +127,12 @@ impl Runner<'_> {
                     context + register_offset(index, width) as u64,
                     u64::from(width),
                 );
-            } else if (velk_arch::arch::x86::XMM0
-                ..velk_arch::arch::x86::XMM0 + if width == 8 { 32 } else { 16 })
+            } else if (vlk_arch::arch::x86::XMM0
+                ..vlk_arch::arch::x86::XMM0 + if width == 8 { 32 } else { 16 })
                 .contains(&index)
             {
                 memory.restrict_read(
-                    context + vectors as u64 + u64::from(index - velk_arch::arch::x86::XMM0) * 8,
+                    context + vectors as u64 + u64::from(index - vlk_arch::arch::x86::XMM0) * 8,
                     8,
                 );
             }
@@ -173,7 +173,7 @@ impl Runner<'_> {
                 ));
             }
         }
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         for index in 0..if width == 8 { 16 } else { 8 } {
             let value = context_word(
                 &self.machine.memory,
@@ -189,7 +189,7 @@ impl Runner<'_> {
                 context + vectors + u64::from(index) * 8,
                 8,
             );
-            let register = velk_arch::arch::x86::XMM0 + index;
+            let register = vlk_arch::arch::x86::XMM0 + index;
             self.restore_context_register(register, 64, value);
         }
         let target = context_word(
@@ -248,7 +248,7 @@ impl Runner<'_> {
             Ok(context) => context,
             Err(stop) => return Err(stop),
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let mut record_bytes = vec![0; if width == 8 { 152 } else { 80 }];
         put(&mut record_bytes, 0, u64::from(exception.code), 4);
         put(
@@ -300,7 +300,7 @@ impl Runner<'_> {
     }
 
     fn windows_exception_chain(&mut self, record: u64, context: u64) -> Result<bool, Stop> {
-        let teb = self.machine.register(velk_arch::arch::x86::FS_BASE);
+        let teb = self.machine.register(vlk_arch::arch::x86::FS_BASE);
         let mut frame = self.machine.load(teb, 4);
         if let Err(stop) = self.memory_error() {
             return Err(stop);

@@ -2,11 +2,11 @@
 0x180001000 58 cpp_catch dynamic,unwind
 0x180001040 34 cpp_catch__catch_0 unwind
 0x180001070 6 __CxxFrameHandler3 plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t _imported_value__YAHH_Z();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 cpp_catch
 -- decompile
@@ -16,7 +16,7 @@ uint64_t _imported_value__YAHH_Z();
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001070, data at 0x180002124. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 0]: catch handler at 0x180001040. */
-/* velk pseudo-C: cpp_catch @ 0x180001000 */
+/* vlk pseudo-C: cpp_catch @ 0x180001000 */
 /* ref: 0x1800020a8 .rdata */
 int32_t cpp_catch(int32_t a0) {
     uint32_t local_0; /* [sp-1c] */
@@ -54,7 +54,7 @@ fn cpp_catch @ 0x180001000 (size 58)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001070, data at 0x180002124. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 0]: catch handler at 0x180001040. */
-/* velk pseudo-C: cpp_catch__catch_0 @ 0x180001040 */
+/* vlk pseudo-C: cpp_catch__catch_0 @ 0x180001040 */
 int64_t cpp_catch__catch_0(int64_t a0, uint32_t *a1) {
     a1[13] = 0xfffffff5;
     return 0x18000102f;

@@ -179,8 +179,8 @@ fn malformed_layouts_are_refused() {
 
 #[test]
 fn standalone_shapes_require_valid_runtime_types() {
-    use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-    use velk_types::types::Param;
+    use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+    use vlk_types::types::Param;
 
     let image = sample();
     let types = Types {
@@ -234,14 +234,14 @@ fn standalone_shapes_require_valid_runtime_types() {
             });
             ir.members = layout.members.clone();
             ir.definitions.push(layout.definition.clone());
-            let code = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+            let code = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
             assert!(code.contains(&format!("value->{field}")), "{code}");
             let source = format!(
                 "#include <stdint.h>\n#include <string.h>\n{code}\nint main(void) {{ {name} value; for (uint64_t i = 0; i < 100; ++i) {{ uint64_t bits = i * UINT64_C(0xfedcba987654321); memcpy((char *)&value + {}, &bits, 8); if (read_value(&value) != bits) return 1; }} return 0; }}\n",
                 index * 8
             );
             let scratch = std::env::temp_dir().join(format!(
-                "velk-go-shape-{}-{addr:x}-{index}",
+                "vlk-go-shape-{}-{addr:x}-{index}",
                 std::process::id()
             ));
             std::fs::create_dir_all(&scratch).unwrap();
@@ -277,8 +277,8 @@ fn standalone_shapes_require_valid_runtime_types() {
 
 #[test]
 fn printed_shapes_and_record_layout_compile_with_exact_offsets() {
-    use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-    use velk_types::types::Param;
+    use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+    use vlk_types::types::Param;
     let image = sample();
     let reader = Reader {
         image: &image,
@@ -307,9 +307,9 @@ fn printed_shapes_and_record_layout_compile_with_exact_offsets() {
     ir.members = layout.members;
     ir.definitions = shapes();
     ir.definitions.push(layout.definition);
-    let code = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("record->Count"), "{code}");
-    let mut prelude = velk_render::render::Prelude::default();
+    let mut prelude = vlk_render::render::Prelude::default();
     prelude.extract(&code);
     prelude.extract(&code);
     let definitions = prelude.render();
@@ -317,7 +317,7 @@ fn printed_shapes_and_record_layout_compile_with_exact_offsets() {
     let source = format!(
         "#include <stdint.h>\n#include <stddef.h>\n{definitions}\n_Static_assert(sizeof(struct go_demo_Record_1000) == 64, \"size\");\n_Static_assert(offsetof(struct go_demo_Record_1000, Items.cap) == 32, \"capacity\");\n_Static_assert(offsetof(struct go_demo_Record_1000, Value.data) == 48, \"data\");\n"
     );
-    let scratch = std::env::temp_dir().join(format!("velk-go-layout-{}", std::process::id()));
+    let scratch = std::env::temp_dir().join(format!("vlk-go-layout-{}", std::process::id()));
     std::fs::create_dir_all(&scratch).unwrap();
     let input = scratch.join("layout.c");
     std::fs::write(&input, &source).unwrap();

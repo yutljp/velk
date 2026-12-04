@@ -17,7 +17,7 @@
 0x201550 1 - unwind,prologue
 0x201560 1 - unwind,prologue
 0x201570 1 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint32_t f_8; };
@@ -31,11 +31,11 @@ uint64_t sub_201430();
 uint64_t sub_201440();
 uint64_t sub_201470();
 void sub_201560();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2013a0 -
 -- decompile
-/* velk pseudo-C: sub_2013a0 @ 0x2013a0 */
+/* vlk pseudo-C: sub_2013a0 @ 0x2013a0 */
 int32_t sub_2013a0(void) {
     __builtin_trap();
 }
@@ -52,7 +52,7 @@ fn <unnamed> @ 0x2013a0 (size 2)
 
 == 0x2013b0 -
 -- decompile
-/* velk pseudo-C: sub_2013b0 @ 0x2013b0 */
+/* vlk pseudo-C: sub_2013b0 @ 0x2013b0 */
 /* ref: 0x203610 .bss */
 /* ref: 0x204610 .bss */
 int64_t sub_2013b0(uint64_t a0) {
@@ -76,7 +76,7 @@ fn <unnamed> @ 0x2013b0 (size 36)
 
 == 0x2013e0 -
 -- decompile
-/* velk pseudo-C: sub_2013e0 @ 0x2013e0 */
+/* vlk pseudo-C: sub_2013e0 @ 0x2013e0 */
 void sub_2013e0(void) {
 }
 -- signature
@@ -92,7 +92,7 @@ fn <unnamed> @ 0x2013e0 (size 1)
 
 == 0x2013f0 -
 -- decompile
-/* velk pseudo-C: sub_2013f0 @ 0x2013f0 */
+/* vlk pseudo-C: sub_2013f0 @ 0x2013f0 */
 void sub_2013f0(void) {
 }
 -- signature
@@ -108,7 +108,7 @@ fn <unnamed> @ 0x2013f0 (size 1)
 
 == 0x201400 -
 -- decompile
-/* velk pseudo-C: sub_201400 @ 0x201400 */
+/* vlk pseudo-C: sub_201400 @ 0x201400 */
 int32_t sub_201400(void) {
     __builtin_trap();
 }
@@ -125,7 +125,7 @@ fn <unnamed> @ 0x201400 (size 2)
 
 == 0x201410 -
 -- decompile
-/* velk pseudo-C: sub_201410 @ 0x201410 */
+/* vlk pseudo-C: sub_201410 @ 0x201410 */
 int32_t sub_201410(uint64_t *a0, int32_t a1) {
     uint64_t *v2 = (uint64_t *)*a0;
     uint32_t v3 = ((uint64_t (*)())v2[2])(a0); /* vtable slot 2: sub_201430, sub_201460 */
@@ -147,7 +147,7 @@ fn <unnamed> @ 0x201410 (size 14)
 
 == 0x201420 -
 -- decompile
-/* velk pseudo-C: sub_201420 @ 0x201420 */
+/* vlk pseudo-C: sub_201420 @ 0x201420 */
 /* ref: 0x202588 .data.rel.ro */
 int32_t sub_201420(struct S1 *a0, int32_t a1) {
     a0->f_0 = 0x202588;
@@ -169,7 +169,7 @@ fn <unnamed> @ 0x201420 (size 14)
 
 == 0x201430 -
 -- decompile
-/* velk pseudo-C: sub_201430 @ 0x201430 */
+/* vlk pseudo-C: sub_201430 @ 0x201430 */
 int32_t sub_201430(uint32_t *a0) {
     uint32_t v1 = a0[2];
     return v1 * v1;
@@ -188,7 +188,7 @@ fn <unnamed> @ 0x201430 (size 7)
 
 == 0x201440 -
 -- decompile
-/* velk pseudo-C: sub_201440 @ 0x201440 */
+/* vlk pseudo-C: sub_201440 @ 0x201440 */
 /* ref: 0x2025b8 .data.rel.ro */
 int32_t sub_201440(struct S2 *a0, int32_t a1, int32_t a2) {
     a0->f_0 = 0x2025b8;
@@ -212,7 +212,7 @@ fn <unnamed> @ 0x201440 (size 17)
 
 == 0x201460 -
 -- decompile
-/* velk pseudo-C: sub_201460 @ 0x201460 */
+/* vlk pseudo-C: sub_201460 @ 0x201460 */
 int32_t sub_201460(struct S3 *a0) {
     return a0->f_c * a0->f_8;
 }
@@ -229,7 +229,7 @@ fn <unnamed> @ 0x201460 (size 8)
 
 == 0x201470 -
 -- decompile
-/* velk pseudo-C: sub_201470 @ 0x201470 */
+/* vlk pseudo-C: sub_201470 @ 0x201470 */
 int32_t sub_201470(struct S3 *a0, uint32_t a1) {
     return a1 * a0->f_8 * a0->f_c + 1;
 }
@@ -246,7 +246,7 @@ fn <unnamed> @ 0x201470 (size 12)
 
 == 0x201480 -
 -- decompile
-/* velk pseudo-C: sub_201480 @ 0x201480 */
+/* vlk pseudo-C: sub_201480 @ 0x201480 */
 /* ref: 0x203610 .bss */
 /* ref: 0x204610 .bss */
 int32_t sub_201480(int32_t a0) {
@@ -278,7 +278,7 @@ fn <unnamed> @ 0x201480 (size 81)
 
 == 0x2014e0 -
 -- decompile
-/* velk pseudo-C: sub_2014e0 @ 0x2014e0 */
+/* vlk pseudo-C: sub_2014e0 @ 0x2014e0 */
 /* ref: 0x203610 .bss */
 /* ref: 0x204610 .bss */
 int32_t sub_2014e0(int32_t a0, int32_t a1, int32_t a2) {
@@ -307,7 +307,7 @@ fn <unnamed> @ 0x2014e0 (size 77)
 
 == 0x201530 -
 -- decompile
-/* velk pseudo-C: sub_201530 @ 0x201530 */
+/* vlk pseudo-C: sub_201530 @ 0x201530 */
 int32_t sub_201530(uint64_t *a0) {
     uint64_t *v1 = (uint64_t *)*a0;
     return ((uint64_t (*)())v1[2])(a0); /* vtable slot 2: sub_201430, sub_201460 */
@@ -327,7 +327,7 @@ fn <unnamed> @ 0x201530 (size 6)
 
 == 0x201540 -
 -- decompile
-/* velk pseudo-C: sub_201540 @ 0x201540 */
+/* vlk pseudo-C: sub_201540 @ 0x201540 */
 int32_t sub_201540(uint64_t *a0, int64_t a1) {
     int64_t v1 = *(uint64_t *)(*a0 + 0x18);
     return ((uint64_t (*)())v1)(a0, a1); /* vtable slot 3: sub_201410, sub_201470 */
@@ -347,7 +347,7 @@ fn <unnamed> @ 0x201540 (size 9)
 
 == 0x201550 -
 -- decompile
-/* velk pseudo-C: sub_201550 @ 0x201550 */
+/* vlk pseudo-C: sub_201550 @ 0x201550 */
 void sub_201550(void) {
 }
 -- signature
@@ -363,7 +363,7 @@ fn <unnamed> @ 0x201550 (size 1)
 
 == 0x201560 -
 -- decompile
-/* velk pseudo-C: sub_201560 @ 0x201560 */
+/* vlk pseudo-C: sub_201560 @ 0x201560 */
 void sub_201560(void) {
 }
 -- signature
@@ -379,7 +379,7 @@ fn <unnamed> @ 0x201560 (size 1)
 
 == 0x201570 -
 -- decompile
-/* velk pseudo-C: sub_201570 @ 0x201570 */
+/* vlk pseudo-C: sub_201570 @ 0x201570 */
 void sub_201570(void) {
 }
 -- signature

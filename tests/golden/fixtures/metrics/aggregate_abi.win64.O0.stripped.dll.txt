@@ -10,18 +10,18 @@
 0x1800012a0 73 - unwind,prologue
 0x1800012f0 110 - unwind,prologue
 0x180001360 138 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint64_t f_8; };
 struct S2 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };
 struct S3 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };
 struct S4 { uint64_t f_0; uint64_t f_8; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 struct S1 *sub_180001000(struct S1 *result, struct S1 *a1, uint64_t a2) {
     result->f_0 = a1->f_0 + a2;
     result->f_8 = a1->f_8 ^ a2;
@@ -43,7 +43,7 @@ fn <unnamed> @ 0x180001000 (size 50)
 
 == 0x180001040 -
 -- decompile
-/* velk pseudo-C: sub_180001040 @ 0x180001040 */
+/* vlk pseudo-C: sub_180001040 @ 0x180001040 */
 double sub_180001040(struct S1 *a0, struct S1 *a1, int64_t a2, double a3) {
     double v1 = *(double *)(a1) + a3;
     a0->f_0 = ((union { double value; uint64_t bits; }){ .value = v1 }).bits;
@@ -67,7 +67,7 @@ fn <unnamed> @ 0x180001040 (size 59)
 
 == 0x180001080 -
 -- decompile
-/* velk pseudo-C: sub_180001080 @ 0x180001080 */
+/* vlk pseudo-C: sub_180001080 @ 0x180001080 */
 int64_t sub_180001080(int64_t a0, double a1) {
     return ((union { double value; uint64_t bits; }){ .value = a1 + ((union { uint64_t bits; double value; }){ .bits = a0 }).value }).bits;
 }
@@ -84,7 +84,7 @@ fn <unnamed> @ 0x180001080 (size 51)
 
 == 0x1800010c0 -
 -- decompile
-/* velk pseudo-C: sub_1800010c0 @ 0x1800010c0 */
+/* vlk pseudo-C: sub_1800010c0 @ 0x1800010c0 */
 double sub_1800010c0(struct S1 *a0, struct S1 *a1, double a2) {
     double v1 = a2 + *(double *)((uint8_t *)a1 + 0x8);
     a1->f_8 = ((union { double value; uint64_t bits; }){ .value = v1 }).bits;
@@ -109,7 +109,7 @@ fn <unnamed> @ 0x1800010c0 (size 57)
 
 == 0x180001100 -
 -- decompile
-/* velk pseudo-C: sub_180001100 @ 0x180001100 */
+/* vlk pseudo-C: sub_180001100 @ 0x180001100 */
 double sub_180001100(struct S2 *a0, struct S2 *a1, double a2) {
     double v1 = a2 + *(double *)((uint8_t *)a1 + 0x10);
     a1->f_10 = ((union { double value; uint64_t bits; }){ .value = v1 }).bits;
@@ -136,7 +136,7 @@ fn <unnamed> @ 0x180001100 (size 65)
 
 == 0x180001150 -
 -- decompile
-/* velk pseudo-C: sub_180001150 @ 0x180001150 */
+/* vlk pseudo-C: sub_180001150 @ 0x180001150 */
 double sub_180001150(struct S3 *a0, struct S3 *a1, double a2) {
     double v1 = a2 + *(double *)((uint8_t *)a1 + 0x18);
     a1->f_18 = ((union { double value; uint64_t bits; }){ .value = v1 }).bits;
@@ -165,7 +165,7 @@ fn <unnamed> @ 0x180001150 (size 73)
 
 == 0x1800011a0 -
 -- decompile
-/* velk pseudo-C: sub_1800011a0 @ 0x1800011a0 */
+/* vlk pseudo-C: sub_1800011a0 @ 0x1800011a0 */
 int64_t sub_1800011a0(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6) {
     struct S1 *v2 = (struct S1 *)a5;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + v2->f_0 * 13 + v2->f_8 * 17 + a6 * 19;
@@ -184,7 +184,7 @@ fn <unnamed> @ 0x1800011a0 (size 110)
 
 == 0x180001210 -
 -- decompile
-/* velk pseudo-C: sub_180001210 @ 0x180001210 */
+/* vlk pseudo-C: sub_180001210 @ 0x180001210 */
 int64_t sub_180001210(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7, int64_t a8) {
     struct S1 *v2 = (struct S1 *)a7;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + a5 * 13 + a6 * 17 + v2->f_0 * 19 + v2->f_8 * 23 + a8 * 29;
@@ -203,7 +203,7 @@ fn <unnamed> @ 0x180001210 (size 138)
 
 == 0x1800012a0 -
 -- decompile
-/* velk pseudo-C: sub_1800012a0 @ 0x1800012a0 */
+/* vlk pseudo-C: sub_1800012a0 @ 0x1800012a0 */
 /* struct: a2 +0x0:uint64_t, +0x8:uint64_t */
 struct S2 *sub_1800012a0(struct S2 *result, struct S4 *a1, int64_t a2) {
     int64_t local_0; /* [sp-10] */
@@ -233,7 +233,7 @@ fn <unnamed> @ 0x1800012a0 (size 73)
 
 == 0x1800012f0 -
 -- decompile
-/* velk pseudo-C: sub_1800012f0 @ 0x1800012f0 */
+/* vlk pseudo-C: sub_1800012f0 @ 0x1800012f0 */
 int64_t sub_1800012f0(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6) {
     struct S1 *v2 = (struct S1 *)a5;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + v2->f_0 * 13 + v2->f_8 * 17 + a6 * 19;
@@ -252,7 +252,7 @@ fn <unnamed> @ 0x1800012f0 (size 110)
 
 == 0x180001360 -
 -- decompile
-/* velk pseudo-C: sub_180001360 @ 0x180001360 */
+/* vlk pseudo-C: sub_180001360 @ 0x180001360 */
 int64_t sub_180001360(int64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7, int64_t a8) {
     struct S1 *v2 = (struct S1 *)a7;
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + a5 * 13 + a6 * 17 + v2->f_0 * 19 + v2->f_8 * 23 + a8 * 29;

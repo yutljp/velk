@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{LaneOp, Operation};
+use vlk::ir::{LaneOp, Operation};
 
 #[test]
 fn printed_vector_operations_define_their_helpers() {
@@ -116,7 +116,7 @@ fn printed_vector_operations_define_their_helpers() {
 
 #[test]
 fn printed_stack_address_with_low_bits_set_reaches_the_local() {
-    let sp = velk::arch::stack_pointer(Isa::AArch64);
+    let sp = vlk::arch::stack_pointer(Isa::AArch64);
     let address =
         |offset: i64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64));
     let mut ir = synthetic_ir(
@@ -147,8 +147,8 @@ fn printed_stack_address_with_low_bits_set_reaches_the_local() {
     ir.isa = Isa::AArch64;
     ir.convention = Convention::Aapcs64;
     let original = ir.clone();
-    velk::passes::frame_slots::settle(&mut ir);
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    vlk::passes::frame_slots::settle(&mut ir);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(!code.contains("sp"), "{code}");
     let mut candidate = printed_candidate(
         ir,
@@ -184,12 +184,12 @@ fn printed_tail_call_reads_only_the_callees_parameters() {
     let mut ir = binary.analysis(address, None).unwrap().ir.clone();
     ir.name = Some("forward".into());
     assert_eq!(ir.params.len(), 1, "{ir:?}");
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(callee, "next".into())].into(),
         function_returns: [(callee, CType::U32)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     let mut text = String::from(HEADER);
     text.push_str("uint32_t next(uint32_t x) { return x + 1; }\n");
     text.push_str(&code);

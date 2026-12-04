@@ -7,9 +7,9 @@ use std::fs;
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::emulation;
-use velk::service::Binary;
-use velk::symbolic;
+use vlk::emulation;
+use vlk::service::Binary;
+use vlk::symbolic;
 
 fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
@@ -141,7 +141,7 @@ fn symbolic_file_solution_replays_across_interfaces() {
     {
         return;
     }
-    let engine = velk::script::Engine::new().expect("script engine");
+    let engine = vlk::script::Engine::new().expect("script engine");
     for architecture in ["x86_64", "i386", "aarch64"] {
         for optimization in ["O0", "O2"] {
             let path =
@@ -185,7 +185,7 @@ fn symbolic_file_solution_replays_across_interfaces() {
                     "{architecture} {optimization} {name}: {report:?}"
                 );
                 let expected = serde_json::to_value(&report).expect("report");
-                let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .args([
                         "--solve",
                         name,
@@ -205,7 +205,7 @@ fn symbolic_file_solution_replays_across_interfaces() {
                 );
                 let script = engine.run(
                     &format!(
-                        "velk.open({}).solve({}, {})",
+                        "vlk.open({}).solve({}, {})",
                         json!(path),
                         json!(name),
                         options
@@ -217,7 +217,7 @@ fn symbolic_file_solution_replays_across_interfaces() {
                     serde_json::from_str::<Value>(&script.output).expect("JS report"),
                     expected
                 );
-                let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .arg("--mcp")
                     .stdin(Stdio::piped())
                     .stdout(Stdio::piped())
@@ -225,7 +225,7 @@ fn symbolic_file_solution_replays_across_interfaces() {
                     .expect("MCP server");
                 let output = common::mcp_request(
                     child,
-                    &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_solve","arguments":{"path":path,"start":name,"options":options}}}),
+                    &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_solve","arguments":{"path":path,"start":name,"options":options}}}),
                 );
                 let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
                 assert_eq!(response["result"]["isError"], false, "{response}");
@@ -263,7 +263,7 @@ fn symbolic_file_solution_replays_across_interfaces() {
                 .expect("replay");
                 assert_eq!(replay.reason, "return", "{replay:?}");
                 assert_eq!(
-                    velk::addr::parse(&replay.return_value),
+                    vlk::addr::parse(&replay.return_value),
                     Some(u64::from(result))
                 );
                 assert_eq!(replay.files, inputs.file_outputs);

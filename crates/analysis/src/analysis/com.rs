@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
-use velk_base::target::{Format, Isa};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
-use velk_loader::loader::Image;
-use velk_types::types::{CType, Convention};
+use vlk_base::target::{Format, Isa};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
+use vlk_loader::loader::Image;
+use vlk_types::types::{CType, Convention};
 
-use velk_prototypes::prototypes;
+use vlk_prototypes::prototypes;
 
 fn unmask(value: &Expr) -> &Expr {
     match value {
@@ -40,7 +40,7 @@ fn value_type(
             if let Some(offset) = crate::passes::frame_slots::checked_frame_slot(
                 addr,
                 0,
-                velk_arch::arch::stack_pointer(image.isa),
+                vlk_arch::arch::stack_pointer(image.isa),
             ) {
                 return parameters.get(&offset).cloned();
             }
@@ -82,7 +82,7 @@ fn value_type(
 pub(super) fn recover_i386(
     ir: &mut FunctionIr,
     image: &Image,
-    types: Option<&velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
 ) {
     if image.isa != Isa::I386
         || !matches!(image.format, Format::Pe | Format::Coff)
@@ -126,12 +126,12 @@ pub(super) fn recover_i386(
             return;
         }
         let valid = if ty.is_pointer() {
-            layout.kind == velk_types::types::abi::LayoutKind::Pointer && layout.size == 4
+            layout.kind == vlk_types::types::abi::LayoutKind::Pointer && layout.size == 4
         } else {
             matches!(
                 layout.kind,
-                velk_types::types::abi::LayoutKind::Integer
-                    | velk_types::types::abi::LayoutKind::Boolean
+                vlk_types::types::abi::LayoutKind::Integer
+                    | vlk_types::types::abi::LayoutKind::Boolean
             ) && ty
                 .integer()
                 .is_some_and(|(bits, _)| u64::from(bits).div_ceil(8) == layout.size)
@@ -152,12 +152,12 @@ pub(super) fn recover_i386(
     }
     let mut candidate = ir.clone();
     crate::passes::frame_slots::settle_i386(&mut candidate);
-    let sp = velk_arch::arch::stack_pointer(image.isa);
-    if candidate.blocks[0].stmts.iter().any(|stmt| {
-        velk_ir::ir::visit::statement_registers(stmt)
-            .0
-            .contains(&sp)
-    }) {
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
+    if candidate.blocks[0]
+        .stmts
+        .iter()
+        .any(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp))
+    {
         return;
     }
     let mut registers = HashMap::new();
@@ -175,7 +175,7 @@ pub(super) fn recover_i386(
                 if let Some(offset) = crate::passes::frame_slots::checked_frame_slot(
                     addr,
                     0,
-                    velk_arch::arch::stack_pointer(image.isa),
+                    vlk_arch::arch::stack_pointer(image.isa),
                 ) {
                     let Some(end) = offset.checked_add(i64::from(*width)) else {
                         return;
@@ -217,7 +217,7 @@ pub(super) fn recover_i386(
                 count = Some(params.len());
             }
             _ => {
-                for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                     registers.remove(&register);
                 }
             }
@@ -246,11 +246,11 @@ pub(super) fn recover_i386(
     else {
         return;
     };
-    let tail = *kind == velk_types::types::CallKind::Tail;
+    let tail = *kind == vlk_types::types::CallKind::Tail;
     *convention = Convention::Stdcall;
     *args = crate::lift::arguments(*kind, *convention, image.isa, Some(count), 0);
     if !tail && cleanup != 0 {
-        let sp = velk_arch::arch::stack_pointer(image.isa);
+        let sp = vlk_arch::arch::stack_pointer(image.isa);
         ir.blocks[0].stmts.insert(
             position + 1,
             Stmt::Assign {
@@ -275,7 +275,7 @@ mod tests {
 
     #[test]
     fn stdcall_recovery_requires_a_known_complete_signature() {
-        let program = velk_program::program::Program::new(
+        let program = vlk_program::program::Program::new(
             crate::lift::load(
                 &std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
                     .join("tests/fixtures/com_i686.dll"),
@@ -289,7 +289,7 @@ mod tests {
             .find(|function| function.name.as_deref() == Some("_com_release"))
             .unwrap();
         let types =
-            velk_loader::loader::dwarf::function_types(&program.image, function.addr).unwrap();
+            vlk_loader::loader::dwarf::function_types(&program.image, function.addr).unwrap();
         let mut original = FunctionIr::single_block(program.image.isa, Vec::new());
         original.blocks = crate::lift::lift(
             &program,

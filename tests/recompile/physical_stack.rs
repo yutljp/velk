@@ -11,7 +11,7 @@ pub(super) fn physical_stack_signature(ir: &FunctionIr) -> Option<DeclaredSignat
         (Isa::X86_64, Convention::Win64) => AbiProfile::Win64,
         _ => return None,
     };
-    let bytes = velk::arch::pointer_bytes(ir.isa);
+    let bytes = vlk::arch::pointer_bytes(ir.isa);
     let scalar_integer = |ty: &CType| {
         if ir.isa == Isa::I386 {
             ty.integer().is_some_and(|(bits, _)| bits == 32)
@@ -98,7 +98,7 @@ pub(super) fn physical_stack_call(ir: &FunctionIr, rows: usize) -> Option<Aggreg
     let Some(signature) = physical_stack_signature(ir) else {
         return None;
     };
-    let bytes = velk::arch::pointer_bytes(ir.isa);
+    let bytes = vlk::arch::pointer_bytes(ir.isa);
     Some(AggregateCall {
         signature,
         result: ObjectSlice {
@@ -183,7 +183,7 @@ pub(super) fn physical_scalar_stack_calls_require_complete_bounded_slots() {
             9 => invalid.convention = Convention::Win64,
             10 => {
                 invalid.stack_params = (0..10)
-                    .map(|slot| velk::types::StackParam {
+                    .map(|slot| vlk::types::StackParam {
                         offset: slot as i64 * 8,
                         size: 8,
                         name: format!("s{slot}"),
@@ -317,7 +317,7 @@ fn recovered_stack_test_ir(name: &str, stmts: Vec<Stmt>) -> FunctionIr {
     ir.isa = Isa::AArch64;
     ir.convention = Convention::Aapcs64;
     ir.stack_params = (0..3)
-        .map(|slot| velk::types::StackParam {
+        .map(|slot| vlk::types::StackParam {
             offset: slot as i64 * 8,
             size: 8,
             name: format!("s{slot}"),
@@ -351,11 +351,11 @@ pub(super) fn printed_stack_bytes_preserve_read_write_order_and_slot_boundaries(
             } else {
                 1
             };
-            let result = velk::ir::VARIABLE_BASE;
+            let result = vlk::ir::VARIABLE_BASE;
             let mut stmts = Vec::new();
             if matches!(kind, "read" | "cross_read" | "read_then_write") {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: result,
                         width: 64,
                     },
@@ -376,7 +376,7 @@ pub(super) fn printed_stack_bytes_preserve_read_write_order_and_slot_boundaries(
             }
             if matches!(kind, "write_then_read" | "cross_write") {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: result,
                         width: 64,
                     },
@@ -504,7 +504,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
         width,
         signed,
     };
-    let result = velk::ir::VARIABLE_BASE;
+    let result = vlk::ir::VARIABLE_BASE;
     let second = result + 1;
     let mut candidates = Vec::new();
     for kind in ["signed32", "float32", "float64", "changed_frame"] {
@@ -512,7 +512,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
         match kind {
             "signed32" => {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: result,
                         width: 64,
                     },
@@ -533,7 +533,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
                     (4, 8, Precision::Double, 0.5f64.to_bits())
                 };
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: result,
                         width: 64,
                     },
@@ -555,7 +555,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
             }
             "changed_frame" => {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: result,
                         width: 64,
                     },
@@ -563,7 +563,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
                     at: None,
                 });
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: 31,
                         width: 64,
                     },
@@ -571,7 +571,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
                     at: None,
                 });
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: second,
                         width: 64,
                     },
@@ -579,7 +579,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
                     at: None,
                 });
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: 31,
                         width: 64,
                     },
@@ -595,7 +595,7 @@ pub(super) fn printed_stack_cross_slot_scalar_views_preserve_bits_and_frame_loca
                     });
                 }
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: result,
                         width: 64,
                     },

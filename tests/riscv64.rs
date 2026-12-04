@@ -4,10 +4,10 @@ use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::process::Command;
 
-use velk::eval;
-use velk::ir::Stmt;
-use velk::service::Binary;
-use velk::target::Isa;
+use vlk::eval;
+use vlk::ir::Stmt;
+use vlk::service::Binary;
+use vlk::target::Isa;
 
 const HEADER: &str = "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n#include <stdio.h>\n#include <math.h>\n#include <string.h>\n#include <stdlib.h>\n";
 
@@ -42,7 +42,7 @@ fn every_riscv64_fixture_function_has_valid_c_syntax() {
         for function in &functions {
             let size = function.size.unwrap();
             let Ok(blocks) =
-                velk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
+                vlk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
             else {
                 continue;
             };
@@ -54,12 +54,12 @@ fn every_riscv64_fixture_function_has_valid_c_syntax() {
                     .any(|stmt| matches!(stmt, Stmt::Unsupported { .. } | Stmt::BrifFlags { .. })),
             );
             let rendered = binary.decompile(function.addr, None, None).unwrap();
-            let symbols = velk::render::callee_names(binary.program());
+            let symbols = vlk::render::callee_names(binary.program());
             // The headers declare the imported library functions.
             let imported =
                 |address: &u64| {
                     binary.image().functions.get(address).is_some_and(|callee| {
-                        callee.sources.contains(&velk::loader::NameSource::Plt)
+                        callee.sources.contains(&vlk::loader::NameSource::Plt)
                     })
                 };
             let mut callees: BTreeSet<_> = symbols
@@ -194,7 +194,7 @@ fn riscv64_arithmetic_matches_independent_oracles_and_printed_c() {
             for &name in names {
                 let function = binary.find(name).unwrap().clone();
                 let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-                ir.blocks = velk::lift::lift(
+                ir.blocks = vlk::lift::lift(
                     binary.program(),
                     function.addr,
                     function.size.unwrap(),
@@ -276,7 +276,7 @@ fn riscv64_arithmetic_matches_independent_oracles_and_printed_c() {
             }
             code.push_str(&format!("int main(void) {{\n{assertions}return 0;\n}}\n"));
             let source = scratch.join(format!("{case}.{variant}.c"));
-            std::fs::write(&source, format!("{HEADER}{}", velk::render::combine(&code))).unwrap();
+            std::fs::write(&source, format!("{HEADER}{}", vlk::render::combine(&code))).unwrap();
             compile_and_run(&source, &format!("{case} {variant}"));
         }
     }
@@ -292,7 +292,7 @@ fn riscv64_stack_arguments_match_the_interpreter_and_printed_c() {
                 .unwrap();
         let function = binary.find("sum9").unwrap().clone();
         let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-        ir.blocks = velk::lift::lift(
+        ir.blocks = vlk::lift::lift(
             binary.program(),
             function.addr,
             function.size.unwrap(),
@@ -399,7 +399,7 @@ fn riscv64_listings_match_the_toolchain_disassembler() {
         let binary = Binary::open(&path).unwrap();
         let functions: Vec<_> = binary.image().functions.values().cloned().collect();
         for function in functions {
-            let lines = velk::disasm::listing(
+            let lines = vlk::disasm::listing(
                 binary.image(),
                 function.addr,
                 function.size.unwrap(),
@@ -480,9 +480,9 @@ fn riscv64_constant_search_joins_the_two_halves_of_a_constant() {
     let path = common::fixtures_dir().join("riscv64/control.O2.elf");
     let binary = Binary::open(&path).unwrap();
     // `lui a1, 0x2` and `addi a1, a1, 0x710` build 10000.
-    let found = velk::xrefs::constants::search(binary.image(), 10000, None).unwrap();
+    let found = vlk::xrefs::constants::search(binary.image(), 10000, None).unwrap();
     assert_eq!(found.len(), 1, "{found:?}");
-    let upper = velk::xrefs::constants::search(binary.image(), 0x2000, None).unwrap();
+    let upper = vlk::xrefs::constants::search(binary.image(), 0x2000, None).unwrap();
     assert!(!upper.is_empty());
 }
 

@@ -4,7 +4,7 @@ mod common;
 
 use std::fs;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 #[test]
 fn elf_matches_the_reference_file() {
@@ -95,11 +95,11 @@ fn cli_javascript_and_mcp_recover_without_upx_on_path() {
             let saved = directory.join(format!("{index}-{interface}"));
             let _ = fs::remove_file(&saved);
             let code = format!(
-                "const b=velk.open({}, {{cache:false}}); if(!b.packing.method.startsWith('built-in')) throw Error('decoder'); b.saveUnpacked({}); b.getFunction('add3').decompile()",
+                "const b=vlk.open({}, {{cache:false}}); if(!b.packing.method.startsWith('built-in')) throw Error('decoder'); b.saveUnpacked({}); b.getFunction('add3').decompile()",
                 json!(input),
                 json!(saved)
             );
-            let mut command = Command::new(env!("CARGO_BIN_EXE_velk"));
+            let mut command = Command::new(env!("CARGO_BIN_EXE_vlk"));
             command.env("PATH", &no_tools);
             let output = match interface {
                 "cli" => command
@@ -122,7 +122,7 @@ fn cli_javascript_and_mcp_recover_without_upx_on_path() {
                         .stderr(Stdio::piped())
                         .spawn()
                         .unwrap();
-                    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code,"timeout_ms":120_000}}});
+                    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":code,"timeout_ms":120_000}}});
                     let output = common::mcp_request(child, &request);
                     let response: serde_json::Value =
                         serde_json::from_slice(&output.stdout).unwrap();
@@ -158,7 +158,7 @@ fn unsupported_variants_name_the_reason_when_upx_is_unavailable() {
         fs::read(common::root().join("tests/data/upx/x86_64.nrv2b.filter49.exe")).unwrap();
     bytes.extend_from_slice(b"file overlay");
     fs::write(&input, bytes).unwrap();
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .env("PATH", no_tools)
         .env("TMPDIR", &directory)
         .args(["-D", "--cache", "off"])

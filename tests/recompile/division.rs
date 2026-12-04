@@ -6,7 +6,7 @@ fn reg(index: u16, width: u8) -> Expr {
 
 fn assign(index: u16, width: u8, value: Expr) -> Stmt {
     Stmt::Assign {
-        dest: velk::ir::RegRef { index, width },
+        dest: vlk::ir::RegRef { index, width },
         value,
         at: None,
     }
@@ -653,8 +653,8 @@ fn printed_division_requires_the_complete_arithmetic_identity() {
             stmts,
         );
         let mut ir = original.clone();
-        velk::passes::division::recover_divisions(&mut ir);
-        velk::passes::dce::dce(&mut ir);
+        vlk::passes::division::recover_divisions(&mut ir);
+        vlk::passes::dce::dce(&mut ir);
         let edges = [
             i64::MIN as u64,
             i64::MIN as u64 + 1,

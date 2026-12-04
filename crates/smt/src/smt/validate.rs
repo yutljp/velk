@@ -16,7 +16,7 @@ mod integer;
 pub mod product;
 
 use super::{Value, condition, constant, low, memory_value};
-use velk_ir::ir::{Cond, Expr, FunctionIr, LaneOp, Operation, Stmt};
+use vlk_ir::ir::{Cond, Expr, FunctionIr, LaneOp, Operation, Stmt};
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STATE: Mutex<State> = Mutex::new(State {
@@ -79,7 +79,7 @@ pub type Digest = [u8; 32];
 
 /// A digest of the source the checks are built from and read the IR
 /// through: an answer kept from a build of other source is not reused.
-pub const SOURCE: &str = env!("VELK_CHECK_SOURCE");
+pub const SOURCE: &str = env!("VLK_CHECK_SOURCE");
 
 /// A rewritten statement whose query is one recorded before since the last
 /// [`take`]: its application is proved or deferred as that query is.
@@ -146,15 +146,15 @@ pub fn revisit(
 /// width, which is the pass's choice of that type; none for `void`.
 fn returned(ir: &FunctionIr) -> Option<u32> {
     let typed = match &ir.ret_type {
-        velk_types::types::CType::Void => return None,
+        vlk_types::types::CType::Void => return None,
         other => other.integer().map_or(64, |(bits, _)| bits.min(64)),
     };
     let mut widths = ir
         .blocks
         .iter()
         .filter_map(|block| match block.stmts.last() {
-            Some(velk_ir::ir::Stmt::Ret { value, .. }) => Some(match value {
-                velk_ir::ir::Expr::Reg { width, .. } => u32::from(*width),
+            Some(vlk_ir::ir::Stmt::Ret { value, .. }) => Some(match value {
+                vlk_ir::ir::Expr::Reg { width, .. } => u32::from(*width),
                 _ => 64,
             }),
             _ => None,
@@ -199,8 +199,8 @@ pub fn collect() -> Recorded {
 
 /// Has the passes report each application here.
 fn install() {
-    let _ = velk_analysis::passes::VALIDATION
-        .set(velk_analysis::passes::Validation { enabled, applied });
+    let _ =
+        vlk_analysis::passes::VALIDATION.set(vlk_analysis::passes::Validation { enabled, applied });
 }
 
 pub(crate) fn enabled() -> bool {
@@ -214,7 +214,7 @@ fn skip(site: &'static str, reason: String) {
     state.unchecked.insert(application);
 }
 
-fn fingerprint(before: &[velk_ir::ir::Block], after: &[velk_ir::ir::Block]) -> u64 {
+fn fingerprint(before: &[vlk_ir::ir::Block], after: &[vlk_ir::ir::Block]) -> u64 {
     let mut hasher = std::hash::DefaultHasher::new();
     format!("{before:?}{after:?}").hash(&mut hasher);
     hasher.finish()
@@ -224,9 +224,9 @@ fn fingerprint(before: &[velk_ir::ir::Block], after: &[velk_ir::ir::Block]) -> u
 /// place: `before` is what it was given, `ir` what it left.
 fn applied(
     site: &'static str,
-    before: Vec<velk_ir::ir::Block>,
+    before: Vec<vlk_ir::ir::Block>,
     ir: &FunctionIr,
-    callees: &velk_analysis::passes::Callees,
+    callees: &vlk_analysis::passes::Callees,
 ) {
     let changed = format!("{:?}", before) != format!("{:?}", ir.blocks);
     // This pass replaces loads from the image's table of addresses by
@@ -267,15 +267,15 @@ fn applied(
                 .is_some_and(|(wanted, _)| wanted.contains(&application))
         {
             let tag = state.tag.clone();
-            let sp = velk_arch::arch::stack_pointer(ir.isa);
+            let sp = vlk_arch::arch::stack_pointer(ir.isa);
             let private_frame =
-                (!velk_analysis::passes::memory::frame_addresses_escape(&before, sp)).then_some(sp);
+                (!vlk_analysis::passes::memory::frame_addresses_escape(&before, sp)).then_some(sp);
             let exclusive = before.iter().flat_map(|block| &block.stmts).any(|stmt| {
                 matches!(
                     stmt,
-                    velk_ir::ir::Stmt::Machine {
-                        instruction: velk_ir::ir::MachineInstruction::ArmCacheZero
-                            | velk_ir::ir::MachineInstruction::ArmExclusive { .. },
+                    vlk_ir::ir::Stmt::Machine {
+                        instruction: vlk_ir::ir::MachineInstruction::ArmCacheZero
+                            | vlk_ir::ir::MachineInstruction::ArmExclusive { .. },
                         ..
                     }
                 )
@@ -284,12 +284,11 @@ fn applied(
             // everywhere, in a landing pad too; one that moves it is followed
             // along its edges, on an architecture with 64-bit addresses and
             // without unwinding.
-            let offsets = |blocks: &[velk_ir::ir::Block]| {
-                let moved = blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-                    velk_ir::ir::visit::statement_registers(stmt)
-                        .0
-                        .contains(&sp)
-                });
+            let offsets = |blocks: &[vlk_ir::ir::Block]| {
+                let moved = blocks
+                    .iter()
+                    .flat_map(|block| &block.stmts)
+                    .any(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp));
                 if !moved {
                     Some(
                         blocks
@@ -297,8 +296,7 @@ fn applied(
                             .map(|block| vec![Some(0); block.stmts.len()])
                             .collect(),
                     )
-                } else if velk_arch::arch::pointer_bytes(ir.isa) == 8 && ir.landing_pads.is_empty()
-                {
+                } else if vlk_arch::arch::pointer_bytes(ir.isa) == 8 && ir.landing_pads.is_empty() {
                     product::stack_offsets(blocks, sp)
                 } else {
                     None
@@ -323,7 +321,7 @@ fn applied(
                     .unwrap_or_default()
             });
             let scratch_reads =
-                velk_analysis::ssa::split::scratch_call_reads(&velk_ir::ir::FunctionIr {
+                vlk_analysis::ssa::split::scratch_call_reads(&vlk_ir::ir::FunctionIr {
                     blocks: before.clone(),
                     ..ir.clone()
                 });
@@ -334,23 +332,23 @@ fn applied(
                 before,
                 after: ir.blocks.clone(),
                 landing_pads: !ir.landing_pads.is_empty(),
-                narrow_stack: (velk_arch::arch::pointer_bytes(ir.isa) == 4).then_some(sp),
+                narrow_stack: (vlk_arch::arch::pointer_bytes(ir.isa) == 4).then_some(sp),
                 stack_entries: (sp, stack_entries),
                 private_frame,
                 frames,
                 convention: ir.convention,
                 entry_alignment: ir
                     .entry_alignment
-                    .map(|alignment| (velk_arch::arch::stack_pointer(ir.isa), alignment)),
+                    .map(|alignment| (vlk_arch::arch::stack_pointer(ir.isa), alignment)),
                 narrow_results: callees.narrow_results.iter().copied().collect(),
                 without_result_address: callees.without_result_address.iter().copied().collect(),
                 scratch_reads,
                 narrow_registers: match ir.isa {
-                    velk_base::target::Isa::Arm32 => (0..16).collect(),
-                    velk_base::target::Isa::I386 => (0..8).collect(),
+                    vlk_base::target::Isa::Arm32 => (0..16).collect(),
+                    vlk_base::target::Isa::I386 => (0..8).collect(),
                     // The general registers, HI and LO; the stack pointer
                     // is followed at full width.
-                    velk_base::target::Isa::Mips32 => (0..=velk_arch::arch::mips32::LO)
+                    vlk_base::target::Isa::Mips32 => (0..=vlk_arch::arch::mips32::LO)
                         .filter(|register| *register != sp)
                         .collect(),
                     _ => BTreeSet::new(),
@@ -361,7 +359,7 @@ fn applied(
                     .filter_map(|param| {
                         let low = param
                             .index
-                            .checked_sub(velk_analysis::lift::pairs32::PARAMETER_BASE)
+                            .checked_sub(vlk_analysis::lift::pairs32::PARAMETER_BASE)
                             .filter(|low| *low < 16)?;
                         Some((param.index, (low, low + 1)))
                     })
@@ -378,7 +376,7 @@ fn applied(
     if !changed || revisiting {
         return;
     }
-    let originals: BTreeMap<u64, &velk_ir::ir::Block> =
+    let originals: BTreeMap<u64, &vlk_ir::ir::Block> =
         before.iter().map(|block| (block.start, block)).collect();
     let mut kept = BTreeSet::new();
     for block in &ir.blocks {
@@ -415,7 +413,7 @@ fn applied(
     }
     // A block without a branch at its end falls into the next one, so the
     // order of the blocks is part of what the function does.
-    let order = |blocks: &[velk_ir::ir::Block], other: &BTreeSet<u64>| -> Vec<u64> {
+    let order = |blocks: &[vlk_ir::ir::Block], other: &BTreeSet<u64>| -> Vec<u64> {
         blocks
             .iter()
             .map(|block| block.start)
@@ -505,7 +503,7 @@ fn unmodeled(expr: &Expr) -> Option<Operation> {
     {
         return Some(*op);
     }
-    velk_ir::ir::visit::children(expr)
+    vlk_ir::ir::visit::children(expr)
         .into_iter()
         .find_map(unmodeled)
 }
@@ -563,7 +561,7 @@ fn registers_read(expr: &Expr, out: &mut BTreeSet<u16>) {
     if let Expr::Reg { index, .. } = expr {
         out.insert(*index);
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         registers_read(child, out);
     }
 }
@@ -994,7 +992,7 @@ impl Block {
     fn truth(&mut self, cond: Cond, lhs: &Expr, rhs: &Expr) -> Value {
         let a = self.read(lhs);
         let b = self.read(rhs);
-        let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+        let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
         Value {
             term: condition(cond, &a.term, &b.term, bits),
             defined: format!("(and {} {})", a.defined, b.defined),
@@ -1163,7 +1161,7 @@ fn ask(
 mod tests {
     use super::*;
     use crate::smt::raw_bin;
-    use velk_ir::ir::{BinOp, RegRef};
+    use vlk_ir::ir::{BinOp, RegRef};
 
     #[test]
     fn horn_clauses_relate_unmodeled_applications_by_their_arguments() {
@@ -1360,19 +1358,19 @@ mod tests {
     #[test]
     fn reordered_blocks_go_to_the_whole_check() {
         let _serial = SERIAL.lock().expect("serial validation tests");
-        let block = |start| velk_ir::ir::Block {
+        let block = |start| vlk_ir::ir::Block {
             start,
             stmts: vec![assign(0, 64, Expr::Const(start))],
         };
         let before = vec![block(0x10), block(0x20), block(0x30)];
-        let mut ir = FunctionIr::single_block(velk_base::target::Isa::X86_64, Vec::new());
+        let mut ir = FunctionIr::single_block(vlk_base::target::Isa::X86_64, Vec::new());
         ir.blocks = vec![block(0x10), block(0x30), block(0x20)];
         begin("test");
         applied(
             "test",
             before,
             &ir,
-            &velk_analysis::passes::Callees::default(),
+            &vlk_analysis::passes::Callees::default(),
         );
         let recorded = take();
         assert!(

@@ -217,7 +217,7 @@ pub(crate) fn find(name: &str) -> Option<Hook> {
         .map(|(_, hook)| *hook)
 }
 
-pub(crate) fn has_exit_handlers(image: &velk_loader::loader::Image) -> bool {
+pub(crate) fn has_exit_handlers(image: &vlk_loader::loader::Image) -> bool {
     let registration = |name: &str| {
         let name = name
             .split('@')
@@ -277,7 +277,7 @@ impl Runner<'_> {
                 Ok(0)
             }
             Hook::NanoSleep => {
-                let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+                let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
                 let Some(nanoseconds_address) = first.checked_add(u64::from(width)) else {
                     return Err(Stop::Error(
                         "nanosleep request address overflows".to_owned(),
@@ -488,7 +488,7 @@ impl Runner<'_> {
             Ok(value) => value,
             Err(error) => return Err(error),
         };
-        let max_category = if self.program.image.format == velk_base::target::Format::MachO {
+        let max_category = if self.program.image.format == vlk_base::target::Format::MachO {
             5
         } else {
             6
@@ -534,7 +534,7 @@ impl Runner<'_> {
             Err(error) => return Err(error),
         };
         let resource = resource as u32;
-        let valid = if self.program.image.format == velk_base::target::Format::MachO {
+        let valid = if self.program.image.format == vlk_base::target::Format::MachO {
             matches!(resource, 0..=5 | 7..=8)
         } else {
             resource <= 15
@@ -542,7 +542,7 @@ impl Runner<'_> {
         if !valid {
             return self.error_result(22);
         }
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let Some(hard_address) = pointer.checked_add(u64::from(width)) else {
             return Err(Stop::Error("resource limit address overflows".to_owned()));
         };
@@ -668,9 +668,9 @@ impl Runner<'_> {
         kind: CallKind,
     ) -> std::result::Result<u64, Stop> {
         if let Some(&register) = convention.arguments().get(index) {
-            return self.eval(&velk_ir::ir::Expr::reg(
+            return self.eval(&vlk_ir::ir::Expr::reg(
                 register,
-                velk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
+                vlk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
             ));
         }
         let Some(base) = convention.stack_arguments() else {
@@ -683,14 +683,14 @@ impl Runner<'_> {
                 "hook stack argument offset is invalid".to_owned(),
             ));
         };
-        let sp = match self.eval(&velk_ir::ir::Expr::reg(
-            velk_arch::arch::stack_pointer(self.program.image.isa),
-            velk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
+        let sp = match self.eval(&vlk_ir::ir::Expr::reg(
+            vlk_arch::arch::stack_pointer(self.program.image.isa),
+            vlk_arch::arch::pointer_bytes(self.program.image.isa) * 8,
         )) {
             Ok(value) => value,
             Err(stop) => return Err(stop),
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let position = (index - convention.arguments().len()) as u64;
         let address = super::stack_argument_address(sp.checked_add_signed(offset), position, width);
         let Some(address) = address else {
@@ -739,7 +739,7 @@ impl Runner<'_> {
             return self.recovery_store(
                 address,
                 1,
-                velk_analysis::ssa::ranges::Fact::constant(u64::from(value)),
+                vlk_analysis::ssa::ranges::Fact::constant(u64::from(value)),
                 0,
             );
         }
@@ -894,7 +894,7 @@ impl Runner<'_> {
                 return self.extended_hook(hook, first, convention, kind, depth);
             }
             Hook::Signal => {
-                if self.program.image.format != velk_base::target::Format::Elf {
+                if self.program.image.format != vlk_base::target::Format::Elf {
                     return Err(Stop::Error("signal model requires Linux ELF".to_owned()));
                 }
                 let signal = first as u32;
@@ -905,8 +905,8 @@ impl Runner<'_> {
                     Ok(handler) => handler,
                     Err(stop) => return Err(stop),
                 };
-                let mask = velk_ir::ir::semantics::mask(
-                    u32::from(velk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
+                let mask = vlk_ir::ir::semantics::mask(
+                    u32::from(vlk_arch::arch::pointer_bytes(self.program.image.isa)) * 8,
                 );
                 if handler & mask == mask {
                     return Err(Stop::Error("unsupported SIG_ERR handler".to_owned()));
@@ -930,7 +930,7 @@ impl Runner<'_> {
                     },
                     None => 0,
                 };
-                let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+                let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
                 if first != 0 {
                     if let Err(stop) = self.check_memory_range(first, u64::from(width), true) {
                         return Err(stop);
@@ -943,7 +943,7 @@ impl Runner<'_> {
                         }
                     }
                 }
-                value & velk_ir::ir::semantics::mask(u32::from(width) * 8)
+                value & vlk_ir::ir::semantics::mask(u32::from(width) * 8)
             }
             Hook::ClockGettime | Hook::Gettimeofday => {
                 match self.clock_hook(hook, convention, kind) {
@@ -1288,14 +1288,12 @@ impl Runner<'_> {
             Hook::LongLongIntegerEnd | Hook::UnsignedLongLongIntegerEnd
         );
         let value =
-            if velk_arch::arch::pointer_bytes(self.program.image.isa) == 4 && !returns_64_bits {
+            if vlk_arch::arch::pointer_bytes(self.program.image.isa) == 4 && !returns_64_bits {
                 value & 0xffff_ffff
             } else {
                 value
             };
-        self.machine
-            .registers
-            .insert(velk_arch::arch::RETURN, value);
+        self.machine.registers.insert(vlk_arch::arch::RETURN, value);
         Ok(value)
     }
 
@@ -1326,7 +1324,7 @@ impl Runner<'_> {
         let elapsed = self.clock_ticks();
         let nanos = elapsed % 1_000_000_000;
         let seconds = seconds.saturating_add(elapsed / 1_000_000_000);
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let subsecond = if matches!(hook, Hook::Gettimeofday) {
             nanos / 1_000
         } else {
@@ -1538,7 +1536,7 @@ impl Runner<'_> {
         convention: Convention,
         kind: CallKind,
     ) -> Result<u64, Stop> {
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let capacity_pointer = match self.argument(1, convention, kind) {
             Ok(value) => value,
             Err(stop) => return Err(stop),
@@ -1597,8 +1595,8 @@ impl Runner<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_loader::loader::Image;
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::Image;
 
     #[test]
     fn exit_does_not_ignore_registered_handlers_or_immediate_exit() {

@@ -17,7 +17,7 @@
 0x20494 36 c14 symtab,dwarf
 0x204b8 36 c15 symtab,dwarf
 0x204dc 40 sparse symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_sink; /* address: 0x30504 */
@@ -38,11 +38,11 @@ void c6();
 void c7();
 void c8();
 void c9();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2018c dense
 -- decompile
-/* velk pseudo-C: dense @ 0x2018c */
+/* vlk pseudo-C: dense @ 0x2018c */
 /* ref: 0x30504 .bss */
 int dense(int x) {
     uint32_t v1 = (uint32_t)x - 10;
@@ -174,7 +174,7 @@ fn dense @ 0x2018c (size 272)
 
 == 0x2029c c0
 -- decompile
-/* velk pseudo-C: c0 @ 0x2029c */
+/* vlk pseudo-C: c0 @ 0x2029c */
 /* ref: 0x30504 .bss */
 void c0(void) {
     g_sink += 11;
@@ -193,7 +193,7 @@ fn c0 @ 0x2029c (size 36)
 
 == 0x202c0 c1
 -- decompile
-/* velk pseudo-C: c1 @ 0x202c0 */
+/* vlk pseudo-C: c1 @ 0x202c0 */
 /* ref: 0x30504 .bss */
 void c1(void) {
     g_sink ^= 18;
@@ -212,7 +212,7 @@ fn c1 @ 0x202c0 (size 36)
 
 == 0x202e4 c2
 -- decompile
-/* velk pseudo-C: c2 @ 0x202e4 */
+/* vlk pseudo-C: c2 @ 0x202e4 */
 /* ref: 0x30504 .bss */
 void c2(void) {
     g_sink -= 25;
@@ -231,7 +231,7 @@ fn c2 @ 0x202e4 (size 36)
 
 == 0x20308 c3
 -- decompile
-/* velk pseudo-C: c3 @ 0x20308 */
+/* vlk pseudo-C: c3 @ 0x20308 */
 /* ref: 0x30504 .bss */
 void c3(void) {
     g_sink |= 32;
@@ -250,7 +250,7 @@ fn c3 @ 0x20308 (size 36)
 
 == 0x2032c c4
 -- decompile
-/* velk pseudo-C: c4 @ 0x2032c */
+/* vlk pseudo-C: c4 @ 0x2032c */
 /* ref: 0x30504 .bss */
 void c4(void) {
     g_sink += 39;
@@ -269,7 +269,7 @@ fn c4 @ 0x2032c (size 36)
 
 == 0x20350 c5
 -- decompile
-/* velk pseudo-C: c5 @ 0x20350 */
+/* vlk pseudo-C: c5 @ 0x20350 */
 /* ref: 0x30504 .bss */
 void c5(void) {
     g_sink ^= 46;
@@ -288,7 +288,7 @@ fn c5 @ 0x20350 (size 36)
 
 == 0x20374 c6
 -- decompile
-/* velk pseudo-C: c6 @ 0x20374 */
+/* vlk pseudo-C: c6 @ 0x20374 */
 /* ref: 0x30504 .bss */
 void c6(void) {
     g_sink -= 53;
@@ -307,7 +307,7 @@ fn c6 @ 0x20374 (size 36)
 
 == 0x20398 c7
 -- decompile
-/* velk pseudo-C: c7 @ 0x20398 */
+/* vlk pseudo-C: c7 @ 0x20398 */
 /* ref: 0x30504 .bss */
 void c7(void) {
     g_sink |= 60;
@@ -326,7 +326,7 @@ fn c7 @ 0x20398 (size 36)
 
 == 0x203bc c8
 -- decompile
-/* velk pseudo-C: c8 @ 0x203bc */
+/* vlk pseudo-C: c8 @ 0x203bc */
 /* ref: 0x30504 .bss */
 void c8(void) {
     g_sink += 67;
@@ -345,7 +345,7 @@ fn c8 @ 0x203bc (size 36)
 
 == 0x203e0 c9
 -- decompile
-/* velk pseudo-C: c9 @ 0x203e0 */
+/* vlk pseudo-C: c9 @ 0x203e0 */
 /* ref: 0x30504 .bss */
 void c9(void) {
     g_sink ^= 74;
@@ -364,7 +364,7 @@ fn c9 @ 0x203e0 (size 36)
 
 == 0x20404 c10
 -- decompile
-/* velk pseudo-C: c10 @ 0x20404 */
+/* vlk pseudo-C: c10 @ 0x20404 */
 /* ref: 0x30504 .bss */
 void c10(void) {
     g_sink -= 81;
@@ -383,7 +383,7 @@ fn c10 @ 0x20404 (size 36)
 
 == 0x20428 c11
 -- decompile
-/* velk pseudo-C: c11 @ 0x20428 */
+/* vlk pseudo-C: c11 @ 0x20428 */
 /* ref: 0x30504 .bss */
 void c11(void) {
     g_sink |= 88;
@@ -402,7 +402,7 @@ fn c11 @ 0x20428 (size 36)
 
 == 0x2044c c12
 -- decompile
-/* velk pseudo-C: c12 @ 0x2044c */
+/* vlk pseudo-C: c12 @ 0x2044c */
 /* ref: 0x30504 .bss */
 void c12(void) {
     g_sink += 95;
@@ -421,7 +421,7 @@ fn c12 @ 0x2044c (size 36)
 
 == 0x20470 c13
 -- decompile
-/* velk pseudo-C: c13 @ 0x20470 */
+/* vlk pseudo-C: c13 @ 0x20470 */
 /* ref: 0x30504 .bss */
 void c13(void) {
     g_sink ^= 102;
@@ -440,7 +440,7 @@ fn c13 @ 0x20470 (size 36)
 
 == 0x20494 c14
 -- decompile
-/* velk pseudo-C: c14 @ 0x20494 */
+/* vlk pseudo-C: c14 @ 0x20494 */
 /* ref: 0x30504 .bss */
 void c14(void) {
     g_sink -= 109;
@@ -459,7 +459,7 @@ fn c14 @ 0x20494 (size 36)
 
 == 0x204b8 c15
 -- decompile
-/* velk pseudo-C: c15 @ 0x204b8 */
+/* vlk pseudo-C: c15 @ 0x204b8 */
 /* ref: 0x30504 .bss */
 void c15(void) {
     g_sink |= 116;
@@ -478,7 +478,7 @@ fn c15 @ 0x204b8 (size 36)
 
 == 0x204dc sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x204dc */
+/* vlk pseudo-C: sparse @ 0x204dc */
 int sparse(int x) {
     int32_t v1 = x;
     int32_t v2 = 1;

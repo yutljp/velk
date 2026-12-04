@@ -18,14 +18,14 @@ use disassembly::unsupported_declaration;
 
 use super::flags::{Flags, Test};
 use super::{Machine, Summaries, Write};
-use velk_base::error::LiftError;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
+use vlk_base::error::LiftError;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
 #[cfg(test)]
-use velk_loader::loader::ArmMode;
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_types::types::CallKind;
+use vlk_loader::loader::ArmMode;
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_types::types::CallKind;
 #[cfg(test)]
 use yaxpeax_arm::armv7;
 
@@ -57,7 +57,7 @@ pub(super) fn lift_in_mode(
     let image = &program.image;
     if !matches!(
         image.format,
-        velk_base::target::Format::Elf | velk_base::target::Format::Raw
+        vlk_base::target::Format::Elf | vlk_base::target::Format::Raw
     ) || image.byte_order() != Some(object::Endianness::Little)
         || addr > u64::from(u32::MAX)
         || addr
@@ -97,7 +97,7 @@ pub(super) fn lift_in_mode(
         targets.extend(found);
         for block in &mut blocks {
             if !matches!(block.stmts.last(), Some(Stmt::BrIndirect { target, .. })
-                if *target == Expr::reg(velk_ir::ir::EXCHANGE, 64))
+                if *target == Expr::reg(vlk_ir::ir::EXCHANGE, 64))
             {
                 continue;
             }
@@ -452,7 +452,7 @@ impl Lifter<'_> {
                     self.out.stmts.push(super::call_through(
                         CallKind::Invoke,
                         self.image,
-                        Expr::reg(velk_ir::ir::EXCHANGE, 64),
+                        Expr::reg(vlk_ir::ir::EXCHANGE, 64),
                     ));
                 } else {
                     self.assign(14, Expr::constant(next | u64::from(instruction.thumb)));
@@ -614,12 +614,12 @@ impl Lifter<'_> {
                     );
                 }
                 self.assign_temp(value);
-                self.assign(lo.number(), Expr::reg(velk_ir::ir::EXCHANGE, 64));
+                self.assign(lo.number(), Expr::reg(vlk_ir::ir::EXCHANGE, 64));
                 self.assign(
                     hi.number(),
                     Expr::bin(
                         BinOp::Shr,
-                        Expr::reg(velk_ir::ir::EXCHANGE, 64),
+                        Expr::reg(vlk_ir::ir::EXCHANGE, 64),
                         Expr::constant(32),
                     ),
                 );
@@ -715,7 +715,7 @@ impl Lifter<'_> {
                 if load {
                     let mut reads = HashSet::new();
                     if let Some((base, value)) = &writeback {
-                        velk_ir::ir::visit::collect_reads(value, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(value, &mut reads);
                         if *base == first.number()
                             || *base == second.number()
                             || reads.contains(&u16::from(first.number()))
@@ -725,10 +725,10 @@ impl Lifter<'_> {
                         }
                     }
                     reads.clear();
-                    velk_ir::ir::visit::collect_reads(&addr, &mut reads);
+                    vlk_ir::ir::visit::collect_reads(&addr, &mut reads);
                     if reads.contains(&u16::from(first.number())) {
                         self.assign_temp(addr);
-                        addr = Expr::reg(velk_ir::ir::EXCHANGE, 64);
+                        addr = Expr::reg(vlk_ir::ir::EXCHANGE, 64);
                     }
                 }
                 let registers = [first, second].into_iter().enumerate();
@@ -789,7 +789,7 @@ impl Lifter<'_> {
                     }
                     if let Some((_, value)) = &back {
                         let mut reads = HashSet::new();
-                        velk_ir::ir::visit::collect_reads(value, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(value, &mut reads);
                         if reads.contains(&u16::from(reg.number())) {
                             return None;
                         }
@@ -860,7 +860,7 @@ impl Lifter<'_> {
                         rhs: Box::new(Expr::constant(0)),
                         then: Box::new(Expr::constant(32)),
                         els: Box::new(Expr::apply(
-                            velk_ir::ir::Operation::CountLeadingZeros(32),
+                            vlk_ir::ir::Operation::CountLeadingZeros(32),
                             vec![value],
                         )),
                     },
@@ -1040,7 +1040,7 @@ impl Lifter<'_> {
             return None;
         };
         self.assign_temp(carry);
-        let carry = Expr::reg(velk_ir::ir::EXCHANGE, 64);
+        let carry = Expr::reg(vlk_ir::ir::EXCHANGE, 64);
         let (left, right) = if instruction.opcode == Opcode::RSC {
             (low(right), low(left))
         } else {
@@ -1142,7 +1142,7 @@ impl Lifter<'_> {
             self.assign_temp(target);
             self.assign(base, value);
             self.out.stmts.push(Stmt::BrIndirect {
-                target: Expr::reg(velk_ir::ir::EXCHANGE, 64),
+                target: Expr::reg(vlk_ir::ir::EXCHANGE, 64),
                 at: None,
             });
             return Some(true);
@@ -1210,7 +1210,7 @@ impl Lifter<'_> {
         };
         if list & (1 << base) != 0 {
             self.assign_temp(address);
-            address = Expr::reg(velk_ir::ir::EXCHANGE, 64);
+            address = Expr::reg(vlk_ir::ir::EXCHANGE, 64);
         }
         let mut offset = first;
         for index in 0..16u8 {
@@ -1266,10 +1266,10 @@ impl Lifter<'_> {
 
     fn assign_temp(&mut self, value: Expr) {
         self.out
-            .preserve(Write::Register(velk_ir::ir::EXCHANGE, Some(&value)));
+            .preserve(Write::Register(vlk_ir::ir::EXCHANGE, Some(&value)));
         self.out.stmts.push(Stmt::Assign {
             dest: RegRef {
-                index: velk_ir::ir::EXCHANGE,
+                index: vlk_ir::ir::EXCHANGE,
                 width: 64,
             },
             value,

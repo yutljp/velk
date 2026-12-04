@@ -1,17 +1,17 @@
 use super::{register_writes, returns_32, specialize_widths};
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, FunctionIr, Operation, Stmt, VARIABLE_BASE};
-use velk_types::types::Convention;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, FunctionIr, Operation, Stmt, VARIABLE_BASE};
+use vlk_types::types::Convention;
 
 fn two_outputs() -> Stmt {
     let mut outputs =
-        velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, Some([0, 1].into_iter().collect()));
+        vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, Some([0, 1].into_iter().collect()));
     for (index, output) in outputs.iter_mut().enumerate() {
         output.dest.index = VARIABLE_BASE + index as u16;
     }
     outputs.reverse();
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,
@@ -68,7 +68,7 @@ fn specializing_a_primary_keeps_secondary_bits_and_provenance() {
                     op: Operation::Results,
                     args: vec![
                         Expr::bin(
-                            velk_ir::ir::BinOp::And,
+                            vlk_ir::ir::BinOp::And,
                             Expr::reg(VARIABLE_BASE, 64),
                             Expr::Const(0xffff_ffff),
                         ),
@@ -127,7 +127,7 @@ fn pending_call_boundary_keeps_full_physical_output_width() {
 }
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
-        dest: velk_ir::ir::RegRef { index, width: 64 },
+        dest: vlk_ir::ir::RegRef { index, width: 64 },
         value,
         at: None,
     }
@@ -142,7 +142,7 @@ fn word(value: Expr) -> Expr {
 
 #[test]
 fn a_variable_of_extended_words_becomes_a_32_bit_variable() {
-    use velk_ir::ir::{BinOp, Cond};
+    use vlk_ir::ir::{BinOp, Cond};
     let (count, limit) = (VARIABLE_BASE, VARIABLE_BASE + 1);
     let mut ir = FunctionIr::single_block(
         Isa::RiscV64,
@@ -201,7 +201,7 @@ fn a_variable_of_extended_words_becomes_a_32_bit_variable() {
 
 #[test]
 fn a_variable_that_may_hold_more_than_a_word_is_left_alone() {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     let (copy, loaded, mixed, register) = (
         VARIABLE_BASE,
         VARIABLE_BASE + 1,
@@ -228,7 +228,7 @@ fn a_variable_that_may_hold_more_than_a_word_is_left_alone() {
         assign(register, word(Expr::reg(copy, 64))),
         Stmt::Machine {
             at: None,
-            instruction: velk_ir::ir::MachineInstruction::Rdtsc,
+            instruction: vlk_ir::ir::MachineInstruction::Rdtsc,
             inputs: vec![Expr::reg(register, 64)],
             outputs: Vec::new(),
         },
@@ -246,7 +246,7 @@ fn a_variable_that_may_hold_more_than_a_word_is_left_alone() {
 
 #[test]
 fn a_comparison_with_a_value_no_word_holds_stays_wide() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let variable = VARIABLE_BASE;
     let mut ir = FunctionIr::single_block(
         Isa::RiscV64,

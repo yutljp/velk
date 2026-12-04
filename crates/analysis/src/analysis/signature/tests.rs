@@ -1,7 +1,7 @@
 use super::recover;
-use velk_base::target::{Format, Isa};
-use velk_ir::ir::{BinOp, Block, Expr, RegRef, Stmt};
-use velk_types::types::Convention;
+use vlk_base::target::{Format, Isa};
+use vlk_ir::ir::{BinOp, Block, Expr, RegRef, Stmt};
+use vlk_types::types::Convention;
 
 #[test]
 fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {
@@ -14,12 +14,12 @@ fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {
     ] {
         let register = convention.arguments()[1];
         for preserved in [false, true] {
-            let clobbers = preserved.then_some(velk_types::types::Registers::default());
+            let clobbers = preserved.then_some(vlk_types::types::Registers::default());
             let blocks = [Block {
                 start: 0,
                 stmts: vec![
                     Stmt::Call {
-                        kind: velk_types::types::CallKind::Invoke,
+                        kind: vlk_types::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -27,7 +27,7 @@ fn argument_reads_after_internal_calls_follow_the_callee_clobbers() {
                         floats_named: true,
                         abi: None,
                         clobbers,
-                        outputs: velk_ir::ir::fallback_call_outputs(convention, clobbers),
+                        outputs: vlk_ir::ir::fallback_call_outputs(convention, clobbers),
                         via: None,
                         at: None,
                     },
@@ -70,7 +70,7 @@ fn boolean_guard_smt_checks_only_inputs_read_on_feasible_paths() {
                 stmts: vec![
                     assign(2, 0),
                     Stmt::Brif {
-                        cond: velk_ir::ir::Cond::Eq,
+                        cond: vlk_ir::ir::Cond::Eq,
                         lhs: Expr::reg(7, 32),
                         rhs: Expr::Const(0),
                         target: 20,
@@ -85,7 +85,7 @@ fn boolean_guard_smt_checks_only_inputs_read_on_feasible_paths() {
             Block {
                 start: 20,
                 stmts: vec![Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Expr::reg(if guarded { 2 } else { 6 }, 32),
                     rhs: Expr::Const(0),
                     target: 40,
@@ -111,12 +111,12 @@ fn boolean_guard_smt_checks_only_inputs_read_on_feasible_paths() {
         ];
         let signature = recover(&blocks, Isa::X86_64, Convention::SysV, false);
         assert_eq!(signature.params.len(), if guarded { 1 } else { 4 });
-        if guarded && velk_smt::smt::Proofs::available() {
-            let mut before = velk_ir::ir::FunctionIr::single_block(Isa::X86_64, Vec::new());
+        if guarded && vlk_smt::smt::Proofs::available() {
+            let mut before = vlk_ir::ir::FunctionIr::single_block(Isa::X86_64, Vec::new());
             before.blocks = blocks.to_vec();
             let mut after = before.clone();
             after.blocks[0].stmts.insert(0, assign(1, 0));
-            let mut proofs = velk_smt::smt::Proofs::default();
+            let mut proofs = vlk_smt::smt::Proofs::default();
             proofs.function("boolean-guard-entry-value", &before, &after);
             proofs.check();
         }
@@ -140,7 +140,7 @@ fn a_register_written_in_an_earlier_block_is_not_an_argument() {
         Block {
             start: 4,
             stmts: vec![Stmt::Ret {
-                value: Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(0, 64), Expr::reg(1, 64)),
+                value: Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(0, 64), Expr::reg(1, 64)),
                 at: None,
             }],
         },
@@ -163,7 +163,7 @@ fn a_trap_does_not_reach_the_block_after_it() {
         Block {
             start: 0,
             stmts: vec![Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(0, 64),
                 rhs: Expr::Const(0),
                 target: 8,
@@ -215,7 +215,7 @@ fn a_trap_does_not_reach_the_block_after_it() {
 fn an_argument_kept_in_a_stack_slot_is_typed_by_its_loads() {
     // `str x0, [sp, #8]`, then x8 holds a count before it holds the
     // argument again and a load goes through it.
-    let slot = Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(31, 64), Expr::Const(8));
+    let slot = Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(31, 64), Expr::Const(8));
     let assign = |index, value| Stmt::Assign {
         dest: RegRef { index, width: 64 },
         value,
@@ -238,12 +238,12 @@ fn an_argument_kept_in_a_stack_slot_is_typed_by_its_loads() {
             assign(8, Expr::reg(1, 64)),
             assign(
                 9,
-                Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(8, 64), Expr::Const(1)),
+                Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(8, 64), Expr::Const(1)),
             ),
             assign(8, load(slot, 8)),
             assign(10, load(Expr::reg(8, 64), 4)),
             Stmt::Ret {
-                value: Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(9, 64), Expr::reg(10, 64)),
+                value: Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(9, 64), Expr::reg(10, 64)),
                 at: None,
             },
         ],
@@ -269,7 +269,7 @@ fn arguments_past_the_registers_are_read_from_the_callers_frame() {
     let sum = [7u16, 6, 2, 1, 8, 9]
         .into_iter()
         .map(|register| Expr::reg(register, 64))
-        .reduce(|a, b| Expr::bin(velk_ir::ir::BinOp::Add, a, b))
+        .reduce(|a, b| Expr::bin(vlk_ir::ir::BinOp::Add, a, b))
         .expect("registers");
     let assign = |index, value| Stmt::Assign {
         dest: RegRef { index, width: 64 },
@@ -281,14 +281,14 @@ fn arguments_past_the_registers_are_read_from_the_callers_frame() {
         stmts: vec![
             assign(
                 4,
-                Expr::bin(velk_ir::ir::BinOp::Sub, Expr::reg(4, 64), Expr::Const(8)),
+                Expr::bin(vlk_ir::ir::BinOp::Sub, Expr::reg(4, 64), Expr::Const(8)),
             ),
             assign(5, Expr::reg(4, 64)),
             assign(
                 0,
                 Expr::Load {
                     addr: Box::new(Expr::bin(
-                        velk_ir::ir::BinOp::Add,
+                        vlk_ir::ir::BinOp::Add,
                         Expr::reg(5, 64),
                         Expr::Const(0x18),
                     )),
@@ -297,7 +297,7 @@ fn arguments_past_the_registers_are_read_from_the_callers_frame() {
                 },
             ),
             Stmt::Ret {
-                value: Expr::bin(velk_ir::ir::BinOp::Add, sum, Expr::reg(0, 64)),
+                value: Expr::bin(vlk_ir::ir::BinOp::Add, sum, Expr::reg(0, 64)),
                 at: None,
             },
         ],
@@ -319,7 +319,7 @@ fn go_assembly_results_follow_the_arguments_read() {
     // stored and the address of the next handed to a call.
     let load = |base: u16, offset: u64, width: u8| Expr::Load {
         addr: Box::new(Expr::bin(
-            velk_ir::ir::BinOp::Add,
+            vlk_ir::ir::BinOp::Add,
             Expr::reg(base, 64),
             Expr::Const(offset),
         )),
@@ -340,17 +340,17 @@ fn go_assembly_results_follow_the_arguments_read() {
             assign(3, load(12, 0x10, 1)),
             assign(4, Expr::reg(12, 64)),
             Stmt::Store {
-                addr: Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(4, 64), Expr::Const(0x18)),
+                addr: Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(4, 64), Expr::Const(0x18)),
                 value: Expr::reg(0, 64),
                 width: 4,
                 at: None,
             },
             assign(
                 8,
-                Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(4, 64), Expr::Const(0x20)),
+                Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(4, 64), Expr::Const(0x20)),
             ),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
                 convention: Convention::GoAmd64,
@@ -358,7 +358,7 @@ fn go_assembly_results_follow_the_arguments_read() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::GoAmd64, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::GoAmd64, None),
                 via: None,
                 at: None,
             },
@@ -388,7 +388,7 @@ fn registers_before_the_last_argument_read_are_parameters() {
     // `if (x2 == 0) return; tail call`, passing x0 and x1 on unchanged.
     let stmts = vec![
         Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             lhs: Expr::reg(2, 64),
             rhs: Expr::Const(0),
             target: 0x10,
@@ -433,7 +433,7 @@ fn incoming_reads_follow_live_values_across_blocks() {
             .collect::<Vec<_>>(),
         vec![7]
     );
-    let mut expected: velk_types::types::Registers =
+    let mut expected: vlk_types::types::Registers =
         Convention::SysV.results().iter().copied().collect();
     expected.insert(7);
     assert_eq!(signature.inputs, Some(expected));
@@ -511,8 +511,8 @@ fn go_runtime_result_registers_keep_input_reads() {
 
 #[test]
 fn preserved_tail_call_outputs_are_inputs_only_when_read() {
-    use velk_ir::ir::CallOutput;
-    use velk_types::types::{CallKind, Registers};
+    use vlk_ir::ir::CallOutput;
+    use vlk_types::types::{CallKind, Registers};
     for read in [None, Some(3)] {
         let mut stmts = vec![
             Stmt::Call {
@@ -574,18 +574,14 @@ fn the_kept_bits_of_a_partial_write_are_no_argument() {
                 width: 64,
             },
             value: Expr::bin(
-                velk_ir::ir::BinOp::Or,
-                Expr::bin(
-                    velk_ir::ir::BinOp::And,
-                    Expr::reg(1, 64),
-                    Expr::Const(!0xff),
-                ),
-                Expr::bin(velk_ir::ir::BinOp::And, Expr::reg(7, 64), Expr::Const(0xff)),
+                vlk_ir::ir::BinOp::Or,
+                Expr::bin(vlk_ir::ir::BinOp::And, Expr::reg(1, 64), Expr::Const(!0xff)),
+                Expr::bin(vlk_ir::ir::BinOp::And, Expr::reg(7, 64), Expr::Const(0xff)),
             ),
             at: None,
         },
         Stmt::Ret {
-            value: Expr::bin(velk_ir::ir::BinOp::And, Expr::reg(1, 64), Expr::Const(0xff)),
+            value: Expr::bin(vlk_ir::ir::BinOp::And, Expr::reg(1, 64), Expr::Const(0xff)),
             at: None,
         },
     ];
@@ -828,7 +824,7 @@ fn a_stack_write_must_cover_every_predecessor_to_remove_an_input() {
             Block {
                 start: 0,
                 stmts: vec![Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Expr::reg(0, 64),
                     rhs: Expr::Const(0),
                     target: 16,
@@ -909,7 +905,7 @@ fn only_surviving_stack_address_aliases_are_followed_across_calls() {
         let signature = recover_aapcs_stack(vec![
             stack_assign(index, stack_address(31, 0)),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x2000),
                 through: None,
                 convention: Convention::Aapcs64,
@@ -917,7 +913,7 @@ fn only_surviving_stack_address_aliases_are_followed_across_calls() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
                 via: None,
                 at: None,
             },
@@ -957,7 +953,7 @@ fn incoming_stack_write_proofs_include_switch_and_flag_edges() {
             at: None,
         },
         Stmt::BrifFlags {
-            cond: velk_ir::ir::Cond::Eq,
+            cond: vlk_ir::ir::Cond::Eq,
             target: 16,
             at: None,
         },
@@ -1062,14 +1058,14 @@ fn unsupported_stack_widths_do_not_establish_input_or_overwrite_proofs() {
 
 fn test_call() -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
         clobbers: None,
         via: None,
         at: None,
@@ -1082,7 +1078,7 @@ fn stack_argument_offsets(blocks: &[Block], pads: &[(u64, Vec<(u64, u64)>)]) -> 
 
 #[test]
 fn preserved_output_addresses_keep_their_pre_call_origin() {
-    let destination = velk_ir::ir::VARIABLE_BASE;
+    let destination = vlk_ir::ir::VARIABLE_BASE;
     for preserved in [false, true] {
         let mut call = test_call();
         let Stmt::Call {
@@ -1096,7 +1092,7 @@ fn preserved_output_addresses_keep_their_pre_call_origin() {
         } else {
             [0].into_iter().collect()
         });
-        *outputs = vec![velk_ir::ir::CallOutput {
+        *outputs = vec![vlk_ir::ir::CallOutput {
             register: 0,
             dest: RegRef {
                 index: destination,
@@ -1257,7 +1253,7 @@ fn unknown_predecessors_meet_frame_and_written_facts() {
                 Block {
                     start: 0,
                     stmts: vec![Stmt::Brif {
-                        cond: velk_ir::ir::Cond::Eq,
+                        cond: vlk_ir::ir::Cond::Eq,
                         lhs: Expr::reg(0, 64),
                         rhs: Expr::Const(0),
                         target: 16,
@@ -1497,7 +1493,7 @@ fn loop_backedges_do_not_replace_the_initial_unwritten_state() {
                     stack_assign(9, stack_load(31, 0, 8)),
                     stack_store(31, 0, 8),
                     Stmt::Brif {
-                        cond: velk_ir::ir::Cond::Ne,
+                        cond: vlk_ir::ir::Cond::Ne,
                         lhs: Expr::reg(0, 64),
                         rhs: Expr::Const(0),
                         target: 8,
@@ -1578,7 +1574,7 @@ fn an_entry_backedge_keeps_the_external_unwritten_root() {
                 stack_assign(9, stack_load(31, 0, 8)),
                 stack_store(31, 0, 8),
                 Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Ne,
+                    cond: vlk_ir::ir::Cond::Ne,
                     lhs: Expr::reg(0, 64),
                     rhs: Expr::Const(0),
                     target: 0,
@@ -1643,10 +1639,10 @@ fn opaque_exception_effects_remove_the_call_prefix_origin() {
 }
 #[test]
 fn declared_calls_do_not_offer_positional_parameter_types() {
-    let image = velk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
+    let image = vlk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     for attached in [false, true] {
         let mut call = crate::lift::call(
-            velk_types::types::CallKind::Invoke,
+            vlk_types::types::CallKind::Invoke,
             &image,
             &|_| Default::default(),
             Some(0x1000),
@@ -1672,7 +1668,7 @@ fn declared_calls_do_not_offer_positional_parameter_types() {
             Isa::AArch64,
             Convention::Aapcs64,
             false,
-            &|_| velk_prototypes::prototypes::of("free", false),
+            &|_| vlk_prototypes::prototypes::of("free", false),
         );
         let param = signature
             .params
@@ -1686,21 +1682,21 @@ fn declared_calls_do_not_offer_positional_parameter_types() {
 #[test]
 fn a_bit_scan_does_not_read_the_register_it_leaves_unchanged() {
     let scan = |count: Expr| Expr::Select {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: Box::new(Expr::reg(1, 64)),
         rhs: Box::new(Expr::Const(0)),
         then: Box::new(Expr::reg(10, 64)),
         els: Box::new(count),
     };
     let lowest = Expr::apply(
-        velk_ir::ir::Operation::CountTrailingZeros(64),
+        vlk_ir::ir::Operation::CountTrailingZeros(64),
         vec![Expr::reg(1, 64)],
     );
     let highest = Expr::bin(
-        velk_ir::ir::BinOp::Sub,
+        vlk_ir::ir::BinOp::Sub,
         Expr::Const(63),
         Expr::apply(
-            velk_ir::ir::Operation::CountLeadingZeros(64),
+            vlk_ir::ir::Operation::CountLeadingZeros(64),
             vec![Expr::reg(1, 64)],
         ),
     );
@@ -1712,7 +1708,7 @@ fn a_bit_scan_does_not_read_the_register_it_leaves_unchanged() {
     }
     // A scan of another value is a plain choice.
     let other = Expr::apply(
-        velk_ir::ir::Operation::CountTrailingZeros(64),
+        vlk_ir::ir::Operation::CountTrailingZeros(64),
         vec![Expr::reg(2, 64)],
     );
     assert_eq!(super::scan_source(&scan(other), 10), None);
@@ -1721,8 +1717,8 @@ fn a_bit_scan_does_not_read_the_register_it_leaves_unchanged() {
 
 #[test]
 fn a_system_call_reads_the_arguments_its_number_takes() {
-    use velk_ir::ir::{Expr, RegRef, Stmt};
-    use velk_types::types::{CallKind, Convention};
+    use vlk_ir::ir::{Expr, RegRef, Stmt};
+    use vlk_types::types::{CallKind, Convention};
     let call = Stmt::Call {
         kind: CallKind::Syscall,
         target: None,
@@ -1732,7 +1728,7 @@ fn a_system_call_reads_the_arguments_its_number_takes() {
         floats_named: true,
         abi: None,
         clobbers: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::SyscallX86, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SyscallX86, None),
         via: None,
         at: None,
     };
@@ -1749,7 +1745,7 @@ fn a_system_call_reads_the_arguments_its_number_takes() {
         at: None,
     };
     let parameters = |stmts: Vec<Stmt>| -> Vec<u16> {
-        let blocks = [velk_ir::ir::Block { start: 0, stmts }];
+        let blocks = [vlk_ir::ir::Block { start: 0, stmts }];
         super::recover(&blocks, Isa::X86_64, Convention::SysV, false)
             .params
             .iter()
@@ -1783,8 +1779,8 @@ fn a_system_call_reads_the_arguments_its_number_takes() {
 
 #[test]
 fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
-    use velk_ir::ir::{Expr, RegRef, Stmt};
-    use velk_types::types::{CallKind, Convention};
+    use vlk_ir::ir::{Expr, RegRef, Stmt};
+    use vlk_types::types::{CallKind, Convention};
     let through = Expr::Load {
         addr: Box::new(Expr::Const(0x4000)),
         width: 8,
@@ -1799,7 +1795,7 @@ fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
         floats_named: true,
         abi: None,
         clobbers: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
         via: None,
         at: None,
     };
@@ -1813,7 +1809,7 @@ fn registers_passed_on_to_a_call_of_unknown_arguments_are_parameters() {
         at: None,
     };
     let parameters = |stmts: Vec<Stmt>| -> Vec<u16> {
-        let blocks = [velk_ir::ir::Block { start: 0, stmts }];
+        let blocks = [vlk_ir::ir::Block { start: 0, stmts }];
         super::recover(&blocks, Isa::X86_64, Convention::SysV, false)
             .params
             .iter()

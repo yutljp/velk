@@ -1,5 +1,5 @@
 //! Every fixture's analysis output, compared with the files under tests/golden/fixtures/.
-//! After an intended change, regenerate them with `VELK_BLESS=1 cargo test --test golden`
+//! After an intended change, regenerate them with `VLK_BLESS=1 cargo test --test golden`
 //! and review the diff before committing it. Counts of what makes the output
 //! harder to read, over every function, are kept in tests/golden/readability.txt.
 
@@ -11,8 +11,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
-use velk::loader::Function;
-use velk::service::Binary;
+use vlk::loader::Function;
+use vlk::service::Binary;
 
 #[test]
 fn analysis_output_matches_golden_files() {
@@ -110,7 +110,7 @@ fn analysis_output_matches_golden_files() {
     ));
     assert!(
         failures.is_empty(),
-        "{} golden file(s) differ; rerun with VELK_BLESS=1 after checking the change:\n{}",
+        "{} golden file(s) differ; rerun with VLK_BLESS=1 after checking the change:\n{}",
         failures.len(),
         failures.join("\n")
     );
@@ -153,8 +153,8 @@ fn render_fixture(path: &Path, fixture: &Path) -> (String, Readability) {
         ..Readability::default()
     };
     let mut details = String::new();
-    let mut prelude = velk::render::Prelude::default();
-    let mut details_prelude = velk::render::Prelude::default();
+    let mut prelude = vlk::render::Prelude::default();
+    let mut details_prelude = vlk::render::Prelude::default();
     for function in &functions {
         let decompiled = match binary.decompile(function.addr, None, None) {
             Ok(text) => text,
@@ -170,7 +170,7 @@ fn render_fixture(path: &Path, fixture: &Path) -> (String, Readability) {
         gotos += decompiled.matches("goto ").count();
         readability.add(&decompiled);
         readability.tokens += binary
-            .card(function.addr, velk::card::DEFAULT_BUDGET, None, None)
+            .card(function.addr, vlk::card::DEFAULT_BUDGET, None, None)
             .expect("fixture card")
             .approx_tokens;
         write!(
@@ -222,9 +222,7 @@ fn render_fixture(path: &Path, fixture: &Path) -> (String, Readability) {
         fixture.display(),
         image.format,
         image.isa,
-        image
-            .entry
-            .map_or("no entry".to_owned(), velk::addr::format),
+        image.entry.map_or("no entry".to_owned(), vlk::addr::format),
         functions.len(),
         lift_failures,
         unsupported,
@@ -236,7 +234,7 @@ fn render_fixture(path: &Path, fixture: &Path) -> (String, Readability) {
         writeln!(
             out,
             "{} {} {} {}",
-            velk::addr::format(function.addr),
+            vlk::addr::format(function.addr),
             function
                 .size
                 .map_or("?".to_owned(), |size| size.to_string()),
@@ -405,11 +403,11 @@ fn is_declaration(code: &str) -> bool {
 #[test]
 fn structure_counts_include_support_sections_and_all_tag_names() {
     let mut counts = Readability::default();
-    let code = "/* velk prelude */\nstruct S1 { int x; };\nstruct Ac_0u4_8u4 { int x; int y; };\nstruct named {\n    int x;\n};\n/* end velk prelude */\nint f(void) { return 0; }\n";
+    let code = "/* vlk prelude */\nstruct S1 { int x; };\nstruct Ac_0u4_8u4 { int x; int y; };\nstruct named {\n    int x;\n};\n/* end vlk prelude */\nint f(void) { return 0; }\n";
     counts.add_structures(code);
     counts.add_structures(code);
     assert_eq!(counts.structures.len(), 3);
-    let body = velk::render::Prelude::default().extract(code);
+    let body = vlk::render::Prelude::default().extract(code);
     counts.add(&body);
     assert_eq!(counts.lines, 1);
 }
@@ -451,7 +449,7 @@ fn declarations_include_named_global_views() {
         "    uint8_t *const bytes_u8 = (uint8_t *)(uintptr_t)0x1001;",
         "    float *const samples = (float *)(uintptr_t)0x2000;",
         "    double *values = (double *)(uintptr_t)0x3000;",
-        "    uint64_t fs_base = velk_x86_fs_base();",
+        "    uint64_t fs_base = vlk_x86_fs_base();",
         "    uint64_t target_state = read_target_state();",
         "    float gain = 1.0f;",
         "    int64_t result = 1;",
@@ -479,7 +477,7 @@ fn declarations_include_named_global_views() {
         "    counter[0] = 1;",
         "    counter = (uint32_t *)(uintptr_t)0x1000;",
         "    counter *= 2;",
-        "    fs_base = velk_x86_fs_base();",
+        "    fs_base = vlk_x86_fs_base();",
         "    target_state = read_target_state();",
         "    object.field = read_target_state();",
         "    object->field = read_target_state();",
@@ -502,7 +500,7 @@ fn declarations_include_named_global_views() {
     counts.add(concat!(
         "void f(void) {\n",
         "    uint32_t *const counter = (uint32_t *)(uintptr_t)0x1000;\n",
-        "    uint64_t fs_base = velk_x86_fs_base();\n",
+        "    uint64_t fs_base = vlk_x86_fs_base();\n",
         "    float gain = 1.0f;\n",
         "    uint64_t rax;\n",
         "    *counter = rax;\n",
@@ -591,7 +589,7 @@ fn cast_scorers_preserve_distinct_recognition() {
 /// `((uint64_t (*)())address)(arguments)`.
 fn indirect_calls(code: &str) -> usize {
     // A callee returning several values returns a structure of them.
-    code.matches("((uint64_t (*)())").count() + code.matches("((struct velk_results").count()
+    code.matches("((uint64_t (*)())").count() + code.matches("((struct vlk_results").count()
 }
 
 /// A machine register name left in the output instead of a variable.
@@ -660,7 +658,7 @@ fn recorded(fixture: &Path, function: &Function) -> bool {
 fn render_function(binary: &mut Binary, function: &Function, decompiled: &str) -> String {
     let mut out = format!(
         "\n== {} {}\n-- decompile\n{decompiled}",
-        velk::addr::format(function.addr),
+        vlk::addr::format(function.addr),
         function.name.as_deref().unwrap_or("-")
     );
     if let Ok(analysis) = binary.analysis(function.addr, None) {
@@ -683,7 +681,7 @@ fn render_function(binary: &mut Binary, function: &Function, decompiled: &str) -
     }
     let mut card = serde_json::to_value(
         binary
-            .card(function.addr, velk::card::DEFAULT_BUDGET, None, None)
+            .card(function.addr, vlk::card::DEFAULT_BUDGET, None, None)
             .unwrap_or_else(|error| panic!("{error}")),
     )
     .expect("a card serializes");

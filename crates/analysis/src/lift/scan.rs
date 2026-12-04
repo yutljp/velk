@@ -1,8 +1,8 @@
 //! What loading a file needs of each instruction set.
 
-use velk_base::target::Isa;
-use velk_loader::loader::Image;
-use velk_loader::loader::discover::{Decode, Scan, Step, read_word};
+use vlk_base::target::Isa;
+use vlk_loader::loader::Image;
+use vlk_loader::loader::discover::{Decode, Scan, Step, read_word};
 
 mod aarch64;
 #[cfg(test)]

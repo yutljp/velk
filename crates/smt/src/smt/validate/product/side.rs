@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use crate::smt::validate::{BITS, MEMORY, Script, modeled, registers_read};
 use crate::smt::{Value, constant, low, memory_value, memory_value_resolved};
-use velk_ir::ir::{Expr, RegRef};
+use vlk_ir::ir::{Expr, RegRef};
 
 /// One side's symbolic state within a block.
 #[derive(Clone)]
@@ -98,7 +98,7 @@ impl Side {
             if opaque_any(addr) {
                 continue;
             }
-            let base = velk_ir::ir::memory::split_offset(addr).0;
+            let base = vlk_ir::ir::memory::split_offset(addr).0;
             let address = memory_value(addr, &self.registers, &self.memory).term;
             let mut facts = Vec::new();
             for byte in 0..u64::from(width) {
@@ -206,7 +206,7 @@ impl Side {
             let Expr::Apply { op, args } = node else {
                 unreachable!("an unmodeled operation is an application");
             };
-            let term = if *op == velk_ir::ir::Operation::Undefined {
+            let term = if *op == vlk_ir::ir::Operation::Undefined {
                 given.next().cloned().unwrap_or_else(|| script.havoc(BITS))
             } else {
                 let terms: Vec<String> = args
@@ -257,7 +257,7 @@ impl Side {
 /// The applications in `expr` of operations the solver does not model,
 /// each after those among its arguments.
 pub(super) fn opaque<'a>(expr: &'a Expr, found: &mut Vec<&'a Expr>) {
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         opaque(child, found);
     }
     if let Expr::Apply { op, .. } = expr
@@ -272,7 +272,7 @@ pub(super) fn collect_loads<'a>(expr: &'a Expr, found: &mut Vec<(&'a Expr, u8)>)
     if let Expr::Load { addr, width, .. } = expr {
         found.push((addr, *width));
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         collect_loads(child, found);
     }
 }
@@ -284,7 +284,7 @@ pub(super) fn undefined_count(expr: &Expr) -> usize {
     found
         .iter()
         .filter(
-            |node| matches!(node, Expr::Apply { op, .. } if *op == velk_ir::ir::Operation::Undefined),
+            |node| matches!(node, Expr::Apply { op, .. } if *op == vlk_ir::ir::Operation::Undefined),
         )
         .count()
 }

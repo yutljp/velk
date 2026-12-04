@@ -2,10 +2,10 @@
 
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, Operation, Stmt};
-use velk_prototypes::prototypes::{Prototype, preferred};
-use velk_types::types::{Access, CType, Convention, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, Operation, Stmt};
+use vlk_prototypes::prototypes::{Prototype, preferred};
+use vlk_types::types::{Access, CType, Convention, Param};
 
 mod paths;
 mod stack;
@@ -15,9 +15,9 @@ use stack::{StackFrame, stack_arguments};
 #[derive(Debug, Clone)]
 pub struct Signature {
     pub params: Vec<Param>,
-    pub inputs: Option<velk_types::types::Registers>,
+    pub inputs: Option<vlk_types::types::Registers>,
     /// Argument registers actually read, excluding unchanged implicit results.
-    pub(super) arguments: velk_types::types::Registers,
+    pub(super) arguments: vlk_types::types::Registers,
     pub ret: CType,
     pub accesses: Vec<Access>,
     /// Argument registers a signed comparison reads: the parameter is signed.
@@ -74,12 +74,12 @@ fn reads(expr: &Expr, into: &mut HashSet<u16>) {
 /// that keeps the rest: the kept bits are no input.
 fn partial_write_source(value: &Expr, dest: u16) -> &Expr {
     if let Expr::Bin {
-        op: velk_ir::ir::BinOp::Or,
+        op: vlk_ir::ir::BinOp::Or,
         lhs,
         rhs,
     } = value
         && let Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs: kept,
             rhs: mask,
         } = lhs.as_ref()
@@ -99,8 +99,8 @@ pub(super) fn scan_source(value: &Expr, register: u16) -> Option<&Expr> {
         match expr {
             Expr::Apply {
                 op:
-                    velk_ir::ir::Operation::CountTrailingZeros(_)
-                    | velk_ir::ir::Operation::CountLeadingZeros(_),
+                    vlk_ir::ir::Operation::CountTrailingZeros(_)
+                    | vlk_ir::ir::Operation::CountLeadingZeros(_),
                 args,
             } => args.first() == Some(of),
             Expr::Bin { lhs, rhs, .. } => {
@@ -111,7 +111,7 @@ pub(super) fn scan_source(value: &Expr, register: u16) -> Option<&Expr> {
         }
     }
     let Expr::Select {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs,
         rhs,
         then,
@@ -132,17 +132,14 @@ fn assigned_source(value: &Expr, dest: u16) -> &Expr {
 }
 
 /// The condition kinds only a signed comparison produces.
-fn signed_cond(cond: velk_ir::ir::Cond) -> bool {
+fn signed_cond(cond: vlk_ir::ir::Cond) -> bool {
     matches!(
         cond,
-        velk_ir::ir::Cond::Lt
-            | velk_ir::ir::Cond::Gt
-            | velk_ir::ir::Cond::Le
-            | velk_ir::ir::Cond::Ge
+        vlk_ir::ir::Cond::Lt | vlk_ir::ir::Cond::Gt | vlk_ir::ir::Cond::Le | vlk_ir::ir::Cond::Ge
     )
 }
 
-fn note_signed_cond(cond: velk_ir::ir::Cond, operands: &[&Expr], signed: &mut HashSet<u16>) {
+fn note_signed_cond(cond: vlk_ir::ir::Cond, operands: &[&Expr], signed: &mut HashSet<u16>) {
     if !signed_cond(cond) {
         return;
     }
@@ -157,11 +154,11 @@ fn signed_in_expr(expr: &Expr, signed: &mut HashSet<u16>) {
     match expr {
         Expr::Bin { op, lhs, rhs } => {
             match op {
-                velk_ir::ir::BinOp::DivS | velk_ir::ir::BinOp::ModS => {
+                vlk_ir::ir::BinOp::DivS | vlk_ir::ir::BinOp::ModS => {
                     reads(lhs, signed);
                     reads(rhs, signed);
                 }
-                velk_ir::ir::BinOp::Sar => reads(lhs, signed),
+                vlk_ir::ir::BinOp::Sar => reads(lhs, signed),
                 _ => {}
             }
             signed_in_expr(lhs, signed);
@@ -184,7 +181,7 @@ fn signed_in_expr(expr: &Expr, signed: &mut HashSet<u16>) {
         }
         Expr::Apply { op, args } => {
             // Converting a signed integer to a float reads it as signed.
-            if let velk_ir::ir::Operation::IntToFloat { signed: true, .. } = op {
+            if let vlk_ir::ir::Operation::IntToFloat { signed: true, .. } = op {
                 for arg in args {
                     reads(arg, signed);
                 }
@@ -249,7 +246,7 @@ fn needed_assignments(
         return needed;
     }
     let successors: Vec<_> = (0..blocks.len())
-        .map(|index| velk_ir::ir::cfg::block_successors(blocks, index))
+        .map(|index| vlk_ir::ir::cfg::block_successors(blocks, index))
         .collect();
     let mut incoming = vec![HashSet::default(); blocks.len()];
     loop {
@@ -270,12 +267,12 @@ fn needed_assignments(
                     && !live.contains(&dest.index)
                     && !crate::passes::frame::reads_outside_frame(
                         value,
-                        velk_arch::arch::stack_pointer(isa),
+                        vlk_arch::arch::stack_pointer(isa),
                     )
                     && !writes
                         .iter()
                         .chain(reads)
-                        .any(|register| velk_arch::arch::vector_half(isa, *register).is_some())
+                        .any(|register| vlk_arch::arch::vector_half(isa, *register).is_some())
                 {
                     needed[index][position] = false;
                     continue;
@@ -304,8 +301,8 @@ fn recover(blocks: &[Block], isa: Isa, convention: Convention, go: bool) -> Sign
 /// only from calls to it, or an i386 function that shows no parameter
 /// otherwise, also gets the registers it reads as parameters.
 pub(super) fn recover_for(
-    image: &velk_loader::loader::Image,
-    function: &velk_loader::loader::Function,
+    image: &vlk_loader::loader::Image,
+    function: &vlk_loader::loader::Function,
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
 ) -> Signature {
@@ -316,11 +313,11 @@ pub(super) fn recover_for(
         image.isa,
         convention,
         image.go,
-        &|stmt| velk_prototypes::prototypes::called(image, stmt),
+        &|stmt| vlk_prototypes::prototypes::called(image, stmt),
     );
     if function
         .sources
-        .contains(&velk_loader::loader::NameSource::Call)
+        .contains(&vlk_loader::loader::NameSource::Call)
         || (image.isa == Isa::I386 && signature.params.is_empty() && signature.stack.is_empty())
     {
         add_register_parameters(&mut signature, blocks, landing_pads, image.isa, convention);
@@ -341,7 +338,7 @@ fn add_register_parameters(
         Isa::I386 => (0..8).filter(|register| *register != 4).collect(),
         _ => return,
     };
-    let mut ir = velk_ir::ir::FunctionIr::single_block(isa, Vec::new());
+    let mut ir = vlk_ir::ir::FunctionIr::single_block(isa, Vec::new());
     ir.convention = convention;
     ir.blocks = blocks.to_vec();
     ir.landing_pads = landing_pads.to_vec();
@@ -518,7 +515,7 @@ pub fn recover_with(
 
     let signed_args = parameter_types(blocks, isa, callees, &mut params);
 
-    let ret = velk_ir::ir::cfg::own_return(blocks).map_or(CType::U64, expression_type);
+    let ret = vlk_ir::ir::cfg::own_return(blocks).map_or(CType::U64, expression_type);
 
     let accesses = parameter_accesses(blocks, &params);
 
@@ -589,7 +586,7 @@ fn parameter_types(
         match stmt {
             Stmt::Assign { dest, .. } => *definitions.entry(dest.index).or_default() += 1,
             Stmt::Call { .. } | Stmt::Machine { .. } => {
-                velk_ir::ir::visit::for_each_write(stmt, |register| {
+                vlk_ir::ir::visit::for_each_write(stmt, |register| {
                     *definitions.entry(register).or_default() += 2;
                 });
             }
@@ -610,7 +607,7 @@ fn parameter_types(
                 .collect(),
             slots: HashMap::default(),
             definitions: definitions.clone(),
-            sp: velk_arch::arch::stack_pointer(isa),
+            sp: vlk_arch::arch::stack_pointer(isa),
             exact,
         };
         loop {
@@ -649,7 +646,7 @@ fn parameter_types(
         };
         let held = read_as.or_else(|| register.and_then(|index| vector_reads.get(&index).copied()));
         let (float, element) =
-            match register.and_then(|index| velk_arch::arch::vector_half(isa, index)) {
+            match register.and_then(|index| vlk_arch::arch::vector_half(isa, index)) {
                 Some(true) => return,
                 Some(false) => match held {
                     Some(None) if matches!(width, 4 | 8) => (
@@ -716,7 +713,7 @@ fn parameter_types(
             }
         }
         Stmt::Machine {
-            instruction: velk_ir::ir::MachineInstruction::Atomic { width, .. },
+            instruction: vlk_ir::ir::MachineInstruction::Atomic { width, .. },
             inputs,
             ..
         } => {
@@ -900,7 +897,7 @@ fn parameter_accesses(blocks: &[Block], params: &[Param]) -> Vec<Access> {
 
 struct RegisterInputs {
     inputs: HashSet<u16>,
-    incoming: velk_types::types::Registers,
+    incoming: vlk_types::types::Registers,
     wide_inputs: HashSet<u16>,
     known_inputs: bool,
 }
@@ -936,19 +933,19 @@ fn register_inputs(
     let returns_argument = !matches!(
         convention,
         Convention::Aapcs64 | Convention::Aapcs32 | Convention::Lp64
-    ) && arguments.contains(&velk_arch::arch::RETURN);
+    ) && arguments.contains(&vlk_arch::arch::RETURN);
     let effects = blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(stmt, Stmt::Store { .. } | Stmt::Call { .. })
             || matches!(
                 stmt,
                 Stmt::Machine {
-                    instruction: velk_ir::ir::MachineInstruction::Atomic { .. },
+                    instruction: vlk_ir::ir::MachineInstruction::Atomic { .. },
                     ..
                 }
             )
     });
     let mut inputs: HashSet<u16> = HashSet::default();
-    let mut incoming = velk_types::types::Registers::default();
+    let mut incoming = vlk_types::types::Registers::default();
     // Inputs some read takes more than the low 32 bits of.
     let mut wide_inputs: HashSet<u16> = HashSet::default();
     // Go runtime entry points can use registers beyond the source ABI.
@@ -960,7 +957,7 @@ fn register_inputs(
                 block
                     .stmts
                     .iter()
-                    .map(velk_ir::ir::visit::statement_registers)
+                    .map(vlk_ir::ir::visit::statement_registers)
                     .collect()
             })
             .collect()
@@ -1032,7 +1029,7 @@ fn register_inputs(
                 Stmt::Ret {
                     value:
                         Expr::Apply {
-                            op: velk_ir::ir::Operation::Results,
+                            op: vlk_ir::ir::Operation::Results,
                             args,
                         },
                     ..
@@ -1059,7 +1056,7 @@ fn register_inputs(
                     // the argument registers up to the last one the block
                     // sets for it. Those before it that the block does not
                     // set hold what the function itself was given.
-                    if *kind != velk_types::types::CallKind::Syscall && args.is_none() && !go {
+                    if *kind != vlk_types::types::CallKind::Syscall && args.is_none() && !go {
                         inherited_call_arguments(
                             block,
                             position,
@@ -1072,7 +1069,7 @@ fn register_inputs(
                     // the call of that number takes. Where the block does
                     // not set the number, the function passes on a number
                     // and arguments of its own: every register is read.
-                    if *kind == velk_types::types::CallKind::Syscall && args.is_none() {
+                    if *kind == vlk_types::types::CallKind::Syscall && args.is_none() {
                         system_call_reads(
                             blocks,
                             block,
@@ -1154,7 +1151,7 @@ fn call_writes(stmt: &Stmt, go: bool) -> Vec<u16> {
     // to change. Their summaries determine which entry values survive.
     match stmt {
         Stmt::Call { convention, .. } => {
-            let mut written: Vec<_> = velk_ir::ir::visit::statement_writes(stmt)
+            let mut written: Vec<_> = vlk_ir::ir::visit::statement_writes(stmt)
                 .into_iter()
                 .collect();
             if go || matches!(convention, Convention::Aapcs64 | Convention::Lp64) {
@@ -1257,7 +1254,7 @@ fn definite_path_writes(
                 .map(|stmt| match stmt {
                     Stmt::Call { .. } => call_writes(stmt, go).into_iter().collect(),
                     Stmt::Unsupported { .. } => float_arguments.iter().copied().collect(),
-                    _ => velk_ir::ir::visit::statement_writes(stmt),
+                    _ => vlk_ir::ir::visit::statement_writes(stmt),
                 })
                 .collect()
         })
@@ -1287,7 +1284,7 @@ fn inherited_call_arguments(
             reads(operand, &mut read);
         }
         set.retain(|register| !read.contains(register));
-        set.extend(velk_ir::ir::visit::statement_registers(earlier).0);
+        set.extend(vlk_ir::ir::visit::statement_registers(earlier).0);
     }
     if let Some(through) = through {
         let mut read = HashSet::default();
@@ -1382,7 +1379,7 @@ fn register_predecessors(blocks: &[Block]) -> Vec<Vec<usize>> {
     // Registers written on every path to each block; a register read before
     // it is written is an argument.
     let mut predecessors: Vec<Vec<usize>> = vec![Vec::new(); blocks.len()];
-    for (index, edges) in velk_ir::ir::cfg::all_edges(blocks, &[]).iter().enumerate() {
+    for (index, edges) in vlk_ir::ir::cfg::all_edges(blocks, &[]).iter().enumerate() {
         for &next in &edges.normal {
             predecessors[next].push(index);
         }
@@ -1444,7 +1441,7 @@ fn expression_type(expr: &Expr) -> CType {
         Expr::SignExtend { width, .. } => CType::int(*width, true),
         Expr::Load { width, signed, .. } => CType::int(*width, *signed),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             ..
         } => expression_type(lhs),
@@ -1458,7 +1455,7 @@ fn split_address(expr: &Expr) -> Option<(u16, u64)> {
         Expr::Reg { index, .. } => Some((*index, 0)),
         Expr::Const(_) => None,
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (split_address(lhs), split_address(rhs)) {
@@ -1526,7 +1523,7 @@ impl Origins {
             for stmt in &blocks[index].stmts {
                 self.step(stmt, &mut origin, None);
             }
-            for next in velk_ir::ir::cfg::block_successors(blocks, index) {
+            for next in vlk_ir::ir::cfg::block_successors(blocks, index) {
                 let merged = match &entry[next] {
                     None => origin.clone(),
                     Some(old) => old
@@ -1555,7 +1552,7 @@ impl Origins {
             matches!(
                 stmt,
                 Stmt::Machine {
-                    instruction: velk_ir::ir::MachineInstruction::Atomic { .. },
+                    instruction: vlk_ir::ir::MachineInstruction::Atomic { .. },
                     ..
                 }
             )
@@ -1564,7 +1561,7 @@ impl Origins {
                 || blocks
                     .iter()
                     .flat_map(|block| &block.stmts)
-                    .any(|stmt| velk_ir::ir::visit::statement_writes_register(stmt, self.sp))
+                    .any(|stmt| vlk_ir::ir::visit::statement_writes_register(stmt, self.sp))
             {
                 found.1.clear();
             } else {
@@ -1646,7 +1643,7 @@ impl Origins {
                         origin.get(&source).map(|source| (dest.index, *source))
                     })
                     .collect();
-                velk_ir::ir::visit::for_each_write(stmt, |register| {
+                vlk_ir::ir::visit::for_each_write(stmt, |register| {
                     origin.remove(&register);
                 });
                 origin.extend(preserved);
@@ -1662,7 +1659,7 @@ fn integer_loads<'e>(expr: &'e Expr, out: &mut Vec<(&'e Expr, u8)>) {
         Expr::Load { addr, width, .. } => out.push((addr.as_ref(), *width)),
         Expr::Apply { .. } => {}
         other => {
-            for child in velk_ir::ir::visit::children(other) {
+            for child in vlk_ir::ir::visit::children(other) {
                 integer_loads(child, out);
             }
         }
@@ -1674,7 +1671,7 @@ fn copy_origin(expr: &Expr, origin: &HashMap<u16, u16>) -> Option<u16> {
     match expr {
         Expr::Reg { index, .. } => origin.get(index).copied(),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => copy_origin(lhs, origin),
@@ -1712,7 +1709,7 @@ fn vector_operands(expr: &Expr, out: &mut HashMap<u16, Option<u8>>) {
             let register = match arg {
                 Expr::Reg { index, .. } => Some(*index),
                 Expr::Bin {
-                    op: velk_ir::ir::BinOp::And,
+                    op: vlk_ir::ir::BinOp::And,
                     lhs,
                     ..
                 } => match lhs.as_ref() {
@@ -1726,7 +1723,7 @@ fn vector_operands(expr: &Expr, out: &mut HashMap<u16, Option<u8>>) {
             }
         }
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         vector_operands(child, out);
     }
 }
@@ -1735,7 +1732,7 @@ fn base_register(expr: &Expr) -> Option<u16> {
     match expr {
         Expr::Reg { index, .. } => Some(*index),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub,
             lhs,
             ..
         } => base_register(lhs),
@@ -1748,7 +1745,7 @@ fn load_of(expr: &Expr) -> Option<(&Expr, u8)> {
         Expr::Load { addr, width, .. } => Some((addr.as_ref(), *width)),
         Expr::SignExtend { value, .. } => load_of(value),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             ..
         } => load_of(lhs),

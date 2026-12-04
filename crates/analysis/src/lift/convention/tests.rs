@@ -1,11 +1,11 @@
 use super::*;
-use velk_types::types::Convention;
+use vlk_types::types::Convention;
 
 #[test]
 fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi() {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe_arm64");
-    let program = velk_program::program::Program::new(crate::lift::load(&path).unwrap());
+    let program = vlk_program::program::Program::new(crate::lift::load(&path).unwrap());
     let at = |name: &str| {
         program
             .image
@@ -58,7 +58,7 @@ fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi()
     let analysis = crate::analysis::analyze(&program, send, None).unwrap();
     let stored = analysis.ir.blocks.iter().any(|block| {
         let Some(call) = block.stmts.iter().position(|stmt| {
-            matches!(stmt, velk_ir::ir::Stmt::Call { target: Some(target), .. } if *target == nanotime)
+            matches!(stmt, vlk_ir::ir::Stmt::Call { target: Some(target), .. } if *target == nanotime)
         }) else {
             return false;
         };
@@ -68,11 +68,11 @@ fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi()
             .map(|output| output.dest.index)
             .collect();
         block.stmts[call + 1..].iter().any(|stmt| {
-            let velk_ir::ir::Stmt::Store { value, .. } = stmt else {
+            let vlk_ir::ir::Stmt::Store { value, .. } = stmt else {
                 return false;
             };
             let mut reads = std::collections::HashSet::new();
-            velk_ir::ir::visit::collect_reads(value, &mut reads);
+            vlk_ir::ir::visit::collect_reads(value, &mut reads);
             results.iter().any(|result| reads.contains(result))
         })
     });
@@ -91,7 +91,7 @@ fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi()
         .iter()
         .flat_map(|block| &block.stmts)
         .find(|stmt| {
-            matches!(stmt, velk_ir::ir::Stmt::Call { target: Some(target), .. } if *target == find)
+            matches!(stmt, vlk_ir::ir::Stmt::Call { target: Some(target), .. } if *target == find)
         })
         .unwrap()
         .call_outputs()
@@ -114,7 +114,7 @@ fn arm64_assembly_functions_that_reach_the_callers_frame_take_the_assembly_abi()
         .iter()
         .flat_map(|block| &block.stmts)
         .filter_map(|stmt| match stmt {
-            velk_ir::ir::Stmt::Call {
+            vlk_ir::ir::Stmt::Call {
                 through: Some(_),
                 convention,
                 ..
@@ -145,12 +145,12 @@ fn abi0_wrappers_initialize_fixed_registers_before_the_call() {
         let length = bytes.len();
         let mut image = Image::from_code(Isa::X86_64, 0x1000, bytes);
         image.go = true;
-        velk_loader::loader::upsert(
+        vlk_loader::loader::upsert(
             &mut image.functions,
             0x1000,
             Some("wrapper".into()),
             Some(length as u64),
-            velk_loader::loader::NameSource::Pclntab,
+            vlk_loader::loader::NameSource::Pclntab,
         );
         assert_eq!(convention_of(&image, 0x1000), expected);
     }

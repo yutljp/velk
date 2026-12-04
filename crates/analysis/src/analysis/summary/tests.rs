@@ -1,7 +1,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use velk_base::target::Isa;
-use velk_loader::loader::{Function, Image, Summary};
+use vlk_base::target::Isa;
+use vlk_loader::loader::{Function, Image, Summary};
 
 #[test]
 fn dependent_parts_run_once_after_all_their_callees() {
@@ -54,7 +54,7 @@ fn image(words: &[u32]) -> Image {
 
 #[test]
 fn summary_body_splits_exception_boundaries_and_agrees_with_main_stack_recovery() {
-    let mut program = velk_program::program::Program::new(image(&[
+    let mut program = vlk_program::program::Program::new(image(&[
         0x94000010, 0xf90003ff, 0x14000002, 0xd503201f, 0xf94003e0, 0xd65f03c0,
     ]));
     program.image.set_landing_pad(12, vec![(0, 4)]);
@@ -69,7 +69,7 @@ fn summary_body_splits_exception_boundaries_and_agrees_with_main_stack_recovery(
     let first = &blocks[0];
     assert!(matches!(
         first.stmts.last(),
-        Some(velk_ir::ir::Stmt::Call { .. })
+        Some(vlk_ir::ir::Stmt::Call { .. })
     ));
     let (summary, seen) = super::compute(&program, 0, &summaries, None, false);
     let seen = seen.expect("recovered summary");
@@ -101,7 +101,7 @@ fn summary_body_splits_exception_boundaries_and_agrees_with_main_stack_recovery(
 
 #[test]
 fn summary_body_without_exceptions_keeps_the_shared_lift() {
-    let program = velk_program::program::Program::new(image(&[0xd65f03c0]));
+    let program = vlk_program::program::Program::new(image(&[0xd65f03c0]));
     let summaries = |_| Summary::default();
     let first = super::body(&program, 0, &summaries).expect("first body");
     let second = super::body(&program, 0, &summaries).expect("second body");
@@ -113,11 +113,11 @@ fn summaries_prepared_together_are_those_asked_for_one_by_one() {
         let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
             .join("tests/fixtures")
             .join(fixture);
-        let one_by_one = velk::service::Binary::open(&path).expect("fixture");
+        let one_by_one = vlk::service::Binary::open(&path).expect("fixture");
         for &addr in one_by_one.image().functions.keys() {
             super::summary(one_by_one.program(), addr);
         }
-        let summaries = |binary: &velk::service::Binary| {
+        let summaries = |binary: &vlk::service::Binary| {
             let summaries = binary.program().summaries.read().expect("summaries lock");
             summaries
                 .iter()
@@ -125,7 +125,7 @@ fn summaries_prepared_together_are_those_asked_for_one_by_one() {
                 .collect::<std::collections::BTreeMap<_, _>>()
         };
         for bodies in [super::Bodies::Kept, super::Bodies::Dropped] {
-            let together = velk::service::Binary::open(&path).expect("fixture");
+            let together = vlk::service::Binary::open(&path).expect("fixture");
             super::prepare(together.program(), None, bodies).expect("no deadline");
             assert!(!summaries(&together).is_empty(), "{fixture}");
             assert_eq!(summaries(&together), summaries(&one_by_one), "{fixture}");
@@ -168,7 +168,7 @@ fn landing_pads_of_an_extent_are_those_a_scan_of_all_finds() {
 
 #[test]
 fn main_and_summary_keep_metadata_for_an_outside_landing_pad() {
-    let mut program = velk_program::program::Program::new(image(&[
+    let mut program = vlk_program::program::Program::new(image(&[
         0x94000010, 0xf90003ff, 0x14000002, 0xd503201f, 0xf94003e0, 0xd65f03c0,
     ]));
     program.image.set_landing_pad(0x100, vec![(0, 4)]);
@@ -195,7 +195,7 @@ fn main_and_summary_keep_metadata_for_an_outside_landing_pad() {
 
 #[test]
 fn summary_signature_cache_checks_ranges_even_when_lift_targets_are_unchanged() {
-    let mut program = velk_program::program::Program::new(image(&[
+    let mut program = vlk_program::program::Program::new(image(&[
         0x94000020, 0xf90003ff, 0x14000001, 0x9400001d, 0x14000003, 0xd503201f, 0x14000001,
         0xf94003e0, 0xd65f03c0,
     ]));
@@ -214,12 +214,12 @@ fn summary_signature_cache_checks_ranges_even_when_lift_targets_are_unchanged() 
 
 #[test]
 fn raw_stack_summary_agrees_with_callee_and_caller_inputs() {
-    use velk_ir::ir::{BinOp, Expr, Stmt};
-    use velk_types::types::Convention;
+    use vlk_ir::ir::{BinOp, Expr, Stmt};
+    use vlk_types::types::Convention;
 
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let mut binary = velk::service::Binary::open(&fixture).expect("fixture");
+    let mut binary = vlk::service::Binary::open(&fixture).expect("fixture");
     let callee = 0x461c80;
     let caller = 0x403b40;
     {
@@ -293,8 +293,7 @@ fn raw_stack_summary_agrees_with_callee_and_caller_inputs() {
 fn known_no_return_runtime_summary_stops_call_graph_walk() {
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let program =
-        velk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+    let program = vlk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
     let divmod = program
         .image
         .functions
@@ -316,8 +315,7 @@ fn known_no_return_runtime_summary_stops_call_graph_walk() {
 fn known_print_helper_summary_uses_the_go_register_clobbers() {
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let program =
-        velk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+    let program = vlk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
     let printlock = program
         .image
         .functions
@@ -327,7 +325,7 @@ fn known_print_helper_summary_uses_the_go_register_clobbers() {
         })
         .expect("runtime.printlock");
     let summary = super::summary(&program, printlock);
-    let clobbers: velk_types::types::Registers =
+    let clobbers: vlk_types::types::Registers =
         crate::lift::convention_of(&program.image, printlock)
             .clobbered()
             .iter()
@@ -343,8 +341,7 @@ fn known_print_helper_summary_uses_the_go_register_clobbers() {
 fn morestack_summary_uses_its_known_stack_argument() {
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let program =
-        velk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+    let program = vlk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
     let morestack = program
         .image
         .functions
@@ -360,7 +357,7 @@ fn morestack_summary_uses_its_known_stack_argument() {
     assert_eq!(summary.stack, 1);
     assert_eq!(
         summary.clobbers.map(|registers| registers.0),
-        Some(1u128 << velk_arch::arch::x86::RDX)
+        Some(1u128 << vlk_arch::arch::x86::RDX)
     );
     assert!(summary.noreturn);
     assert_eq!(program.summaries.read().expect("summaries lock").len(), 1);
@@ -370,8 +367,7 @@ fn morestack_summary_uses_its_known_stack_argument() {
 fn known_unlock_summary_keeps_signature_and_clobbers_separate() {
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let program =
-        velk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+    let program = vlk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
     let unlock = program
         .image
         .functions
@@ -381,8 +377,8 @@ fn known_unlock_summary_keeps_signature_and_clobbers_separate() {
         })
         .expect("runtime.unlock2");
     let summary = super::summary(&program, unlock);
-    let prototype = velk_prototypes::prototypes::runtime("runtime.unlock2").expect("prototype");
-    let clobbers: velk_types::types::Registers = crate::lift::convention_of(&program.image, unlock)
+    let prototype = vlk_prototypes::prototypes::runtime("runtime.unlock2").expect("prototype");
+    let clobbers: vlk_types::types::Registers = crate::lift::convention_of(&program.image, unlock)
         .clobbered()
         .iter()
         .copied()
@@ -398,8 +394,7 @@ fn known_unlock_summary_keeps_signature_and_clobbers_separate() {
 fn mcall_summary_uses_the_runtime_function_argument() {
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let program =
-        velk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+    let program = vlk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
     let mcall = program
         .image
         .functions
@@ -409,8 +404,8 @@ fn mcall_summary_uses_the_runtime_function_argument() {
         })
         .expect("runtime.mcall");
     let summary = super::summary(&program, mcall);
-    let prototype = velk_prototypes::prototypes::runtime("runtime.mcall").expect("prototype");
-    let clobbers: velk_types::types::Registers = crate::lift::convention_of(&program.image, mcall)
+    let prototype = vlk_prototypes::prototypes::runtime("runtime.mcall").expect("prototype");
+    let clobbers: vlk_types::types::Registers = crate::lift::convention_of(&program.image, mcall)
         .clobbered()
         .iter()
         .copied()
@@ -427,8 +422,7 @@ fn mcall_summary_uses_the_runtime_function_argument() {
 fn runtime_summaries_are_shared_between_requests() {
     let fixture = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/go_probe");
-    let program =
-        velk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
+    let program = vlk_program::program::Program::new(crate::lift::load(&fixture).expect("fixture"));
     let main = program
         .image
         .functions

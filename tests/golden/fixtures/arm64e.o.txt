@@ -17,13 +17,13 @@
 0xdc 16 _invoke_az symtab,dynamic
 0xec 16 _invoke_bz symtab,dynamic
 0xfc 40 _pointer_hints symtab,dynamic
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 _signed_return
 -- decompile
-/* velk pseudo-C: _signed_return @ 0x0 */
+/* vlk pseudo-C: _signed_return @ 0x0 */
 int64_t signed_return(uint64_t a0) {
     return a0 + 7;
 }
@@ -40,7 +40,7 @@ fn _signed_return @ 0x0 (size 12)
 
 == 0xc _signed_return_a
 -- decompile
-/* velk pseudo-C: _signed_return_a @ 0xc */
+/* vlk pseudo-C: _signed_return_a @ 0xc */
 int64_t signed_return_a(uint64_t a0) {
     return a0 + 9;
 }
@@ -57,7 +57,7 @@ fn _signed_return_a @ 0xc (size 12)
 
 == 0x18 _authenticated_return
 -- decompile
-/* velk pseudo-C: _authenticated_return @ 0x18 */
+/* vlk pseudo-C: _authenticated_return @ 0x18 */
 int64_t authenticated_return(int64_t a0) {
     return a0;
 }
@@ -74,7 +74,7 @@ fn _authenticated_return @ 0x18 (size 12)
 
 == 0x24 _authenticated_return_a
 -- decompile
-/* velk pseudo-C: _authenticated_return_a @ 0x24 */
+/* vlk pseudo-C: _authenticated_return_a @ 0x24 */
 int64_t authenticated_return_a(int64_t a0) {
     return a0;
 }
@@ -91,7 +91,7 @@ fn _authenticated_return_a @ 0x24 (size 12)
 
 == 0x30 _pointer_identity
 -- decompile
-/* velk pseudo-C: _pointer_identity @ 0x30 */
+/* vlk pseudo-C: _pointer_identity @ 0x30 */
 int64_t pointer_identity(int64_t a0) {
     return a0;
 }
@@ -108,7 +108,7 @@ fn _pointer_identity @ 0x30 (size 76)
 
 == 0x7c _load_a
 -- decompile
-/* velk pseudo-C: _load_a @ 0x7c */
+/* vlk pseudo-C: _load_a @ 0x7c */
 int64_t load_a(uint64_t *a0) {
     return a0[1];
 }
@@ -125,7 +125,7 @@ fn _load_a @ 0x7c (size 8)
 
 == 0x84 _load_b
 -- decompile
-/* velk pseudo-C: _load_b @ 0x84 */
+/* vlk pseudo-C: _load_b @ 0x84 */
 int64_t load_b(uint64_t *a0) {
     return a0[-1];
 }
@@ -142,7 +142,7 @@ fn _load_b @ 0x84 (size 8)
 
 == 0x8c _load_writeback
 -- decompile
-/* velk pseudo-C: _load_writeback @ 0x8c */
+/* vlk pseudo-C: _load_writeback @ 0x8c */
 int64_t load_writeback(uint64_t *a0) {
     return (uintptr_t)((uint8_t *)a0 + 0x8 + a0[1]);
 }
@@ -159,7 +159,7 @@ fn _load_writeback @ 0x8c (size 12)
 
 == 0x98 _load_sp
 -- decompile
-/* velk pseudo-C: _load_sp @ 0x98 */
+/* vlk pseudo-C: _load_sp @ 0x98 */
 int64_t load_sp(int64_t a0) {
     return a0;
 }
@@ -176,7 +176,7 @@ fn _load_sp @ 0x98 (size 20)
 
 == 0xac _branch_a
 -- decompile
-/* velk pseudo-C: _branch_a @ 0xac */
+/* vlk pseudo-C: _branch_a @ 0xac */
 int32_t branch_a(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -194,7 +194,7 @@ fn _branch_a @ 0xac (size 4)
 
 == 0xb0 _branch_b
 -- decompile
-/* velk pseudo-C: _branch_b @ 0xb0 */
+/* vlk pseudo-C: _branch_b @ 0xb0 */
 int32_t branch_b(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -212,7 +212,7 @@ fn _branch_b @ 0xb0 (size 4)
 
 == 0xb4 _branch_az
 -- decompile
-/* velk pseudo-C: _branch_az @ 0xb4 */
+/* vlk pseudo-C: _branch_az @ 0xb4 */
 int32_t branch_az(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -230,7 +230,7 @@ fn _branch_az @ 0xb4 (size 4)
 
 == 0xb8 _branch_bz
 -- decompile
-/* velk pseudo-C: _branch_bz @ 0xb8 */
+/* vlk pseudo-C: _branch_bz @ 0xb8 */
 int32_t branch_bz(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -248,7 +248,7 @@ fn _branch_bz @ 0xb8 (size 4)
 
 == 0xbc _invoke_a
 -- decompile
-/* velk pseudo-C: _invoke_a @ 0xbc */
+/* vlk pseudo-C: _invoke_a @ 0xbc */
 int32_t invoke_a(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -267,7 +267,7 @@ fn _invoke_a @ 0xbc (size 16)
 
 == 0xcc _invoke_b
 -- decompile
-/* velk pseudo-C: _invoke_b @ 0xcc */
+/* vlk pseudo-C: _invoke_b @ 0xcc */
 int32_t invoke_b(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -286,7 +286,7 @@ fn _invoke_b @ 0xcc (size 16)
 
 == 0xdc _invoke_az
 -- decompile
-/* velk pseudo-C: _invoke_az @ 0xdc */
+/* vlk pseudo-C: _invoke_az @ 0xdc */
 int32_t invoke_az(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -305,7 +305,7 @@ fn _invoke_az @ 0xdc (size 16)
 
 == 0xec _invoke_bz
 -- decompile
-/* velk pseudo-C: _invoke_bz @ 0xec */
+/* vlk pseudo-C: _invoke_bz @ 0xec */
 int32_t invoke_bz(void *a0) {
     return ((uint64_t (*)())a0)();
 }
@@ -324,7 +324,7 @@ fn _invoke_bz @ 0xec (size 16)
 
 == 0xfc _pointer_hints
 -- decompile
-/* velk pseudo-C: _pointer_hints @ 0xfc */
+/* vlk pseudo-C: _pointer_hints @ 0xfc */
 int64_t pointer_hints(int64_t a0) {
     return a0;
 }

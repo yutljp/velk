@@ -232,7 +232,7 @@ pub(crate) fn annotate(
 
 fn call_end(code: &str, name: &str, buffer: Option<&str>) -> Option<usize> {
     let bytes = code.as_bytes();
-    let mut at = code.find("/* velk pseudo-C:").unwrap_or(code.len());
+    let mut at = code.find("/* vlk pseudo-C:").unwrap_or(code.len());
     let mut braces = 0usize;
     let mut parentheses = 0usize;
     let mut call_depth = None;
@@ -319,11 +319,11 @@ mod tests {
 
     #[test]
     fn call_locations_ignore_declarations_comments_and_literal_contents() {
-        let code = "/* velk pseudo-C: f */\nint f(void) { /* decode(p) */ const char *s = \"decode(p)\"; return decode(p, (1 + 2)); }\n";
+        let code = "/* vlk pseudo-C: f */\nint f(void) { /* decode(p) */ const char *s = \"decode(p)\"; return decode(p, (1 + 2)); }\n";
         let end = call_end(code, "decode", Some("p")).unwrap();
         assert_eq!(&code[..end], code.split_once("; }").unwrap().0);
         assert!(call_end(code, "decode", Some("q")).is_none());
-        let repeated = "/* velk pseudo-C: f */ int f(void) { decode(p); decode(q); }";
+        let repeated = "/* vlk pseudo-C: f */ int f(void) { decode(p); decode(q); }";
         assert!(call_end(repeated, "decode", None).is_none());
         assert!(call_end(repeated, "decode", Some("p")).is_some());
     }

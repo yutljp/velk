@@ -1286,16 +1286,16 @@
 0x467180 64 internal/runtime/exithook.Run.deferwrap2 pclntab
 0x4671c0 64 internal/runtime/exithook.Run.deferwrap1 pclntab
 0x467200 72 internal/runtime/exithook.Run.func1 pclntab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct go_string { uint8_t * ptr; int64_t len; };
-struct velk_results2 { int64_t r0; int64_t r1; };
+struct vlk_results2 { int64_t r0; int64_t r1; };
 
 extern uint8_t type_int; /* address: 0x46d400 */
 extern uint8_t type_string; /* address: 0x46d1c0 */
 
-struct velk_results2 main_divmod();
+struct vlk_results2 main_divmod();
 uint64_t main_add();
 uint64_t main_kindName();
 uint64_t main_sumSlice();
@@ -1306,11 +1306,11 @@ void runtime_printlock();
 void runtime_printnl();
 void runtime_printsp();
 void runtime_printunlock();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x430e20 runtime.printstring
 -- decompile
-/* velk pseudo-C: runtime.printstring @ 0x430e20 */
+/* vlk pseudo-C: runtime.printstring @ 0x430e20 */
 void runtime_printstring(const void *a0, int64_t a1) {
     struct go_string string = { .ptr = (uint8_t *)(uintptr_t)a0, .len = (int64_t)a1 };
 
@@ -1332,7 +1332,7 @@ fn runtime.printstring @ 0x430e20 (size 128)
 
 == 0x466ca0 main.add
 -- decompile
-/* velk pseudo-C: main.add @ 0x466ca0 */
+/* vlk pseudo-C: main.add @ 0x466ca0 */
 int64_t main_add(uint64_t a0, uint64_t a1) {
     return a0 + a1;
 }
@@ -1349,19 +1349,19 @@ fn main.add @ 0x466ca0 (size 32)
 
 == 0x466cc0 main.divmod
 -- decompile
-/* velk pseudo-C: main.divmod @ 0x466cc0 */
-struct velk_results2 main_divmod(int64_t a0, int64_t a1) {
+/* vlk pseudo-C: main.divmod @ 0x466cc0 */
+struct vlk_results2 main_divmod(int64_t a0, int64_t a1) {
     switch (a1) {
     case -1:;
         uint64_t v1 = -(uint64_t)a0;
         uint8_t v2 = 0;
-        return (struct velk_results2){ v1, v2 };
+        return (struct vlk_results2){ v1, v2 };
     case 0:
         runtime_panicdivide();
     default:;
         uint64_t v3 = (__int128)a0 % a1;
         uint64_t v4 = (__int128)a0 / a1;
-        return (struct velk_results2){ v4, v3 };
+        return (struct vlk_results2){ v4, v3 };
     }
 }
 -- signature
@@ -1391,7 +1391,7 @@ fn main.divmod @ 0x466cc0 (size 64)
 
 == 0x466d00 main.sumSlice
 -- decompile
-/* velk pseudo-C: main.sumSlice @ 0x466d00 */
+/* vlk pseudo-C: main.sumSlice @ 0x466d00 */
 int64_t main_sumSlice(uint64_t *a0, int64_t a1) {
     int64_t v1 = 0;
     int64_t result = 0;
@@ -1425,7 +1425,7 @@ fn main.sumSlice @ 0x466d00 (size 32)
 
 == 0x466d20 main.kindName
 -- decompile
-/* velk pseudo-C: main.kindName @ 0x466d20 */
+/* vlk pseudo-C: main.kindName @ 0x466d20 */
 /* ref: 0x46d1c0 .rodata */
 /* ref: 0x46d400 .rodata */
 int32_t main_kindName(uint32_t *a0, int64_t a1) {
@@ -1473,11 +1473,11 @@ fn main.kindName @ 0x466d20 (size 96)
 
 == 0x466d80 main.main
 -- decompile
-/* velk pseudo-C: main.main @ 0x466d80 */
+/* vlk pseudo-C: main.main @ 0x466d80 */
 /* ref: 0x46d400 .rodata */
 /* ref: 0x4967e8 .rodata */
 void main_main(void) {
-    struct velk_results2 results;
+    struct vlk_results2 results;
     int64_t local_0; /* [sp-38] */
     int64_t local_1; /* [sp-40] */
     _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t f_10; int64_t f_18; } local_2; /* [sp-28] */

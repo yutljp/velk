@@ -8,7 +8,7 @@ mod ucrt;
 
 use arguments::Arguments;
 
-use velk_types::types::{CallKind, Convention};
+use vlk_types::types::{CallKind, Convention};
 
 use super::{HEAP_SIZE, Runner, Stop};
 
@@ -77,7 +77,7 @@ impl Runner<'_> {
             if !self.options.arguments.is_empty() || self.program.image.go {
                 return Err("argv requires a C main with no explicit arguments".into());
             }
-            let pointer = velk_arch::arch::pointer_bytes(self.program.image.isa);
+            let pointer = vlk_arch::arch::pointer_bytes(self.program.image.isa);
             let size = argv
                 .len()
                 .checked_add(1)
@@ -112,8 +112,8 @@ impl Runner<'_> {
                 .store(table + (argv.len() * pointer as usize) as u64, 0, pointer);
             let options = crate::emulation::Options {
                 arguments: vec![
-                    velk_base::addr::Word::Text(argv.len().to_string()),
-                    velk_base::addr::Word::Text(table.to_string()),
+                    vlk_base::addr::Word::Text(argv.len().to_string()),
+                    vlk_base::addr::Word::Text(table.to_string()),
                 ],
                 ..Default::default()
             };
@@ -132,7 +132,7 @@ impl Runner<'_> {
             return Err(format!("C++ stream setup: {stop:?}"));
         }
         // Stream objects are opaque tokens; only the standard streams are modeled.
-        let pointer = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let pointer = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         for (index, name) in ["stdin", "stdout", "stderr"].iter().enumerate() {
             let imports: Vec<u64> = self
                 .program
@@ -297,7 +297,7 @@ impl Runner<'_> {
             args.index = 1;
         }
         if !uses_va_list
-            && velk_base::target::apple_arm64(self.program.image.isa, self.program.image.format)
+            && vlk_base::target::apple_arm64(self.program.image.isa, self.program.image.format)
             && matches!(
                 operation,
                 Printf | Fprintf | Sprintf | Snprintf | Scanf | Fscanf | Sscanf
@@ -307,7 +307,7 @@ impl Runner<'_> {
                 "variadic I/O hooks require the ELF AArch64 calling convention",
             ));
         }
-        let pointer_bytes = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let pointer_bytes = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         if matches!(operation, Getchar) {
             if let Some(byte) = next_input(&self.input, &mut self.input_position) {
                 return Ok(u64::from(byte));

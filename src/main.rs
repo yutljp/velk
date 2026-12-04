@@ -13,9 +13,9 @@ use terminal::{Language, Terminal};
 
 #[cfg(test)]
 use cli::{Cli, Command};
-use velk::error::{Error, Result};
-use velk::service::Binary;
-use velk::sigs::Database;
+use vlk::error::{Error, Result};
+use vlk::service::Binary;
+use vlk::sigs::Database;
 
 /// Lets a closed pipe end the process quietly, as for other command-line
 /// tools, instead of failing the next write.
@@ -32,14 +32,14 @@ fn exit_on_closed_pipe() {
 }
 
 fn parse_address(text: &str) -> std::result::Result<u64, String> {
-    velk::addr::parse(text).ok_or_else(|| format!("invalid address: {text}"))
+    vlk::addr::parse(text).ok_or_else(|| format!("invalid address: {text}"))
 }
 
 fn open_binary(
     path: &Path,
     project: Option<&Path>,
-    options: &velk::service::OpenOptions,
-    signatures: &velk::service::SignatureOptions,
+    options: &vlk::service::OpenOptions,
+    signatures: &vlk::service::SignatureOptions,
 ) -> Result<Binary> {
     let binary = match Binary::open_input_with_signatures(path, project, options, signatures) {
         Ok(binary) => binary,
@@ -78,53 +78,53 @@ fn open_binary(
 }
 
 /// The options the command line gives for opening the input.
-fn open_options(cli: &cli::Cli) -> velk::service::OpenOptions {
-    velk::service::OpenOptions {
+fn open_options(cli: &cli::Cli) -> vlk::service::OpenOptions {
+    vlk::service::OpenOptions {
         cache: cli.cache.clone().map(|value| {
             if value == "off" {
-                velk::service::CacheLocation::Enabled(false)
+                vlk::service::CacheLocation::Enabled(false)
             } else {
-                velk::service::CacheLocation::Path(value.into())
+                vlk::service::CacheLocation::Path(value.into())
             }
         }),
         arch: cli.arch,
-        raw: cli.raw_arch.map(|arch| velk::loader::RawOptions {
+        raw: cli.raw_arch.map(|arch| vlk::loader::RawOptions {
             arch,
             base: cli.load_address.expect("clap requires a load address"),
             entries: cli.entry.clone(),
             byte_order: cli.raw_byte_order,
         }),
-        unpack: cli.unpack.then(|| velk::unpack::Options {
-            stop_address: cli.unpack_at.map(velk::addr::format),
-            ..velk::unpack::Options::default()
+        unpack: cli.unpack.then(|| vlk::unpack::Options {
+            stop_address: cli.unpack_at.map(vlk::addr::format),
+            ..vlk::unpack::Options::default()
         }),
     }
 }
 
 /// The annotation operation the command line asks for, if any.
-fn annotation_command(cli: &cli::Cli) -> Option<velk::project::cli::Command> {
+fn annotation_command(cli: &cli::Cli) -> Option<vlk::project::cli::Command> {
     if cli.annotate {
-        Some(velk::project::cli::Command::Set {
+        Some(vlk::project::cli::Command::Set {
             json: cli.function.clone().unwrap_or_default(),
         })
     } else if cli.annotation {
-        Some(velk::project::cli::Command::Get {
+        Some(vlk::project::cli::Command::Get {
             target: cli.function.clone().unwrap_or_default(),
         })
     } else if cli.annotations {
-        Some(velk::project::cli::Command::List)
+        Some(vlk::project::cli::Command::List)
     } else if cli.unannotate {
-        Some(velk::project::cli::Command::Remove {
+        Some(vlk::project::cli::Command::Remove {
             target: cli.function.clone().unwrap_or_default(),
         })
     } else if cli.export_project {
-        Some(velk::project::cli::Command::Export)
+        Some(vlk::project::cli::Command::Export)
     } else if cli.import_project {
-        Some(velk::project::cli::Command::Import {
+        Some(vlk::project::cli::Command::Import {
             file: PathBuf::from(cli.function.clone().unwrap_or_default()),
         })
     } else if cli.origins {
-        Some(velk::project::cli::Command::Origins {
+        Some(vlk::project::cli::Command::Origins {
             function: cli.function.clone().unwrap_or_default(),
         })
     } else {
@@ -141,7 +141,7 @@ fn main() -> ExitCode {
     };
     let project = cli.project.clone();
     let input_options = open_options(&cli);
-    let signature_options = velk::service::SignatureOptions {
+    let signature_options = vlk::service::SignatureOptions {
         defaults: !cli.no_default_signatures,
         files: cli.signatures.clone(),
     };
@@ -164,7 +164,7 @@ fn main() -> ExitCode {
     }
     let operation = annotation_command(&cli);
     if let Some(command) = operation {
-        return match velk::project::cli::execute(velk::project::cli::Cli {
+        return match vlk::project::cli::execute(vlk::project::cli::Cli {
             binary: cli.input.expect("clap requires input"),
             arch: cli.arch,
             raw: input_options.raw,
@@ -247,13 +247,13 @@ fn decompile_functions(
             }
         }
     }
-    let code = velk::render::combine_owned(code);
+    let code = vlk::render::combine_owned(code);
     let addr = addresses.first().copied().unwrap_or(0);
     if json {
         println!(
             "{}",
             serde_json::json!({
-                "addresses": velk::render::instruction_addresses(&code),
+                "addresses": vlk::render::instruction_addresses(&code),
                 "code": code,
             })
         );
@@ -276,7 +276,7 @@ mod tests {
     use clap::Parser;
     use clap::error::ErrorKind;
     use std::path::PathBuf;
-    use velk::card;
+    use vlk::card;
 
     #[cfg(all(unix, miri))]
     #[test]
@@ -298,13 +298,13 @@ mod tests {
     ];
 
     fn parse(args: &[&str]) -> Command {
-        Cli::try_parse_from(std::iter::once("velk").chain(args.iter().copied()))
+        Cli::try_parse_from(std::iter::once("vlk").chain(args.iter().copied()))
             .unwrap()
             .into_command()
     }
 
     fn error(args: &[&str]) -> clap::Error {
-        match Cli::try_parse_from(std::iter::once("velk").chain(args.iter().copied())) {
+        match Cli::try_parse_from(std::iter::once("vlk").chain(args.iter().copied())) {
             Ok(_) => panic!("expected invalid arguments: {args:?}"),
             Err(error) => error,
         }
@@ -321,7 +321,7 @@ mod tests {
         ] {
             assert!(
                 Cli::try_parse_from([
-                    "velk",
+                    "vlk",
                     flag,
                     "binary",
                     "value",
@@ -330,7 +330,7 @@ mod tests {
                 ])
                 .is_ok()
             );
-            assert!(Cli::try_parse_from(["velk", flag, "binary"]).is_err());
+            assert!(Cli::try_parse_from(["vlk", flag, "binary"]).is_err());
         }
         for flag in [
             "--annotate",
@@ -341,19 +341,19 @@ mod tests {
             "--import-project",
             "--origins",
         ] {
-            assert!(Cli::try_parse_from(["velk", flag, "binary", "--functions"]).is_err());
-            assert!(Cli::try_parse_from(["velk", flag, "binary", "--json"]).is_err());
-            assert!(Cli::try_parse_from(["velk", flag, "binary", "--limit", "2"]).is_err());
+            assert!(Cli::try_parse_from(["vlk", flag, "binary", "--functions"]).is_err());
+            assert!(Cli::try_parse_from(["vlk", flag, "binary", "--json"]).is_err());
+            assert!(Cli::try_parse_from(["vlk", flag, "binary", "--limit", "2"]).is_err());
         }
-        assert!(Cli::try_parse_from(["velk", "--iocs", "binary", "--limit", "2"]).is_err());
-        assert!(Cli::try_parse_from(["velk", "--annotations", "binary"]).is_ok());
-        assert!(Cli::try_parse_from(["velk", "--export-project", "binary"]).is_ok());
-        assert!(Cli::try_parse_from(["velk", "project", "binary", "list"]).is_err());
+        assert!(Cli::try_parse_from(["vlk", "--iocs", "binary", "--limit", "2"]).is_err());
+        assert!(Cli::try_parse_from(["vlk", "--annotations", "binary"]).is_ok());
+        assert!(Cli::try_parse_from(["vlk", "--export-project", "binary"]).is_ok());
+        assert!(Cli::try_parse_from(["vlk", "project", "binary", "list"]).is_err());
     }
 
     #[test]
     fn navigation_operations_validate_arguments() {
-        use velk::xrefs::query::Query;
+        use vlk::xrefs::query::Query;
         assert_eq!(
             parse(&["--path", "binary", "a", "b"]),
             Command::Navigation {
@@ -649,7 +649,7 @@ mod tests {
             ErrorKind::MissingRequiredArgument
         );
         assert!(
-            Cli::try_parse_from(["velk", "--functions", "binary", "--emulation-options", "{}"])
+            Cli::try_parse_from(["vlk", "--functions", "binary", "--emulation-options", "{}"])
                 .is_err()
         );
     }
@@ -663,7 +663,7 @@ mod tests {
             "--emulate",
             "--summary",
         ] {
-            let mut args = vec!["velk", operation, "binary"];
+            let mut args = vec!["vlk", operation, "binary"];
             if matches!(operation, "--decompile" | "--emulate" | "--summary") {
                 args.push("main");
             }
@@ -690,22 +690,16 @@ mod tests {
     #[test]
     fn comparison_requires_two_binaries_and_compatible_options() {
         assert!(
-            Cli::try_parse_from([
-                "velk",
-                "--compare",
-                "first",
-                "second",
-                "--carry-annotations"
-            ])
-            .is_ok()
+            Cli::try_parse_from(["vlk", "--compare", "first", "second", "--carry-annotations"])
+                .is_ok()
         );
         for args in [
-            vec!["velk", "--compare", "first"],
-            vec!["velk", "--compare", "first", "second", "--json"],
-            vec!["velk", "--compare", "first", "second", "--limit", "1"],
-            vec!["velk", "--compare", "first", "second", "--budget", "1"],
-            vec!["velk", "--functions", "first", "--carry-annotations"],
-            vec!["velk", "--compare", "--functions", "first", "second"],
+            vec!["vlk", "--compare", "first"],
+            vec!["vlk", "--compare", "first", "second", "--json"],
+            vec!["vlk", "--compare", "first", "second", "--limit", "1"],
+            vec!["vlk", "--compare", "first", "second", "--budget", "1"],
+            vec!["vlk", "--functions", "first", "--carry-annotations"],
+            vec!["vlk", "--compare", "--functions", "first", "second"],
         ] {
             assert!(Cli::try_parse_from(args.clone()).is_err(), "{args:?}");
         }
@@ -721,9 +715,9 @@ mod tests {
         error(&["binary", "--json"]);
         error(&["binary", "--budget", "20"]);
         for (_, flag) in OPERATIONS {
-            assert!(Cli::try_parse_from(["velk", flag.trim_start_matches('-')]).is_err());
+            assert!(Cli::try_parse_from(["vlk", flag.trim_start_matches('-')]).is_err());
         }
-        assert!(Cli::try_parse_from(["velk", "help"]).is_err());
+        assert!(Cli::try_parse_from(["vlk", "help"]).is_err());
     }
 
     #[test]

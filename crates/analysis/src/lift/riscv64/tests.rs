@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
 use super::{decode, function_starts, text};
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 const RET: u32 = 0x0000_8067;
 const NOP: u32 = 0x0000_0013;
@@ -39,8 +39,7 @@ fn code(words: &[u32]) -> Vec<u8> {
 
 fn lifted(bytes: Vec<u8>) -> FunctionIr {
     let size = bytes.len() as u64;
-    let program =
-        velk_program::program::Program::new(Image::from_code(Isa::RiscV64, 0x1000, bytes));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::RiscV64, 0x1000, bytes));
     let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
     ir.blocks = crate::lift::lift(&program, 0x1000, size, &HashSet::new()).unwrap();
     ir
@@ -225,7 +224,7 @@ fn the_global_pointer_is_read_from_the_startup_code() {
     later.global_pointer = Some(0x2800);
     let mut ir = FunctionIr::single_block(Isa::RiscV64, Vec::new());
     ir.blocks = crate::lift::lift(
-        &velk_program::program::Program::new(later),
+        &vlk_program::program::Program::new(later),
         0x1000,
         8,
         &HashSet::new(),
@@ -236,7 +235,7 @@ fn the_global_pointer_is_read_from_the_startup_code() {
 
 #[test]
 fn control_register_accesses_are_machine_statements() {
-    use velk_ir::ir::MachineInstruction;
+    use vlk_ir::ir::MachineInstruction;
     // frcsr a0; fsrm a0, a1; csrci fflags, 1; ret
     let ir = lifted(code(&[0x0030_2573, 0x0025_9573, 0x0010_f073, RET]));
     let machine: Vec<_> = ir.blocks[0]
@@ -289,7 +288,7 @@ fn control_register_accesses_are_machine_statements() {
             .iter()
             .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
     );
-    let printed = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+    let printed = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
     for expected in ["csrr %0, 0x3", "csrrw %0, 0x2, %1", "csrc 0x1, %0"] {
         assert!(printed.contains(expected), "{printed}");
     }
@@ -297,7 +296,7 @@ fn control_register_accesses_are_machine_statements() {
 
 #[test]
 fn a_static_rounding_mode_makes_a_machine_statement() {
-    use velk_ir::ir::MachineInstruction;
+    use vlk_ir::ir::MachineInstruction;
     // fadd.d fa0, fa0, fa1, rtz; fcvt.s.w fa0, a0, rup; fadd.d fa0, fa0, fa1; ret
     let ir = lifted(code(&[0x02b5_1553, 0xd005_3553, 0x02b5_7553, RET]));
     let machine: Vec<_> = ir.blocks[0]
@@ -339,7 +338,7 @@ fn a_static_rounding_mode_makes_a_machine_statement() {
             .iter()
             .any(|stmt| matches!(stmt, Stmt::Unsupported { .. }))
     );
-    let printed = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+    let printed = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
     for expected in [
         "fmv.d.x ft0, %1; fmv.d.x ft1, %2; fadd.d ft0, ft0, ft1, rtz; fmv.x.d %0, ft0",
         "fcvt.s.w ft0, %1, rup; fmv.x.w %0, ft0",

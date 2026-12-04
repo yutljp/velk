@@ -1,12 +1,12 @@
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, Param};
 
 #[test]
 fn an_o32_function_that_saves_its_last_registers_takes_further_arguments() {
-    use velk_arch::arch::mips32::SP;
-    use velk_ir::ir::{Block, RegRef};
-    use velk_types::types::Convention;
+    use vlk_arch::arch::mips32::SP;
+    use vlk_ir::ir::{Block, RegRef};
+    use vlk_types::types::Convention;
     let slot = |offset: u64| Expr::bin(BinOp::Add, Expr::reg(SP, 64), Expr::Const(offset));
     let assign = |register: u16, value: Expr| Stmt::Assign {
         dest: RegRef {
@@ -137,7 +137,7 @@ fn o32_words_follow_the_conversions_of_the_format() {
 
 /// An `AArch64` entry saving x`from`..x7 and every vector argument register.
 fn saves_from_register(from: u16) -> FunctionIr {
-    let sp = velk_arch::arch::stack_pointer(Isa::AArch64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::AArch64);
     let store = |register: u16, offset: i64| Stmt::Store {
         addr: Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64)),
         value: Expr::reg(register, 64),
@@ -183,11 +183,11 @@ fn the_saved_registers_past_the_named_ones_are_the_further_arguments() {
 }
 #[test]
 fn declared_input_reads_keep_saved_registers_as_parameters() {
-    let image = velk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
+    let image = vlk_loader::loader::Image::from_code(Isa::AArch64, 0, Vec::new());
     for attached in [false, true] {
         let mut ir = saves_from_register(1);
         let mut call = crate::lift::call(
-            velk_types::types::CallKind::Invoke,
+            vlk_types::types::CallKind::Invoke,
             &image,
             &|_| Default::default(),
             Some(0x1000),

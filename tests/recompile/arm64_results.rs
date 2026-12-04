@@ -115,7 +115,7 @@ ret
     for name in ["clear_byte", "compare_store", "dead_epilogue"] {
         let address = binary.find(name).unwrap().addr;
         let printed = binary.decompile(address, None, None).unwrap();
-        assert!(!printed.contains("velk_entry_stack_pointer"), "{printed}");
+        assert!(!printed.contains("vlk_entry_stack_pointer"), "{printed}");
         assert!(!printed.contains(&format!("void {name}(")), "{printed}");
         assert!(printed.contains("a0"), "{printed}");
         code.push_str(&printed);

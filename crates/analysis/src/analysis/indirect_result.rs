@@ -2,8 +2,8 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_program::program::Program;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_program::program::Program;
 
 use super::summary;
 
@@ -11,8 +11,8 @@ use super::summary;
 /// through a pointer its caller passes first and returns that pointer: the
 /// first parameter is the result, no parameter of the source.
 pub(super) fn name_indirect_result(ir: &mut FunctionIr) {
-    use velk_ir::ir::Expr;
-    use velk_types::types::Convention;
+    use vlk_ir::ir::Expr;
+    use vlk_types::types::Convention;
     if ir.declared_signature.is_some() {
         return;
     }
@@ -53,12 +53,12 @@ pub(super) fn name_indirect_result(ir: &mut FunctionIr) {
 /// before calls of callees known to take no result address.
 pub(super) fn drop_unread_indirect_result(ir: &mut FunctionIr, program: &Program) {
     const INDIRECT: u16 = 8;
-    if ir.isa != velk_base::target::Isa::AArch64 {
+    if ir.isa != vlk_base::target::Isa::AArch64 {
         return;
     }
-    let reads = |expr: &velk_ir::ir::Expr| {
+    let reads = |expr: &vlk_ir::ir::Expr| {
         let mut read = HashSet::new();
-        velk_ir::ir::visit::collect_reads(expr, &mut read);
+        vlk_ir::ir::visit::collect_reads(expr, &mut read);
         read.contains(&INDIRECT)
     };
     // Whether x8's value is needed before the statement, given whether it
@@ -80,16 +80,16 @@ pub(super) fn drop_unread_indirect_result(ir: &mut FunctionIr, program: &Program
             after && !stmt.call_clobbers().contains(&INDIRECT)
         }
         _ => {
-            let (writes, read) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, read) = vlk_ir::ir::visit::statement_registers(stmt);
             read.contains(&INDIRECT) || (after && !writes.contains(&INDIRECT))
         }
     };
     let count = ir.blocks.len();
     let successors: Vec<Vec<usize>> = (0..count)
-        .map(|index| velk_ir::ir::cfg::successors(ir, index))
+        .map(|index| vlk_ir::ir::cfg::successors(ir, index))
         .collect();
     let out = |live: &[bool], index: usize| {
-        velk_ir::ir::cfg::opaque(&ir.blocks[index])
+        vlk_ir::ir::cfg::opaque(&ir.blocks[index])
             || successors[index].iter().any(|next| live[*next])
     };
     let mut live = vec![false; count];

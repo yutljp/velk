@@ -1,5 +1,5 @@
 use super::{Layout, List, address};
-use velk_ir::ir::{BinOp, Cond, Expr, FunctionIr, RegRef, Stmt};
+use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, RegRef, Stmt};
 
 /// In a 32-bit sum loop, the cached offset advances by eight until zero, then only the
 /// stack pointer advances. Require the complete loop, including both updates.
@@ -220,7 +220,7 @@ fn match_loop(ir: &FunctionIr, list: &List, argument: u16) -> Option<MatchedLoop
     // No other edge may enter the expansion, or bypass its initialization.
     let edges: Vec<_> = (0..blocks.len())
         .map(|b| {
-            let mut edges = velk_ir::ir::cfg::successors(ir, b);
+            let mut edges = vlk_ir::ir::cfg::successors(ir, b);
             edges.sort_unstable();
             edges
         })
@@ -311,7 +311,7 @@ fn match_loop(ir: &FunctionIr, list: &List, argument: u16) -> Option<MatchedLoop
             } else {
                 stmt
             };
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
             if protocol
                 .iter()
                 .any(|reg| reads.contains(reg) || writes.contains(reg))

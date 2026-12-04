@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::loader::Image;
-use velk_base::target::Isa;
-use velk_types::types::{CType, Definition, Member};
+use vlk_base::target::Isa;
+use vlk_types::types::{CType, Definition, Member};
 
 #[derive(Debug, Default)]
 pub struct Types {
@@ -420,7 +420,7 @@ impl Reader<'_> {
             };
             name = short.to_owned();
         }
-        let name = format!("go_{}_{addr:x}", velk_types::types::sanitize(&name));
+        let name = format!("go_{}_{addr:x}", vlk_types::types::sanitize(&name));
         let fields = u64::from_le_bytes(header[56..64].try_into().expect("eight bytes"));
         let count = u64::from_le_bytes(header[64..72].try_into().expect("eight bytes"));
         let capacity = u64::from_le_bytes(header[72..80].try_into().expect("eight bytes"));
@@ -444,11 +444,11 @@ impl Reader<'_> {
             let Some(field_name) = self.name(word(0)) else {
                 return None;
             };
-            let field_name = velk_types::types::sanitize(&field_name);
+            let field_name = vlk_types::types::sanitize(&field_name);
             if field_name.is_empty()
                 || field_name.starts_with(|c: char| c.is_ascii_digit())
                 || field_name.starts_with("go_padding_")
-                || velk_types::types::reserved_identifier(&field_name)
+                || vlk_types::types::reserved_identifier(&field_name)
                 || !names.insert(field_name.clone())
             {
                 return None;

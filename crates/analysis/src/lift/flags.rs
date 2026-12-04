@@ -6,10 +6,10 @@
 //! clears, are not; each condition is turned into the comparison that
 //! decides it exactly, preferring one that reads as the source would.
 
-use velk_base::target::Isa;
-use velk_ir::ir::semantics::{mask, operand_width};
-use velk_ir::ir::{BinOp, Cond, Expr, Operation, Stmt};
-use velk_types::types::Precision;
+use vlk_base::target::Isa;
+use vlk_ir::ir::semantics::{mask, operand_width};
+use vlk_ir::ir::{BinOp, Cond, Expr, Operation, Stmt};
+use vlk_types::types::Precision;
 
 #[cfg(test)]
 mod smt_tests;
@@ -268,11 +268,11 @@ impl Flags {
     pub fn carried(&self) -> (Flags, Vec<Expr>) {
         let mut template = self.clone();
         let mut values = Vec::new();
-        for (slot, operand) in velk_ir::ir::FLAG_CARRIED
+        for (slot, operand) in vlk_ir::ir::FLAG_CARRIED
             .into_iter()
             .zip(template.operands_mut())
         {
-            let width = match velk_ir::ir::semantics::width(operand) {
+            let width = match vlk_ir::ir::semantics::width(operand) {
                 0 => 64,
                 bits => bits as u8,
             };
@@ -761,10 +761,10 @@ fn is_truth(expr: &Expr) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{Flags, Test, fixed_holds};
-    use velk_base::target::Isa;
-    use velk_eval::eval::hash;
-    use velk_ir::ir::semantics::{evaluate, holds, mask, operand_width, sign_extend};
-    use velk_ir::ir::{Cond, Expr};
+    use vlk_base::target::Isa;
+    use vlk_eval::eval::hash;
+    use vlk_ir::ir::semantics::{evaluate, holds, mask, operand_width, sign_extend};
+    use vlk_ir::ir::{Cond, Expr};
 
     const CONDITIONS: [Cond; 14] = [
         Cond::Eq,

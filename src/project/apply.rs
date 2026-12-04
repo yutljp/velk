@@ -184,7 +184,7 @@ impl Project {
             .chain(ir.stack_params.iter().map(|param| &param.name))
             .chain(types.ordinary_names.iter());
         for name in names {
-            if code.contains(&format!("#define VELK_{name}\n")) {
+            if code.contains(&format!("#define VLK_{name}\n")) {
                 return Err(error(
                     "name_collision",
                     format!("name is used by an operation helper: {name}"),

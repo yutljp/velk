@@ -1,7 +1,7 @@
 //! Linux system calls with deterministic standard stream models.
 
-use velk_base::target::Isa;
-use velk_types::types::Convention;
+use vlk_base::target::Isa;
+use vlk_types::types::Convention;
 
 #[derive(Clone, Copy)]
 pub(super) enum Operation {

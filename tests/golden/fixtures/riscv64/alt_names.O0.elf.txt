@@ -1,13 +1,13 @@
 # riscv64/alt_names.O0.elf: elf riscv64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x111c4 32 alt_sum3 symtab,dwarf,unwind
 0x111e4 60 alt_helper symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x111c4 alt_sum3
 -- decompile
-/* velk pseudo-C: alt_sum3 @ 0x111c4 */
+/* vlk pseudo-C: alt_sum3 @ 0x111c4 */
 int alt_sum3(int a, int b, int c) {
     return (uint32_t)a + b + c;
 }
@@ -24,7 +24,7 @@ fn alt_sum3 @ 0x111c4 (size 32)
 
 == 0x111e4 alt_helper
 -- decompile
-/* velk pseudo-C: alt_helper @ 0x111e4 */
+/* vlk pseudo-C: alt_helper @ 0x111e4 */
 int alt_helper(int x) {
     int32_t result = 0;
     for (int32_t i = 0; i < x; i = (uint32_t)i + 1) {

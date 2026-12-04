@@ -1,5 +1,5 @@
 [package]
-name = "velk-prototypes"
+name = "vlk-prototypes"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,16 +9,16 @@ publish = false
 object = { version = "0.40.0", features = ["all"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
-velk-arch = { path = "../arch" }
-velk-base = { path = "../base" }
-velk-ir = { path = "../ir" }
-velk-loader = { path = "../loader" }
-velk-program = { path = "../program" }
-velk-types = { path = "../types" }
+vlk-arch = { path = "../arch" }
+vlk-base = { path = "../base" }
+vlk-ir = { path = "../ir" }
+vlk-loader = { path = "../loader" }
+vlk-program = { path = "../program" }
+vlk-types = { path = "../types" }
 
 [dev-dependencies]
-velk-analysis = { path = "../analysis" }
-velk-render = { path = "../render" }
+vlk-analysis = { path = "../analysis" }
+vlk-render = { path = "../render" }
 
 [lints]
 workspace = true

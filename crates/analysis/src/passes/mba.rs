@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 #[cfg(test)]
 mod tests;
@@ -204,7 +204,7 @@ fn expression(polynomial: &Polynomial, registers: &[Expr]) -> Expr {
 }
 
 fn size(expr: &Expr) -> usize {
-    1 + velk_ir::ir::visit::children(expr)
+    1 + vlk_ir::ir::visit::children(expr)
         .into_iter()
         .map(size)
         .sum::<usize>()
@@ -248,7 +248,7 @@ fn replacement(expr: &Expr, preserve_width: bool) -> Option<Expr> {
     let Some(polynomial) = normalize(expr, &registers) else {
         return None;
     };
-    let width = velk_ir::ir::semantics::width(expr);
+    let width = vlk_ir::ir::semantics::width(expr);
     // Expanding scaled complements loses the array index form used for
     // named structure fields. Retain it unless the arithmetic cancels.
     let combines_bits = has_nonconstant_bitwise_operands(expr);
@@ -256,7 +256,7 @@ fn replacement(expr: &Expr, preserve_width: bool) -> Option<Expr> {
     let mut consider = |candidate: Expr| {
         if size(&candidate) < size(&best)
             && (combines_bits || matches!(candidate, Expr::Const(_) | Expr::Reg { .. }))
-            && (!preserve_width || velk_ir::ir::semantics::width(&candidate) == width)
+            && (!preserve_width || vlk_ir::ir::semantics::width(&candidate) == width)
             && normalize(&candidate, &registers).as_ref() == Some(&polynomial)
         {
             best = candidate;
@@ -290,7 +290,7 @@ fn rewrite(expr: &mut Expr, preserve_width: bool) -> usize {
         return 1;
     }
     let mut changed = 0;
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         changed += rewrite(child, /* preserve_width */ true);
     }
     changed

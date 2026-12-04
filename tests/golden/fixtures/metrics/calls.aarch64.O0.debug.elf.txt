@@ -10,7 +10,7 @@
 0x2104ec 120 sum9 symtab,dwarf,unwind
 0x210564 76 call_sum9 symtab,dwarf,unwind
 0x2105b0 316 sum_varargs symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdarg.h>
 #include <stdint.h>
 
@@ -21,11 +21,11 @@ int is_odd(int);
 int square(int);
 int twice(int);
 long sum9(long, long, long, long, long, long, long, long, long);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21031c twice
 -- decompile
-/* velk pseudo-C: twice @ 0x21031c */
+/* vlk pseudo-C: twice @ 0x21031c */
 int twice(int x) {
     return (uint64_t)x << 1;
 }
@@ -42,7 +42,7 @@ fn twice @ 0x21031c (size 24)
 
 == 0x210334 square
 -- decompile
-/* velk pseudo-C: square @ 0x210334 */
+/* vlk pseudo-C: square @ 0x210334 */
 int square(int x) {
     return (uint32_t)x * x;
 }
@@ -59,7 +59,7 @@ fn square @ 0x210334 (size 28)
 
 == 0x210350 pick_op
 -- decompile
-/* velk pseudo-C: pick_op @ 0x210350 */
+/* vlk pseudo-C: pick_op @ 0x210350 */
 void *pick_op(int which) {
     return (void *)(which != 0 ? square : twice);
 }
@@ -76,7 +76,7 @@ fn pick_op @ 0x210350 (size 44)
 
 == 0x21037c apply_table
 -- decompile
-/* velk pseudo-C: apply_table @ 0x21037c */
+/* vlk pseudo-C: apply_table @ 0x21037c */
 /* ref: 0x2206f0 .data.rel.ro */
 int apply_table(unsigned int index, int x) {
     int64_t v3 = table[index % 3];
@@ -98,7 +98,7 @@ fn apply_table @ 0x21037c (size 72)
 
 == 0x2103c4 apply_pointer
 -- decompile
-/* velk pseudo-C: apply_pointer @ 0x2103c4 */
+/* vlk pseudo-C: apply_pointer @ 0x2103c4 */
 int apply_pointer(void *f, int x) {
     return ((uint32_t)(((uint64_t (*)())f)(x & 0xffffffff))) + 1;
 }
@@ -116,7 +116,7 @@ fn apply_pointer @ 0x2103c4 (size 48)
 
 == 0x2103f4 factorial
 -- decompile
-/* velk pseudo-C: factorial @ 0x2103f4 */
+/* vlk pseudo-C: factorial @ 0x2103f4 */
 int factorial(int n) {
     uint32_t v5 = n;
     if (n > 1) {
@@ -149,7 +149,7 @@ fn factorial @ 0x2103f4 (size 96)
 
 == 0x210454 is_odd
 -- decompile
-/* velk pseudo-C: is_odd @ 0x210454 */
+/* vlk pseudo-C: is_odd @ 0x210454 */
 int is_odd(int n) {
     uint32_t v5 = n;
     if (n != 0) {
@@ -182,7 +182,7 @@ fn is_odd @ 0x210454 (size 76)
 
 == 0x2104a0 is_even
 -- decompile
-/* velk pseudo-C: is_even @ 0x2104a0 */
+/* vlk pseudo-C: is_even @ 0x2104a0 */
 int is_even(int n) {
     uint32_t v5 = n;
     if (n != 0) {
@@ -215,7 +215,7 @@ fn is_even @ 0x2104a0 (size 76)
 
 == 0x2104ec sum9
 -- decompile
-/* velk pseudo-C: sum9 @ 0x2104ec */
+/* vlk pseudo-C: sum9 @ 0x2104ec */
 long sum9(long a, long b, long c, long d, long e, long f, long g, long h, long i) {
     return (int64_t)((uint64_t)a + b + c + d + e + f + g + h) + i;
 }
@@ -232,7 +232,7 @@ fn sum9 @ 0x2104ec (size 120)
 
 == 0x210564 call_sum9
 -- decompile
-/* velk pseudo-C: call_sum9 @ 0x210564 */
+/* vlk pseudo-C: call_sum9 @ 0x210564 */
 long call_sum9(long x) {
     return sum9(x, 1, 2, 3, 4, 5, 6, 7, 8);
 }
@@ -250,7 +250,7 @@ fn call_sum9 @ 0x210564 (size 76)
 
 == 0x2105b0 sum_varargs
 -- decompile
-/* velk pseudo-C: sum_varargs @ 0x2105b0 */
+/* vlk pseudo-C: sum_varargs @ 0x2105b0 */
 int sum_varargs(int count, ...) {
     va_list varargs;
     va_start(varargs, count);

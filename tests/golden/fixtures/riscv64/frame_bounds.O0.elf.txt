@@ -1,12 +1,12 @@
 # riscv64/frame_bounds.O0.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x1119c 142 frame_bounds symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1119c frame_bounds
 -- decompile
-/* velk pseudo-C: frame_bounds @ 0x1119c */
+/* vlk pseudo-C: frame_bounds @ 0x1119c */
 unsigned long long frame_bounds(unsigned long long seed) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x200]; int64_t f_200; } local_0; /* [sp-218] */
     uint64_t *local_1; /* [sp-220] */

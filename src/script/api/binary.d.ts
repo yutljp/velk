@@ -1,10 +1,10 @@
-declare const velk: {
+declare const vlk: {
   /** Loads an ELF, PE/COFF or Mach-O file without decompiling every function.
    * Embedded library sets are enabled unless defaultSignatures is false.
    * signatures adds JSON or gzip-compressed JSON databases; all enabled sets are matched together.
    * Reopening an unchanged file reuses cached analysis, even across scripts.
    * cache selects a persistent cache file; false disables it, true uses the default sidecar.
-   * Omission uses VELK_CACHE (a path or "off"), then <binary>.velk-cache.
+   * Omission uses VLK_CACHE (a path or "off"), then <binary>.vlk-cache.
    * Universal Mach-O files open the slice for this machine unless opts.arch picks another. */
   open(path: string, opts?: { cache?: string | boolean; project?: string; arch?: "arm64" | "arm64e" | "x86_64"; raw?: RawOptions; unpack?: UnpackOptions; defaultSignatures?: boolean; signatures?: string[] }): Binary;
   /** Builds instruction signatures from a binary, static archive, or Rust rlib. */
@@ -104,8 +104,8 @@ interface Binary {
   identify(signatures: SignatureDb | string): { matches: Match[]; candidates: { addr: Addr; evidence: LibraryEvidence }[]; failures: Failure[] };
 }
 
-// const db = velk.open("libc.o").buildSignatures().database;
-// velk.open("stripped.bin").identify(db).matches.map((m) => `${m.addr} ${m.matched}`);
+// const db = vlk.open("libc.o").buildSignatures().database;
+// vlk.open("stripped.bin").identify(db).matches.map((m) => `${m.addr} ${m.matched}`);
 
 type ProjectStorage =
   | { kind: "register"; register: number }

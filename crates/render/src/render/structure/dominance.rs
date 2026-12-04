@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 
 use super::Node;
-use velk_ir::ir::{Block, FunctionIr, Stmt};
+use vlk_ir::ir::{Block, FunctionIr, Stmt};
 
 /// Deeper dominator trees fall back to the other structurer.
 const MAX_DEPTH: usize = 1500;
@@ -45,11 +45,11 @@ pub(super) struct Graph<'a> {
 }
 
 fn successors(blocks: &[Block], index: &HashMap<u64, usize>, block: usize) -> Vec<usize> {
-    velk_ir::ir::cfg::normal_successors(
+    vlk_ir::ir::cfg::normal_successors(
         blocks[block].stmts.last(),
         (block + 1 < blocks.len()).then_some(block + 1),
         |address| index.get(&address).copied(),
-        velk_ir::ir::cfg::UnknownBranch::Stop,
+        vlk_ir::ir::cfg::UnknownBranch::Stop,
     )
 }
 
@@ -696,7 +696,7 @@ fn forest_dominators(successors: &[Vec<usize>], roots: &[usize]) -> Vec<Option<u
                 .map(|next| next.iter().map(|block| block + 1).collect()),
         )
         .collect();
-    velk_analysis::ssa::dom::dominators(&shifted).idom[1..]
+    vlk_analysis::ssa::dom::dominators(&shifted).idom[1..]
         .iter()
         .map(|parent| parent.and_then(|parent| parent.checked_sub(1)))
         .collect()

@@ -24,16 +24,16 @@
 0x2047c 48 lmod3 symtab
 0x204ac 48 ldiv3 symtab
 0x204dc 48 ldiv10 symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_30518; /* address: 0x30518 */
 extern uint32_t g_3051c; /* address: 0x3051c */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 udiv3
 -- decompile
-/* velk pseudo-C: udiv3 @ 0x20150 */
+/* vlk pseudo-C: udiv3 @ 0x20150 */
 uint32_t udiv3(uint32_t a0) {
     return (uint64_t)a0 * 0xaaaaaaab >> 32 >> 1;
 }
@@ -50,7 +50,7 @@ fn udiv3 @ 0x20150 (size 24)
 
 == 0x20168 udiv10
 -- decompile
-/* velk pseudo-C: udiv10 @ 0x20168 */
+/* vlk pseudo-C: udiv10 @ 0x20168 */
 uint32_t udiv10(uint32_t a0) {
     return (uint64_t)a0 * 0xcccccccd >> 32 >> 3;
 }
@@ -67,7 +67,7 @@ fn udiv10 @ 0x20168 (size 24)
 
 == 0x20180 udiv64
 -- decompile
-/* velk pseudo-C: udiv64 @ 0x20180 */
+/* vlk pseudo-C: udiv64 @ 0x20180 */
 uint32_t udiv64(uint32_t a0) {
     return a0 >> 6;
 }
@@ -84,7 +84,7 @@ fn udiv64 @ 0x20180 (size 8)
 
 == 0x20188 hdiv3
 -- decompile
-/* velk pseudo-C: hdiv3 @ 0x20188 */
+/* vlk pseudo-C: hdiv3 @ 0x20188 */
 uint32_t hdiv3(uint32_t a0, uint32_t a1) {
     uint32_t v1 = a1 + a0;
     uint32_t v13 = v1 + (v1 < a1);
@@ -111,7 +111,7 @@ fn hdiv3 @ 0x20188 (size 96)
 
 == 0x201e8 hdiv10
 -- decompile
-/* velk pseudo-C: hdiv10 @ 0x201e8 */
+/* vlk pseudo-C: hdiv10 @ 0x201e8 */
 uint32_t hdiv10(uint32_t a0, uint32_t a1) {
     uint32_t v1 = a1 >> 1 | a0 << 31;
     uint32_t v2 = a0 >> 1;
@@ -142,7 +142,7 @@ fn hdiv10 @ 0x201e8 (size 112)
 
 == 0x20258 sdiv3
 -- decompile
-/* velk pseudo-C: sdiv3 @ 0x20258 */
+/* vlk pseudo-C: sdiv3 @ 0x20258 */
 int32_t sdiv3(int32_t a0) {
     uint32_t v1 = (uint64_t)((int64_t)a0 * 0x55555556) >> 32;
     return v1 + (v1 >> 31);
@@ -161,7 +161,7 @@ fn sdiv3 @ 0x20258 (size 28)
 
 == 0x20274 sdiv10
 -- decompile
-/* velk pseudo-C: sdiv10 @ 0x20274 */
+/* vlk pseudo-C: sdiv10 @ 0x20274 */
 int32_t sdiv10(int32_t a0) {
     int32_t v1 = (uint64_t)((int64_t)a0 * 0x66666667) >> 32;
     return (v1 >> 2) + ((uint32_t)v1 >> 31);
@@ -180,7 +180,7 @@ fn sdiv10 @ 0x20274 (size 32)
 
 == 0x20294 sdiv16
 -- decompile
-/* velk pseudo-C: sdiv16 @ 0x20294 */
+/* vlk pseudo-C: sdiv16 @ 0x20294 */
 int32_t sdiv16(int32_t a0) {
     return (int32_t)(a0 + ((uint32_t)(a0 >> 31) >> 28)) >> 4;
 }
@@ -197,7 +197,7 @@ fn sdiv16 @ 0x20294 (size 20)
 
 == 0x202a8 ldiv16
 -- decompile
-/* velk pseudo-C: ldiv16 @ 0x202a8 */
+/* vlk pseudo-C: ldiv16 @ 0x202a8 */
 int32_t ldiv16(int32_t a0, uint32_t a1) {
     int32_t v1 = a1 + ((uint32_t)(a0 >> 31) >> 28) < a1;
     return (int32_t)((uint32_t)a0 + v1) >> 4;
@@ -216,7 +216,7 @@ fn ldiv16 @ 0x202a8 (size 40)
 
 == 0x202d0 smod3
 -- decompile
-/* velk pseudo-C: smod3 @ 0x202d0 */
+/* vlk pseudo-C: smod3 @ 0x202d0 */
 int32_t smod3(int32_t a0) {
     uint32_t v1 = (uint64_t)((int64_t)a0 * 0x55555556) >> 32;
     return a0 - (v1 + (v1 >> 31)) * 3;
@@ -235,7 +235,7 @@ fn smod3 @ 0x202d0 (size 40)
 
 == 0x202f8 umod3
 -- decompile
-/* velk pseudo-C: umod3 @ 0x202f8 */
+/* vlk pseudo-C: umod3 @ 0x202f8 */
 uint32_t umod3(uint32_t a0) {
     uint32_t v1 = (uint64_t)a0 * 0xaaaaaaab >> 32;
     return a0 - ((v1 & 0xfffffffe) + (v1 >> 1));
@@ -254,7 +254,7 @@ fn umod3 @ 0x202f8 (size 40)
 
 == 0x20320 umod10
 -- decompile
-/* velk pseudo-C: umod10 @ 0x20320 */
+/* vlk pseudo-C: umod10 @ 0x20320 */
 uint32_t umod10(uint32_t a0) {
     uint32_t v1 = (uint64_t)a0 * 0xcccccccd >> 32;
     return a0 - ((v1 & 0xfffffff8) + (v1 >> 2 & 0x3ffffffe));
@@ -273,7 +273,7 @@ fn umod10 @ 0x20320 (size 52)
 
 == 0x20354 smod10
 -- decompile
-/* velk pseudo-C: smod10 @ 0x20354 */
+/* vlk pseudo-C: smod10 @ 0x20354 */
 int32_t smod10(int32_t a0) {
     uint32_t v1 = (uint64_t)((int64_t)a0 * 0x66666667) >> 32;
     v1 = ((int32_t)v1 >> 2) + (v1 >> 31);
@@ -294,7 +294,7 @@ fn smod10 @ 0x20354 (size 48)
 
 == 0x20384 lmod10
 -- decompile
-/* velk pseudo-C: lmod10 @ 0x20384 */
+/* vlk pseudo-C: lmod10 @ 0x20384 */
 /* ref: 0x30518 .got */
 int32_t lmod10(int64_t a0, int64_t a1) {
     int32_t v1 = g_30518;
@@ -315,7 +315,7 @@ fn lmod10 @ 0x20384 (size 48)
 
 == 0x203b4 umod10b
 -- decompile
-/* velk pseudo-C: umod10b @ 0x203b4 */
+/* vlk pseudo-C: umod10b @ 0x203b4 */
 int32_t umod10b(int32_t a0, int32_t a1) {
     return 0;
 }
@@ -332,7 +332,7 @@ fn umod10b @ 0x203b4 (size 84)
 
 == 0x20408 lmod16
 -- decompile
-/* velk pseudo-C: lmod16 @ 0x20408 */
+/* vlk pseudo-C: lmod16 @ 0x20408 */
 int32_t lmod16(int32_t a0, uint32_t a1) {
     uint32_t v1 = a1 + ((uint32_t)(a0 >> 31) >> 28);
     return a0 - ((uint32_t)a0 + (v1 < a1)) - (a1 < (v1 & 0xfffffff0));
@@ -351,7 +351,7 @@ fn lmod16 @ 0x20408 (size 48)
 
 == 0x20438 smod4
 -- decompile
-/* velk pseudo-C: smod4 @ 0x20438 */
+/* vlk pseudo-C: smod4 @ 0x20438 */
 int32_t smod4(int32_t a0) {
     return a0 - (a0 + ((uint32_t)(a0 >> 31) >> 30) & 0xfffffffc);
 }
@@ -368,7 +368,7 @@ fn smod4 @ 0x20438 (size 28)
 
 == 0x20454 negate
 -- decompile
-/* velk pseudo-C: negate @ 0x20454 */
+/* vlk pseudo-C: negate @ 0x20454 */
 int32_t negate(uint32_t a0) {
     return -a0;
 }
@@ -385,7 +385,7 @@ fn negate @ 0x20454 (size 8)
 
 == 0x2045c is_neg
 -- decompile
-/* velk pseudo-C: is_neg @ 0x2045c */
+/* vlk pseudo-C: is_neg @ 0x2045c */
 int32_t is_neg(int32_t a0) {
     return (uint32_t)a0 >> 31;
 }
@@ -402,7 +402,7 @@ fn is_neg @ 0x2045c (size 8)
 
 == 0x20464 is_zero
 -- decompile
-/* velk pseudo-C: is_zero @ 0x20464 */
+/* vlk pseudo-C: is_zero @ 0x20464 */
 int32_t is_zero(int32_t a0) {
     return a0 == 0;
 }
@@ -419,7 +419,7 @@ fn is_zero @ 0x20464 (size 8)
 
 == 0x2046c is_pos
 -- decompile
-/* velk pseudo-C: is_pos @ 0x2046c */
+/* vlk pseudo-C: is_pos @ 0x2046c */
 int32_t is_pos(int32_t a0) {
     return 0 < a0;
 }
@@ -436,7 +436,7 @@ fn is_pos @ 0x2046c (size 8)
 
 == 0x20474 lnegate
 -- decompile
-/* velk pseudo-C: lnegate @ 0x20474 */
+/* vlk pseudo-C: lnegate @ 0x20474 */
 int32_t lnegate(uint32_t a0) {
     return -a0;
 }
@@ -453,7 +453,7 @@ fn lnegate @ 0x20474 (size 8)
 
 == 0x2047c lmod3
 -- decompile
-/* velk pseudo-C: lmod3 @ 0x2047c */
+/* vlk pseudo-C: lmod3 @ 0x2047c */
 /* ref: 0x30518 .got */
 int32_t lmod3(int64_t a0, int64_t a1) {
     int32_t v1 = g_30518;
@@ -474,7 +474,7 @@ fn lmod3 @ 0x2047c (size 48)
 
 == 0x204ac ldiv3
 -- decompile
-/* velk pseudo-C: ldiv3 @ 0x204ac */
+/* vlk pseudo-C: ldiv3 @ 0x204ac */
 /* ref: 0x3051c .got */
 int32_t ldiv3(int64_t a0, int64_t a1) {
     int32_t v1 = g_3051c;
@@ -495,7 +495,7 @@ fn ldiv3 @ 0x204ac (size 48)
 
 == 0x204dc ldiv10
 -- decompile
-/* velk pseudo-C: ldiv10 @ 0x204dc */
+/* vlk pseudo-C: ldiv10 @ 0x204dc */
 /* ref: 0x3051c .got */
 int32_t ldiv10(int64_t a0, int64_t a1) {
     int32_t v1 = g_3051c;

@@ -1,13 +1,13 @@
 use super::fold_exit_branches;
 use crate::render::structure::Node;
-use velk_ir::ir::{Cond, Expr, Stmt};
+use vlk_ir::ir::{Cond, Expr, Stmt};
 
 #[test]
 fn nested_forward_exits_preserve_return_values_and_memory_smt() {
     use crate::render::structure::lower;
-    use velk_base::target::Isa;
-    use velk_ir::ir::{BinOp, FunctionIr};
-    use velk_smt::smt::Proofs;
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{BinOp, FunctionIr};
+    use vlk_smt::smt::Proofs;
 
     let guard = |register, then, els| Node::If {
         cond: Cond::Eq,
@@ -259,14 +259,14 @@ fn conditional_branch(then: Vec<Node>) -> Node {
 
 fn call() -> Node {
     Node::Stmt(Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: None,
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -409,7 +409,7 @@ fn switch(arms: Vec<(Vec<i64>, Vec<Node>)>) -> Node {
 #[test]
 fn a_bounds_check_around_a_full_switch_becomes_its_default() {
     // v = w0 - 10; if (v > 1) return 0; else switch (w0) { 10, 11 }.
-    let variable = velk_ir::ir::VARIABLE_BASE;
+    let variable = vlk_ir::ir::VARIABLE_BASE;
     let arms = vec![
         (vec![10], vec![return_node()]),
         (vec![11], vec![return_node()]),
@@ -417,15 +417,11 @@ fn a_bounds_check_around_a_full_switch_becomes_its_default() {
     let shape = |arms: Vec<(Vec<i64>, Vec<Node>)>| {
         vec![
             Node::Stmt(Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: variable,
                     width: 64,
                 },
-                value: Expr::bin(
-                    velk_ir::ir::BinOp::Sub,
-                    Expr::reg(0, 32),
-                    Expr::constant(10),
-                ),
+                value: Expr::bin(vlk_ir::ir::BinOp::Sub, Expr::reg(0, 32), Expr::constant(10)),
                 at: None,
             }),
             Node::If {
@@ -461,7 +457,7 @@ fn a_test_for_one_more_value_becomes_a_case() {
         Node::If {
             cond: Cond::Eq,
             lhs: Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 Expr::reg(0, 64),
                 Expr::constant(0xffff_ffff),
             ),
@@ -496,10 +492,10 @@ fn a_test_for_one_more_value_becomes_a_case() {
 
 #[test]
 fn unreachable_exits_after_terminal_nested_switches_are_removed() {
-    use velk_base::target::Isa;
-    use velk_eval::eval;
-    use velk_ir::ir::{Block, FunctionIr};
-    use velk_types::types::Registers;
+    use vlk_base::target::Isa;
+    use vlk_eval::eval;
+    use vlk_ir::ir::{Block, FunctionIr};
+    use vlk_types::types::Registers;
     let leaf = |value| {
         vec![
             Stmt::Store {
@@ -509,15 +505,15 @@ fn unreachable_exits_after_terminal_nested_switches_are_removed() {
                 at: None,
             },
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x5000 + value),
                 through: None,
-                convention: velk_types::types::Convention::Aapcs64,
+                convention: vlk_types::types::Convention::Aapcs64,
                 args: Some(vec![Expr::Const(value)]),
                 floats_named: false,
                 abi: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
-                    velk_types::types::Convention::Aapcs64,
+                outputs: vlk_ir::ir::fallback_call_outputs(
+                    vlk_types::types::Convention::Aapcs64,
                     Some(Registers(0)),
                 ),
                 clobbers: Some(Registers(0)),
@@ -648,7 +644,7 @@ fn conditional_switch_breaks_keep_the_continuation_reachable() {
                 vec![1],
                 vec![
                     Node::If {
-                        cond: velk_ir::ir::Cond::Eq,
+                        cond: vlk_ir::ir::Cond::Eq,
                         lhs: Expr::reg(1, 64),
                         rhs: Expr::Const(0),
                         then: vec![Node::Break { at: None }],
@@ -679,22 +675,22 @@ fn conditional_switch_breaks_keep_the_continuation_reachable() {
 
 #[test]
 fn a_reachable_break_after_a_nonterminal_nested_switch_stays() {
-    use velk_base::target::Isa;
-    use velk_eval::eval;
-    use velk_ir::ir::FunctionIr;
+    use vlk_base::target::Isa;
+    use vlk_eval::eval;
+    use vlk_ir::ir::FunctionIr;
     let returning_call = Node::Stmt(Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x123),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(
-            velk_types::types::Convention::Aapcs64,
-            Some(velk_types::types::Registers(0)),
+        outputs: vlk_ir::ir::fallback_call_outputs(
+            vlk_types::types::Convention::Aapcs64,
+            Some(vlk_types::types::Registers(0)),
         ),
-        clobbers: Some(velk_types::types::Registers(0)),
+        clobbers: Some(vlk_types::types::Registers(0)),
         via: None,
         at: None,
     });
@@ -769,9 +765,9 @@ fn a_reachable_break_after_a_nonterminal_nested_switch_stays() {
 
 #[test]
 fn reachable_continues_and_label_entries_are_preserved() {
-    use velk_base::target::Isa;
-    use velk_eval::eval;
-    use velk_ir::ir::{BinOp, FunctionIr, RegRef};
+    use vlk_base::target::Isa;
+    use vlk_eval::eval;
+    use vlk_ir::ir::{BinOp, FunctionIr, RegRef};
     let before = vec![
         Node::Stmt(Stmt::Assign {
             dest: RegRef {

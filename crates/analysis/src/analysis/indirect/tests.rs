@@ -1,12 +1,12 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{CallOutput, RegRef, VARIABLE_BASE};
-use velk_loader::loader::{Function, Section};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk_loader::loader::{Function, Section};
 
 #[test]
 fn pointer_offsets_smt_preserve_native_addresses() {
-    use velk_smt::smt::{Proofs, raw_bin};
-    let program = velk_program::program::Program::new(Image::from_code(Isa::I386, 0, Vec::new()));
+    use vlk_smt::smt::{Proofs, raw_bin};
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::I386, 0, Vec::new()));
     let tracker = Tracker {
         program: &program,
         sp: 4,
@@ -51,7 +51,7 @@ fn pointer_offsets_smt_preserve_native_addresses() {
     ));
     assert!(tracker.may_alias(Value::Const(0, None), 8, Value::Const(1 << 63, None), 8));
     let wide_image =
-        velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+        vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
     let wide_tracker = Tracker {
         program: &wide_image,
         ..tracker
@@ -80,7 +80,7 @@ fn stored_code_addresses_use_the_target_pointer_width() {
         ),
     ] {
         let size = code.len() as u64;
-        let mut program = velk_program::program::Program::new(Image::from_code(isa, 0x80, code));
+        let mut program = vlk_program::program::Program::new(Image::from_code(isa, 0x80, code));
         program.image.functions.insert(
             0x80,
             Function {
@@ -93,12 +93,12 @@ fn stored_code_addresses_use_the_target_pointer_width() {
                 sources: Vec::new(),
             },
         );
-        let width = velk_arch::arch::pointer_bytes(isa);
+        let width = vlk_arch::arch::pointer_bytes(isa);
         for offset in [0, 8, 24, u64::from(u32::MAX)] {
             for overlap in [false, true] {
                 let slot = Expr::bin(
                     BinOp::Add,
-                    Expr::reg(velk_arch::arch::stack_pointer(isa), 64),
+                    Expr::reg(vlk_arch::arch::stack_pointer(isa), 64),
                     Expr::Const(offset),
                 );
                 let mut stmts = vec![Stmt::Store {
@@ -116,7 +116,7 @@ fn stored_code_addresses_use_the_target_pointer_width() {
                     });
                 }
                 stmts.push(crate::lift::call_through(
-                    velk_types::types::CallKind::Invoke,
+                    vlk_types::types::CallKind::Invoke,
                     &program.image,
                     Expr::Load {
                         addr: Box::new(slot),
@@ -156,7 +156,7 @@ fn pointer_factory(
     isa: Isa,
     table: bool,
     factory: Vec<u8>,
-) -> (velk_program::program::Program, Vec<Block>) {
+) -> (vlk_program::program::Program, Vec<Block>) {
     pointer_factory_to(isa, table, factory, None)
 }
 
@@ -166,7 +166,7 @@ fn pointer_factory_to(
     table: bool,
     factory: Vec<u8>,
     called: Option<Vec<u8>>,
-) -> (velk_program::program::Program, Vec<Block>) {
+) -> (vlk_program::program::Program, Vec<Block>) {
     let (caller, target) = match isa {
         Isa::X86_64 => (
             vec![
@@ -214,7 +214,7 @@ fn pointer_factory_to(
     code[0x40..0x40 + factory.len()].copy_from_slice(&factory);
     code[0x80..0x80 + target.len()].copy_from_slice(&target);
     code.extend_from_slice(&0x80u64.to_le_bytes());
-    let mut program = velk_program::program::Program::new(Image::from_code(isa, 0, code));
+    let mut program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
     program.image.sections[0].size = 0x90;
     program.image.sections.push(Section {
         name: ".rodata".to_owned(),
@@ -296,7 +296,7 @@ fn a_resolved_tail_call_stays_a_tail_call() {
     else {
         panic!("an indirect call");
     };
-    *kind = velk_types::types::CallKind::Tail;
+    *kind = vlk_types::types::CallKind::Tail;
     resolve(&mut blocks, &[], &program);
     let resolved = blocks
         .iter()
@@ -309,7 +309,7 @@ fn a_resolved_tail_call_stays_a_tail_call() {
             } => Some(*kind),
             _ => None,
         });
-    assert_eq!(resolved, Some(velk_types::types::CallKind::Tail));
+    assert_eq!(resolved, Some(vlk_types::types::CallKind::Tail));
 }
 
 #[test]
@@ -325,11 +325,11 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
                 &|_| Default::default(),
             )
             .expect("factory lifts");
-            let mut ir = velk_ir::ir::FunctionIr::single_block(isa, Vec::new());
+            let mut ir = vlk_ir::ir::FunctionIr::single_block(isa, Vec::new());
             ir.blocks = std::sync::Arc::unwrap_or_clone(factory);
-            let setup = velk_eval::eval::Setup {
+            let setup = vlk_eval::eval::Setup {
                 seed: 9,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -337,8 +337,8 @@ fn returned_pointer_factories_resolve_their_exact_callee() {
                 memory: &[],
                 step_limit: 100,
             };
-            match velk_eval::eval::run(&ir, &setup) {
-                velk_eval::eval::Outcome::Return { value, .. } => {
+            match vlk_eval::eval::run(&ir, &setup) {
+                vlk_eval::eval::Outcome::Return { value, .. } => {
                     assert_eq!(value, u64::from(address))
                 }
                 other => panic!("{other:?}"),
@@ -533,7 +533,7 @@ fn constant_returns_require_exact_bounded_extents() {
 
 #[test]
 fn constant_return_cfg_checks_every_exit_and_return() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let (program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let assign = Stmt::Assign {
         dest: RegRef {
@@ -676,7 +676,7 @@ fn constant_return_outputs_use_provenance_and_simultaneous_sources() {
     };
     let changed = Some([0, 2].into_iter().collect());
     let mut call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x40),
         through: None,
         convention: Convention::SysV,
@@ -779,7 +779,7 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
         returns: Some(Default::default()),
     };
     let factory = crate::lift::call(
-        velk_types::types::CallKind::Invoke,
+        vlk_types::types::CallKind::Invoke,
         &program.image,
         &|_| Default::default(),
         Some(0x40),
@@ -822,7 +822,7 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
         (0, 1),
     );
     let unknown = crate::lift::call(
-        velk_types::types::CallKind::Invoke,
+        vlk_types::types::CallKind::Invoke,
         &program.image,
         &|_| Default::default(),
         None,
@@ -837,16 +837,16 @@ fn returned_pointer_facts_do_not_cross_register_clobbers() {
 
 #[test]
 fn returned_pointer_facts_require_a_closed_caller_cfg() {
-    use velk_ir::ir::Cond;
+    use vlk_ir::ir::Cond;
     let (program, _) = pointer_factory(Isa::X86_64, false, constant_factory(Isa::X86_64, 0x80));
     let factory = crate::lift::call(
-        velk_types::types::CallKind::Invoke,
+        vlk_types::types::CallKind::Invoke,
         &program.image,
         &|_| Default::default(),
         Some(0x40),
     );
     let indirect = crate::lift::call_through(
-        velk_types::types::CallKind::Invoke,
+        vlk_types::types::CallKind::Invoke,
         &program.image,
         Expr::reg(0, 64),
     );
@@ -1015,7 +1015,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
             start: 0,
             stmts: vec![
                 crate::lift::call(
-                    velk_types::types::CallKind::Invoke,
+                    vlk_types::types::CallKind::Invoke,
                     &program.image,
                     &|_| Default::default(),
                     Some(0x40),
@@ -1030,7 +1030,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
             start: 8,
             stmts: vec![
                 crate::lift::call_through(
-                    velk_types::types::CallKind::Invoke,
+                    vlk_types::types::CallKind::Invoke,
                     &program.image,
                     Expr::reg(0, 64),
                 ),
@@ -1054,7 +1054,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
         }
     ));
     blocks[1].stmts[0] = crate::lift::call_through(
-        velk_types::types::CallKind::Invoke,
+        vlk_types::types::CallKind::Invoke,
         &program.image,
         Expr::Const(0x80),
     );
@@ -1070,7 +1070,7 @@ fn returned_pointer_facts_do_not_flow_through_exception_edges() {
 
 #[test]
 fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
-    let program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
     let tracker = Tracker {
         program: &program,
         sp: 4,
@@ -1080,14 +1080,14 @@ fn indirect_tracking_uses_output_provenance_and_preserved_snapshots() {
     };
     let changed = Some([2].into_iter().collect());
     let mut call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, changed),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, changed),
         clobbers: changed,
         via: None,
         at: None,

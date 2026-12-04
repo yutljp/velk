@@ -2,9 +2,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_base::target::Format;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_base::target::Format;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 use super::expr::Ctx;
 
@@ -63,7 +63,7 @@ fn receiver_type<'ir>(ir: &'ir FunctionIr, receiver: &Expr, depth: usize) -> Opt
                 .iter()
                 .flat_map(|block| &block.stmts)
                 .filter(|stmt| {
-                    velk_ir::ir::visit::statement_registers(stmt)
+                    vlk_ir::ir::visit::statement_registers(stmt)
                         .0
                         .contains(index)
                 });
@@ -75,11 +75,11 @@ fn receiver_type<'ir>(ir: &'ir FunctionIr, receiver: &Expr, depth: usize) -> Opt
             }
             receiver_type(ir, value, depth - 1)
         }
-        Expr::Load { addr, width, .. } if *width == velk_arch::arch::pointer_bytes(ir.isa) => {
-            let Some(offset) = velk_analysis::passes::frame_slots::checked_frame_slot(
+        Expr::Load { addr, width, .. } if *width == vlk_arch::arch::pointer_bytes(ir.isa) => {
+            let Some(offset) = vlk_analysis::passes::frame_slots::checked_frame_slot(
                 addr,
                 0,
-                velk_arch::arch::stack_pointer(ir.isa),
+                vlk_arch::arch::stack_pointer(ir.isa),
             ) else {
                 return None;
             };
@@ -96,7 +96,7 @@ fn method<'ir>(
     ir: &'ir FunctionIr,
     receiver: &Expr,
     offset: u64,
-) -> Option<&'ir velk_types::types::Member> {
+) -> Option<&'ir vlk_types::types::Member> {
     let ty = receiver_type(ir, receiver, 8);
     let Some(interface) = ty.and_then(CType::pointee_struct) else {
         return None;
@@ -113,7 +113,7 @@ fn method<'ir>(
     let Some(table_name) = table.ty.pointee_struct() else {
         return None;
     };
-    if table.width != u64::from(velk_arch::arch::pointer_bytes(ir.isa))
+    if table.width != u64::from(vlk_arch::arch::pointer_bytes(ir.isa))
         || table_name != format!("{interface}Vtbl")
     {
         return None;
@@ -128,7 +128,7 @@ fn method<'ir>(
     let Some(method) = methods.next() else {
         return None;
     };
-    if methods.next().is_some() || method.width != u64::from(velk_arch::arch::pointer_bytes(ir.isa))
+    if methods.next().is_some() || method.width != u64::from(vlk_arch::arch::pointer_bytes(ir.isa))
     {
         return None;
     }
@@ -148,10 +148,10 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &super::Symbols) {
     if !matches!(symbols.target_format, Some(Format::Pe | Format::Coff)) {
         return;
     }
-    let width = velk_arch::arch::pointer_bytes(ir.isa);
+    let width = vlk_arch::arch::pointer_bytes(ir.isa);
     let mut reads = HashMap::<u16, usize>::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in velk_ir::ir::visit::statement_registers(stmt).1 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).1 {
             *reads.entry(register).or_default() += 1;
         }
     }
@@ -185,7 +185,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &super::Symbols) {
             };
             let mut argument_reads = HashSet::new();
             for arg in args {
-                velk_ir::ir::visit::collect_reads(arg, &mut argument_reads);
+                vlk_ir::ir::visit::collect_reads(arg, &mut argument_reads);
             }
             if stmts[position].has_declared_call()
                 || argument_reads.contains(&dest.index)
@@ -204,7 +204,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &super::Symbols) {
                 signed: false,
             };
             let mut replacement = stmts[position].clone();
-            velk_ir::ir::visit::replace_reads(&mut replacement, &[(dest.index, table)]);
+            vlk_ir::ir::visit::replace_reads(&mut replacement, &[(dest.index, table)]);
             let stmts = &mut ir.blocks[block_index].stmts;
             stmts[position] = replacement;
             stmts.remove(position - 1);
@@ -229,7 +229,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
     else {
         return None;
     };
-    let width = velk_arch::arch::pointer_bytes(ctx.isa);
+    let width = vlk_arch::arch::pointer_bytes(ctx.isa);
     let Some((
         Expr::Load {
             addr: receiver,
@@ -274,7 +274,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
         if !ctx.call_outputs.used(call, output) {
             continue;
         }
-        if output.register != velk_arch::arch::RETURN
+        if output.register != vlk_arch::arch::RETURN
             || !ctx
                 .declared
                 .get(&output.dest.index)
@@ -314,7 +314,7 @@ pub(super) fn expression(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     #[test]
     fn com_vtable_target_substitution_smt() {
@@ -325,7 +325,7 @@ mod tests {
         for arch in ["x86_64", "i686"] {
             let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
                 .join(format!("tests/fixtures/com_{arch}.dll"));
-            let mut binary = velk::service::Binary::open(&path).unwrap();
+            let mut binary = vlk::service::Binary::open(&path).unwrap();
             let address = binary.find("com_release").unwrap().addr;
             let before = binary.analysis(address, None).unwrap().ir.clone();
             let mut after = before.clone();

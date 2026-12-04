@@ -2,8 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use velk_base::error::{Error, Result};
-use velk_loader::loader::Section;
+use vlk_base::error::{Error, Result};
+use vlk_loader::loader::Section;
 
 const SECTION_HEADER: usize = 40;
 /// Code that is read, written and executed.
@@ -249,7 +249,7 @@ fn place_sections(
         }
         if index >= count {
             let mut name = [0u8; 8];
-            let text = format!(".velk{}", index - count);
+            let text = format!(".vlk{}", index - count);
             name[..text.len().min(8)].copy_from_slice(&text.as_bytes()[..text.len().min(8)]);
             output[header..header + 8].copy_from_slice(&name);
             output[header + 24..header + 36].fill(0);
@@ -281,7 +281,7 @@ fn apply_changes(
     changes: &[crate::emulation::MemoryChange],
 ) -> Result<()> {
     for change in changes {
-        let Some(address) = velk_base::addr::parse(&change.address) else {
+        let Some(address) = vlk_base::addr::parse(&change.address) else {
             return failed(format!(
                 "invalid written address in emulator report: {}",
                 change.address
@@ -543,7 +543,7 @@ pub(super) fn mapped(
     let held = |size: usize| {
         let mut bytes = vec![0u8; size];
         for change in changes {
-            let Some(address) = velk_base::addr::parse(&change.address) else {
+            let Some(address) = vlk_base::addr::parse(&change.address) else {
                 continue;
             };
             for (index, byte) in change.bytes.iter().enumerate() {

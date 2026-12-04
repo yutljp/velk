@@ -27,7 +27,7 @@ fn options() -> Value {
 }
 
 fn registry_options() -> Value {
-    json!({"windows":{"registry":{"HKEY_CURRENT_USER\\Software\\VelkEmulationTest":{
+    json!({"windows":{"registry":{"HKEY_CURRENT_USER\\Software\\VlkEmulationTest":{
         "Number":{"type":4,"bytes":[239,205,171,137]},
         "Text":{"type":1,"bytes":[72,0,101,0,108,0,108,0,111,0,0,0]},
         "":{"type":1,"bytes":[229,101,0,0]},
@@ -37,7 +37,7 @@ fn registry_options() -> Value {
 }
 
 fn serve(path: &Path, start: &str, options: &Value) -> Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -45,7 +45,7 @@ fn serve(path: &Path, start: &str, options: &Value) -> Value {
         .expect("start script server");
     let mut input = child.stdin.take().expect("script server input");
     let code = format!(
-        "velk.open({}).emulate({}, {})",
+        "vlk.open({}).emulate({}, {})",
         json!(path),
         json!(start),
         options
@@ -785,8 +785,8 @@ fn windows_registry_parameter_checks() {
 
 #[test]
 fn windows_ucrt_rejects_missing_exports() {
-    let engine = velk::script::Engine::new().unwrap();
-    let mut server = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let engine = vlk::script::Engine::new().unwrap();
+    let mut server = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -827,7 +827,7 @@ fn windows_ucrt_rejects_missing_exports() {
                         "{error}"
                     );
                 }
-                let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .args(["--emulate", "--json"])
                     .arg(&path)
                     .arg("crt_memory")
@@ -839,7 +839,7 @@ fn windows_ucrt_rejects_missing_exports() {
                         .contains(&format!("ucrtbase.dll!{name}")),
                     "{output:?}"
                 );
-                let script = format!("velk.open({}).emulate('crt_memory')", json!(path));
+                let script = format!("vlk.open({}).emulate('crt_memory')", json!(path));
                 let result = engine.run(&script, None);
                 assert!(
                     result
@@ -847,7 +847,7 @@ fn windows_ucrt_rejects_missing_exports() {
                         .unwrap()
                         .contains(&format!("ucrtbase.dll!{name}"))
                 );
-                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_emulate","arguments":{"path":path,"start":"crt_memory"}}});
+                let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_emulate","arguments":{"path":path,"start":"crt_memory"}}});
                 writeln!(input, "{request}").unwrap();
                 let mut line = String::new();
                 responses.read_line(&mut line).unwrap();
@@ -1270,12 +1270,12 @@ fn windows_documented_command() {
         let text = fs::read_to_string(common::root().join(path)).unwrap();
         let lines = text
             .lines()
-            .filter(|line| line.starts_with("velk --emulate target/windows-emulation-fixtures/"));
+            .filter(|line| line.starts_with("vlk --emulate target/windows-emulation-fixtures/"));
         for line in lines {
-            let command = format!("exec \"$1\" {}", line.strip_prefix("velk ").unwrap());
+            let command = format!("exec \"$1\" {}", line.strip_prefix("vlk ").unwrap());
             let output = Command::new("sh")
                 .args(["-c", &command, "documentation"])
-                .arg(env!("CARGO_BIN_EXE_velk"))
+                .arg(env!("CARGO_BIN_EXE_vlk"))
                 .output()
                 .unwrap();
             assert!(output.status.success(), "{output:?}");

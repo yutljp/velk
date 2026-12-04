@@ -34,7 +34,7 @@ fn macho_names_strip_one_prefix_only_when_safe() {
         import_slots: HashMap::from([(6, "_memcpy".into())]),
         library_prototypes: HashMap::from([(
             "_memcpy".into(),
-            velk_prototypes::prototypes::of("memcpy", false)
+            vlk_prototypes::prototypes::of("memcpy", false)
                 .unwrap()
                 .clone(),
         )]),
@@ -50,15 +50,15 @@ fn macho_names_strip_one_prefix_only_when_safe() {
         (5, "_taken"),
     ] {
         assert_eq!(symbols.functions[&address], expected);
-        let mut ir = velk_ir::ir::FunctionIr::single_block(
-            velk_base::target::Isa::AArch64,
-            vec![velk_ir::ir::Stmt::Ret {
-                value: velk_ir::ir::Expr::Const(1),
+        let mut ir = vlk_ir::ir::FunctionIr::single_block(
+            vlk_base::target::Isa::AArch64,
+            vec![vlk_ir::ir::Stmt::Ret {
+                value: vlk_ir::ir::Expr::Const(1),
                 at: None,
             }],
         );
         ir.addr = address;
-        ir.ret_type = velk_types::types::CType::I32;
+        ir.ret_type = vlk_types::types::CType::I32;
         let code = super::super::render(&ir, &[], &symbols, &[]);
         assert!(
             code.contains(&format!("int32_t {expected}(void)")),
@@ -69,18 +69,18 @@ fn macho_names_strip_one_prefix_only_when_safe() {
     assert!(symbols.library_prototypes.contains_key("memcpy"));
     assert!(!symbols.library_prototypes.contains_key("_memcpy"));
     assert_eq!(symbols.data[&8], "object");
-    let mut ir = velk_ir::ir::FunctionIr::single_block(
-        velk_base::target::Isa::AArch64,
-        vec![velk_ir::ir::Stmt::Ret {
-            value: velk_ir::ir::Expr::Load {
-                addr: Box::new(velk_ir::ir::Expr::Const(8)),
+    let mut ir = vlk_ir::ir::FunctionIr::single_block(
+        vlk_base::target::Isa::AArch64,
+        vec![vlk_ir::ir::Stmt::Ret {
+            value: vlk_ir::ir::Expr::Load {
+                addr: Box::new(vlk_ir::ir::Expr::Const(8)),
                 width: 32,
                 signed: true,
             },
             at: None,
         }],
     );
-    ir.ret_type = velk_types::types::CType::I32;
+    ir.ret_type = vlk_types::types::CType::I32;
     let code = super::super::render(&ir, &[], &symbols, &[(8, 4)]);
     assert!(code.contains("extern int64_t object;"), "{code}");
     assert!(code.contains("return object;"), "{code}");
@@ -146,11 +146,11 @@ fn reserving_aliases_preserves_symbol_bindings() {
         data: HashMap::from([(0x40, "object".to_owned())]),
         ..Default::default()
     };
-    symbols.reserve_name("velk_x86_fs_base");
-    symbols.reserve_name("velk_x86_fs_base");
+    symbols.reserve_name("vlk_x86_fs_base");
+    symbols.reserve_name("vlk_x86_fs_base");
     assert_eq!(
         symbols.reserved_names,
-        HashSet::from(["velk_x86_fs_base".to_owned()])
+        HashSet::from(["vlk_x86_fs_base".to_owned()])
     );
     assert_eq!(symbols.functions[&0x40], "original");
     assert_eq!(symbols.import_slots[&0x40], "imported");

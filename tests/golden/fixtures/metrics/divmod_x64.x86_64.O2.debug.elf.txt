@@ -17,13 +17,13 @@
 0x201450 12 pdiv64 symtab,dwarf,unwind
 0x201460 16 qdiv64 symtab,dwarf,unwind
 0x201470 24 pdiv10 symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2012b0 l3
 -- decompile
-/* velk pseudo-C: l3 @ 0x2012b0 */
+/* vlk pseudo-C: l3 @ 0x2012b0 */
 long long l3(long long x) {
     return x / 3;
 }
@@ -40,7 +40,7 @@ fn l3 @ 0x2012b0 (size 27)
 
 == 0x2012d0 l10
 -- decompile
-/* velk pseudo-C: l10 @ 0x2012d0 */
+/* vlk pseudo-C: l10 @ 0x2012d0 */
 long long l10(long long x) {
     return x / 10;
 }
@@ -57,7 +57,7 @@ fn l10 @ 0x2012d0 (size 31)
 
 == 0x2012f0 h3
 -- decompile
-/* velk pseudo-C: h3 @ 0x2012f0 */
+/* vlk pseudo-C: h3 @ 0x2012f0 */
 unsigned long long h3(unsigned long long x) {
     return x / 3;
 }
@@ -74,7 +74,7 @@ fn h3 @ 0x2012f0 (size 23)
 
 == 0x201310 h10
 -- decompile
-/* velk pseudo-C: h10 @ 0x201310 */
+/* vlk pseudo-C: h10 @ 0x201310 */
 unsigned long long h10(unsigned long long x) {
     return x / 10;
 }
@@ -91,7 +91,7 @@ fn h10 @ 0x201310 (size 24)
 
 == 0x201330 u64
 -- decompile
-/* velk pseudo-C: u64 @ 0x201330 */
+/* vlk pseudo-C: u64 @ 0x201330 */
 unsigned int u64(unsigned int x) {
     return x / 3;
 }
@@ -108,7 +108,7 @@ fn u64 @ 0x201330 (size 16)
 
 == 0x201340 sdiv16x
 -- decompile
-/* velk pseudo-C: sdiv16x @ 0x201340 */
+/* vlk pseudo-C: sdiv16x @ 0x201340 */
 int sdiv16x(int x) {
     return x / 16;
 }
@@ -125,7 +125,7 @@ fn sdiv16x @ 0x201340 (size 12)
 
 == 0x201350 ldiv16x
 -- decompile
-/* velk pseudo-C: ldiv16x @ 0x201350 */
+/* vlk pseudo-C: ldiv16x @ 0x201350 */
 long long ldiv16x(long long x) {
     return x / 16;
 }
@@ -142,7 +142,7 @@ fn ldiv16x @ 0x201350 (size 16)
 
 == 0x201360 umod3x
 -- decompile
-/* velk pseudo-C: umod3x @ 0x201360 */
+/* vlk pseudo-C: umod3x @ 0x201360 */
 int umod3x(unsigned int x) {
     return x % 3;
 }
@@ -159,7 +159,7 @@ fn umod3x @ 0x201360 (size 23)
 
 == 0x201380 smod3x
 -- decompile
-/* velk pseudo-C: smod3x @ 0x201380 */
+/* vlk pseudo-C: smod3x @ 0x201380 */
 int smod3x(int x) {
     return x % 3;
 }
@@ -176,7 +176,7 @@ fn smod3x @ 0x201380 (size 29)
 
 == 0x2013a0 pmod8x
 -- decompile
-/* velk pseudo-C: pmod8x @ 0x2013a0 */
+/* vlk pseudo-C: pmod8x @ 0x2013a0 */
 unsigned int pmod8x(unsigned int x) {
     return x & 0x7;
 }
@@ -193,7 +193,7 @@ fn pmod8x @ 0x2013a0 (size 6)
 
 == 0x2013b0 pmod8s
 -- decompile
-/* velk pseudo-C: pmod8s @ 0x2013b0 */
+/* vlk pseudo-C: pmod8s @ 0x2013b0 */
 int pmod8s(int x) {
     return x % 8;
 }
@@ -210,7 +210,7 @@ fn pmod8s @ 0x2013b0 (size 16)
 
 == 0x2013c0 pmod16l
 -- decompile
-/* velk pseudo-C: pmod16l @ 0x2013c0 */
+/* vlk pseudo-C: pmod16l @ 0x2013c0 */
 long long pmod16l(long long x) {
     return x % 16;
 }
@@ -227,7 +227,7 @@ fn pmod16l @ 0x2013c0 (size 22)
 
 == 0x2013e0 pdiv16l
 -- decompile
-/* velk pseudo-C: pdiv16l @ 0x2013e0 */
+/* vlk pseudo-C: pdiv16l @ 0x2013e0 */
 long long pdiv16l(long long x) {
     return x / 16;
 }
@@ -244,7 +244,7 @@ fn pdiv16l @ 0x2013e0 (size 16)
 
 == 0x2013f0 lmod10x
 -- decompile
-/* velk pseudo-C: lmod10x @ 0x2013f0 */
+/* vlk pseudo-C: lmod10x @ 0x2013f0 */
 long long lmod10x(long long x) {
     return x % 10;
 }
@@ -261,7 +261,7 @@ fn lmod10x @ 0x2013f0 (size 44)
 
 == 0x201420 umod10x
 -- decompile
-/* velk pseudo-C: umod10x @ 0x201420 */
+/* vlk pseudo-C: umod10x @ 0x201420 */
 unsigned long long umod10x(unsigned long long x) {
     return x - ((uint64_t)(((unsigned __int128)x * 0xcccccccccccccccd) >> 64) >> 2 & 0xfffffffffffffffe) * 5;
 }
@@ -278,7 +278,7 @@ fn umod10x @ 0x201420 (size 35)
 
 == 0x201450 pdiv64
 -- decompile
-/* velk pseudo-C: pdiv64 @ 0x201450 */
+/* vlk pseudo-C: pdiv64 @ 0x201450 */
 int pdiv64(int x) {
     return x / 64;
 }
@@ -295,7 +295,7 @@ fn pdiv64 @ 0x201450 (size 12)
 
 == 0x201460 qdiv64
 -- decompile
-/* velk pseudo-C: qdiv64 @ 0x201460 */
+/* vlk pseudo-C: qdiv64 @ 0x201460 */
 long long qdiv64(long long x) {
     return x / 64;
 }
@@ -312,7 +312,7 @@ fn qdiv64 @ 0x201460 (size 16)
 
 == 0x201470 pdiv10
 -- decompile
-/* velk pseudo-C: pdiv10 @ 0x201470 */
+/* vlk pseudo-C: pdiv10 @ 0x201470 */
 int pdiv10(int x) {
     return x / 10;
 }

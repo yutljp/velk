@@ -5,8 +5,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::{ArmMode, Image, NameSource, bytes, discover, upsert};
-use velk_base::error::{Error, Result};
-use velk_base::target::{Format, Isa};
+use vlk_base::error::{Error, Result};
+use vlk_base::target::{Format, Isa};
 
 /// The instruction set of headerless code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, clap::ValueEnum)]
@@ -60,7 +60,7 @@ pub struct RawOptions {
     pub arch: RawArchitecture,
     /// Address of the first input byte. Use a string for full 64-bit precision.
     #[serde(
-        serialize_with = "velk_base::addr::serialize",
+        serialize_with = "vlk_base::addr::serialize",
         deserialize_with = "deserialize_address"
     )]
     pub base: u64,
@@ -82,7 +82,7 @@ fn serialize_entries<S: serde::Serializer>(
 ) -> std::result::Result<S::Ok, S::Error> {
     let entries: Vec<String> = entries
         .iter()
-        .map(|entry| velk_base::addr::format(*entry))
+        .map(|entry| vlk_base::addr::format(*entry))
         .collect();
     entries.serialize(serializer)
 }
@@ -90,7 +90,7 @@ fn serialize_entries<S: serde::Serializer>(
 fn deserialize_address<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<u64, D::Error> {
-    let word = match velk_base::addr::Word::deserialize(deserializer) {
+    let word = match vlk_base::addr::Word::deserialize(deserializer) {
         Ok(word) => word,
         Err(error) => return Err(error),
     };
@@ -123,7 +123,7 @@ impl RawArchitecture {
 fn deserialize_entries<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> std::result::Result<Vec<u64>, D::Error> {
-    let words = match Vec::<velk_base::addr::Word>::deserialize(deserializer) {
+    let words = match Vec::<vlk_base::addr::Word>::deserialize(deserializer) {
         Ok(words) => words,
         Err(error) => return Err(error),
     };
@@ -136,7 +136,7 @@ fn deserialize_entries<'de, D: serde::Deserializer<'de>>(
 pub(super) fn load_raw(
     path: &Path,
     options: &RawOptions,
-    scan: &dyn Fn(velk_base::target::Isa) -> Option<&'static dyn super::Scan>,
+    scan: &dyn Fn(vlk_base::target::Isa) -> Option<&'static dyn super::Scan>,
     restore: impl FnOnce(&mut Image) -> bool,
 ) -> Result<Image> {
     if options.byte_order != ByteOrder::Little && options.arch != RawArchitecture::Mips32 {
@@ -162,7 +162,7 @@ pub(super) fn load_raw(
             "load address plus file size overflows".to_owned(),
         ));
     };
-    if velk_arch::arch::pointer_bytes(isa) == 4 && end > 1 << 32 {
+    if vlk_arch::arch::pointer_bytes(isa) == 4 && end > 1 << 32 {
         return Err(Error::Raw(
             "image exceeds the 32-bit address space".to_owned(),
         ));

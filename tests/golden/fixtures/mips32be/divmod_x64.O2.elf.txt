@@ -17,16 +17,16 @@
 0x20424 20 pdiv64 symtab,dwarf
 0x20438 40 qdiv64 symtab,dwarf
 0x20460 32 pdiv10 symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_30488; /* address: 0x30488 */
 extern uint32_t g_3048c; /* address: 0x3048c */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 l3
 -- decompile
-/* velk pseudo-C: l3 @ 0x20150 */
+/* vlk pseudo-C: l3 @ 0x20150 */
 /* ref: 0x30488 .got */
 long long l3(long long x) {
     uint64_t v8;
@@ -53,7 +53,7 @@ fn l3 @ 0x20150 (size 48)
 
 == 0x20180 l10
 -- decompile
-/* velk pseudo-C: l10 @ 0x20180 */
+/* vlk pseudo-C: l10 @ 0x20180 */
 /* ref: 0x30488 .got */
 long long l10(long long x) {
     uint64_t v8;
@@ -80,7 +80,7 @@ fn l10 @ 0x20180 (size 48)
 
 == 0x201b0 h3
 -- decompile
-/* velk pseudo-C: h3 @ 0x201b0 */
+/* vlk pseudo-C: h3 @ 0x201b0 */
 unsigned long long h3(unsigned long long x) {
     uint32_t v15 = x;
     uint32_t v16 = x >> 32;
@@ -115,7 +115,7 @@ fn h3 @ 0x201b0 (size 96)
 
 == 0x20210 h10
 -- decompile
-/* velk pseudo-C: h10 @ 0x20210 */
+/* vlk pseudo-C: h10 @ 0x20210 */
 unsigned long long h10(unsigned long long x) {
     uint32_t v15 = x >> 32;
     uint32_t v1 = (x & 0xffffffff) >> 1 | v15 << 31;
@@ -152,7 +152,7 @@ fn h10 @ 0x20210 (size 112)
 
 == 0x20280 u64
 -- decompile
-/* velk pseudo-C: u64 @ 0x20280 */
+/* vlk pseudo-C: u64 @ 0x20280 */
 unsigned int u64(unsigned int x) {
     return (uint64_t)x * 0xaaaaaaab >> 32 >> 1;
 }
@@ -169,7 +169,7 @@ fn u64 @ 0x20280 (size 24)
 
 == 0x20298 sdiv16x
 -- decompile
-/* velk pseudo-C: sdiv16x @ 0x20298 */
+/* vlk pseudo-C: sdiv16x @ 0x20298 */
 int sdiv16x(int x) {
     return (int32_t)(x + ((uint32_t)(x >> 31) >> 28)) >> 4;
 }
@@ -186,7 +186,7 @@ fn sdiv16x @ 0x20298 (size 20)
 
 == 0x202ac ldiv16x
 -- decompile
-/* velk pseudo-C: ldiv16x @ 0x202ac */
+/* vlk pseudo-C: ldiv16x @ 0x202ac */
 long long ldiv16x(long long x) {
     uint32_t v5 = x;
     int32_t v6 = (uint64_t)x >> 32;
@@ -211,7 +211,7 @@ fn ldiv16x @ 0x202ac (size 40)
 
 == 0x202d4 umod3x
 -- decompile
-/* velk pseudo-C: umod3x @ 0x202d4 */
+/* vlk pseudo-C: umod3x @ 0x202d4 */
 int umod3x(unsigned int x) {
     uint32_t v1 = (uint64_t)x * 0xaaaaaaab >> 32;
     return x - ((v1 & 0xfffffffe) + (v1 >> 1));
@@ -230,7 +230,7 @@ fn umod3x @ 0x202d4 (size 40)
 
 == 0x202fc smod3x
 -- decompile
-/* velk pseudo-C: smod3x @ 0x202fc */
+/* vlk pseudo-C: smod3x @ 0x202fc */
 int smod3x(int x) {
     uint32_t v1 = (uint64_t)((int64_t)x * 0x55555556) >> 32;
     return x - (v1 + (v1 >> 31)) * 3;
@@ -249,7 +249,7 @@ fn smod3x @ 0x202fc (size 40)
 
 == 0x20324 pmod8x
 -- decompile
-/* velk pseudo-C: pmod8x @ 0x20324 */
+/* vlk pseudo-C: pmod8x @ 0x20324 */
 unsigned int pmod8x(unsigned int x) {
     return x & 0x7;
 }
@@ -266,7 +266,7 @@ fn pmod8x @ 0x20324 (size 8)
 
 == 0x2032c pmod8s
 -- decompile
-/* velk pseudo-C: pmod8s @ 0x2032c */
+/* vlk pseudo-C: pmod8s @ 0x2032c */
 int pmod8s(int x) {
     return x - (x + ((uint32_t)(x >> 31) >> 29) & 0xfffffff8);
 }
@@ -283,7 +283,7 @@ fn pmod8s @ 0x2032c (size 28)
 
 == 0x20348 pmod16l
 -- decompile
-/* velk pseudo-C: pmod16l @ 0x20348 */
+/* vlk pseudo-C: pmod16l @ 0x20348 */
 long long pmod16l(long long x) {
     uint32_t v6 = x;
     uint32_t v7 = (uint64_t)x >> 32;
@@ -308,7 +308,7 @@ fn pmod16l @ 0x20348 (size 48)
 
 == 0x20378 pdiv16l
 -- decompile
-/* velk pseudo-C: pdiv16l @ 0x20378 */
+/* vlk pseudo-C: pdiv16l @ 0x20378 */
 long long pdiv16l(long long x) {
     uint32_t v5 = x;
     int32_t v6 = (uint64_t)x >> 32;
@@ -333,7 +333,7 @@ fn pdiv16l @ 0x20378 (size 40)
 
 == 0x203a0 lmod10x
 -- decompile
-/* velk pseudo-C: lmod10x @ 0x203a0 */
+/* vlk pseudo-C: lmod10x @ 0x203a0 */
 /* ref: 0x3048c .got */
 long long lmod10x(long long x) {
     uint64_t v8;
@@ -360,7 +360,7 @@ fn lmod10x @ 0x203a0 (size 48)
 
 == 0x203d0 umod10x
 -- decompile
-/* velk pseudo-C: umod10x @ 0x203d0 */
+/* vlk pseudo-C: umod10x @ 0x203d0 */
 unsigned long long umod10x(unsigned long long x) {
     uint32_t v8 = x;
     uint32_t v9 = x >> 32;
@@ -389,7 +389,7 @@ fn umod10x @ 0x203d0 (size 84)
 
 == 0x20424 pdiv64
 -- decompile
-/* velk pseudo-C: pdiv64 @ 0x20424 */
+/* vlk pseudo-C: pdiv64 @ 0x20424 */
 int pdiv64(int x) {
     return (int32_t)(x + ((uint32_t)(x >> 31) >> 26)) >> 6;
 }
@@ -406,7 +406,7 @@ fn pdiv64 @ 0x20424 (size 20)
 
 == 0x20438 qdiv64
 -- decompile
-/* velk pseudo-C: qdiv64 @ 0x20438 */
+/* vlk pseudo-C: qdiv64 @ 0x20438 */
 long long qdiv64(long long x) {
     uint32_t v5 = x;
     int32_t v6 = (uint64_t)x >> 32;
@@ -431,7 +431,7 @@ fn qdiv64 @ 0x20438 (size 40)
 
 == 0x20460 pdiv10
 -- decompile
-/* velk pseudo-C: pdiv10 @ 0x20460 */
+/* vlk pseudo-C: pdiv10 @ 0x20460 */
 int pdiv10(int x) {
     int32_t v1 = (uint64_t)((int64_t)x * 0x66666667) >> 32;
     return (v1 >> 2) + ((uint32_t)v1 >> 31);

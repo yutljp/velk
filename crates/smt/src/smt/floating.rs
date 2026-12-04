@@ -1,8 +1,8 @@
 //! IEEE operations on the bit patterns held by scalar IR values.
 
 use super::{Value, constant, low};
-use velk_ir::ir::{Operation, Rounding};
-use velk_types::types::Precision;
+use vlk_ir::ir::{Operation, Rounding};
+use vlk_types::types::Precision;
 
 fn format_widths(precision: Precision) -> (u32, u32) {
     match precision {
@@ -73,9 +73,7 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
         Operation::FloatAbs(_) => {
             return Some(format!(
                 "(bvand {raw} {})",
-                constant(velk_ir::ir::semantics::mask(
-                    u32::from(precision.bits()) - 1
-                ))
+                constant(vlk_ir::ir::semantics::mask(u32::from(precision.bits()) - 1))
             ));
         }
         Operation::FloatEqual(_) | Operation::FloatLess(_) | Operation::FloatLessEqual(_) => {
@@ -153,7 +151,7 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
                 format!("((_ to_fp {exponent} {significand}) RNE 0.0)")
             };
             let minimum = if signed { 1u64 << (width - 1) } else { 0 };
-            let maximum = velk_ir::ir::semantics::mask(u32::from(width) - u32::from(signed));
+            let maximum = vlk_ir::ir::semantics::mask(u32::from(width) - u32::from(signed));
             let indefinite = 1u64 << (width - 1);
             let invalid =
                 format!("(or (fp.isNaN {a}) (fp.lt {rounded} {lower}) (fp.geq {rounded} {upper}))");

@@ -1,18 +1,18 @@
 use std::collections::HashSet;
 
-use velk_ir::ir::cfg::{live_in, live_outs, opaque, successors};
+use vlk_ir::ir::cfg::{live_in, live_outs, opaque, successors};
 
 use crate::passes::copies::{
     comparison_preserved, left_by_call, substitute_register_in_expression, truncated,
 };
-use velk_ir::ir::visit::{
+use vlk_ir::ir::visit::{
     children, children_mut, collect_reads, count_register, expr_width, faults, reads_memory,
     statement_registers,
 };
-use velk_ir::ir::{
+use vlk_ir::ir::{
     BinOp, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, TEMP_BASE, VALUE_BASE, VARIABLE_BASE,
 };
-use velk_types::types::CType;
+use vlk_types::types::CType;
 
 /// The most expression nodes a value may have to move into its reader.
 const VALUE_NODES: usize = 10;
@@ -63,7 +63,7 @@ fn allocated_frame_load(value: &Expr, ir: &FunctionIr, sp: u16) -> bool {
 /// Move single-use frame loads past independent memory accesses for the renderer
 /// to compare with its existing block transfers and aggregate assignments.
 pub fn frame_load_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if !ir.blocks.iter().flat_map(|block| &block.stmts).any(
         |stmt| matches!(stmt, Stmt::Assign { value, .. } if allocated_frame_load(value, ir, sp)),
     ) {
@@ -78,11 +78,11 @@ pub fn frame_load_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
 
 fn fold(ir: &mut FunctionIr, frame_loads: FrameLoads) {
     let types = crate::analysis::variables::types(ir);
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
     let chained = chained(ir);
-    let predecessors = velk_ir::ir::cfg::predecessor_counts(ir);
+    let predecessors = vlk_ir::ir::cfg::predecessor_counts(ir);
     let mut uses = std::collections::HashMap::<u16, usize>::new();
     let mut definitions = std::collections::HashMap::<u16, usize>::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -182,7 +182,7 @@ fn fold(ir: &mut FunctionIr, frame_loads: FrameLoads) {
                     || !matches!(value, Expr::Load { .. } | Expr::Select { .. })
                     || expr_width(&value) == Some(32)
                     || crate::ssa::ranges::of(&value).hi
-                        > velk_ir::ir::semantics::mask(u32::from(dest.width.min(32)))
+                        > vlk_ir::ir::semantics::mask(u32::from(dest.width.min(32)))
                 {
                     continue;
                 }
@@ -277,7 +277,7 @@ fn reader(
     live_out: &[HashSet<u16>],
     frame_loads: FrameLoads,
 ) -> Option<(usize, usize)> {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if size(value, sp) > VALUE_NODES || floats(value) {
         return None;
     }
@@ -404,7 +404,7 @@ pub fn substitute(stmt: &mut Stmt, dest: RegRef, value: &Expr) -> bool {
         return false;
     }
     let original_width = match stmt {
-        Stmt::Brif { lhs, rhs, .. } => Some(velk_ir::ir::semantics::operand_width(lhs, rhs)),
+        Stmt::Brif { lhs, rhs, .. } => Some(vlk_ir::ir::semantics::operand_width(lhs, rhs)),
         _ => None,
     };
     let width = expr_width(value).unwrap_or(64);
@@ -429,7 +429,7 @@ pub fn substitute(stmt: &mut Stmt, dest: RegRef, value: &Expr) -> bool {
         && matches!(value, Expr::Load { .. })
         && let (Expr::Reg { index, width: read }, Expr::Const(mask)) = (lhs.as_ref(), rhs.as_ref())
         && *index == dest.index
-        && *mask <= velk_ir::ir::semantics::mask(u32::from((*read).min(dest.width).min(width)))
+        && *mask <= vlk_ir::ir::semantics::mask(u32::from((*read).min(dest.width).min(width)))
     {
         **lhs = value.clone();
     }
@@ -450,7 +450,7 @@ pub fn substitute(stmt: &mut Stmt, dest: RegRef, value: &Expr) -> bool {
 /// mask and the constant both fit the value, whatever the widths of the
 /// read and the value: `(v7 & 0x4) != 0x0`.
 fn substitute_tested(tested: &mut Expr, other: &Expr, dest: RegRef, value: &Expr) {
-    let bits = velk_ir::ir::semantics::width(value).min(u32::from(dest.width));
+    let bits = vlk_ir::ir::semantics::width(value).min(u32::from(dest.width));
     let fits = |constant: u64| bits >= 64 || constant >> bits == 0;
     if let Expr::Bin {
         op: BinOp::And,

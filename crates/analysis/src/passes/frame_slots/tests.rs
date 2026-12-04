@@ -1,18 +1,18 @@
 use super::settle;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt};
 
 #[test]
 fn rounding_the_stack_pointer_moves_it_by_what_the_entry_alignment_fixes() {
     use super::{Stack, Step};
-    use velk_types::types::EntryAlignment;
+    use vlk_types::types::EntryAlignment;
     let stack = |isa, alignment: Option<(u64, u64)>| {
         let mut ir = FunctionIr::single_block(isa, Vec::new());
         ir.entry_alignment =
             alignment.map(|(residue, modulus)| EntryAlignment { residue, modulus });
         Stack::of(&ir)
     };
-    let sp = |isa| velk_arch::arch::stack_pointer(isa);
+    let sp = |isa| vlk_arch::arch::stack_pointer(isa);
     let with =
         |isa, op, constant: u64| Expr::bin(op, Expr::reg(sp(isa), 64), Expr::Const(constant));
     let round = |isa, bytes: u64| with(isa, BinOp::And, bytes.wrapping_neg());
@@ -177,7 +177,7 @@ fn locals_addressed_through_the_frame_pointer_settle() {
     settle(&mut ir);
 
     let reads_rbp = ir.blocks[0].stmts.iter().any(|stmt| {
-        velk_ir::ir::visit::statement_registers(stmt)
+        vlk_ir::ir::visit::statement_registers(stmt)
             .1
             .contains(&RBP)
     });
@@ -197,14 +197,14 @@ fn a_landing_pad_reads_its_call_sites_frame_through_the_frame_pointer() {
         at: None,
     };
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -246,7 +246,7 @@ fn a_landing_pad_reads_its_call_sites_frame_through_the_frame_pointer() {
             },
         ],
     );
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 0x40,
         stmts: vec![Stmt::Ret {
             value: Expr::Load {
@@ -262,7 +262,7 @@ fn a_landing_pad_reads_its_call_sites_frame_through_the_frame_pointer() {
     settle(&mut ir);
 
     let reads_rbp = ir.blocks[1].stmts.iter().any(|stmt| {
-        velk_ir::ir::visit::statement_registers(stmt)
+        vlk_ir::ir::visit::statement_registers(stmt)
             .1
             .contains(&RBP)
     });
@@ -283,10 +283,10 @@ fn deferred_call_memory_keeps_the_current_stack_frame() {
         vec![
             adjustment(-16),
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: velk_types::types::Convention::SysV,
+                convention: vlk_types::types::Convention::SysV,
                 args: Some(Vec::new()),
                 floats_named: true,
                 clobbers: Some(Default::default()),
@@ -329,10 +329,10 @@ fn direct_register_calls_keep_the_current_stack_frame() {
                     at: None,
                 },
                 Stmt::Call {
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
-                    convention: velk_types::types::Convention::Aapcs64,
+                    convention: vlk_types::types::Convention::Aapcs64,
                     args: Some(Vec::new()),
                     floats_named: true,
                     clobbers: Some(Default::default()),
@@ -372,13 +372,13 @@ fn code_after_a_landing_pad_reads_the_frame_through_the_frame_pointer() {
         at: None,
     };
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
         clobbers: None,
         abi: None,
         via: None,
@@ -420,14 +420,14 @@ fn code_after_a_landing_pad_reads_the_frame_through_the_frame_pointer() {
         ],
     );
     // The pad at 0x40 goes on to 0x50, which only the pad reaches.
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 0x40,
         stmts: vec![Stmt::Br {
             target: Some(0x50),
             at: None,
         }],
     });
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 0x50,
         stmts: vec![Stmt::Ret {
             value: Expr::Load {
@@ -443,7 +443,7 @@ fn code_after_a_landing_pad_reads_the_frame_through_the_frame_pointer() {
     settle(&mut ir);
 
     let reads_rbp = ir.blocks[2].stmts.iter().any(|stmt| {
-        velk_ir::ir::visit::statement_registers(stmt)
+        vlk_ir::ir::visit::statement_registers(stmt)
             .1
             .contains(&RBP)
     });

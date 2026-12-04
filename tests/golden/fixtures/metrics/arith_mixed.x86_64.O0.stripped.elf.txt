@@ -3,15 +3,15 @@
 0x2011e0 65 - unwind,prologue
 0x201230 23 - unwind,prologue
 0x201250 73 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011c0 -
 -- decompile
-/* velk pseudo-C: sub_2011c0 @ 0x2011c0 */
+/* vlk pseudo-C: sub_2011c0 @ 0x2011c0 */
 int32_t sub_2011c0(uint32_t a0, uint32_t a1, uint32_t a2) {
     return a0 + a1 + a2;
 }
@@ -28,7 +28,7 @@ fn <unnamed> @ 0x2011c0 (size 24)
 
 == 0x2011e0 -
 -- decompile
-/* velk pseudo-C: sub_2011e0 @ 0x2011e0 */
+/* vlk pseudo-C: sub_2011e0 @ 0x2011e0 */
 int32_t sub_2011e0(int32_t a0) {
     int32_t result = 0;
     for (int32_t i = 0; i < a0; i = (uint32_t)i + 1) {
@@ -59,7 +59,7 @@ fn <unnamed> @ 0x2011e0 (size 65)
 
 == 0x201230 -
 -- decompile
-/* velk pseudo-C: sub_201230 @ 0x201230 */
+/* vlk pseudo-C: sub_201230 @ 0x201230 */
 int32_t sub_201230(struct S1 *a0) {
     return a0->f_0 + a0->f_4;
 }
@@ -76,7 +76,7 @@ fn <unnamed> @ 0x201230 (size 23)
 
 == 0x201250 -
 -- decompile
-/* velk pseudo-C: sub_201250 @ 0x201250 */
+/* vlk pseudo-C: sub_201250 @ 0x201250 */
 int32_t sub_201250(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-18] */
     int32_t i; /* [sp-1c] */

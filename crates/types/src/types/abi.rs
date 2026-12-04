@@ -694,10 +694,10 @@ fn homogeneous(layout: &TypeLayout) -> Option<Vec<ClassPiece>> {
 /// The calling-convention profile whose classification rules are
 /// modelled for the target; an error for any other target.
 pub fn profile(
-    isa: velk_base::target::Isa,
-    format: velk_base::target::Format,
+    isa: vlk_base::target::Isa,
+    format: vlk_base::target::Format,
 ) -> Result<AbiProfile, AbiIssue> {
-    use velk_base::target::{Format, Isa};
+    use vlk_base::target::{Format, Isa};
     match (isa, format) {
         (Isa::X86_64, Format::Elf | Format::Raw) => Ok(AbiProfile::SysV),
         (Isa::X86_64, Format::Pe | Format::Coff) => Ok(AbiProfile::Win64),

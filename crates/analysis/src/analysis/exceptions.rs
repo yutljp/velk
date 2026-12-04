@@ -20,30 +20,27 @@ pub(super) fn exception_starts(
 /// handler selector in the next: its reads of them before writing them read
 /// those.
 pub(super) fn receive_exceptions(
-    blocks: &mut [velk_ir::ir::Block],
+    blocks: &mut [vlk_ir::ir::Block],
     pads: &HashSet<u64>,
-    isa: velk_base::target::Isa,
+    isa: vlk_base::target::Isa,
 ) {
     let (exception, selector) = match isa {
-        velk_base::target::Isa::I386 | velk_base::target::Isa::X86_64 => (0, 2),
-        velk_base::target::Isa::AArch64 | velk_base::target::Isa::RiscV64 => (0, 1),
-        velk_base::target::Isa::Mips32 => (2, 3),
-        velk_base::target::Isa::Arm32 | velk_base::target::Isa::Unsupported => return,
+        vlk_base::target::Isa::I386 | vlk_base::target::Isa::X86_64 => (0, 2),
+        vlk_base::target::Isa::AArch64 | vlk_base::target::Isa::RiscV64 => (0, 1),
+        vlk_base::target::Isa::Mips32 => (2, 3),
+        vlk_base::target::Isa::Arm32 | vlk_base::target::Isa::Unsupported => return,
     };
     for block in blocks
         .iter_mut()
         .filter(|block| pads.contains(&block.start))
     {
         let mut received = vec![
-            (
-                exception,
-                velk_ir::ir::Expr::reg(velk_ir::ir::EXCEPTION, 64),
-            ),
-            (selector, velk_ir::ir::Expr::reg(velk_ir::ir::SELECTOR, 64)),
+            (exception, vlk_ir::ir::Expr::reg(vlk_ir::ir::EXCEPTION, 64)),
+            (selector, vlk_ir::ir::Expr::reg(vlk_ir::ir::SELECTOR, 64)),
         ];
         for stmt in &mut block.stmts {
-            velk_ir::ir::visit::replace_reads(stmt, &received);
-            let written = velk_ir::ir::visit::statement_registers(stmt).0;
+            vlk_ir::ir::visit::replace_reads(stmt, &received);
+            let written = vlk_ir::ir::visit::statement_registers(stmt).0;
             received.retain(|(register, _)| !written.contains(register));
             if received.is_empty() {
                 break;

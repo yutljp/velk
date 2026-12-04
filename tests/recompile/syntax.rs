@@ -11,14 +11,14 @@ fn reference_text_cannot_end_a_comment() {
             at: None,
         }],
     );
-    let reference = velk::analysis::refs::Reference {
+    let reference = vlk::analysis::refs::Reference {
         addr: 0x2000,
         section: ".rodata".into(),
         text: Some("/* = %s */".into()),
         pointer: None,
         guid: None,
     };
-    let code = velk::render::render(&ir, &[reference], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[reference], &Default::default(), &[]);
     assert!(code.contains("/* ref: 0x2000 \"/* = %s * /\" */"), "{code}");
     run_printed(&code, "", "return reference_comment() != 7;");
 }
@@ -50,7 +50,7 @@ fn mixed_global_array_views_keep_byte_offsets() {
             },
         ],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[(0x2000, 16)]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[(0x2000, 16)]);
     assert_eq!(code.matches("/* address: 0x2000 */").count(), 1, "{code}");
     run_printed(
         &code,
@@ -83,11 +83,11 @@ fn global_accesses_wider_than_debug_objects_keep_neighboring_bytes() {
         ],
     );
     ir.debug_globals = vec![(0x2000, CType::I32, 4)];
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(0x2000, "object".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 8)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 8)]);
     assert_eq!(code.matches("/* address: 0x2000 */").count(), 1, "{code}");
     run_printed(
         &code,
@@ -109,7 +109,7 @@ fn global_address_bindings_preserve_record_members() {
 
 #[test]
 fn named_globals_are_shared_by_standalone_and_combined_functions() {
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(0x2000, "counter".into())].into(),
         ..Default::default()
     };
@@ -134,7 +134,7 @@ fn named_globals_are_shared_by_standalone_and_combined_functions() {
             at: None,
         });
         let ir = synthetic_ir(name, vec![], CType::U64, stmts);
-        let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 4)]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 4)]);
         assert_eq!(
             code.matches("extern uint32_t counter;").count(),
             1,
@@ -144,7 +144,7 @@ fn named_globals_are_shared_by_standalone_and_combined_functions() {
         assert!(!code.contains("*counter"), "{code}");
         combined.push_str(&code);
     }
-    let code = velk::render::combine(&combined);
+    let code = vlk::render::combine(&combined);
     assert_eq!(
         code.matches("extern uint32_t counter;").count(),
         1,
@@ -181,7 +181,7 @@ fn inferred_global_arrays_have_no_invented_bound() {
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[(0x2000, 16)]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[(0x2000, 16)]);
     assert!(
         code.contains("extern uint32_t g_2000[]; /* address: 0x2000 */"),
         "{code}"
@@ -215,13 +215,13 @@ fn combined_globals_reconcile_access_widths_arrays_and_local_names() {
             "uint64_t offset_value(void) { return middle; }",
         ),
     ] {
-        code.push_str(&format!("/* velk prelude */\n{declaration}\n/* end velk prelude */\n/* velk pseudo-C: combined @ 0x0 */\n{function}\n"));
+        code.push_str(&format!("/* vlk prelude */\n{declaration}\n/* end vlk prelude */\n/* vlk pseudo-C: combined @ 0x0 */\n{function}\n"));
     }
-    code.push_str("/* velk prelude */\n#include <stdint.h>\n/* end velk prelude */\nuint64_t forwarded(uint64_t counter) { return counter; }\n");
-    let code = velk::render::combine(&code);
+    code.push_str("/* vlk prelude */\n#include <stdint.h>\n/* end vlk prelude */\nuint64_t forwarded(uint64_t counter) { return counter; }\n");
+    let code = vlk::render::combine(&code);
     assert_eq!(code.matches("/* address: 0x2000 */").count(), 1, "{code}");
     assert!(code.contains("extern uint64_t counter_2000[];"), "{code}");
-    assert_eq!(velk::render::combine(&code), code);
+    assert_eq!(vlk::render::combine(&code), code);
     run_printed(
         &code,
         "uint64_t counter_2000[] = {73, 99};",
@@ -233,9 +233,9 @@ fn combined_globals_reconcile_access_widths_arrays_and_local_names() {
 fn combined_global_record_arrays_share_types_in_dependency_order() {
     let mut code = String::new();
     for name in ["read_first", "read_second"] {
-        code.push_str(&format!("/* velk prelude */\nstruct outer {{ struct z_inner value; }};\n\nstruct z_inner {{ uint64_t number; }};\n\nextern struct outer objects[]; /* address: 0x2000 */\n/* end velk prelude */\nuint64_t {name}(void) {{ return objects[0].value.number; }}\n"));
+        code.push_str(&format!("/* vlk prelude */\nstruct outer {{ struct z_inner value; }};\n\nstruct z_inner {{ uint64_t number; }};\n\nextern struct outer objects[]; /* address: 0x2000 */\n/* end vlk prelude */\nuint64_t {name}(void) {{ return objects[0].value.number; }}\n"));
     }
-    let code = velk::render::combine(&code);
+    let code = vlk::render::combine(&code);
     assert_eq!(code.matches("struct z_inner {").count(), 1, "{code}");
     assert_eq!(
         code.matches("extern struct outer objects[];").count(),
@@ -260,16 +260,16 @@ fn recompile_binds_the_target_entry_stack_pointer() {
             vec![Stmt::Ret {
                 value: Expr::bin(
                     BinOp::Add,
-                    Expr::reg(velk::arch::stack_pointer(isa), 64),
+                    Expr::reg(vlk::arch::stack_pointer(isa), 64),
                     Expr::Const(24),
                 ),
                 at: None,
             }],
         );
         ir.isa = isa;
-        ir.convention = Convention::of(isa, velk::target::Format::Elf, false);
+        ir.convention = Convention::of(isa, vlk::target::Format::Elf, false);
         let candidate = printed_candidate(ir, vec![vec![]]);
-        assert!(candidate.code.contains("= velk_entry_stack_pointer();"));
+        assert!(candidate.code.contains("= vlk_entry_stack_pointer();"));
         check_candidates("entry-stack-pointer", vec![candidate], Mode::Registers, &[]);
     }
 }
@@ -316,7 +316,7 @@ pub(super) fn run_printed(code: &str, support: &str, assertions: &str) {
         &source,
         format!(
             "{HEADER}{}\n{support}\nint main(void) {{ {assertions} }}",
-            velk::render::combine(code)
+            vlk::render::combine(code)
         ),
     )
     .expect("the generated test files must be writable");
@@ -362,11 +362,11 @@ fn typed_global_objects_preserve_signed_bits_and_stores() {
             }],
         );
         ir.debug_globals = vec![(0x2000, CType::I32, 4)];
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             data: [(0x2000, "object".into())].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 4)]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 4)]);
         assert!(code.contains("extern int32_t object;"), "{code}");
         assert!(code.contains("/* address: 0x2000 */"), "{code}");
         run_printed(
@@ -419,7 +419,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
             at: None,
         }],
     );
-    ir.definitions = vec![velk::types::Definition {
+    ir.definitions = vec![vlk::types::Definition {
         name: "struct item".into(),
         members: vec![
             "uint64_t tag;".into(),
@@ -435,7 +435,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
     ir.members = ["tag", "value", "count"]
         .iter()
         .enumerate()
-        .map(|(i, name)| velk::types::Member {
+        .map(|(i, name)| vlk::types::Member {
             structure: "item".into(),
             offset: i as i64 * 8,
             name: (*name).into(),
@@ -448,11 +448,11 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
         CType::Array(Box::new(CType::Named("struct item".into()))),
         72,
     )];
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(0x2000, "items".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
     assert!(code.contains("items[i].value"), "{code}");
     assert!(!code.contains("(uint8_t *)"), "{code}");
     run_printed(
@@ -463,8 +463,8 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
     ir.params[0].ty = CType::I32;
     ir.blocks[0].stmts = vec![
         Stmt::Assign {
-            dest: velk::ir::RegRef {
-                index: velk::ir::VARIABLE_BASE,
+            dest: vlk::ir::RegRef {
+                index: vlk::ir::VARIABLE_BASE,
                 width: 64,
             },
             value: Expr::bin(
@@ -482,7 +482,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
                 addr: Box::new(Expr::bin(
                     BinOp::Add,
                     Expr::Const(0x2008),
-                    Expr::reg(velk::ir::VARIABLE_BASE, 64),
+                    Expr::reg(vlk::ir::VARIABLE_BASE, 64),
                 )),
                 width: 8,
                 signed: false,
@@ -490,7 +490,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
             at: None,
         },
     ];
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
     assert!(code.contains("].value"), "{code}");
     assert!(!code.contains("(uint8_t *)"), "{code}");
     run_printed(
@@ -506,7 +506,7 @@ fn typed_global_struct_arrays_preserve_field_offsets() {
         unreachable!()
     };
     **lhs = Expr::reg(7, 64);
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 72)]);
     assert!(!code.contains("].value"), "{code}");
 }
 
@@ -525,7 +525,7 @@ fn float_register_integer_reads_preserve_bits() {
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains(".bits"), "{code}");
     run_printed(
         &code,
@@ -549,7 +549,7 @@ fn nonfinite_float_literals_preserve_bits() {
                 at: None,
             }],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(!code.contains("NaN"), "{code}");
         assert!(code.contains(".bits"), "{code}");
         run_printed(
@@ -574,16 +574,16 @@ fn stack_pointer_reads_use_explicit_target_state() {
         ir.blocks[0].stmts.push(Stmt::Ret {
             value: Expr::bin(
                 BinOp::And,
-                Expr::reg(velk::arch::stack_pointer(isa), 64),
+                Expr::reg(vlk::arch::stack_pointer(isa), 64),
                 Expr::Const(255),
             ),
             at: None,
         });
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
-        assert!(code.contains("= velk_entry_stack_pointer();"), "{code}");
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
+        assert!(code.contains("= vlk_entry_stack_pointer();"), "{code}");
         run_printed(
             &code,
-            "uint64_t velk_entry_stack_pointer(void) { return 0x1234; }",
+            "uint64_t vlk_entry_stack_pointer(void) { return 0x1234; }",
             "return stack_bits() != 0x34;",
         );
     }
@@ -612,7 +612,7 @@ fn byte_offsets_convert_to_the_destination_pointer_type() {
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("return (uint64_t *)"), "{code}");
     run_printed(
         &code,
@@ -634,13 +634,13 @@ fn pointer_values_used_as_stack_indices_are_integer_offsets() {
         .collect();
     statements.push(Stmt::Call {
         abi: None,
-        kind: velk::types::CallKind::Invoke,
+        kind: vlk::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,
         args: Some(vec![Expr::bin(BinOp::Add, stack, Expr::reg(7, 64))]),
         floats_named: false,
-        outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+        outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -662,11 +662,11 @@ fn pointer_values_used_as_stack_indices_are_integer_offsets() {
         CType::U64,
         statements,
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "check_local".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("(uintptr_t)index"), "{code}");
     run_printed(
         &format!("uint64_t check_local(uint8_t *);\n{code}"),
@@ -690,7 +690,7 @@ fn stack_pointer_assignments_keep_pointer_bits() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: 4,
                     width: 64,
                 },
@@ -703,11 +703,11 @@ fn stack_pointer_assignments_keep_pointer_bits() {
             },
         ],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("rsp = (uintptr_t)p;"), "{code}");
     run_printed(
         &code,
-        "uint64_t velk_entry_stack_pointer(void) { return 0; }",
+        "uint64_t vlk_entry_stack_pointer(void) { return 0; }",
         "return stack_assignment((uint8_t *)(uintptr_t)0x1234) != 0x34;",
     );
 }
@@ -727,11 +727,11 @@ fn indirect_exit_calls_a_function_address() {
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
-    assert!(code.contains("return velk_jump_target(target);"), "{code}");
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
+    assert!(code.contains("return vlk_jump_target(target);"), "{code}");
     run_printed(
         &code,
-        "uint64_t velk_jump_target(uint64_t target) { return target == 0x1234 ? 73 : 0; }",
+        "uint64_t vlk_jump_target(uint64_t target) { return target == 0x1234 ? 73 : 0; }",
         "return indirect_exit(0x1234) != 73;",
     );
 }
@@ -760,12 +760,12 @@ fn branches_outside_the_function_use_a_target_adapter() {
             at: None,
         }],
     });
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(!code.contains("goto L_1234"), "{code}");
-    assert!(code.contains("velk_jump_target(0x1234)"), "{code}");
+    assert!(code.contains("vlk_jump_target(0x1234)"), "{code}");
     run_printed(
         &code,
-        "uint64_t velk_jump_target(uint64_t target) { return target == 0x1234 ? 73 : 0; }",
+        "uint64_t vlk_jump_target(uint64_t target) { return target == 0x1234 ? 73 : 0; }",
         "return external_branch(1) != 73 || external_branch(2) != 42;",
     );
 }
@@ -779,13 +779,13 @@ fn syscall_numbers_do_not_depend_on_host_macros() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Syscall,
+                kind: vlk::types::CallKind::Syscall,
                 target: None,
                 through: None,
                 convention: Convention::SyscallX86,
                 args: Some(vec![Expr::Const(60), Expr::Const(42)]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SyscallX86, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SyscallX86, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -796,7 +796,7 @@ fn syscall_numbers_do_not_depend_on_host_macros() {
             },
         ],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("linux_exit(42)"), "{code}");
     run_printed(
         &code,
@@ -814,18 +814,18 @@ fn exception_values_have_explicit_bindings() {
         vec![Stmt::Ret {
             value: Expr::bin(
                 BinOp::Add,
-                Expr::reg(velk::ir::EXCEPTION, 64),
-                Expr::reg(velk::ir::SELECTOR, 64),
+                Expr::reg(vlk::ir::EXCEPTION, 64),
+                Expr::reg(vlk::ir::SELECTOR, 64),
             ),
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
-    assert!(code.contains("velk_exception_value()"), "{code}");
-    assert!(code.contains("velk_exception_selector()"), "{code}");
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
+    assert!(code.contains("vlk_exception_value()"), "{code}");
+    assert!(code.contains("vlk_exception_selector()"), "{code}");
     run_printed(
         &code,
-        "uint64_t velk_exception_value(void) { return 71; } uint64_t velk_exception_selector(void) { return 2; }",
+        "uint64_t vlk_exception_value(void) { return 71; } uint64_t vlk_exception_selector(void) { return 2; }",
         "return exception_values() != 73;",
     );
     let ir = synthetic_ir(
@@ -836,18 +836,18 @@ fn exception_values_have_explicit_bindings() {
             signed: false,
         }),
         vec![Stmt::Ret {
-            value: Expr::reg(velk::ir::EXCEPTION, 64),
+            value: Expr::reg(vlk::ir::EXCEPTION, 64),
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(
-        code.contains("return (uint8_t *)velk_exception_value();"),
+        code.contains("return (uint8_t *)vlk_exception_value();"),
         "{code}"
     );
     run_printed(
         &code,
-        "uint64_t velk_exception_value(void) { return 0x1234; }",
+        "uint64_t vlk_exception_value(void) { return 0x1234; }",
         "return (uintptr_t)exception_pointer() != 0x1234;",
     );
 }
@@ -860,8 +860,8 @@ fn taken_callees_accept_arguments_and_return_values() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
-                    index: velk::ir::VARIABLE_BASE,
+                dest: vlk::ir::RegRef {
+                    index: vlk::ir::VARIABLE_BASE,
                     width: 64,
                 },
                 value: Expr::Const(0x1234_5678_9abc_def0),
@@ -869,13 +869,13 @@ fn taken_callees_accept_arguments_and_return_values() {
             },
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1234_5678_9abc_def0),
                 through: None,
                 convention: Convention::SysV,
                 args: Some(vec![Expr::Const(73)]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -884,17 +884,17 @@ fn taken_callees_accept_arguments_and_return_values() {
                 value: Expr::bin(
                     BinOp::Add,
                     Expr::reg(0, 64),
-                    Expr::reg(velk::ir::VARIABLE_BASE, 64),
+                    Expr::reg(vlk::ir::VARIABLE_BASE, 64),
                 ),
                 at: None,
             },
         ],
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1234_5678_9abc_def0, "callee".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("uint64_t callee();"), "{code}");
     run_printed(
         &code,
@@ -912,13 +912,13 @@ fn unknown_call_targets_have_explicit_bindings() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: None,
                 through: None,
                 convention: Convention::SysV,
                 args: Some(vec![]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -929,16 +929,16 @@ fn unknown_call_targets_have_explicit_bindings() {
             },
         ],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
-    assert!(code.contains("velk_dynamic_call_target()"), "{code}");
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
+    assert!(code.contains("vlk_dynamic_call_target()"), "{code}");
     run_printed(
         &code,
-        "static uint64_t answer(void) { return 73; } uint64_t velk_dynamic_call_target(void) { return (uintptr_t)answer; }",
+        "static uint64_t answer(void) { return 73; } uint64_t vlk_dynamic_call_target(void) { return (uintptr_t)answer; }",
         "return unknown_call() != 73;",
     );
 }
 
-pub(super) fn return_types(symbols: &velk::render::Symbols) -> BTreeMap<String, CType> {
+pub(super) fn return_types(symbols: &vlk::render::Symbols) -> BTreeMap<String, CType> {
     symbols
         .function_returns
         .iter()
@@ -1020,7 +1020,7 @@ fn library_allocation_calls_have_pointer_prototypes() {
 fn structure_pointer_returns_do_not_define_structure_tags() {
     let code = "#include <dirent.h>\nstruct dirent *read_directory(DIR *directory) {\n    return readdir(directory);\n}\n";
     assert!(defined_types(code).is_empty());
-    assert!(renamed(code, 7).contains("struct dirent *velk_f7(DIR *directory) {"));
+    assert!(renamed(code, 7).contains("struct dirent *vlk_f7(DIR *directory) {"));
     let scratch = scratch_dir("syntax-structure-return");
     let returns = [(
         "readdir".into(),
@@ -1043,13 +1043,13 @@ fn library_pointer_arguments_preserve_address_bits() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
                 args: Some(vec![Expr::reg(7, 64)]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -1060,12 +1060,12 @@ fn library_pointer_arguments_preserve_address_bits() {
             },
         ],
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "atoi".into())].into(),
         function_returns: [(0x1000, CType::I32)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("atoi((const char *)address)"), "{code}");
     let scratch = scratch_dir("syntax-library-pointer-argument");
     assert_eq!(
@@ -1170,7 +1170,7 @@ fn large_fixture_syntax_with_compiler(compiler: &Path, name: &str) {
     ] {
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture))
             .expect("the compiled fixture must be readable");
-        let symbols = velk::render::callee_names(binary.program());
+        let symbols = vlk::render::callee_names(binary.program());
         let returns = return_types(&symbols);
         let scratch = scratch_dir(&format!("syntax-{name}-{fixture}"));
         for address in addresses {
@@ -1187,7 +1187,7 @@ fn large_fixture_syntax_with_compiler(compiler: &Path, name: &str) {
 fn arm64_language_atomic_addresses_compile() {
     for fixture in ["go_probe_arm64", "go_stripped_arm64"] {
         let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
-        let symbols = velk::render::callee_names(binary.program());
+        let symbols = vlk::render::callee_names(binary.program());
         let scratch = scratch_dir(&format!("syntax-atomic-{fixture}"));
         let code = binary.decompile(0x527d0, None, None).unwrap();
         let error = check(&code, &scratch.join("function.c"), &return_types(&symbols));
@@ -1198,7 +1198,7 @@ fn arm64_language_atomic_addresses_compile() {
 #[test]
 fn arm64_language_library_types_and_stack_addresses_compile() {
     let mut binary = Binary::open(&common::fixtures_dir().join("rust_probe_arm64")).unwrap();
-    let symbols = velk::render::callee_names(binary.program());
+    let symbols = vlk::render::callee_names(binary.program());
     let scratch = scratch_dir("syntax-arm64-rust");
     for address in [
         0x100001b30,
@@ -1263,7 +1263,7 @@ pub(super) fn scan(fixtures: &[PathBuf], name: &str) {
             Binary::open(&common::fixtures_dir().join(fixture)).expect("fixture opens");
         let mut functions: Vec<_> = binary.image().functions.values().cloned().collect();
         functions.sort_by_key(|function| function.addr);
-        let symbols = velk::render::callee_names(binary.program());
+        let symbols = vlk::render::callee_names(binary.program());
         let returns = return_types(&symbols);
         let mut compiled = 0;
         let mut unavailable = 0;
@@ -1368,7 +1368,7 @@ fn syntax_batches_preserve_individual_failures() {
 fn calls_to_declared_callees_pass_and_return_declared_types() {
     let mut binary =
         Binary::open(&common::fixtures_dir().join("metrics/calls.x86_64.O0.debug.elf")).unwrap();
-    let mut prelude = velk::render::Prelude::default();
+    let mut prelude = vlk::render::Prelude::default();
     let mut bodies = String::new();
     for name in [
         "is_even",
@@ -1423,15 +1423,15 @@ fn declared_calls_convert_arguments_and_zero_extend_integer_results() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention,
                     args: Some(vec![Expr::reg(convention.arguments()[0], 64)]),
                     floats_named: false,
-                    outputs: vec![velk::ir::CallOutput {
+                    outputs: vec![vlk::ir::CallOutput {
                         register: result,
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: result,
                             width: 64,
                         },
@@ -1450,18 +1450,18 @@ fn declared_calls_convert_arguments_and_zero_extend_integer_results() {
         ir.convention = convention;
         ir.callee_signatures.insert(
             0x1000,
-            velk::types::DeclaredSignature {
+            vlk::types::DeclaredSignature {
                 params: vec![("x".into(), CType::I32)],
                 ret: CType::I32,
                 variadic: false,
-                abi: Err(velk::types::AbiIssue::UnknownLayout),
+                abi: Err(vlk::types::AbiIssue::UnknownLayout),
             },
         );
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, "callee".into())].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("int32_t callee(int32_t);"), "{code}");
         run_printed(
             &code,
@@ -1471,7 +1471,7 @@ fn declared_calls_convert_arguments_and_zero_extend_integer_results() {
         let signature = ir.callee_signatures.get_mut(&0x1000).unwrap();
         signature.params[0].1 = CType::pointer_to(CType::I32);
         signature.ret = CType::pointer_to(CType::I32);
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("int32_t *callee(int32_t *);"), "{code}");
         run_printed(
             &code,
@@ -1498,7 +1498,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
             "union_middle",
             "union_last",
         ] {
-            let sp = velk::arch::stack_pointer(isa);
+            let sp = vlk::arch::stack_pointer(isa);
             let at =
                 |offset: i64| Expr::bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64));
             let load = |offset, width| Expr::Load {
@@ -1506,7 +1506,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
                 width,
                 signed: false,
             };
-            let argument = Convention::of(isa, velk::target::Format::Elf, false).arguments()[0];
+            let argument = Convention::of(isa, vlk::target::Format::Elf, false).arguments()[0];
             let fields = if case.starts_with("union_") {
                 vec![(-16, 4), (-12, 4), (-8, 8)]
             } else {
@@ -1515,7 +1515,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
             let mut stmts = Vec::new();
             if case == "adjusted_dependent" {
                 stmts.push(Stmt::Assign {
-                    dest: velk::ir::RegRef {
+                    dest: vlk::ir::RegRef {
                         index: sp,
                         width: 64,
                     },
@@ -1579,16 +1579,16 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
                 "union_last" => Some((-8, 4)),
                 _ => None,
             };
-            let convention = Convention::of(isa, velk::target::Format::Elf, false);
+            let convention = Convention::of(isa, vlk::target::Format::Elf, false);
             stmts.push(Stmt::Call {
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention,
                 args: Some(vec![at(-16), Expr::reg(argument, 64)]),
                 floats_named: false,
                 abi: None,
-                outputs: velk::ir::fallback_call_outputs(convention, None),
+                outputs: vlk::ir::fallback_call_outputs(convention, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -1611,11 +1611,11 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
                 stmts,
             );
             ir.isa = isa;
-            ir.convention = Convention::of(isa, velk::target::Format::Elf, false);
-            let mut symbols = velk::render::Symbols::default();
+            ir.convention = Convention::of(isa, vlk::target::Format::Elf, false);
+            let mut symbols = vlk::render::Symbols::default();
             symbols.functions.insert(0x1000, "inspect_bytes".into());
             symbols.function_returns.insert(0x1000, CType::I64);
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             assert_eq!(
                 code.contains("__typeof__"),
                 matches!(
@@ -1649,7 +1649,7 @@ fn printed_stack_aggregate_initializers_preserve_every_byte() {
             support.push_str("return 0; }");
             if case == "adjusted_dependent" {
                 support.push_str(
-                    "uint64_t velk_entry_stack_pointer(void) { return UINT64_C(0x100000); }",
+                    "uint64_t vlk_entry_stack_pointer(void) { return UINT64_C(0x100000); }",
                 );
             }
             let code = format!("int64_t inspect_bytes(void *, uint64_t);\n{code}");
@@ -1676,7 +1676,7 @@ fn standalone_loops_declare_imports_and_boolean_types() {
     for target in [0x1000, 0x2000] {
         ir.blocks[0].stmts.push(Stmt::Call {
             abi: None,
-            kind: velk::types::CallKind::Invoke,
+            kind: vlk::types::CallKind::Invoke,
             target: Some(target),
             through: None,
             convention: Convention::SysV,
@@ -1692,7 +1692,7 @@ fn standalone_loops_declare_imports_and_boolean_types() {
         target: Some(0),
         at: None,
     });
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [
             (0x1000, "unknown_import".into()),
             (0x2000, "__stack_chk_fail".into()),
@@ -1701,7 +1701,7 @@ fn standalone_loops_declare_imports_and_boolean_types() {
         function_returns: [(0x2000, CType::Void)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("bool import_loop"), "{code}");
     assert!(code.contains("#include <stdbool.h>"), "{code}");
     assert!(code.contains("void (__stack_chk_fail)(void);"), "{code}");
@@ -1723,7 +1723,7 @@ fn standalone_loops_declare_imports_and_boolean_types() {
 
 #[test]
 fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() {
-    let pointer = velk::ir::VARIABLE_BASE;
+    let pointer = vlk::ir::VARIABLE_BASE;
     let mut ir = synthetic_ir(
         "recursive_count",
         vec![Param {
@@ -1746,7 +1746,7 @@ fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() 
         start: 16,
         stmts: vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: pointer,
                     width: 64,
                 },
@@ -1755,13 +1755,13 @@ fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() 
             },
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0),
                 through: None,
                 convention: Convention::SysV,
                 args: Some(vec![Expr::reg(pointer, 64)]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -1783,11 +1783,11 @@ fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() 
             at: None,
         }],
     });
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0, "recursive_count".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     let scratch = scratch_dir("standalone-recursive-call");
     assert_eq!(
         check(&code, &scratch.join("function.c"), &BTreeMap::new()),
@@ -1803,11 +1803,11 @@ fn standalone_recursive_calls_convert_pointer_arguments_to_integer_parameters() 
 
 #[test]
 fn combined_generic_callees_use_the_printed_function_definition() {
-    let declaration = "/* velk prelude */\n#include <stdint.h>\n\nuint64_t known_callee();\n/* end velk prelude */\n";
+    let declaration = "/* vlk prelude */\n#include <stdint.h>\n\nuint64_t known_callee();\n/* end vlk prelude */\n";
     let caller = "int32_t known_caller(void) {\n    return known_callee();\n}\n";
     let callee = "int32_t known_callee(void) {\n    return -7;\n}\n";
     for body in [format!("{caller}{callee}"), format!("{callee}{caller}")] {
-        let code = velk::render::combine(&format!("{declaration}{body}"));
+        let code = vlk::render::combine(&format!("{declaration}{body}"));
         assert!(code.contains("int32_t known_callee(void);"), "{code}");
         assert!(!code.contains("uint64_t known_callee();"), "{code}");
         let scratch = scratch_dir("combined-callee-definitions");
@@ -1843,7 +1843,7 @@ fn standalone_recursive_narrow_returns_zero_extend_before_wide_uses() {
         stmts: vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0),
                 through: None,
                 convention: Convention::SysV,
@@ -1853,7 +1853,7 @@ fn standalone_recursive_narrow_returns_zero_extend_before_wide_uses() {
                     Expr::Const(1),
                 )]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
@@ -1871,11 +1871,11 @@ fn standalone_recursive_narrow_returns_zero_extend_before_wide_uses() {
             at: None,
         }],
     });
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0, "recursive_narrow".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     let scratch = scratch_dir("standalone-recursive-width");
     assert_eq!(
         check(&code, &scratch.join("function.c"), &BTreeMap::new()),
@@ -1915,28 +1915,28 @@ fn unnamed_callees_keep_recorded_floating_returns() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
                 args: Some(vec![]),
                 floats_named: false,
-                outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+                outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
                 clobbers: None,
                 via: None,
                 at: None,
             },
             Stmt::Ret {
-                value: Expr::reg(velk::arch::x86::XMM0, 64),
+                value: Expr::reg(vlk::arch::x86::XMM0, 64),
                 at: None,
             },
         ],
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         function_returns: [(0x1000, CType::Named("double".into()))].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("double sub_1000();"), "{code}");
     let scratch = scratch_dir("unnamed-floating-return");
     assert_eq!(
@@ -1953,14 +1953,14 @@ fn unnamed_callees_keep_recorded_floating_returns() {
 
 #[test]
 fn combined_definitions_convert_pointer_integer_arguments_and_keep_promoted_parameters() {
-    let declarations = "/* velk prelude */\n#include <stdint.h>\nuint64_t bits();\nuint64_t memory();\nuint64_t narrow();\n/* end velk prelude */\n";
+    let declarations = "/* vlk prelude */\n#include <stdint.h>\nuint64_t bits();\nuint64_t memory();\nuint64_t narrow();\n/* end vlk prelude */\n";
     let caller = "uint64_t caller(void *p, uintptr_t x) {\n uint64_t c = 257, s = 65537;\n return bits(p) + memory(x) + narrow(c, s, 1.5f, p);\n}\n";
     let definitions = "uint64_t bits(uint64_t x) {\n return x != 0;\n}\nuint64_t memory(void *p) {\n return p != 0;\n}\nuint64_t narrow(unsigned char c, unsigned short s, float f, _Bool b) {\n return c + s + (uint64_t)f + b;\n}\n";
     for body in [
         format!("{caller}{definitions}"),
         format!("{definitions}{caller}"),
     ] {
-        let code = velk::render::combine(&format!("{declarations}{body}"));
+        let code = vlk::render::combine(&format!("{declarations}{body}"));
         assert!(
             code.contains("uint64_t narrow(unsigned char c, unsigned short s, float f, _Bool b);"),
             "{code}"

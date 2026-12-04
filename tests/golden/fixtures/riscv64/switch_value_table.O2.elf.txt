@@ -1,14 +1,14 @@
 # riscv64/switch_value_table.O2.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x1118c 28 dispatch symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint8_t _Lswitch_table_dispatch[]; /* address: 0x10158 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1118c dispatch
 -- decompile
-/* velk pseudo-C: dispatch @ 0x1118c */
+/* vlk pseudo-C: dispatch @ 0x1118c */
 /* ref: 0x10158 .rodata */
 int dispatch(int x) {
     int32_t v1 = (uint32_t)x - 10;

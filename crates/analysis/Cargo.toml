@@ -1,5 +1,5 @@
 [package]
-name = "velk-analysis"
+name = "vlk-analysis"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -17,20 +17,20 @@ rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
 yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.5.0"
-velk-arch = { path = "../arch" }
-velk-base = { path = "../base" }
-velk-ir = { path = "../ir" }
-velk-loader = { path = "../loader" }
-velk-program = { path = "../program" }
-velk-prototypes = { path = "../prototypes" }
-velk-types = { path = "../types" }
+vlk-arch = { path = "../arch" }
+vlk-base = { path = "../base" }
+vlk-ir = { path = "../ir" }
+vlk-loader = { path = "../loader" }
+vlk-program = { path = "../program" }
+vlk-prototypes = { path = "../prototypes" }
+vlk-types = { path = "../types" }
 
 [dev-dependencies]
-velk-loader = { path = "../loader", features = ["testing"] }
-velk-eval = { path = "../eval" }
-velk-render = { path = "../render" }
-velk-smt = { path = "../smt" }
-velk = { path = "../.." }
+vlk-loader = { path = "../loader", features = ["testing"] }
+vlk-eval = { path = "../eval" }
+vlk-render = { path = "../render" }
+vlk-smt = { path = "../smt" }
+vlk = { path = "../.." }
 
 [lints]
 workspace = true

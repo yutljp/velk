@@ -3,10 +3,10 @@ volatile unsigned result;
 __attribute__((noinline)) int success(void) { result = 73; return 73; }
 __attribute__((noinline)) int failure(void) { result = 0; return 0; }
 __attribute__((noinline)) int password(const unsigned char *p) {
-    if (p[0] != 'v') return failure();
+    if (p[0] != 't') return failure();
     if (p[1] != 'e') return failure();
-    if (p[2] != 'l') return failure();
-    if (p[3] != 'k') return failure();
+    if (p[2] != 's') return failure();
+    if (p[3] != 't') return failure();
     return success();
 }
 __attribute__((noinline)) int checksum(const unsigned char *p) {

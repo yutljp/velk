@@ -1,14 +1,14 @@
 # metrics/switch_jumptable.x86_64.O2.debug.elf: elf x86_64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x2011c0 527 d7 symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g; /* address: 0x2023d0 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011c0 d7
 -- decompile
-/* velk pseudo-C: d7 @ 0x2011c0 */
+/* vlk pseudo-C: d7 @ 0x2011c0 */
 /* ref: 0x200158 .rodata */
 /* ref: 0x2023d0 .bss */
 int d7(int x) {

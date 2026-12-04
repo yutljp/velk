@@ -13,14 +13,14 @@ use std::rc::Rc;
 
 use crate::emulation::Memory;
 use crate::symbolic::{Inputs, Options, Report, Solver, invalid};
-use velk_base::error::{Error, Result};
-use velk_base::target::Isa;
-use velk_ir::ir::semantics;
-use velk_ir::ir::{Block, CallOutput, Cond, Expr, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_smt::smt;
-use velk_types::types::CallKind;
+use vlk_base::error::{Error, Result};
+use vlk_base::target::Isa;
+use vlk_ir::ir::semantics;
+use vlk_ir::ir::{Block, CallOutput, Cond, Expr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_smt::smt;
+use vlk_types::types::CallKind;
 
 /// An opaque 64-bit bit-vector value, optionally known without a solver query.
 #[derive(Clone)]
@@ -97,7 +97,7 @@ pub struct State {
     solver: Rc<RefCell<Solver>>,
     source_digest: [u8; 32],
     isa: Isa,
-    convention: velk_types::types::Convention,
+    convention: vlk_types::types::Convention,
     registers: BTreeMap<u16, Term>,
     memory: BTreeMap<u64, Term>,
     constraints: Vec<String>,
@@ -194,7 +194,7 @@ impl State {
             solver,
             source_digest: image.input_digest,
             isa: image.isa,
-            convention: velk_analysis::lift::convention_of(image, address),
+            convention: vlk_analysis::lift::convention_of(image, address),
             registers: BTreeMap::new(),
             memory: BTreeMap::new(),
             constraints: Vec::new(),
@@ -313,14 +313,14 @@ impl State {
                 .insert(register, Term::constant(memory.tls_base));
         }
         let stack = super::stack_top(image.isa)
-            - velk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
+            - vlk_types::types::Convention::of(image.isa, image.format, image.go).pushed_by_call()
                 as u64;
         self.registers.insert(
-            velk_arch::arch::stack_pointer(image.isa),
+            vlk_arch::arch::stack_pointer(image.isa),
             Term::constant(stack),
         );
         self.registers
-            .insert(velk_analysis::lift::execution::DIRECTION, Term::constant(0));
+            .insert(vlk_analysis::lift::execution::DIRECTION, Term::constant(0));
         for (&index, value) in &options.register_values {
             if !physical.contains(&index) {
                 return Err(invalid(format!("unknown physical register {index}")));
@@ -462,7 +462,7 @@ impl State {
                 base = base.max(end);
             }
         }
-        let width = velk_arch::arch::pointer_bytes(image.isa);
+        let width = vlk_arch::arch::pointer_bytes(image.isa);
         let strings = options
             .argv
             .iter()
@@ -1074,14 +1074,14 @@ impl State {
                 return Err(invalid("invalid extension width").into());
             }
             Expr::Apply {
-                op: velk_ir::ir::Operation::Undefined,
+                op: vlk_ir::ir::Operation::Undefined,
                 ..
             } => return Err(invalid("undefined operation result").into()),
             _ => {}
         }
         let mut operands = Vec::new();
         let mut all_concrete = true;
-        for child in velk_ir::ir::visit::children(expression) {
+        for child in vlk_ir::ir::visit::children(expression) {
             let value = match self.eval(binary, child) {
                 Ok(value) => value,
                 Err(error) => return Err(error),
@@ -1120,21 +1120,21 @@ impl State {
             && (args.len() != op.arity()
                 || !matches!(
                     op,
-                    velk_ir::ir::Operation::Narrow(16 | 32 | 64)
-                        | velk_ir::ir::Operation::Pack {
+                    vlk_ir::ir::Operation::Narrow(16 | 32 | 64)
+                        | vlk_ir::ir::Operation::Pack {
                             from: 16 | 32 | 64,
                             ..
                         }
-                        | velk_ir::ir::Operation::CountLeadingZeros(8 | 16 | 32 | 64)
-                        | velk_ir::ir::Operation::InterleaveLow(8 | 16 | 32)
-                        | velk_ir::ir::Operation::InterleaveHigh(8 | 16 | 32)
-                        | velk_ir::ir::Operation::Widen {
+                        | vlk_ir::ir::Operation::CountLeadingZeros(8 | 16 | 32 | 64)
+                        | vlk_ir::ir::Operation::InterleaveLow(8 | 16 | 32)
+                        | vlk_ir::ir::Operation::InterleaveHigh(8 | 16 | 32)
+                        | vlk_ir::ir::Operation::Widen {
                             bits: 8 | 16 | 32,
                             ..
                         }
-                        | velk_ir::ir::Operation::SumLanes(8 | 16 | 32 | 64)
-                        | velk_ir::ir::Operation::Lanes(
-                            velk_ir::ir::LaneOp::Add | velk_ir::ir::LaneOp::ShiftRight,
+                        | vlk_ir::ir::Operation::SumLanes(8 | 16 | 32 | 64)
+                        | vlk_ir::ir::Operation::Lanes(
+                            vlk_ir::ir::LaneOp::Add | vlk_ir::ir::LaneOp::ShiftRight,
                             8 | 16 | 32 | 64
                         )
                 ))
@@ -1150,10 +1150,10 @@ impl State {
         let is_division = matches!(
             expression,
             Expr::Bin {
-                op: velk_ir::ir::BinOp::DivU
-                    | velk_ir::ir::BinOp::DivS
-                    | velk_ir::ir::BinOp::ModU
-                    | velk_ir::ir::BinOp::ModS,
+                op: vlk_ir::ir::BinOp::DivU
+                    | vlk_ir::ir::BinOp::DivS
+                    | vlk_ir::ir::BinOp::ModU
+                    | vlk_ir::ir::BinOp::ModS,
                 ..
             }
         );
@@ -1233,7 +1233,7 @@ impl State {
                     kind: CallKind::Tail,
                     target: Some(target),
                     through: None,
-                    convention: velk_analysis::lift::convention_of(binary.image(), target),
+                    convention: vlk_analysis::lift::convention_of(binary.image(), target),
                     args: None,
                     floats_named: false,
                     abi: None,
@@ -1275,7 +1275,7 @@ impl State {
                     .is_some_and(|function| {
                         function
                             .sources
-                            .contains(&velk_loader::loader::NameSource::Plt)
+                            .contains(&vlk_loader::loader::NameSource::Plt)
                     });
             if imported {
                 return Err(invalid(format!(
@@ -1300,7 +1300,7 @@ impl State {
                 value: Expr::Const(address),
                 ..
             } = &statement
-                && dest.index == velk_analysis::lift::execution::ADDRESS
+                && dest.index == vlk_analysis::lift::execution::ADDRESS
             {
                 self.address = *address;
                 if until.contains(address) {
@@ -1361,8 +1361,8 @@ impl State {
     ) -> Evaluation<Option<Step>> {
         match statement {
             Stmt::Assign { dest, value, .. } => {
-                if dest.index == velk_analysis::lift::execution::ADDRESS {
-                    self.path.push(velk_base::addr::format(self.address));
+                if dest.index == vlk_analysis::lift::execution::ADDRESS {
+                    self.path.push(vlk_base::addr::format(self.address));
                 } else {
                     let value = match self.eval(binary, value) {
                         Ok(value) => value,
@@ -1578,11 +1578,11 @@ impl State {
                     Ok(value) => value,
                     Err(error) => return Err(error),
                 };
-                self.registers.insert(velk_arch::arch::RETURN, value);
+                self.registers.insert(vlk_arch::arch::RETURN, value);
                 return self.return_from_call(binary, /* machine_return */ true);
             }
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Atomic { op, width, .. },
+                instruction: vlk_ir::ir::MachineInstruction::Atomic { op, width, .. },
                 inputs,
                 outputs,
                 ..
@@ -1593,7 +1593,7 @@ impl State {
             }
             Stmt::Machine {
                 instruction:
-                    velk_ir::ir::MachineInstruction::ArmSystem {
+                    vlk_ir::ir::MachineInstruction::ArmSystem {
                         register: 0x5e82,
                         write,
                     },
@@ -1601,7 +1601,7 @@ impl State {
                 outputs,
                 ..
             } if self.isa == Isa::AArch64 => {
-                let register = velk_arch::arch::aarch64::TPIDR_EL0;
+                let register = vlk_arch::arch::aarch64::TPIDR_EL0;
                 if *write {
                     let value = match self.eval(binary, &inputs[0]) {
                         Ok(value) => value,
@@ -1634,10 +1634,10 @@ impl State {
     fn atomic(
         &mut self,
         binary: &dyn crate::emulation::Executable,
-        op: velk_ir::ir::AtomicOp,
+        op: vlk_ir::ir::AtomicOp,
         width: u8,
         inputs: &[Expr],
-        outputs: &[velk_ir::ir::RegRef],
+        outputs: &[vlk_ir::ir::RegRef],
     ) -> Evaluation<()> {
         if !(1..=8).contains(&width) {
             return Err(invalid("invalid atomic memory width").into());
@@ -1672,7 +1672,7 @@ impl State {
         width: u8,
         address: u64,
         args: &[Term],
-        outputs: &[velk_ir::ir::RegRef],
+        outputs: &[vlk_ir::ir::RegRef],
     ) -> Evaluation<()> {
         let half = width / 2;
         if half == 0 || args.len() < 5 {
@@ -1796,13 +1796,13 @@ impl State {
     fn atomic_operation(
         &mut self,
         binary: &dyn crate::emulation::Executable,
-        op: velk_ir::ir::AtomicOp,
+        op: vlk_ir::ir::AtomicOp,
         width: u8,
         address: u64,
         args: &[Term],
-        outputs: &[velk_ir::ir::RegRef],
+        outputs: &[vlk_ir::ir::RegRef],
     ) -> Evaluation<()> {
-        use velk_ir::ir::AtomicOp;
+        use vlk_ir::ir::AtomicOp;
 
         let bits = u32::from(width) * 8;
         let evaluated = match self.eval(
@@ -2060,7 +2060,7 @@ impl State {
             };
             result
                 .arguments
-                .insert(index, velk_base::addr::format(chosen));
+                .insert(index, vlk_base::addr::format(chosen));
         }
         for (&address, term) in &self.input_memory {
             let chosen = match choose(term) {
@@ -2069,7 +2069,7 @@ impl State {
             };
             result
                 .memory
-                .insert(velk_base::addr::format(address), chosen as u8);
+                .insert(vlk_base::addr::format(address), chosen as u8);
         }
         for (&index, term) in &self.input_registers {
             let chosen = match choose(term) {
@@ -2078,7 +2078,7 @@ impl State {
             };
             result
                 .registers
-                .insert(index, velk_base::addr::format(chosen));
+                .insert(index, vlk_base::addr::format(chosen));
         }
         for byte in &self.stdout {
             let chosen = match choose(byte) {
@@ -2115,7 +2115,7 @@ impl State {
         let find: Vec<u64> = match options
             .find
             .iter()
-            .map(velk_base::addr::Word::value)
+            .map(vlk_base::addr::Word::value)
             .collect::<Result<_>>()
         {
             Ok(value) => value,
@@ -2124,7 +2124,7 @@ impl State {
         let avoid: Vec<u64> = match options
             .avoid
             .iter()
-            .map(velk_base::addr::Word::value)
+            .map(vlk_base::addr::Word::value)
             .collect::<Result<_>>()
         {
             Ok(value) => value,
@@ -2178,7 +2178,7 @@ impl State {
                     };
                     report.inputs = Some(inputs);
                     report.path = state.path;
-                    report.path.push(velk_base::addr::format(state.address));
+                    report.path.push(vlk_base::addr::format(state.address));
                     return Ok(report);
                 }
                 Step::Branch(states) => pending.extend(states.into_iter().rev()),
@@ -2190,7 +2190,7 @@ impl State {
                         Ok(value) => value,
                         Err(error) => return Err(error),
                     };
-                    let returned = match state.read_register(velk_arch::arch::RETURN) {
+                    let returned = match state.read_register(vlk_arch::arch::RETURN) {
                         Ok(value) => value,
                         Err(error) => return Err(error),
                     };
@@ -2282,7 +2282,7 @@ fn lift(program: &Program, address: u64) -> Result<Vec<Block>> {
     if size > 65536 {
         return Err(invalid("function code range exceeds 64 KiB"));
     }
-    match velk_analysis::lift::lift_for_execution(program, address, size, &HashSet::new()) {
+    match vlk_analysis::lift::lift_for_execution(program, address, size, &HashSet::new()) {
         Ok(blocks) => Ok(blocks),
         Err(error) => Err(invalid(format!("cannot lift 0x{address:x}: {error}"))),
     }
@@ -2293,7 +2293,7 @@ impl State {
         &mut self,
         binary: &dyn crate::emulation::Executable,
         target: u64,
-        convention: velk_types::types::Convention,
+        convention: vlk_types::types::Convention,
         kind: CallKind,
         outputs: &[CallOutput],
         until: &[u64],
@@ -2315,7 +2315,7 @@ impl State {
                     .filter(|function| {
                         function
                             .sources
-                            .contains(&velk_loader::loader::NameSource::Plt)
+                            .contains(&vlk_loader::loader::NameSource::Plt)
                     })
                     .and_then(|function| function.name.as_deref())
             });
@@ -2332,7 +2332,7 @@ impl State {
             let Some(first) = evidence.candidates.first() else {
                 return None;
             };
-            (evidence.certainty == velk_loader::loader::library::Certainty::Exact
+            (evidence.certainty == vlk_loader::loader::library::Certainty::Exact
                 && evidence
                     .candidates
                     .iter()
@@ -2369,8 +2369,7 @@ impl State {
         }
         if kind == CallKind::Tail {
             self.registers.retain(|index, _| {
-                *index < velk_ir::ir::TEMP_BASE
-                    || *index == velk_analysis::lift::execution::DIRECTION
+                *index < vlk_ir::ir::TEMP_BASE || *index == vlk_analysis::lift::execution::DIRECTION
             });
             self.cursor = Cursor {
                 blocks: Rc::from(blocks),
@@ -2379,7 +2378,7 @@ impl State {
             };
             return Ok(());
         }
-        let sp = velk_arch::arch::stack_pointer(image.isa);
+        let sp = vlk_arch::arch::stack_pointer(image.isa);
         let stack_pointer = match self.read_register(sp) {
             Ok(value) => value,
             Err(error) => return Err(error.into()),
@@ -2409,13 +2408,12 @@ impl State {
         }
         let mut temporaries = BTreeMap::new();
         for (&index, value) in &self.registers {
-            if index >= velk_ir::ir::TEMP_BASE && index != velk_analysis::lift::execution::DIRECTION
-            {
+            if index >= vlk_ir::ir::TEMP_BASE && index != vlk_analysis::lift::execution::DIRECTION {
                 temporaries.insert(index, value.clone());
             }
         }
         self.registers.retain(|index, _| {
-            *index < velk_ir::ir::TEMP_BASE || *index == velk_analysis::lift::execution::DIRECTION
+            *index < vlk_ir::ir::TEMP_BASE || *index == vlk_analysis::lift::execution::DIRECTION
         });
         self.returns.push(ReturnFrame {
             cursor: self.cursor.clone(),
@@ -2459,7 +2457,7 @@ impl State {
         &mut self,
         binary: &dyn crate::emulation::Executable,
         name: &str,
-        convention: velk_types::types::Convention,
+        convention: vlk_types::types::Convention,
         kind: CallKind,
         outputs: &[CallOutput],
     ) -> Evaluation<()> {
@@ -2500,7 +2498,7 @@ impl State {
             unknown.defined = 0;
             self.registers.insert(register, unknown);
         }
-        self.registers.insert(velk_arch::arch::RETURN, result);
+        self.registers.insert(vlk_arch::arch::RETURN, result);
         let mut values = Vec::new();
         for output in outputs {
             values.push((output.dest, self.registers.get(&output.register).cloned()));
@@ -2542,7 +2540,7 @@ impl State {
             return Ok(Some(Step::Stopped("return".to_owned())));
         };
         if frame.pushed != 0 {
-            let sp = velk_arch::arch::stack_pointer(binary.image().isa);
+            let sp = vlk_arch::arch::stack_pointer(binary.image().isa);
             let stack_pointer = match self.read_register(sp) {
                 Ok(value) => value,
                 Err(error) => return Err(error.into()),
@@ -2629,7 +2627,7 @@ impl State {
             outputs.push((output.dest, self.registers.get(&output.register).cloned()));
         }
         self.registers.retain(|index, _| {
-            *index < velk_ir::ir::TEMP_BASE || *index == velk_analysis::lift::execution::DIRECTION
+            *index < vlk_ir::ir::TEMP_BASE || *index == vlk_analysis::lift::execution::DIRECTION
         });
         self.registers.extend(frame.temporaries);
         for (dest, value) in outputs {
@@ -2663,13 +2661,13 @@ impl State {
         }
         if !matches!(
             self.convention,
-            velk_types::types::Convention::SysV
-                | velk_types::types::Convention::Aapcs64
-                | velk_types::types::Convention::Lp64
-                | velk_types::types::Convention::Cdecl
-                | velk_types::types::Convention::Stdcall
-                | velk_types::types::Convention::Fastcall
-                | velk_types::types::Convention::Thiscall
+            vlk_types::types::Convention::SysV
+                | vlk_types::types::Convention::Aapcs64
+                | vlk_types::types::Convention::Lp64
+                | vlk_types::types::Convention::Cdecl
+                | vlk_types::types::Convention::Stdcall
+                | vlk_types::types::Convention::Fastcall
+                | vlk_types::types::Convention::Thiscall
         ) {
             return Err(invalid("unsupported stack argument convention"));
         }
@@ -2681,7 +2679,7 @@ impl State {
         let address = super::emulation::stack_argument_address(
             base,
             (index - self.convention.arguments().len()) as u64,
-            velk_arch::arch::pointer_bytes(self.isa),
+            vlk_arch::arch::pointer_bytes(self.isa),
         );
         let Some(address) = address else {
             return Err(invalid("stack argument address overflows"));
@@ -2690,7 +2688,7 @@ impl State {
             binary.image(),
             address,
             &term,
-            velk_arch::arch::pointer_bytes(self.isa),
+            vlk_arch::arch::pointer_bytes(self.isa),
         )
     }
     /// Explores reachable branch contexts before classifying an infeasible side.
@@ -2746,7 +2744,7 @@ impl State {
             for (index, &feasible) in sides.iter().enumerate() {
                 if !feasible {
                     report.branches.push(crate::symbolic::BranchProof {
-                        address: velk_base::addr::format(address),
+                        address: vlk_base::addr::format(address),
                         taken: index == 0,
                         status: if report.complete { "unsat" } else { "unknown" }.into(),
                         reason: if report.complete && !sides[0] && !sides[1] {
@@ -2764,20 +2762,20 @@ impl State {
     }
 }
 
-fn defined_binary(op: velk_ir::ir::BinOp, a: &Term, b: &Term) -> u64 {
+fn defined_binary(op: vlk_ir::ir::BinOp, a: &Term, b: &Term) -> u64 {
     match op {
-        velk_ir::ir::BinOp::And => {
+        vlk_ir::ir::BinOp::And => {
             (a.defined & b.defined) | a.concrete.map_or(0, |v| !v) | b.concrete.map_or(0, |v| !v)
         }
-        velk_ir::ir::BinOp::Or => {
+        vlk_ir::ir::BinOp::Or => {
             (a.defined & b.defined) | a.concrete.unwrap_or(0) | b.concrete.unwrap_or(0)
         }
-        velk_ir::ir::BinOp::Xor => a.defined & b.defined,
-        velk_ir::ir::BinOp::Shl if b.defined == u64::MAX && b.concrete.is_some() => {
+        vlk_ir::ir::BinOp::Xor => a.defined & b.defined,
+        vlk_ir::ir::BinOp::Shl if b.defined == u64::MAX && b.concrete.is_some() => {
             let count = b.concrete.unwrap_or(0) as u32 & 63;
             (a.defined << count) | !((u64::MAX) << count)
         }
-        velk_ir::ir::BinOp::Shr if b.defined == u64::MAX && b.concrete.is_some() => {
+        vlk_ir::ir::BinOp::Shr if b.defined == u64::MAX && b.concrete.is_some() => {
             let count = b.concrete.unwrap_or(0) as u32 & 63;
             (a.defined >> count) | !((u64::MAX) >> count)
         }
@@ -2794,7 +2792,7 @@ fn record_branches(observations: &Rc<RefCell<BranchObservations>>, blocks: &[Blo
                     dest,
                     value: Expr::Const(value),
                     ..
-                } if dest.index == velk_analysis::lift::execution::ADDRESS => address = *value,
+                } if dest.index == vlk_analysis::lift::execution::ADDRESS => address = *value,
                 Stmt::Brif { .. } | Stmt::BrifFlags { .. } => {
                     observations.borrow_mut().sides.entry(address).or_default();
                 }

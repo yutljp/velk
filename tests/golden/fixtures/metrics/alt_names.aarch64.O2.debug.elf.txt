@@ -1,13 +1,13 @@
 # metrics/alt_names.aarch64.O2.debug.elf: elf aarch64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x210164 12 alt_sum3 symtab,dwarf,unwind
 0x210170 68 alt_helper symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210164 alt_sum3
 -- decompile
-/* velk pseudo-C: alt_sum3 @ 0x210164 */
+/* vlk pseudo-C: alt_sum3 @ 0x210164 */
 int alt_sum3(int a, int b, int c) {
     return (uint32_t)b + a + c;
 }
@@ -24,7 +24,7 @@ fn alt_sum3 @ 0x210164 (size 12)
 
 == 0x210170 alt_helper
 -- decompile
-/* velk pseudo-C: alt_helper @ 0x210170 */
+/* vlk pseudo-C: alt_helper @ 0x210170 */
 int alt_helper(int x) {
     uint32_t v1 = (uint32_t)x - 1;
     if (x < 1) {

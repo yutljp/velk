@@ -70,7 +70,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     };
     for register_index in 0..count {
         let number = (first + u16::from(register_index)) % 32;
-        let slot = velk_arch::arch::aarch64::V0 + 2 * number;
+        let slot = vlk_arch::arch::aarch64::V0 + 2 * number;
         if let Some(lane_index) = lane_index {
             let shift = u64::from(lane_index) * u64::from(bits);
             let slot = slot + (shift / 64) as u16;

@@ -2,13 +2,13 @@
 0x210174 20 item_weight symtab,dwarf,unwind
 0x210188 24 cell_set symtab,dwarf,unwind
 0x2101a0 68 item_last_key symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210174 item_weight
 -- decompile
-/* velk pseudo-C: item_weight @ 0x210174 */
+/* vlk pseudo-C: item_weight @ 0x210174 */
 struct item { __attribute__((aligned(8))) long key; int count; short kind; uint8_t gap_0xe[0x2]; };
 int item_weight(struct item *items, int i) {
     struct item *v1 = items + i;
@@ -28,7 +28,7 @@ fn item_weight @ 0x210174 (size 20)
 
 == 0x210188 cell_set
 -- decompile
-/* velk pseudo-C: cell_set @ 0x210188 */
+/* vlk pseudo-C: cell_set @ 0x210188 */
 struct cell { __attribute__((aligned(4))) int x; int y; int z; };
 void cell_set(struct cell *cells, long i, int v) {
     struct cell *v1 = cells + i;
@@ -51,7 +51,7 @@ fn cell_set @ 0x210188 (size 24)
 
 == 0x2101a0 item_last_key
 -- decompile
-/* velk pseudo-C: item_last_key @ 0x2101a0 */
+/* vlk pseudo-C: item_last_key @ 0x2101a0 */
 struct item { __attribute__((aligned(8))) long key; int count; short kind; uint8_t gap_0xe[0x2]; };
 long item_last_key(struct item *items, int n) {
     if (n < 1) {

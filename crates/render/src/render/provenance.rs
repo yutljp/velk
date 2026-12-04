@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 
 use super::{Ctx, Node};
-use velk_ir::ir::{BinOp, Expr, Stmt};
+use vlk_ir::ir::{BinOp, Expr, Stmt};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Base {
@@ -30,7 +30,7 @@ impl Facts {
         };
         for node in nodes {
             if let Node::Stmt(stmt) = node {
-                let (_, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                let (_, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                 for index in reads {
                     facts.values.entry(index).or_insert(Pointer {
                         base: Base::Unknown(0, index),
@@ -129,7 +129,7 @@ impl Facts {
                         if matches!(stmt, Stmt::Call { .. } | Stmt::Unsupported { .. }) {
                             facts.discard_freshness();
                         }
-                        for index in velk_ir::ir::visit::statement_registers(stmt).0 {
+                        for index in vlk_ir::ir::visit::statement_registers(stmt).0 {
                             facts.values.remove(&index);
                         }
                     }
@@ -233,14 +233,14 @@ impl Facts {
 
 pub(super) fn allocation_is_reallocated(name: &str) -> Option<bool> {
     let name = name.strip_prefix("__rustc::").unwrap_or(name);
-    velk_prototypes::prototypes::effects::lookup(name.trim_start_matches('_'))
+    vlk_prototypes::prototypes::effects::lookup(name.trim_start_matches('_'))
         .and_then(|effects| effects.allocation)
         .map(|allocation| {
-            allocation == velk_prototypes::prototypes::effects::Allocation::Reallocated
+            allocation == vlk_prototypes::prototypes::effects::Allocation::Reallocated
         })
 }
 
-pub(super) fn frame_origins(ir: &velk_ir::ir::FunctionIr) -> HashMap<u16, i64> {
+pub(super) fn frame_origins(ir: &vlk_ir::ir::FunctionIr) -> HashMap<u16, i64> {
     use super::stack_bytes::{origins, transfer};
     if !ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(stmt,
@@ -250,7 +250,7 @@ pub(super) fn frame_origins(ir: &velk_ir::ir::FunctionIr) -> HashMap<u16, i64> {
         return HashMap::new();
     }
     let entry =
-        std::collections::BTreeMap::from([(velk_arch::arch::stack_pointer(ir.isa), Some(0))]);
+        std::collections::BTreeMap::from([(vlk_arch::arch::stack_pointer(ir.isa), Some(0))]);
     let Some(entries) = origins(ir, &entry) else {
         return HashMap::new();
     };
@@ -260,7 +260,7 @@ pub(super) fn frame_origins(ir: &velk_ir::ir::FunctionIr) -> HashMap<u16, i64> {
             continue;
         };
         for stmt in &block.stmts {
-            for index in velk_ir::ir::visit::statement_registers(stmt).1 {
+            for index in vlk_ir::ir::visit::statement_registers(stmt).1 {
                 let offset = state.get(&index).copied().flatten();
                 found
                     .entry(index)
@@ -296,7 +296,7 @@ fn allocation_size(name: &str, args: Option<&[Expr]>, facts: &Facts) -> Option<u
         .strip_prefix("__rustc::")
         .unwrap_or(name)
         .trim_start_matches('_');
-    use velk_prototypes::prototypes::effects::{self, SizeRule};
+    use vlk_prototypes::prototypes::effects::{self, SizeRule};
     let rule = effects::lookup(name).map_or(SizeRule::Argument(0), |effects| effects.result_size);
     match rule {
         SizeRule::Product(first, second) => match (constant(first), constant(second)) {

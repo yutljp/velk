@@ -1,14 +1,14 @@
 # riscv64/switch_jumptable.O2.nodebug.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x111e4 550 d7 symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g; /* address: 0x1240c */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x111e4 d7
 -- decompile
-/* velk pseudo-C: d7 @ 0x111e4 */
+/* vlk pseudo-C: d7 @ 0x111e4 */
 /* ref: 0x10190 .rodata */
 /* ref: 0x1240c .bss */
 int32_t d7(uint64_t a0) {

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 fn requests_share_a_process_and_preserve_json_values() {
     let binary = "target/serve-return.bin";
     std::fs::write(binary, [0xc3]).expect("write raw binary");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -24,7 +24,7 @@ fn requests_share_a_process_and_preserve_json_values() {
         json!({"id":3,"code":"globalThis.saved = 41; throw new Error('failure')"}).to_string(),
         json!({"id":4,"code":"console.log('before timeout'); while (true) {}","timeout_ms":5}).to_string(),
         "invalid".to_owned(),
-        json!({"id":7,"code":"velk.open('target/serve-return.bin', {raw:{arch:'x86_64',base:'0xffffffffffff0000'},cache:false}).entry"}).to_string(),
+        json!({"id":7,"code":"vlk.open('target/serve-return.bin', {raw:{arch:'x86_64',base:'0xffffffffffff0000'},cache:false}).entry"}).to_string(),
         json!({"id":5,"code":"saved + 1"}).to_string(),
     ];
     let mut replies = Vec::new();
@@ -87,7 +87,7 @@ fn symbolic_states_persist_until_disposed() {
     }
     let binary = "target/serve-symbolic.bin";
     std::fs::write(binary, [0xc3]).expect("write raw binary");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -96,7 +96,7 @@ fn symbolic_states_persist_until_disposed() {
     let mut input = child.stdin.take().expect("stdin");
     let mut output = BufReader::new(child.stdout.take().expect("stdout"));
     let scripts = [
-        "globalThis.b = velk.open('target/serve-symbolic.bin', {raw:{arch:'x86_64',base:'0x1000'},cache:false}); globalThis.s = b.symbolic('0x1000', {arguments:[0]}); globalThis.x = s.readRegister(7); globalThis.c = s.constant(42); 'created'",
+        "globalThis.b = vlk.open('target/serve-symbolic.bin', {raw:{arch:'x86_64',base:'0x1000'},cache:false}); globalThis.s = b.symbolic('0x1000', {arguments:[0]}); globalThis.x = s.readRegister(7); globalThis.c = s.constant(42); 'created'",
         "s.step([s.address()]).reason",
         "s.constrain(x, 'eq', c); s.satisfiable()",
         "s.evaluate(x)",
@@ -156,8 +156,8 @@ fn symbolic_states_persist_until_disposed() {
 
 #[test]
 fn result_matches_mcp_and_repeated_analysis() {
-    let code = "velk.open('tests/fixtures/arm64.o', {cache:false}).getFunction('sum3').decompile()";
-    let mut server = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let code = "vlk.open('tests/fixtures/arm64.o', {cache:false}).getFunction('sum3').decompile()";
+    let mut server = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -177,13 +177,13 @@ fn result_matches_mcp_and_repeated_analysis() {
     drop(input);
     assert!(server.wait().expect("wait").success());
     assert_eq!(results[0], results[1]);
-    let mut mcp = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut mcp = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("start MCP");
-    writeln!(mcp.stdin.take().expect("stdin"), "{}", json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":code,"max_output_chars":20000}}})).expect("request");
+    writeln!(mcp.stdin.take().expect("stdin"), "{}", json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":code,"max_output_chars":20000}}})).expect("request");
     let response = mcp.wait_with_output().expect("MCP reply");
     let response: Value = serde_json::from_slice(&response.stdout).expect("JSON reply");
     let expected = match results[0].as_str() {

@@ -23,7 +23,7 @@ pub(in crate::render) struct ParameterRead {
 
 pub(crate) struct Ctx<'a> {
     pub(in crate::render) inline_functions: std::cell::RefCell<Vec<super::super::InlineFunction>>,
-    pub(in crate::render) ir: &'a velk_ir::ir::FunctionIr,
+    pub(in crate::render) ir: &'a vlk_ir::ir::FunctionIr,
     pub(in crate::render) variadic: Option<&'a super::super::variadic::Plan>,
     pub(in crate::render) abi: Option<&'a super::super::abi::Plan>,
     pub(in crate::render) call_outputs: super::super::calls::Outputs,
@@ -42,7 +42,7 @@ pub(crate) struct Ctx<'a> {
     pub(in crate::render) go_word_types: HashMap<u16, CType>,
     /// The declarations used to print calls and function addresses.
     pub(in crate::render) callee_signatures:
-        std::collections::BTreeMap<u64, velk_types::types::DeclaredSignature>,
+        std::collections::BTreeMap<u64, vlk_types::types::DeclaredSignature>,
     /// The landing pads, with the code ranges whose calls unwind into each.
     pub(in crate::render) landing_pads: HashMap<u64, Vec<(u64, u64)>>,
     /// The strings constants point at.
@@ -121,7 +121,7 @@ pub(crate) struct Ctx<'a> {
 
 impl Ctx<'_> {
     pub(in crate::render) fn raw_vector(&self, index: u16) -> bool {
-        velk_arch::arch::vector_half(self.isa, index).is_some()
+        vlk_arch::arch::vector_half(self.isa, index).is_some()
             && self
                 .declared
                 .get(&index)
@@ -131,13 +131,13 @@ impl Ctx<'_> {
     pub(super) fn bit_values(&self) -> bool {
         matches!(
             self.isa,
-            velk_base::target::Isa::Arm32 | velk_base::target::Isa::Mips32
+            vlk_base::target::Isa::Arm32 | vlk_base::target::Isa::Mips32
         ) || self.abi.is_some()
             || self.declared.keys().any(|index| self.raw_vector(*index))
             || self
                 .floats
                 .keys()
-                .any(|index| velk_arch::arch::vector_half(self.isa, *index).is_some())
+                .any(|index| vlk_arch::arch::vector_half(self.isa, *index).is_some())
     }
 
     pub(in crate::render) fn register(&self, index: u16, width: u8) -> String {
@@ -149,7 +149,7 @@ impl Ctx<'_> {
                 .get(&index)
                 .cloned()
                 .unwrap_or_else(|| {
-                    let width = if index == velk_arch::arch::stack_pointer(self.isa) {
+                    let width = if index == vlk_arch::arch::stack_pointer(self.isa) {
                         64
                     } else {
                         width

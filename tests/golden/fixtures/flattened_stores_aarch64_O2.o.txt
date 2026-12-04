@@ -6,13 +6,13 @@
 0xf4 40 original_loop symtab,unwind
 0x11c 108 flattened_loop symtab,unwind
 0x188 68 variable_transition symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 original_line
 -- decompile
-/* velk pseudo-C: original_line @ 0x0 */
+/* vlk pseudo-C: original_line @ 0x0 */
 int32_t original_line(uint32_t a0) {
     return a0 + 3 ^ 0x55;
 }
@@ -29,7 +29,7 @@ fn original_line @ 0x0 (size 16)
 
 == 0x10 flattened_line
 -- decompile
-/* velk pseudo-C: flattened_line @ 0x10 */
+/* vlk pseudo-C: flattened_line @ 0x10 */
 int32_t flattened_line(uint64_t result) {
     result = (result + 3) & 0xffffffff;
     result = (result ^ 0x55) & 0xffffffff;
@@ -56,7 +56,7 @@ fn flattened_line @ 0x10 (size 80)
 
 == 0x60 original_branch
 -- decompile
-/* velk pseudo-C: original_branch @ 0x60 */
+/* vlk pseudo-C: original_branch @ 0x60 */
 int32_t original_branch(uint32_t a0) {
     return ((a0 & 0x1) == 0 ? a0 ^ 0x55 : a0 + 3) + 7;
 }
@@ -73,7 +73,7 @@ fn original_branch @ 0x60 (size 28)
 
 == 0x7c flattened_branch
 -- decompile
-/* velk pseudo-C: flattened_branch @ 0x7c */
+/* vlk pseudo-C: flattened_branch @ 0x7c */
 int32_t flattened_branch(uint32_t a0) {
     int32_t v3;
 
@@ -136,7 +136,7 @@ fn flattened_branch @ 0x7c (size 120)
 
 == 0xf4 original_loop
 -- decompile
-/* velk pseudo-C: original_loop @ 0xf4 */
+/* vlk pseudo-C: original_loop @ 0xf4 */
 uint32_t original_loop(int32_t a0) {
     uint32_t v1 = a0 & 0xf;
     if ((a0 & 0xf) == 0) {
@@ -164,7 +164,7 @@ fn original_loop @ 0xf4 (size 40)
 
 == 0x11c flattened_loop
 -- decompile
-/* velk pseudo-C: flattened_loop @ 0x11c */
+/* vlk pseudo-C: flattened_loop @ 0x11c */
 int32_t flattened_loop(int32_t a0) {
     int32_t result = 0;
     uint32_t v4 = a0 & 0xf;
@@ -199,7 +199,7 @@ fn flattened_loop @ 0x11c (size 108)
 
 == 0x188 variable_transition
 -- decompile
-/* velk pseudo-C: variable_transition @ 0x188 */
+/* vlk pseudo-C: variable_transition @ 0x188 */
 int32_t variable_transition(int32_t a0) {
     int32_t v1;
 

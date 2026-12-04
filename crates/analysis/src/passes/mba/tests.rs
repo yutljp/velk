@@ -1,5 +1,5 @@
 use super::*;
-use velk_smt::smt::{Proofs, raw_bin as bin};
+use vlk_smt::smt::{Proofs, raw_bin as bin};
 
 fn replace_sum(expr: &mut Expr, sum: &Expr, plain: &Expr) -> usize {
     if expr == sum {
@@ -7,7 +7,7 @@ fn replace_sum(expr: &mut Expr, sum: &Expr, plain: &Expr) -> usize {
         return 1;
     }
     let mut count = 0;
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         count += replace_sum(child, sum, plain);
     }
     count
@@ -165,8 +165,8 @@ fn smt_all_three_variable_boolean_functions() {
                         )
                     })
                     .collect();
-                let before = velk_ir::ir::visit::substitute_values(before.clone(), &values);
-                let after = velk_ir::ir::visit::substitute_values(after.clone(), &values);
+                let before = vlk_ir::ir::visit::substitute_values(before.clone(), &values);
+                let after = vlk_ir::ir::visit::substitute_values(after.clone(), &values);
                 proofs.expression(
                     format!("mba/boolean/{bits}/{table}/{assignment}"),
                     &before,
@@ -198,7 +198,7 @@ fn rejects_effects_limits_and_incorrect_coefficients() {
             let registers = [x.clone(), y.clone()];
             assert_ne!(normalize(&before, &registers), normalize(&sum, &registers));
             // A concrete negative control distinguishes each wrong coefficient.
-            let actual = velk_ir::ir::semantics::evaluate(&before, &|_| Some(1));
+            let actual = vlk_ir::ir::semantics::evaluate(&before, &|_| Some(1));
             assert_ne!(actual, Some(2));
         }
         for unsafe_value in [
@@ -208,7 +208,7 @@ fn rejects_effects_limits_and_incorrect_coefficients() {
                 signed: false,
             },
             bin(BinOp::DivU, x.clone(), Expr::Const(0)),
-            Expr::apply(velk_ir::ir::Operation::Undefined, Vec::new()),
+            Expr::apply(vlk_ir::ir::Operation::Undefined, Vec::new()),
         ] {
             let before = bin(
                 BinOp::Sub,
@@ -295,8 +295,8 @@ fn smt_coefficients_shifts_complements_and_width_contexts() {
             let mut after = before.clone();
             rewrite(&mut after, /* preserve_width */ false);
             assert_eq!(
-                velk_ir::ir::semantics::width(&before),
-                velk_ir::ir::semantics::width(&after)
+                vlk_ir::ir::semantics::width(&before),
+                vlk_ir::ir::semantics::width(&after)
             );
             proofs.expression(format!("mba/context/{bits}/{op:?}"), &before, &after, 64);
         }
@@ -332,7 +332,7 @@ fn smt_polynomial_ring_operations() {
 
 #[test]
 fn smt_negative_controls_have_counterexamples() {
-    use velk_smt::smt;
+    use vlk_smt::smt;
 
     assert!(Proofs::available(), "z3 is required for MBA proofs");
     let mut proofs = Proofs::default();
@@ -375,8 +375,8 @@ fn smt_negative_controls_have_counterexamples() {
             let mut after = before.clone();
             rewrite(&mut after, /* preserve_width */ false);
             assert_eq!(
-                velk_ir::ir::semantics::width(&before),
-                velk_ir::ir::semantics::width(&after)
+                vlk_ir::ir::semantics::width(&before),
+                vlk_ir::ir::semantics::width(&after)
             );
             let naive = bin(
                 BinOp::Sar,

@@ -56,7 +56,7 @@ def main():
                 obj = OUT / f"{stem}.o"
                 run(*common, *defines, "-c", str(SOURCES / library / source), "-o", str(obj))
                 path = OUT / f"{stem}.json"
-                run("target/release/velk", "--build-signatures", str(obj), "--output", str(path))
+                run("target/release/vlk", "--build-signatures", str(obj), "--output", str(path))
                 built = json.loads(path.read_text())
                 for entry in built["entries"]:
                     entry["set"] = f"{library}-{manifest['versions'][library]}-{arch}-{level}-clang21"

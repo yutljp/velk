@@ -93,7 +93,7 @@ fn generate(inventory: &str, read: impl Fn(&str) -> String) -> Metadata {
             (source, spans)
         });
         let range = rewrite_range(source, spans, fields[5]);
-        let digest = velk_loader::loader::hex(&sha2::Sha256::digest(source[range].as_bytes()));
+        let digest = vlk_loader::loader::hex(&sha2::Sha256::digest(source[range].as_bytes()));
         let offset = source.find(fields[5]).expect("anchor was found uniquely");
         let location = source[..offset]
             .bytes()
@@ -152,18 +152,18 @@ fn inventory_matches_the_reviewed_sources() {
     let generated = generate(&inventory, |path| {
         fs::read_to_string(root.join(path)).unwrap_or_else(|error| panic!("read {path}: {error}"))
     });
-    if std::env::var_os("VELK_BLESS").is_some_and(|value| value == "1") {
+    if std::env::var_os("VLK_BLESS").is_some_and(|value| value == "1") {
         fs::write(&inventory_path, &generated.inventory).expect("write inventory locations");
         fs::write(&digest_path, &generated.digests).expect("write source digests");
     } else {
         assert_eq!(
             inventory, generated.inventory,
-            "inventory rows are stale, unsorted or duplicated; run VELK_BLESS=1 and review the affected rows"
+            "inventory rows are stale, unsorted or duplicated; run VLK_BLESS=1 and review the affected rows"
         );
         assert_eq!(
             fs::read_to_string(&digest_path).expect("read source digests"),
             generated.digests,
-            "source digest rows are stale, unsorted or duplicated; run VELK_BLESS=1 and review the affected rows"
+            "source digest rows are stale, unsorted or duplicated; run VLK_BLESS=1 and review the affected rows"
         );
     }
     assert!(
@@ -176,7 +176,7 @@ fn inventory_matches_the_reviewed_sources() {
 #[test]
 fn merged_rows_are_canonicalized_without_approving_changes() {
     let source = "fn rewrite() {}\n";
-    let digest = velk_loader::loader::hex(&sha2::Sha256::digest(b"fn rewrite() {}"));
+    let digest = vlk_loader::loader::hex(&sha2::Sha256::digest(b"fn rewrite() {}"));
     let header = "site\trewrite\tside_conditions\twidths\tcoverage\tanchor\treviewed_sha256\n";
     let row = format!("src/example.rs:1\tExample\tNone\t64\topen\tfn rewrite(\t{digest}\n");
     let old = row.replace(&digest, "old").replace(":1\t", ":9\t");
@@ -219,7 +219,7 @@ fn merged_rows_are_canonicalized_without_approving_changes() {
 #[test]
 fn regeneration_preserves_review_and_detects_source_changes() {
     let source = "fn rewrite() {}\n";
-    let digest = velk_loader::loader::hex(&sha2::Sha256::digest(b"fn rewrite() {}"));
+    let digest = vlk_loader::loader::hex(&sha2::Sha256::digest(b"fn rewrite() {}"));
     let inventory = format!(
         "site\trewrite\tside_conditions\twidths\tcoverage\tanchor\treviewed_sha256\n\
          src/example.rs:99\tExample\tNone\t64\topen\tfn rewrite(\t{digest}\n"
@@ -247,7 +247,7 @@ fn regeneration_preserves_review_and_detects_source_changes() {
 #[test]
 fn unrelated_edits_and_moves_preserve_review() {
     let source = "fn other() { before(); }\nfn rewrite() { original(); }\n";
-    let digest = velk_loader::loader::hex(&sha2::Sha256::digest(b"fn rewrite() { original(); }"));
+    let digest = vlk_loader::loader::hex(&sha2::Sha256::digest(b"fn rewrite() { original(); }"));
     let inventory = format!(
         "site\trewrite\tside_conditions\twidths\tcoverage\tanchor\treviewed_sha256\n\
          src/example.rs:2\tExample\tNone\t64\topen\tfn rewrite(\t{digest}\n"
@@ -311,7 +311,7 @@ fn unrelated() {}
 fn match_arm_review_covers_pattern_guard_and_body() {
     let arm = "First if guard() => original(),";
     let source = format!("fn lower() {{ match value {{ {arm} Other => other(), }} }}");
-    let digest = velk_loader::loader::hex(&sha2::Sha256::digest(arm.as_bytes()));
+    let digest = vlk_loader::loader::hex(&sha2::Sha256::digest(arm.as_bytes()));
     let inventory = format!(
         "site\trewrite\tside_conditions\twidths\tcoverage\tanchor\treviewed_sha256\n\
          src/example.rs:1\tExample\tNone\t64\topen\toriginal()\t{digest}\n"
@@ -365,7 +365,7 @@ impl Example for Value {
 #[test]
 fn function_review_includes_attributes_signature_and_comments() {
     let source = "#[inline]\nfn rewrite(value: u64) { /* original */ consume(value); }";
-    let digest = velk_loader::loader::hex(&sha2::Sha256::digest(source.as_bytes()));
+    let digest = vlk_loader::loader::hex(&sha2::Sha256::digest(source.as_bytes()));
     let inventory = format!(
         "site\trewrite\tside_conditions\twidths\tcoverage\tanchor\treviewed_sha256\n\
          src/example.rs:2\tExample\tNone\t64\topen\tfn rewrite(\t{digest}\n"

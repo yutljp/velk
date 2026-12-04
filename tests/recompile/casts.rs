@@ -1,16 +1,16 @@
 use super::*;
-use velk::ir::AtomicOp;
-use velk::ir::MachineInstruction;
-use velk::ir::Ordering;
-use velk::ir::RegRef;
-use velk::ir::VARIABLE_BASE;
+use vlk::ir::AtomicOp;
+use vlk::ir::MachineInstruction;
+use vlk::ir::Ordering;
+use vlk::ir::RegRef;
+use vlk::ir::VARIABLE_BASE;
 
 #[test]
 fn wrapping_locals_keep_unsigned_bits_for_every_architecture() {
     let mut candidates = Vec::new();
     let counts = [0, 1, 2, 3, 7];
     for isa in [Isa::X86_64, Isa::I386, Isa::AArch64, Isa::Arm32] {
-        let bits = if velk::arch::pointer_bytes(isa) == 4 {
+        let bits = if vlk::arch::pointer_bytes(isa) == 4 {
             32
         } else {
             64
@@ -154,7 +154,7 @@ fn wrapping_locals_keep_unsigned_bits_for_every_architecture() {
 fn unsigned_parameter_arithmetic_matches_machine_bits_for_every_architecture() {
     let mut candidates = Vec::new();
     for isa in [Isa::X86_64, Isa::I386, Isa::AArch64, Isa::Arm32] {
-        let bits = if velk::arch::pointer_bytes(isa) == 4 {
+        let bits = if vlk::arch::pointer_bytes(isa) == 4 {
             32
         } else {
             64
@@ -218,7 +218,7 @@ fn unsigned_parameter_arithmetic_matches_machine_bits_for_every_architecture() {
 
 #[test]
 fn returned_address_copies_keep_pointer_types() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
 
     let mut candidates = Vec::new();
     for isa in [Isa::X86_64, Isa::AArch64] {
@@ -348,7 +348,7 @@ fn byte_accesses_through_wide_pointer_offsets_keep_one_conversion() {
                     "{}",
                     candidate.code
                 );
-                if velk::arch::pointer_bytes(isa) == 4 {
+                if vlk::arch::pointer_bytes(isa) == 4 {
                     let name = candidate.ir.name.as_ref().expect("a named test function");
                     let expected = if signed { u64::MAX - 127 } else { 128 };
                     syntax::run_printed(
@@ -460,13 +460,13 @@ fn selected_global_addresses_keep_the_requested_access_width() {
         }],
     );
     ir.debug_globals = vec![(0x2000, CType::U64, 8), (0x3000, CType::U64, 8)];
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(0x2000, "first".into()), (0x3000, "second".into())].into(),
         library_variables: [(0x2000, "first"), (0x3000, "second")]
             .map(|(address, name)| {
                 (
                     address,
-                    velk::prototypes::LibraryVariable {
+                    vlk::prototypes::LibraryVariable {
                         name: name.into(),
                         ty: CType::U64,
                         size: 8,
@@ -477,7 +477,7 @@ fn selected_global_addresses_keep_the_requested_access_width() {
             .into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 8), (0x3000, 8)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 8), (0x3000, 8)]);
     assert!(code.contains("*(uint64_t *)"), "{code}");
     let code = code
         .replace("0x2000", "((uintptr_t)&first)")
@@ -568,7 +568,7 @@ fn integer_destinations_supply_outer_conversions() {
 
 #[test]
 fn mixed_width_pointer_variables_use_bytes_without_changing_accesses() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
 
     let mut candidates = Vec::new();
     for width in [2, 4, 8] {
@@ -630,7 +630,7 @@ fn mixed_width_pointer_variables_use_bytes_without_changing_accesses() {
 fn address_integer_spills_keep_pointer_offsets_and_integer_reads() {
     let mut candidates = Vec::new();
     for isa in [Isa::X86_64, Isa::AArch64] {
-        let sp = velk::arch::stack_pointer(isa);
+        let sp = vlk::arch::stack_pointer(isa);
         for offset in [0, 8, 16] {
             let slot = Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8));
             let address = Expr::bin(
@@ -883,7 +883,7 @@ fn object_pointers_convert_to_void_without_identity_casts() {
                 at: None,
             }],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(code.contains("return p;"), "{code}");
         syntax::run_printed(
             &code,
@@ -935,7 +935,7 @@ fn anonymous_data_offsets_keep_integer_address_arithmetic() {
                     .collect(),
             );
             candidate.code =
-                velk::render::render(&candidate.ir, &[], &Default::default(), &[(0, 0x1000)]);
+                vlk::render::render(&candidate.ir, &[], &Default::default(), &[(0, 0x1000)]);
             assert!(!candidate.code.contains("const "), "{}", candidate.code);
             assert!(
                 candidate.code.contains("(uintptr_t)p"),
@@ -1021,7 +1021,7 @@ fn printed_signed_loads_preserve_extension_widths() {
 
 #[test]
 fn printed_local_types_preserve_byte_values_and_integer_uses() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
 
     let local = Expr::reg(VARIABLE_BASE, 64);
     let mut candidates = Vec::new();
@@ -1135,7 +1135,7 @@ fn printed_local_types_preserve_byte_values_and_integer_uses() {
 
 #[test]
 fn printed_byte_load_locals_extend_every_value_exactly() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
 
     let mut candidates = Vec::new();
     for signed in [false, true] {
@@ -1319,7 +1319,7 @@ fn printed_byte_buffer_accesses_keep_signedness_and_wider_accesses() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -1345,9 +1345,9 @@ fn printed_byte_buffer_accesses_keep_signedness_and_wider_accesses() {
                 return_statement.clone(),
             ],
         );
-        let mut symbols = velk::render::Symbols::default();
+        let mut symbols = vlk::render::Symbols::default();
         symbols.functions.insert(0x1000, "memset".into());
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(!code.contains("*(uint8_t *)(local_"), "{code}");
         // The bytes read and written at more than one width share a union.
         assert!(code.contains("local_0.f_0."), "{code}");
@@ -1493,7 +1493,7 @@ fn plain_char_zero_tests_preserve_both_char_signs() {
 
 #[test]
 fn printed_bitstream_ranges_preserve_bytes_shifts_and_wrapping() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
 
     let mut candidates = Vec::new();
     let counts = [0, 1, 7, 8, 15, 16, 31, 32, 63, 64, 65, u64::MAX];
@@ -1704,7 +1704,7 @@ fn simplified_selections_keep_the_comparison_width() {
             }],
         );
         let mut simplified = ir.clone();
-        velk::passes::simplify::simplify(&mut simplified);
+        vlk::passes::simplify::simplify(&mut simplified);
         let mut candidate = printed_candidate(
             ir,
             [0, 112, 0x8000_0000, 0xaa4c_90f6, u64::MAX]
@@ -1712,7 +1712,7 @@ fn simplified_selections_keep_the_comparison_width() {
                 .map(|x| vec![x])
                 .collect(),
         );
-        candidate.code = velk::render::render(&simplified, &[], &Default::default(), &[]);
+        candidate.code = vlk::render::render(&simplified, &[], &Default::default(), &[]);
         assert!(candidate.code.contains("int32_t"), "{}", candidate.code);
         candidates.push(candidate);
     }
@@ -1770,7 +1770,7 @@ fn simplified_branches_keep_zero_extended_bytes_positive() {
             });
         }
         let mut simplified = ir.clone();
-        velk::passes::simplify::simplify(&mut simplified);
+        vlk::passes::simplify::simplify(&mut simplified);
         let mut candidate = printed_candidate(
             ir,
             [0, 34, 35, 127, 128, 251, 32768, 65535]
@@ -1778,7 +1778,7 @@ fn simplified_branches_keep_zero_extended_bytes_positive() {
                 .map(|x| vec![x])
                 .collect(),
         );
-        candidate.code = velk::render::render(&simplified, &[], &Default::default(), &[]);
+        candidate.code = vlk::render::render(&simplified, &[], &Default::default(), &[]);
         candidates.push(candidate);
     }
     check_candidates("zero_extended_branches", candidates, Mode::Registers, &[]);
@@ -1944,7 +1944,7 @@ fn unsigned_entry_copies_use_parameters_only_when_unchanged() {
                 ir.blocks[0].stmts.insert(
                     0,
                     Stmt::Assign {
-                        dest: velk::ir::RegRef {
+                        dest: vlk::ir::RegRef {
                             index: register,
                             width: 64,
                         },
@@ -1991,7 +1991,7 @@ fn boolean_returns_keep_truncation_before_testing_for_zero() {
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     syntax::run_printed(&code, "", "return byte_nonzero(256) || !byte_nonzero(128);");
 }
 
@@ -2147,7 +2147,7 @@ fn double_arithmetic_keeps_one_double_operand_and_integer_signedness() {
                 signed: true,
                 bits: 64,
                 from: Precision::Double,
-                rounding: velk::ir::Rounding::TowardZero,
+                rounding: vlk::ir::Rounding::TowardZero,
                 saturating: false,
             },
             args: vec![Expr::Apply {
@@ -2186,7 +2186,7 @@ fn double_arithmetic_keeps_one_double_operand_and_integer_signedness() {
             signed: true,
             bits: 64,
             from: Precision::Double,
-            rounding: velk::ir::Rounding::TowardZero,
+            rounding: vlk::ir::Rounding::TowardZero,
             saturating: false,
         },
         args: vec![Expr::Apply {
@@ -2215,8 +2215,8 @@ fn double_arithmetic_keeps_one_double_operand_and_integer_signedness() {
 
 #[test]
 fn floating_assignments_supply_conversions_and_keep_arithmetic_precision() {
-    use velk::ir::{Operation, RegRef, VARIABLE_BASE};
-    use velk::types::Precision;
+    use vlk::ir::{Operation, RegRef, VARIABLE_BASE};
+    use vlk::types::Precision;
 
     for (from, to) in [
         (Precision::Single, Precision::Double),
@@ -2261,7 +2261,7 @@ fn floating_assignments_supply_conversions_and_keep_arithmetic_precision() {
                 },
             ],
         );
-        let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+        let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
         assert!(code.contains(&format!("{target} v1 = x;")), "{code}");
         assert!(code.contains("return v1 + v1;"), "{code}");
         syntax::run_printed(
@@ -2276,8 +2276,8 @@ fn floating_assignments_supply_conversions_and_keep_arithmetic_precision() {
 
 #[test]
 fn derived_structure_pointers_keep_validated_field_types() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
-    use velk::types::{AbiProfile, Definition, Member};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::types::{AbiProfile, Definition, Member};
 
     let mut candidates = Vec::new();
     for offset in [0, 2] {
@@ -2391,7 +2391,7 @@ fn derived_structure_pointers_keep_validated_field_types() {
 
 #[test]
 fn aligned_byte_offsets_use_typed_pointers_only_for_proven_multiples() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
 
     let offset = VARIABLE_BASE;
     let count = offset + 1;

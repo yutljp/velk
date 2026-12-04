@@ -58,7 +58,7 @@ fn without_update_mask(value: &Expr, bits: u32) -> &Expr {
             lhs,
             rhs,
         } if matches!(rhs.as_ref(), Expr::Const(mask)
-                if *mask == velk_ir::ir::semantics::mask(bits)) =>
+                if *mask == vlk_ir::ir::semantics::mask(bits)) =>
         {
             lhs
         }
@@ -101,16 +101,16 @@ pub(super) fn conformed(
             index,
             width: width @ (8 | 16 | 32),
         } = value
-        && u32::from(velk_arch::arch::pointer_bytes(ctx.isa)) * 8 > u32::from(*width)
+        && u32::from(vlk_arch::arch::pointer_bytes(ctx.isa)) * 8 > u32::from(*width)
         && ctx.pointer_types.contains_key(index)
     {
         let address =
             expr::print_value_at(&Expr::reg(*index, 64), ctx, 64, false).address_integer();
-        let mask = velk_ir::ir::semantics::mask(u32::from(*width));
+        let mask = vlk_ir::ir::semantics::mask(u32::from(*width));
         return format!("({ty})({} & 0x{mask:x})", address.within(6, false).text);
     }
     let pointer_value = if pointer.is_some()
-        && velk_arch::arch::pointer_bytes(ctx.isa) == 4
+        && vlk_arch::arch::pointer_bytes(ctx.isa) == 4
         && let Expr::Reg { index, width: 32 } = value
         && ctx.pointer_types.contains_key(index)
     {
@@ -240,7 +240,7 @@ fn implicit_pointer_qualification(target: &CType, parameter: &str) -> bool {
         .eq(parameter.split_whitespace().filter(unqualified))
 }
 
-pub(super) fn value_precision(value: &Expr, ctx: &Ctx<'_>) -> Option<velk_types::types::Precision> {
+pub(super) fn value_precision(value: &Expr, ctx: &Ctx<'_>) -> Option<vlk_types::types::Precision> {
     match value {
         Expr::Apply { op, .. } => op.result_precision(),
         Expr::Reg { index, .. } => ctx.floats.get(index).copied(),
@@ -256,7 +256,7 @@ pub(super) fn value_precision(value: &Expr, ctx: &Ctx<'_>) -> Option<velk_types:
 
 pub(super) fn stored_value(value: &Expr, bits: u32, ctx: &Ctx<'_>) -> int::Printed {
     if let Expr::Const(value) = value {
-        let value = Expr::Const(value & velk_ir::ir::semantics::mask(bits));
+        let value = Expr::Const(value & vlk_ir::ir::semantics::mask(bits));
         return expr::print_value_at(&value, ctx, bits, false);
     }
     let Some(precision) = value_precision(value, ctx) else {
@@ -290,7 +290,7 @@ fn aggregate_return(value: &Expr, ctx: &Ctx<'_>) -> Option<String> {
     }
     let values: &[Expr] = match value {
         Expr::Apply {
-            op: velk_ir::ir::Operation::Results,
+            op: vlk_ir::ir::Operation::Results,
             args,
         } => args,
         value => std::slice::from_ref(value),
@@ -394,7 +394,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
     if let (Stmt::Ret { value, .. }, Some(plan)) = (stmt, ctx.variadic) {
         let (ty, value) = match ctx.float_return {
             Some(precision) => (
-                if precision == velk_types::types::Precision::Double {
+                if precision == vlk_types::types::Precision::Double {
                     "double"
                 } else {
                     "float"
@@ -436,7 +436,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
                 let value = if dest.width < 64 {
                     format!(
                         "(uint64_t)({value}) & 0x{:x}",
-                        velk_ir::ir::semantics::mask(u32::from(dest.width))
+                        vlk_ir::ir::semantics::mask(u32::from(dest.width))
                     )
                 } else {
                     value
@@ -450,7 +450,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
                 );
             }
             // The stack pointer moving reads as arithmetic, not a local's address.
-            if dest.index == velk_arch::arch::stack_pointer(ctx.isa) {
+            if dest.index == vlk_arch::arch::stack_pointer(ctx.isa) {
                 return format!(
                     "{target} = {};",
                     expr::print_address(value, ctx).address_integer().text
@@ -560,7 +560,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
         Stmt::Ret {
             value:
                 Expr::Apply {
-                    op: velk_ir::ir::Operation::Results,
+                    op: vlk_ir::ir::Operation::Results,
                     args,
                 },
             ..
@@ -577,7 +577,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
         Stmt::Ret {
             value:
                 Expr::Apply {
-                    op: velk_ir::ir::Operation::Results,
+                    op: vlk_ir::ir::Operation::Results,
                     args,
                 },
             ..
@@ -596,7 +596,7 @@ pub(crate) fn render_stmt(stmt: &Stmt, ctx: &Ctx<'_>) -> String {
         Stmt::Ret {
             value:
                 Expr::Apply {
-                    op: velk_ir::ir::Operation::Results,
+                    op: vlk_ir::ir::Operation::Results,
                     args,
                 },
             ..

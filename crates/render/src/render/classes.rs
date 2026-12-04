@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 use std::fmt::Write;
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 use super::Symbols;
 
@@ -12,7 +12,7 @@ pub(super) fn name_tables(image: &Image, symbols: &mut Symbols) {
     let mut reserved: HashSet<_> = symbols
         .data
         .values()
-        .map(|name| velk_types::types::sanitize(name))
+        .map(|name| vlk_types::types::sanitize(name))
         .collect();
     reserved.extend(symbols.functions.values().cloned());
     for class in image.classes() {
@@ -41,7 +41,7 @@ pub fn comments(ir: &FunctionIr, image: &Image) -> String {
         else {
             continue;
         };
-        if *width != velk_arch::arch::pointer_bytes(image.isa) {
+        if *width != vlk_arch::arch::pointer_bytes(image.isa) {
             continue;
         }
         if !seen.insert(*address) {

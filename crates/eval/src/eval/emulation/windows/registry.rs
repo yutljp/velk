@@ -129,7 +129,7 @@ impl Runner<'_> {
                 )));
             }
             if text.is_empty() && predefined.is_some() {
-                let width = velk_arch::arch::pointer_bytes(self.program.image.isa) as usize;
+                let width = vlk_arch::arch::pointer_bytes(self.program.image.isa) as usize;
                 return match self.store_bytes(args[4], &args[0].to_le_bytes()[..width]) {
                     Ok(()) => Ok(0),
                     Err(stop) => Err(stop),
@@ -154,7 +154,7 @@ impl Runner<'_> {
             if handle == 0 {
                 return Ok(8);
             }
-            let width = velk_arch::arch::pointer_bytes(self.program.image.isa) as usize;
+            let width = vlk_arch::arch::pointer_bytes(self.program.image.isa) as usize;
             if let Err(stop) = self.store_bytes(args[4], &handle.to_le_bytes()[..width]) {
                 return Err(stop);
             }

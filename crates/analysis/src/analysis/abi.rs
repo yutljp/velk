@@ -1,8 +1,8 @@
-use velk_loader::loader::dwarf::FunctionTypes;
-use velk_types::types::abi::{
+use vlk_loader::loader::dwarf::FunctionTypes;
+use vlk_types::types::abi::{
     ClassifiedValue, LayoutKind, TypeLayout, ValueClass, alternatives, canonical, classify,
 };
-use velk_types::types::{
+use vlk_types::types::{
     AbiIssue, AbiLocation, AbiPiece, AbiProfile, CType, Convention, DeclaredSignature, Passing,
     RegisterClass, SignatureAbi, ValueAbi,
 };

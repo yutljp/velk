@@ -1,7 +1,7 @@
 //! Bounded standard C++ stream calls and 64-bit string layouts.
 
-use velk_base::target::{Format, Isa};
-use velk_loader::loader::Image;
+use vlk_base::target::{Format, Isa};
+use vlk_loader::loader::Image;
 
 #[derive(Clone, Copy)]
 pub enum Layout {
@@ -688,7 +688,7 @@ pub(super) trait Machine {
     /// Index of the first ordinary argument of a function that returns a
     /// class object through a hidden pointer.
     fn indirect_result_argument_offset(&self) -> usize {
-        if velk_types::types::Convention::of(self.isa(), self.format(), false)
+        if vlk_types::types::Convention::of(self.isa(), self.format(), false)
             .indirect_result()
             .is_some()
         {
@@ -2633,7 +2633,7 @@ pub(super) fn imported_name<'image>(
     }
     let mut matched = None;
     for symbol in image.imports.values() {
-        if symbol == display || velk_loader::loader::demangle_name(symbol) == display {
+        if symbol == display || vlk_loader::loader::demangle_name(symbol) == display {
             if matched.is_some_and(|previous| previous != symbol) {
                 return None;
             }
@@ -2649,7 +2649,7 @@ pub(super) fn initialize<M: Machine>(
     machine: &mut M,
     image: &Image,
 ) -> Result<Option<Locale>, M::Error> {
-    if velk_arch::arch::pointer_bytes(image.isa) != 8
+    if vlk_arch::arch::pointer_bytes(image.isa) != 8
         && (image
             .imports
             .values()
@@ -2887,7 +2887,7 @@ fn initialize_locale<M: Machine>(
     machine: &mut M,
     image: &Image,
 ) -> Result<Option<Locale>, M::Error> {
-    if image.format != velk_base::target::Format::MachO
+    if image.format != vlk_base::target::Format::MachO
         || !image
             .imports
             .values()
@@ -3101,7 +3101,7 @@ pub(super) fn local_name(image: &Image, target: u64) -> Option<&'static str> {
         .iter()
         .find(|(symbol, call)| {
             (symbol.contains("St3__1") || matches!(call, Call::Endl | Call::Flush))
-                && velk_loader::loader::demangle_name(symbol) == display
+                && vlk_loader::loader::demangle_name(symbol) == display
         })
         .map(|(symbol, _)| *symbol)
 }

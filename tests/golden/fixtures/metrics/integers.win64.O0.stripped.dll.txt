@@ -9,13 +9,13 @@
 0x180001150 87 - unwind,prologue
 0x1800011b0 35 - unwind,prologue
 0x1800011e0 33 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 int32_t sub_180001000(int32_t a0, int32_t a1) {
     return (int8_t)a0 + (int8_t)a1;
 }
@@ -32,7 +32,7 @@ fn <unnamed> @ 0x180001000 (size 23)
 
 == 0x180001020 -
 -- decompile
-/* velk pseudo-C: sub_180001020 @ 0x180001020 */
+/* vlk pseudo-C: sub_180001020 @ 0x180001020 */
 int32_t sub_180001020(int32_t a0, int32_t a1) {
     return (a0 & 0xff) * (a1 & 0xff);
 }
@@ -49,7 +49,7 @@ fn <unnamed> @ 0x180001020 (size 24)
 
 == 0x180001040 -
 -- decompile
-/* velk pseudo-C: sub_180001040 @ 0x180001040 */
+/* vlk pseudo-C: sub_180001040 @ 0x180001040 */
 int64_t sub_180001040(int32_t a0, uint32_t a1) {
     return (int64_t)a0 - a1;
 }
@@ -66,7 +66,7 @@ fn <unnamed> @ 0x180001040 (size 21)
 
 == 0x180001060 -
 -- decompile
-/* velk pseudo-C: sub_180001060 @ 0x180001060 */
+/* vlk pseudo-C: sub_180001060 @ 0x180001060 */
 uint8_t sub_180001060(int32_t a0, int32_t a1, int32_t a2) {
     uint8_t v3 = 0;
     if (a0 < a1) {
@@ -93,7 +93,7 @@ fn <unnamed> @ 0x180001060 (size 59)
 
 == 0x1800010a0 -
 -- decompile
-/* velk pseudo-C: sub_1800010a0 @ 0x1800010a0 */
+/* vlk pseudo-C: sub_1800010a0 @ 0x1800010a0 */
 uint32_t sub_1800010a0(uint32_t a0, uint32_t a1) {
     return a0 << (a1 & 0x1f) | a0 >> (32 - a1 & 0x1f);
 }
@@ -110,7 +110,7 @@ fn <unnamed> @ 0x1800010a0 (size 43)
 
 == 0x1800010d0 -
 -- decompile
-/* velk pseudo-C: sub_1800010d0 @ 0x1800010d0 */
+/* vlk pseudo-C: sub_1800010d0 @ 0x1800010d0 */
 int32_t sub_1800010d0(int32_t a0) {
     uint32_t v2 = a0;
     int32_t result = 0;
@@ -142,7 +142,7 @@ fn <unnamed> @ 0x1800010d0 (size 50)
 
 == 0x180001110 -
 -- decompile
-/* velk pseudo-C: sub_180001110 @ 0x180001110 */
+/* vlk pseudo-C: sub_180001110 @ 0x180001110 */
 int32_t sub_180001110(uint32_t a0) {
     return a0 >> 24 | a0 >> 8 & 0xff00 | a0 << 8 & 0xff0000 | a0 << 24;
 }
@@ -159,7 +159,7 @@ fn <unnamed> @ 0x180001110 (size 53)
 
 == 0x180001150 -
 -- decompile
-/* velk pseudo-C: sub_180001150 @ 0x180001150 */
+/* vlk pseudo-C: sub_180001150 @ 0x180001150 */
 int32_t sub_180001150(int32_t a0, int32_t a1, int32_t a2) {
     int32_t v1;
 
@@ -199,7 +199,7 @@ fn <unnamed> @ 0x180001150 (size 87)
 
 == 0x1800011b0 -
 -- decompile
-/* velk pseudo-C: sub_1800011b0 @ 0x1800011b0 */
+/* vlk pseudo-C: sub_1800011b0 @ 0x1800011b0 */
 int32_t sub_1800011b0(int32_t a0) {
     uint64_t v1;
     int64_t result; /* [sp-8] */
@@ -233,7 +233,7 @@ fn <unnamed> @ 0x1800011b0 (size 35)
 
 == 0x1800011e0 -
 -- decompile
-/* velk pseudo-C: sub_1800011e0 @ 0x1800011e0 */
+/* vlk pseudo-C: sub_1800011e0 @ 0x1800011e0 */
 int64_t sub_1800011e0(int64_t a0, int64_t a1) {
     return ((unsigned __int128)(uint64_t)a0 * (uint64_t)a1) >> 64;
 }

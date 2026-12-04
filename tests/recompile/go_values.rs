@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
     let mut source = String::from(HEADER);
-    let mut prelude = velk::render::Prelude::default();
+    let mut prelude = vlk::render::Prelude::default();
     for (runtime_function, count) in [
         ("printstring", 2),
         ("printslice", 3),
@@ -30,7 +30,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
                     Expr::Load {
                         addr: Box::new(Expr::bin(
                             BinOp::Add,
-                            Expr::reg(velk::arch::stack_pointer(Isa::X86_64), 64),
+                            Expr::reg(vlk::arch::stack_pointer(Isa::X86_64), 64),
                             Expr::Const(8 + i as u64 * 8),
                         )),
                         width: 8,
@@ -53,7 +53,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
                         Stmt::Store {
                             addr: Expr::bin(
                                 BinOp::Add,
-                                Expr::reg(velk::arch::stack_pointer(Isa::X86_64), 64),
+                                Expr::reg(vlk::arch::stack_pointer(Isa::X86_64), 64),
                                 Expr::Const(8),
                             ),
                             value: Expr::Const(66),
@@ -62,7 +62,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
                         }
                     } else {
                         Stmt::Assign {
-                            dest: velk::ir::RegRef {
+                            dest: vlk::ir::RegRef {
                                 index: 0,
                                 width: 64,
                             },
@@ -84,7 +84,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
             };
             if stack {
                 ir.stack_params = (0..count)
-                    .map(|i| velk::types::StackParam {
+                    .map(|i| vlk::types::StackParam {
                         offset: 8 + i as i64 * 8,
                         size: 8,
                         name: format!("a{i}"),
@@ -97,11 +97,11 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
                 "{runtime_function}_{}",
                 if stack { "stack" } else { "register" }
             );
-            let symbols = velk::render::Symbols {
+            let symbols = vlk::render::Symbols {
                 functions: [(0, name.clone())].into(),
                 ..Default::default()
             };
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             let shape = match runtime_function {
                 "printstring" => "go_string",
                 "printslice" => "go_slice",
@@ -146,7 +146,7 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
             CType::U64,
             vec![
                 Stmt::Call {
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(10),
                     through: None,
                     convention: Convention::GoAmd64,
@@ -162,14 +162,14 @@ fn go_register_and_stack_shapes_compile_and_preserve_all_words() {
             ],
         );
         ir.convention = Convention::GoAmd64;
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(10, format!("sink_{runtime_function}"))].into(),
             function_returns: [(10, CType::Void)].into(),
             go_value_shapes: [(10, format!("runtime.{runtime_function}"))].into(),
             ..Default::default()
         };
         source.push_str(&format!("static uint64_t observed_{runtime_function};\nvoid sink_{runtime_function}(uint64_t a, uint64_t b{}) {{ observed_{runtime_function} = a ^ b{}; }}\n", if count == 3 { ", uint64_t c" } else { "" }, if count == 3 { " ^ c" } else { "" }));
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("struct go_"), "{code}");
         source.push_str(&prelude.extract(&code));
     }

@@ -1,6 +1,6 @@
 use super::allocate;
-use velk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
-use velk_types::types::{AbiIssue, AbiLocation, AbiProfile, Passing, Precision, RegisterClass};
+use vlk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use vlk_types::types::{AbiIssue, AbiLocation, AbiProfile, Passing, Precision, RegisterClass};
 
 fn integer() -> TypeLayout {
     TypeLayout {

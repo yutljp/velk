@@ -41,30 +41,30 @@ undocumented_unsafe_blocks = "deny"
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
 
 [package]
-name = "velk"
+name = "vlk"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [features]
-timing = ["velk-base/timing"]
+timing = ["vlk-base/timing"]
 fuzzing = []
 # Checks each rewrite with z3 as decompilation applies it (tests/validate.rs).
-validate = ["velk-analysis/validate", "velk-smt/validate"]
+validate = ["vlk-analysis/validate", "vlk-smt/validate"]
 
 [dependencies]
-velk-analysis = { path = "crates/analysis" }
-velk-arch = { path = "crates/arch" }
-velk-base = { path = "crates/base" }
-velk-eval = { path = "crates/eval" }
-velk-ir = { path = "crates/ir" }
-velk-loader = { path = "crates/loader" }
-velk-program = { path = "crates/program" }
-velk-prototypes = { path = "crates/prototypes" }
-velk-render = { path = "crates/render" }
-velk-sigs = { path = "crates/sigs" }
-velk-smt = { path = "crates/smt" }
-velk-types = { path = "crates/types" }
+vlk-analysis = { path = "crates/analysis" }
+vlk-arch = { path = "crates/arch" }
+vlk-base = { path = "crates/base" }
+vlk-eval = { path = "crates/eval" }
+vlk-ir = { path = "crates/ir" }
+vlk-loader = { path = "crates/loader" }
+vlk-program = { path = "crates/program" }
+vlk-prototypes = { path = "crates/prototypes" }
+vlk-render = { path = "crates/render" }
+vlk-sigs = { path = "crates/sigs" }
+vlk-smt = { path = "crates/smt" }
+vlk-types = { path = "crates/types" }
 clap = { version = "4.6.7", features = ["derive"] }
 cpp_demangle = "0.5.1"
 flate2 = "1.1.10"

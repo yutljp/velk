@@ -2,11 +2,11 @@
 
 mod i386;
 
-use velk_base::target::Isa;
-use velk_loader::loader::Image;
+use vlk_base::target::Isa;
+use vlk_loader::loader::Image;
 
 /// The calling convention the function at `addr` follows.
-pub fn convention_of(image: &Image, addr: u64) -> velk_types::types::Convention {
+pub fn convention_of(image: &Image, addr: u64) -> vlk_types::types::Convention {
     if image.isa == Isa::I386 {
         return i386::properties(image, addr).0;
     }
@@ -18,12 +18,12 @@ pub fn convention_of(image: &Image, addr: u64) -> velk_types::types::Convention 
             .contains(&addr)
     {
         return if image.isa == Isa::AArch64 {
-            velk_types::types::Convention::GoAbi0Arm64
+            vlk_types::types::Convention::GoAbi0Arm64
         } else {
-            velk_types::types::Convention::GoAbi0
+            vlk_types::types::Convention::GoAbi0
         };
     }
-    velk_types::types::Convention::of(image.isa, image.format, image.go)
+    vlk_types::types::Convention::of(image.isa, image.format, image.go)
 }
 
 pub fn callee_cleanup(image: &Image, addr: u64) -> Option<u16> {
@@ -107,7 +107,7 @@ fn assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
 fn arm64_assembly_callees(image: &Image) -> std::collections::HashSet<u64> {
     use yaxpeax_arch::Decoder;
     use yaxpeax_arm::armv8::a64::{InstDecoder, Opcode, Operand};
-    let Some(assembly) = velk_loader::loader::go::assembly_functions(image) else {
+    let Some(assembly) = vlk_loader::loader::go::assembly_functions(image) else {
         return std::collections::HashSet::new();
     };
     let decoder = InstDecoder::default();

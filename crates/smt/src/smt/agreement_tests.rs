@@ -6,8 +6,8 @@ use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 
 use super::{constant, memory_value};
-use velk_ir::ir::{BinOp, Expr, LaneOp, Operation, Rounding};
-use velk_types::types::Precision;
+use vlk_ir::ir::{BinOp, Expr, LaneOp, Operation, Rounding};
+use vlk_types::types::Precision;
 
 struct Random(u64);
 
@@ -223,7 +223,7 @@ fn expression(random: &mut Random, depth: u32) -> Expr {
 fn floats(expr: &Expr) -> bool {
     matches!(expr, Expr::Apply { op, .. } if op.argument_precision().is_some()
         || op.result_precision().is_some())
-        || velk_ir::ir::visit::children(expr).into_iter().any(floats)
+        || vlk_ir::ir::visit::children(expr).into_iter().any(floats)
 }
 
 #[test]
@@ -259,7 +259,7 @@ fn translation_agrees_with_the_interpreter() {
     for _ in 0..20_000 {
         let expr = expression(&mut random, 3);
         let values: Vec<u64> = (0..4).map(|_| random.value()).collect();
-        let expected = velk_ir::ir::semantics::evaluate(&expr, &|index| {
+        let expected = vlk_ir::ir::semantics::evaluate(&expr, &|index| {
             values.get(usize::from(index)).copied()
         });
         // The interpreter leaves a NaN's bit pattern to the processor.

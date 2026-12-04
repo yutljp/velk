@@ -1,11 +1,11 @@
 use super::{Calls, bare};
 use crate::lift::call_through_as;
 use crate::lift::constants::{Known, Rules};
-use velk_arch::arch::mips32::{FP, GP, SP};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, RegRef, Stmt, Table};
-use velk_loader::loader::{Image, Summary};
-use velk_types::types::{CallKind, Convention};
+use vlk_arch::arch::mips32::{FP, GP, SP};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, RegRef, Stmt, Table};
+use vlk_loader::loader::{Image, Summary};
+use vlk_types::types::{CallKind, Convention};
 
 const START: u64 = 0x1000;
 const CALLEE: u64 = 0x2000;
@@ -37,7 +37,7 @@ fn assign(index: u16, value: Expr) -> Stmt {
 
 fn returns() -> Stmt {
     Stmt::Ret {
-        value: Expr::reg(velk_arch::arch::RETURN, 32),
+        value: Expr::reg(vlk_arch::arch::RETURN, 32),
         at: None,
     }
 }

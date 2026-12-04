@@ -1,10 +1,10 @@
 use super::*;
-use velk_eval::eval;
-use velk_ir::ir::FunctionIr;
+use vlk_eval::eval;
+use vlk_ir::ir::FunctionIr;
 
 fn run(code: Vec<u8>, thumb: bool, registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u64 {
     let size = code.len() as u64;
-    let mut program = velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+    let mut program = vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
     program
         .image
         .arm_modes
@@ -82,7 +82,7 @@ fn adr_uses_the_aligned_pc_and_encoded_direction() {
     ] {
         assert_eq!(run(code.clone(), thumb, &[], &[]), expected);
         let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
+            vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
         program
             .image
             .arm_modes
@@ -93,7 +93,7 @@ fn adr_uses_the_aligned_pc_and_encoded_direction() {
         crate::passes::simplify::simplify(&mut ir);
         ir.name = Some("address_value".into());
         let printed =
-            velk_render::render::render(&ir, &[], &velk_render::render::Symbols::default(), &[]);
+            vlk_render::render::render(&ir, &[], &vlk_render::render::Symbols::default(), &[]);
         crate::lift::atomic_tests::compile_run(
             &format!(
                 "#include <stdint.h>\n{printed}\nint main(void) {{ return address_value() != {expected}ULL; }}"
@@ -120,24 +120,24 @@ fn carry_arithmetic_sets_all_condition_flags() {
                 0xe12fff1e,
             ]);
             let program =
-                velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
+                vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code.clone()));
             let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
             ir.blocks =
                 super::lift(&program, 0, &code, &HashSet::new(), &|_| Default::default()).unwrap();
             ir.name = Some(name.clone());
             ir.params = [(0, "a"), (1, "b"), (3, "carry")]
                 .iter()
-                .map(|(index, name)| velk_types::types::Param {
+                .map(|(index, name)| vlk_types::types::Param {
                     index: *index,
                     name: (*name).into(),
-                    ty: velk_types::types::CType::U32,
+                    ty: vlk_types::types::CType::U32,
                 })
                 .collect();
             crate::passes::simplify::simplify(&mut ir);
-            printed.push_str(&velk_render::render::render(
+            printed.push_str(&vlk_render::render::render(
                 &ir,
                 &[],
-                &velk_render::render::Symbols::default(),
+                &vlk_render::render::Symbols::default(),
                 &[],
             ));
             for a in [0u32, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX] {
@@ -196,7 +196,7 @@ fn carry_arithmetic_sets_all_condition_flags() {
     }
     writeln!(printed, "int main(void) {{ {checks} return 0; }}").unwrap();
     crate::lift::atomic_tests::compile_run(
-        &velk_render::render::combine(&printed),
+        &vlk_render::render::combine(&printed),
         "arm32_carry_flags",
     );
 }
@@ -290,7 +290,7 @@ fn immediate_flag_results_test_bit_31() {
     for (instruction, expected) in [(0xe3b00102, 1), (0xe3b0007f, 0), (0xe3b00000, 0)] {
         let code = words(&[instruction, 0x43a00001, 0x53a00000, 0xe12fff1e]);
         assert_eq!(run(code.clone(), /* thumb */ false, &[], &[]), expected);
-        let program = velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+        let program = vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
         let mut ir = FunctionIr::single_block(Isa::Arm32, Vec::new());
         ir.blocks = super::lift(
             &program,
@@ -302,7 +302,7 @@ fn immediate_flag_results_test_bit_31() {
         .unwrap();
         ir.name = Some("flag_sign".into());
         let printed =
-            velk_render::render::render(&ir, &[], &velk_render::render::Symbols::default(), &[]);
+            vlk_render::render::render(&ir, &[], &vlk_render::render::Symbols::default(), &[]);
         crate::lift::atomic_tests::compile_run(
             &format!(
                 "#include <stdint.h>\n{printed}\nint main(void) {{ return flag_sign() != {expected}; }}"
@@ -441,13 +441,12 @@ fn calls_define_the_link_and_use_word_stack_slots() {
         } else {
             words(&[0xeb000000, 0xe12fff1e])
         };
-        let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+        let mut program = vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
         program
             .image
             .arm_modes
             .insert(0, if thumb { ArmMode::Thumb } else { ArmMode::Arm });
-        let summary = |_| velk_loader::loader::Summary {
+        let summary = |_| vlk_loader::loader::Summary {
             arity: Some(4),
             stack: 2,
             ..Default::default()
@@ -496,8 +495,7 @@ fn blx_reads_the_old_link_register_before_defining_the_return_address() {
             words(&[0xe12fff3e])
         };
         let size = code.len() as u64;
-        let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
+        let mut program = vlk_program::program::Program::new(Image::from_code(Isa::Arm32, 0, code));
         program
             .image
             .arm_modes
@@ -538,7 +536,7 @@ fn blx_reads_the_old_link_register_before_defining_the_return_address() {
 
 #[test]
 fn register_exchange_reaches_thumb_code_in_the_same_function() {
-    let mut program = velk_program::program::Program::new(Image::from_code(
+    let mut program = vlk_program::program::Program::new(Image::from_code(
         Isa::Arm32,
         0,
         words(&[0xe3a03009, 0xe12fff13, 0x47702007]),
@@ -572,7 +570,7 @@ fn register_exchange_reaches_thumb_code_in_the_same_function() {
             .any(|stmt| matches!(stmt, Stmt::BrIndirect { .. }))
     );
     ir.name = Some("exchange".into());
-    let code = velk_render::render::render(&ir, &[], &velk_render::render::Symbols::default(), &[]);
+    let code = vlk_render::render::render(&ir, &[], &vlk_render::render::Symbols::default(), &[]);
     assert!(code.contains("return 7;"), "{code}");
     crate::lift::atomic_tests::compile_run(
         &format!("#include <stdint.h>\n{code}\nint main(void) {{ return exchange() != 7; }}"),

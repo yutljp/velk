@@ -45,11 +45,11 @@ fn i386_fixture_functions_match_reference_values() {
             let address = binary.find(function).unwrap().addr;
             let code = binary.decompile(address, None, None).unwrap();
             assert!(
-                !code.contains("velk_entry_stack_pointer"),
+                !code.contains("vlk_entry_stack_pointer"),
                 "{}: {code}",
                 fixture.display()
             );
-            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
+            let rendered = vlk::render::callee_names(binary.program()).functions[&address].clone();
             let assertions = assertions.replace(&format!("{function}("), &format!("{rendered}("));
             syntax::run_printed(&code, "", &assertions);
         }
@@ -83,23 +83,23 @@ fn i386_calling_conventions_preserve_arguments_and_cleanup() {
                 ("thiscall_add", Convention::Thiscall, "17, 3"),
             ] {
                 let address = binary.find(function).unwrap().addr;
-                assert_eq!(velk::lift::convention_of(binary.image(), address), expected);
+                assert_eq!(vlk::lift::convention_of(binary.image(), address), expected);
                 let rendered =
-                    velk::render::callee_names(binary.program()).functions[&address].clone();
+                    vlk::render::callee_names(binary.program()).functions[&address].clone();
                 let code = binary.decompile(address, None, None).unwrap();
-                assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+                assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
                 syntax::run_printed(&code, "", &format!("return {rendered}({arguments}) != 20;"));
             }
             let address = binary.find("call_conventions").unwrap().addr;
-            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
+            let rendered = vlk::render::callee_names(binary.program()).functions[&address].clone();
             let mut definitions = Vec::new();
             for function in ["cdecl_add", "stdcall_add", "fastcall_add", "thiscall_add"] {
                 let callee = binary.find(function).unwrap().addr;
                 definitions.push(binary.decompile(callee, None, None).unwrap());
             }
             definitions.push(binary.decompile(address, None, None).unwrap());
-            let code = velk::render::combine(&definitions.join("\n"));
-            assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+            let code = vlk::render::combine(&definitions.join("\n"));
+            assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
             syntax::run_printed(
                 &code,
                 "",
@@ -120,7 +120,7 @@ fn i386_import_arguments_follow_the_cdecl_stack_layout() {
             )))
             .unwrap();
             let address = binary.find("import_call").unwrap().addr;
-            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
+            let rendered = vlk::render::callee_names(binary.program()).functions[&address].clone();
             let code = binary.decompile(address, None, None).unwrap();
             assert!(code.contains("abs("), "{code}");
             syntax::run_printed(
@@ -146,18 +146,18 @@ fn i386_pic_calls_to_defined_plt_symbols_keep_stack_arguments() {
                 .values()
                 .find(|function| {
                     function.name.as_deref() == Some("add_bias")
-                        && !function.sources.contains(&velk::loader::NameSource::Plt)
+                        && !function.sources.contains(&vlk::loader::NameSource::Plt)
                 })
                 .unwrap()
                 .addr;
             let address = binary.find("via_plt").unwrap().addr;
-            let rendered = velk::render::callee_names(binary.program()).functions[&address].clone();
-            let code = velk::render::combine(&format!(
+            let rendered = vlk::render::callee_names(binary.program()).functions[&address].clone();
+            let code = vlk::render::combine(&format!(
                 "{}\n{}",
                 binary.decompile(callee, None, None).unwrap(),
                 binary.decompile(address, None, None).unwrap()
             ));
-            assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+            assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
             syntax::run_printed(
                 &code,
                 "",
@@ -182,11 +182,11 @@ fn i386_pic_library_calls_keep_their_stack_arguments() {
                 .values()
                 .find(|function| {
                     function.name.as_deref() == Some("abs")
-                        && function.sources.contains(&velk::loader::NameSource::Plt)
+                        && function.sources.contains(&vlk::loader::NameSource::Plt)
                 })
                 .unwrap()
                 .addr;
-            let names = velk::render::callee_names(binary.program());
+            let names = vlk::render::callee_names(binary.program());
             let function = names.functions[&imported].clone();
             let thunk = names.functions[&stub].clone();
             let code = format!(
@@ -194,7 +194,7 @@ fn i386_pic_library_calls_keep_their_stack_arguments() {
                 binary.decompile(stub, None, None).unwrap(),
                 binary.decompile(imported, None, None).unwrap()
             );
-            assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+            assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
             syntax::run_printed(
                 &code,
                 "",
@@ -295,7 +295,7 @@ fn i386_absolute_jump_table_preserves_cases_and_values() {
         definitions.push(binary.decompile(callee, None, None).unwrap());
     }
     definitions.push(code);
-    let code = velk::render::combine(&definitions.join("\n"));
+    let code = vlk::render::combine(&definitions.join("\n"));
     syntax::run_printed(
         &code,
         "uint32_t g;",

@@ -2,7 +2,7 @@
 # Build databases from Rust rlibs, optional static archives, and Go runtime fixtures.
 set -eu
 cd "$(dirname "$0")/../.."
-BIN=${BIN:-target/release/velk}
+BIN=${BIN:-target/release/vlk}
 OUT=tests/out/signatures
 mkdir -p "$OUT"
 rustc -Vv > "$OUT/toolchain.txt"

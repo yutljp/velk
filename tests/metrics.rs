@@ -1,7 +1,7 @@
 //! Recovery accuracy against debug information. Each case in tests/fixtures/metrics
 //! comes as `*.debug.elf` / `*.debug.dll` (DWARF, the ground truth) and a stripped copy
-//! (neither, what velk analyzes). The scores and per-function results are kept in
-//! tests/golden/metrics.txt; any change fails until blessed with `VELK_BLESS=1`.
+//! (neither, what vlk analyzes). The scores and per-function results are kept in
+//! tests/golden/metrics.txt; any change fails until blessed with `VLK_BLESS=1`.
 
 mod common;
 #[path = "metrics/structures.rs"]
@@ -13,8 +13,8 @@ use std::path::Path;
 
 use gimli::{AttributeValue, EndianSlice, LittleEndian};
 use object::{Object, ObjectSection, ObjectSymbol};
-use velk::service::Binary;
-use velk::types::CType;
+use vlk::service::Binary;
+use vlk::types::CType;
 
 #[derive(Debug, Clone, PartialEq)]
 enum Kind {
@@ -123,7 +123,7 @@ fn recovery_metrics_match_the_recorded_scores() {
     let summary_before = std::fs::read_to_string(&expected_path).unwrap_or_default();
     if let Some(difference) = common::check_expected(&expected_path, &actual) {
         panic!(
-            "recovery results changed:\n{}\nfirst difference: {difference}\nbless with VELK_BLESS=1 once the change is understood",
+            "recovery results changed:\n{}\nfirst difference: {difference}\nbless with VLK_BLESS=1 once the change is understood",
             summary_changes(&summary_before, &actual)
         );
     }
@@ -201,11 +201,11 @@ fn measure(dir: &Path, case: &str) -> (Vec<(&'static str, Score)>, Vec<String>) 
             .expect("known metric")
             .add(extra);
         if extra {
-            lines.push(format!("{} extra function", velk::addr::format(*addr)));
+            lines.push(format!("{} extra function", vlk::addr::format(*addr)));
         }
     }
     for (addr, expected) in &truth {
-        let label = format!("{} {}", velk::addr::format(*addr), expected.name);
+        let label = format!("{} {}", vlk::addr::format(*addr), expected.name);
         let present = found.contains(addr);
         scores
             .get_mut("functions found")

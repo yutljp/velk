@@ -3,9 +3,9 @@
 use super::{Evaluation, Failure, State, Term};
 use crate::eval::cxx::{self, Call, Direction, Layout, Machine};
 use crate::symbolic::invalid;
-use velk_ir::ir::Expr;
-use velk_smt::smt;
-use velk_types::types::Convention;
+use vlk_ir::ir::Expr;
+use vlk_smt::smt;
+use vlk_types::types::Convention;
 
 struct Adapter<'state, 'binary> {
     state: &'state mut State,
@@ -38,10 +38,10 @@ impl State {
         call: Call,
         convention: Convention,
     ) -> Evaluation<Term> {
-        if velk_arch::arch::pointer_bytes(self.isa) != 8
+        if vlk_arch::arch::pointer_bytes(self.isa) != 8
             || !matches!(
                 binary.image().format,
-                velk_base::target::Format::Elf | velk_base::target::Format::MachO
+                vlk_base::target::Format::Elf | vlk_base::target::Format::MachO
             )
         {
             return Err(invalid("unsupported C++ ABI: requires 64-bit ELF or Mach-O").into());
@@ -82,7 +82,7 @@ impl Machine for Adapter<'_, '_> {
     }
     fn indirect_result(&mut self) -> Evaluation<u64> {
         let Some(register) =
-            velk_types::types::Convention::of(self.isa(), self.format(), false).indirect_result()
+            vlk_types::types::Convention::of(self.isa(), self.format(), false).indirect_result()
         else {
             return self.argument(0);
         };
@@ -92,17 +92,17 @@ impl Machine for Adapter<'_, '_> {
         };
         self.state.resolve(value)
     }
-    fn isa(&self) -> velk_base::target::Isa {
+    fn isa(&self) -> vlk_base::target::Isa {
         self.state.isa
     }
-    fn format(&self) -> velk_base::target::Format {
+    fn format(&self) -> vlk_base::target::Format {
         self.binary.image().format
     }
     fn locale(&self) -> Option<cxx::Locale> {
         self.state.cxx_locale
     }
     fn character_result(&self, byte: Term) -> Evaluation<Term> {
-        if velk_base::target::apple_arm64(self.state.isa, self.binary.image().format) {
+        if vlk_base::target::apple_arm64(self.state.isa, self.binary.image().format) {
             if let Some(value) = byte.concrete {
                 return Ok(Term::constant(u64::from(i32::from(value as i8) as u32)));
             }

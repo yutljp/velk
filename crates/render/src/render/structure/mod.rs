@@ -19,7 +19,7 @@ use crate::render::structure::cleanup::collect_targets;
 use crate::render::structure::cleanup::flatten_early_returns;
 use crate::render::structure::cleanup::prune_labels;
 use crate::render::structure::cleanup::prune_unreachable;
-use velk_ir::ir::{Cond, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Cond, Expr, FunctionIr, Stmt};
 
 #[derive(Debug, Clone, PartialEq, Hash)]
 pub enum Node {
@@ -130,7 +130,7 @@ pub fn structure_best(ir: &FunctionIr) -> Vec<Node> {
 /// The same, with the function as the chosen structure reads it: the
 /// variant whose blocks were structured.
 pub(crate) fn best_structure(ir: &FunctionIr) -> (Vec<Node>, Cow<'_, FunctionIr>) {
-    velk_base::timing::scope!("render/structure/mod::best_structure");
+    vlk_base::timing::scope!("render/structure/mod::best_structure");
     let mut best = structure_variants(Cow::Borrowed(ir));
     if label_count(&best.0) == 0 {
         return best;
@@ -348,7 +348,7 @@ fn by_layout(ir: &FunctionIr) -> Vec<Node> {
     }
     let mut candidates = Vec::new();
     let mut alternative = ir.clone();
-    velk_analysis::passes::layout::normalize_layout(&mut alternative);
+    vlk_analysis::passes::layout::normalize_layout(&mut alternative);
     candidates.push(structure_with(&alternative, true));
     let mut chained = ir.clone();
     let chains = crate::render::structure::compare_chain::recover_chains(&chained);

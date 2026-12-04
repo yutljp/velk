@@ -8,8 +8,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::lift::{Summaries, tail_call};
-use velk_ir::ir::{BinOp, Block, Expr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
+use vlk_loader::loader::Image;
 
 /// Code outside the function's extent that its branches continue in, by
 /// start and size.
@@ -156,11 +156,11 @@ type Offsets = rustc_hash::FxHashMap<u16, i64>;
 /// of each block, where every path there agrees. Registers that hold an
 /// offset from the entry stack pointer, as a frame pointer does, carry it
 /// back when the stack pointer is restored from them.
-pub(crate) fn stack_heights(blocks: &[Block], isa: velk_base::target::Isa) -> Vec<Option<i64>> {
-    let sp = velk_arch::arch::stack_pointer(isa);
+pub(crate) fn stack_heights(blocks: &[Block], isa: vlk_base::target::Isa) -> Vec<Option<i64>> {
+    let sp = vlk_arch::arch::stack_pointer(isa);
     let count = blocks.len();
     let successors: Vec<Vec<usize>> = (0..count)
-        .map(|index| velk_ir::ir::cfg::block_successors(blocks, index))
+        .map(|index| vlk_ir::ir::cfg::block_successors(blocks, index))
         .collect();
     let mut entry: Vec<Option<Offsets>> = vec![None; count];
     let mut exit: Vec<Option<Offsets>> = vec![None; count];
@@ -220,7 +220,7 @@ fn step(stmt: &Stmt, state: &mut Offsets) {
         return;
     }
     // The state holds a few registers and a call writes many.
-    state.retain(|register, _| !velk_ir::ir::visit::statement_writes_register(stmt, *register));
+    state.retain(|register, _| !vlk_ir::ir::visit::statement_writes_register(stmt, *register));
 }
 
 /// The offset from the entry stack pointer `value` computes, when it is

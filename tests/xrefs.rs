@@ -1,9 +1,9 @@
 mod common;
 
 use std::time::{Duration, Instant};
-use velk::script::Engine;
-use velk::service::Binary;
-use velk::xrefs::Kind;
+use vlk::script::Engine;
+use vlk::service::Binary;
+use vlk::xrefs::Kind;
 
 fn fixture(name: &str) -> Binary {
     Binary::open(&common::fixtures_dir().join(name))
@@ -88,7 +88,7 @@ fn jump_table_targets_and_global_accesses() {
     let literal = index
         .strings()
         .iter()
-        .find(|s| s.text == "velk-aarch64-string")
+        .find(|s| s.text == "test-aarch64-string")
         .unwrap();
     assert_eq!(literal.encoding, "ascii");
     assert!(!literal.section.is_empty());
@@ -108,7 +108,7 @@ fn timed_out_index_can_be_retried() {
 #[test]
 fn cli_and_script_navigation_agree() {
     let path = common::fixtures_dir().join("tail_calls.o");
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args([
             "--callers",
             path.to_str().unwrap(),
@@ -126,7 +126,7 @@ fn cli_and_script_navigation_agree() {
     let cli: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     let code = format!(
         r#"
-const b = velk.open({path:?});
+const b = vlk.open({path:?});
 const f = b.getFunction("tail_one");
 console.log(JSON.stringify(f.callers({{depth: 2}})));
 console.log(JSON.stringify(b.callPath("tail_two", "tail_one", {{depth: 1}})));

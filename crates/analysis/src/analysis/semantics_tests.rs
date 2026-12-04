@@ -1,7 +1,7 @@
 //! The optimization passes must not change what a function does: every fixture
 //! function runs through the interpreter before and after them, on the same inputs.
 //! Current mismatches are listed in tests/golden/semantics.txt; a new one fails,
-//! and a fixed one must be removed with `VELK_BLESS=1 cargo test -p velk-analysis semantics`.
+//! and a fixed one must be removed with `VLK_BLESS=1 cargo test -p vlk-analysis semantics`.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::{lift_function, optimize};
-use velk_eval::eval::trials::{TRIALS, initial_memory, registers, return_bits, setup};
-use velk_eval::eval::{self, Outcome};
-use velk_loader::loader::Function;
-use velk_types::types::CType;
+use vlk_eval::eval::trials::{TRIALS, initial_memory, registers, return_bits, setup};
+use vlk_eval::eval::{self, Outcome};
+use vlk_loader::loader::Function;
+use vlk_types::types::CType;
 
 #[test]
 fn passes_preserve_behavior() {
@@ -20,7 +20,7 @@ fn passes_preserve_behavior() {
     let mut fixtures = Vec::new();
     collect(&root.join("tests/fixtures"), Path::new(""), &mut fixtures);
     fixtures.sort();
-    let images: Vec<velk_program::program::Program> = fixtures
+    let images: Vec<vlk_program::program::Program> = fixtures
         .iter()
         .map(|fixture| open(&root.join("tests/fixtures").join(fixture)))
         .collect();
@@ -85,7 +85,7 @@ fn passes_preserve_behavior() {
     }
 
     let path = root.join("tests/golden/semantics.txt");
-    if std::env::var_os("VELK_BLESS").is_some_and(|value| value == "1") {
+    if std::env::var_os("VLK_BLESS").is_some_and(|value| value == "1") {
         std::fs::write(&path, &actual)
             .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
         return;
@@ -157,11 +157,11 @@ struct Check {
 /// into the indirect jump it was, as a switch on the address itself over
 /// every block, or `None` without tables.
 fn indirect_jumps(
-    program: &velk_program::program::Program,
+    program: &vlk_program::program::Program,
     function: &Function,
-    lifted: &velk_ir::ir::FunctionIr,
-) -> Option<(velk_ir::ir::FunctionIr, Vec<(u64, u64)>)> {
-    use velk_ir::ir::Stmt;
+    lifted: &vlk_ir::ir::FunctionIr,
+) -> Option<(vlk_ir::ir::FunctionIr, Vec<(u64, u64)>)> {
+    use vlk_ir::ir::Stmt;
     if !lifted
         .blocks
         .iter()
@@ -206,7 +206,7 @@ fn indirect_jumps(
     Some((indirect, tables))
 }
 
-fn check(fixture: &Path, program: &velk_program::program::Program, function: &Function) -> Check {
+fn check(fixture: &Path, program: &vlk_program::program::Program, function: &Function) -> Check {
     let mut result = Check {
         lifted: false,
         runs: 0,
@@ -258,7 +258,7 @@ fn check(fixture: &Path, program: &velk_program::program::Program, function: &Fu
                 result.mismatch = Some(format!(
                     "{} {} {}: trial {trial}: jump table: {}",
                     fixture.display(),
-                    velk_base::addr::format(function.addr),
+                    vlk_base::addr::format(function.addr),
                     function.name.as_deref().unwrap_or("-"),
                     describe(&jumped, &switched, &before.ret_type)
                 ));
@@ -267,9 +267,9 @@ fn check(fixture: &Path, program: &velk_program::program::Program, function: &Fu
         }
     }
     // The structured code, as blocks again, behaves as the optimized IR does.
-    let structured = velk_render::render::structure::lower::lower(
+    let structured = vlk_render::render::structure::lower::lower(
         &after,
-        &velk_render::render::structure::structure_best(&after),
+        &vlk_render::render::structure::structure_best(&after),
     );
     for trial in 0..TRIALS {
         let registers = registers(&program.image, trial);
@@ -284,7 +284,7 @@ fn check(fixture: &Path, program: &velk_program::program::Program, function: &Fu
             result.mismatch = Some(format!(
                 "{} {} {}: trial {trial}: structuring: {}",
                 fixture.display(),
-                velk_base::addr::format(function.addr),
+                vlk_base::addr::format(function.addr),
                 function.name.as_deref().unwrap_or("-"),
                 describe(&new, &shaped, &after.ret_type)
             ));
@@ -301,7 +301,7 @@ fn check(fixture: &Path, program: &velk_program::program::Program, function: &Fu
             result.mismatch = Some(format!(
                 "{} {} {}: trial {trial}: {}",
                 fixture.display(),
-                velk_base::addr::format(function.addr),
+                vlk_base::addr::format(function.addr),
                 function.name.as_deref().unwrap_or("-"),
                 describe(&old, &new, &after.ret_type)
             ));
@@ -321,7 +321,7 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
         } else if path.extension().is_none_or(|extension| {
             !matches!(
                 extension.to_str(),
-                Some("txt" | "pdb" | "velk-cache" | "tmp")
+                Some("txt" | "pdb" | "vlk-cache" | "tmp")
             )
         }) {
             found.push(name);
@@ -330,8 +330,8 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
 }
 
 /// An image as the service opens it, with jump table cases folded back.
-fn open(path: &std::path::Path) -> velk_program::program::Program {
-    let mut program = velk_program::program::Program::new(
+fn open(path: &std::path::Path) -> vlk_program::program::Program {
+    let mut program = vlk_program::program::Program::new(
         crate::lift::load(path).unwrap_or_else(|error| panic!("{error}")),
     );
     super::absorb_jump_table_cases(&mut program);
@@ -339,14 +339,14 @@ fn open(path: &std::path::Path) -> velk_program::program::Program {
 }
 
 /// Prints both versions of one function and their runs:
-/// `VELK_FIXTURE=arm64.o VELK_FUNCTION=0x0 cargo test --release -p velk-analysis explain_function -- --ignored --nocapture`
+/// `VLK_FIXTURE=arm64.o VLK_FUNCTION=0x0 cargo test --release -p vlk-analysis explain_function -- --ignored --nocapture`
 #[test]
 #[ignore]
 fn explain_function() {
     let root = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
-    let fixture = std::env::var("VELK_FIXTURE").expect("set VELK_FIXTURE");
-    let addr = std::env::var("VELK_FUNCTION").expect("set VELK_FUNCTION");
-    let addr = velk_base::addr::parse(&addr).expect("VELK_FUNCTION is an address");
+    let fixture = std::env::var("VLK_FIXTURE").expect("set VLK_FIXTURE");
+    let addr = std::env::var("VLK_FUNCTION").expect("set VLK_FUNCTION");
+    let addr = vlk_base::addr::parse(&addr).expect("VLK_FUNCTION is an address");
     let program = open(&root.join("tests/fixtures").join(fixture));
     let function = program
         .image
@@ -356,9 +356,9 @@ fn explain_function() {
     let lifted = lift_function(&program, function).unwrap_or_else(|error| panic!("{error}"));
     let before = lifted.ir.clone();
     let after = optimize(&program, lifted, None).unwrap().ir;
-    let structured = velk_render::render::structure::lower::lower(
+    let structured = vlk_render::render::structure::lower::lower(
         &after,
-        &velk_render::render::structure::structure_best(&after),
+        &vlk_render::render::structure::structure_best(&after),
     );
     println!(
         "== before\n{}\n== after\n{}\n== structured\n{}",

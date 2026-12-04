@@ -1,7 +1,7 @@
 use super::{breaks_out, children, children_mut, ends};
 use crate::render::structure::Node;
 use std::collections::HashMap;
-use velk_ir::ir::{Cond, Expr, Stmt};
+use vlk_ir::ir::{Cond, Expr, Stmt};
 
 /// Places a continuation in the case that reaches it, letting the other
 /// cases break directly to the shared exit after the switch.
@@ -630,7 +630,7 @@ fn absorb_bounds_check(nodes: &mut Vec<Node>, index: usize, reads: &HashMap<u16,
     };
     let (base, offset) = match unmasked(value) {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Sub,
             lhs,
             rhs,
         } => match rhs.as_ref() {
@@ -638,7 +638,7 @@ fn absorb_bounds_check(nodes: &mut Vec<Node>, index: usize, reads: &HashMap<u16,
             _ => return false,
         },
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match rhs.as_ref() {
@@ -710,7 +710,7 @@ fn absorb_bounds_check(nodes: &mut Vec<Node>, index: usize, reads: &HashMap<u16,
 fn unmasked(expr: &Expr) -> &Expr {
     match expr {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } if matches!(rhs.as_ref(), Expr::Const(0xff | 0xffff | 0xffff_ffff)) => lhs,
@@ -723,7 +723,7 @@ fn unmasked(expr: &Expr) -> &Expr {
 fn narrowed(expr: &Expr) -> Expr {
     match expr {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -747,7 +747,7 @@ fn count_reads(nodes: &[Node], counts: &mut HashMap<u16, usize>) {
         if let Expr::Reg { index, .. } = value {
             *counts.entry(*index).or_default() += 1;
         }
-        for child in velk_ir::ir::visit::children(value) {
+        for child in vlk_ir::ir::visit::children(value) {
             count_expr_reads(child, counts);
         }
     }

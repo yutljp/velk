@@ -13,7 +13,7 @@ fn com_method_printing_refuses_unsupported_uses_and_preserves_saved_tables() {
     let mut binary = Binary::open(&common::fixtures_dir().join("com_x86_64.dll")).unwrap();
     let address = binary.find("com_release").unwrap().addr;
     let original = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.program());
+    let symbols = vlk::render::callee_names(binary.program());
     let position = original.blocks[0]
         .stmts
         .iter()
@@ -56,7 +56,7 @@ fn com_method_printing_refuses_unsupported_uses_and_preserves_saved_tables() {
                 );
             }
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(!code.contains("->lpVtbl->Release("), "{variant}: {code}");
     }
 }
@@ -79,7 +79,7 @@ fn named_guid_bytes_compile_and_preserve_the_stored_values() {
                 .find_map(|reference| reference.guid.as_ref())
                 .unwrap();
             assert!(guid.names.iter().any(|name| name == identifier));
-            let mut symbols = velk::render::callee_names(binary.program());
+            let mut symbols = vlk::render::callee_names(binary.program());
             symbols.data.clear();
             let ranges: Vec<_> = binary
                 .image()
@@ -88,7 +88,7 @@ fn named_guid_bytes_compile_and_preserve_the_stored_values() {
                 .filter(|section| !section.executable)
                 .map(|section| (section.vaddr, section.size))
                 .collect();
-            let code = velk::render::render(&analysis.ir, &analysis.references, &symbols, &ranges);
+            let code = vlk::render::render(&analysis.ir, &analysis.references, &symbols, &ranges);
             assert!(
                 code.contains(&format!("extern const uint8_t {identifier}[];")),
                 "{code}"
@@ -173,7 +173,7 @@ fn com_methods_compile_and_preserve_arguments_results_and_writes() {
                 "{arch}: {code}"
             );
             let record =
-                velk::prototypes::record(&format!("struct {interface}Vtbl"), binary.image())
+                vlk::prototypes::record(&format!("struct {interface}Vtbl"), binary.image())
                     .unwrap();
             let signature = record
                 .fields

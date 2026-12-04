@@ -53,7 +53,7 @@ fn compile_source_and_run(source: &str, name: &str) {
 
     let executable = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("target")
-        .join(format!("velk-{name}-{}", std::process::id()));
+        .join(format!("vlk-{name}-{}", std::process::id()));
     let mut compiler = Command::new("cc")
         .args([
             "-std=c11",

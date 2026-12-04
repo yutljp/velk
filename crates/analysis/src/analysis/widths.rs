@@ -6,8 +6,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::semantics::operand_width;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use vlk_ir::ir::semantics::operand_width;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
 
 /// How a narrow variable holds its values.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -113,7 +113,7 @@ fn saved_casts(ir: &FunctionIr, held: &HashMap<u16, u32>) -> HashMap<(u16, u32),
                 *counts.entry((*index, u32::from(*width) * 8)).or_insert(0) += 1;
             }
             _ => {
-                for child in velk_ir::ir::visit::children(expr) {
+                for child in vlk_ir::ir::visit::children(expr) {
                     reads(child, held, counts);
                 }
             }
@@ -185,7 +185,7 @@ pub(crate) fn read_bits(
             .collect(),
     };
     let returned = match ir.ret_type {
-        velk_types::types::CType::Void => 0,
+        vlk_types::types::CType::Void => 0,
         ref ty => ty.integer().map_or(64, |(bits, _)| bits),
     };
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
@@ -418,7 +418,7 @@ impl Reads<'_> {
     /// loaded from memory that may be one.
     fn contains_pointer_term(&self, expr: &Expr) -> bool {
         let mut terms = Vec::new();
-        velk_ir::ir::visit::sum_terms(expr, false, &mut terms);
+        vlk_ir::ir::visit::sum_terms(expr, false, &mut terms);
         terms.iter().any(|(term, _)| match term {
             Expr::Reg { index, .. } => self.pointers.contains(index),
             Expr::Load { width: 8, .. } => true,
@@ -471,7 +471,7 @@ pub fn narrow_registers(ir: &FunctionIr) -> std::collections::HashSet<u16> {
     }
     // The x86 segment bases and xmm halves have no 32-bit names to take.
     let named = |index: &u16| {
-        ir.isa != velk_base::target::Isa::X86_64 || !(16..velk_ir::ir::TEMP_BASE).contains(index)
+        ir.isa != vlk_base::target::Isa::X86_64 || !(16..vlk_ir::ir::TEMP_BASE).contains(index)
     };
     seen.into_iter()
         .filter(|index| !wide.contains(index) && named(index))

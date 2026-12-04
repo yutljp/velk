@@ -646,7 +646,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
     let result = Expr::bin(
         BinOp::And,
         value.clone(),
-        Expr::constant(velk_ir::ir::semantics::mask(u32::from(width))),
+        Expr::constant(vlk_ir::ir::semantics::mask(u32::from(width))),
     );
     let bit = |value, shift| Expr::bin(BinOp::Shl, value, Expr::constant(shift));
     let truth = Expr::truth;
@@ -693,7 +693,7 @@ pub(super) fn with_carry(lifter: &mut Lifter, instruction: &Instruction, subtrac
 pub(super) fn lift_lahf(lifter: &mut Lifter, instruction: &Instruction) {
     let bits = lifter.out.flags.pending.as_ref().and_then(|flags| {
         flags
-            .byte_tests(velk_base::target::Isa::X86_64)
+            .byte_tests(vlk_base::target::Isa::X86_64)
             .into_iter()
             .try_fold(Expr::constant(2), |byte, (test, bit)| {
                 let Some(value) = test.select(Expr::constant(1 << bit), Expr::constant(0)) else {

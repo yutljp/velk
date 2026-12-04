@@ -7,15 +7,15 @@
 0x20218 18 pointer_distance symtab,dwarf
 0x2022c 26 read_volatile symtab,dwarf
 0x20248 30 swap_ints symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern int grid[]; /* address: 0x30268 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2013c copy_bytes
 -- decompile
-/* velk pseudo-C: copy_bytes @ 0x2013c */
+/* vlk pseudo-C: copy_bytes @ 0x2013c */
 void copy_bytes(unsigned char *dst, unsigned char *src, uint32_t n) {
     uint32_t local_0; /* [sp-4] */
     uint32_t local_1; /* [sp-8] */
@@ -60,7 +60,7 @@ fn copy_bytes @ 0x2013c (size 48)
 
 == 0x2016c fill_bytes
 -- decompile
-/* velk pseudo-C: fill_bytes @ 0x2016c */
+/* vlk pseudo-C: fill_bytes @ 0x2016c */
 void fill_bytes(unsigned char *dst, unsigned char value, uint32_t n) {
     uint32_t local_0; /* [sp-4] */
     uint32_t i; /* [sp-10] */
@@ -101,7 +101,7 @@ fn fill_bytes @ 0x2016c (size 50)
 
 == 0x201a0 string_length
 -- decompile
-/* velk pseudo-C: string_length @ 0x201a0 */
+/* vlk pseudo-C: string_length @ 0x201a0 */
 uint32_t string_length(char *s) {
     uint32_t i; /* [sp-8] */
 
@@ -132,7 +132,7 @@ fn string_length @ 0x201a0 (size 34)
 
 == 0x201c4 grid_get
 -- decompile
-/* velk pseudo-C: grid_get @ 0x201c4 */
+/* vlk pseudo-C: grid_get @ 0x201c4 */
 /* ref: 0x30268 .bss */
 int grid_get(int row, int col) {
     return grid[(row & 0x3) * 8 + (col & 0x7)];
@@ -150,7 +150,7 @@ fn grid_get @ 0x201c4 (size 38)
 
 == 0x201ec grid_set
 -- decompile
-/* velk pseudo-C: grid_set @ 0x201ec */
+/* vlk pseudo-C: grid_set @ 0x201ec */
 /* ref: 0x30268 .bss */
 void grid_set(int row, int col, int value) {
     grid[(row & 0x3) * 8 + (col & 0x7)] = value;
@@ -172,7 +172,7 @@ fn grid_set @ 0x201ec (size 42)
 
 == 0x20218 pointer_distance
 -- decompile
-/* velk pseudo-C: pointer_distance @ 0x20218 */
+/* vlk pseudo-C: pointer_distance @ 0x20218 */
 int32_t pointer_distance(int *begin, int *end) {
     return (int32_t)((uint32_t)(uintptr_t)end - (uint32_t)(uintptr_t)begin) >> 2;
 }
@@ -189,7 +189,7 @@ fn pointer_distance @ 0x20218 (size 18)
 
 == 0x2022c read_volatile
 -- decompile
-/* velk pseudo-C: read_volatile @ 0x2022c */
+/* vlk pseudo-C: read_volatile @ 0x2022c */
 int read_volatile(int *p) {
     uint32_t local_0; /* [sp-4] */
     uint32_t local_1; /* [sp-8] */
@@ -216,7 +216,7 @@ fn read_volatile @ 0x2022c (size 26)
 
 == 0x20248 swap_ints
 -- decompile
-/* velk pseudo-C: swap_ints @ 0x20248 */
+/* vlk pseudo-C: swap_ints @ 0x20248 */
 void swap_ints(int *a, int *b) {
     uint32_t local_0; /* [sp-4] */
     uint32_t local_1; /* [sp-8] */

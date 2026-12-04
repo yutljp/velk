@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt};
-use velk_types::types::{CType, Param, Precision};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt};
+use vlk_types::types::{CType, Param, Precision};
 
 fn function(stmts: Vec<Stmt>, params: &[CType]) -> FunctionIr {
     let mut ir = FunctionIr::single_block(Isa::X86_64, stmts);
@@ -335,7 +335,7 @@ fn a_float_mask_view_rejects_changed_bits_and_precision() {
                 signed: false,
                 bits: 32,
                 from: Precision::Single,
-                rounding: velk_ir::ir::Rounding::TowardZero,
+                rounding: vlk_ir::ir::Rounding::TowardZero,
                 saturating: false,
             },
             vec![Expr::reg(7, 64)],

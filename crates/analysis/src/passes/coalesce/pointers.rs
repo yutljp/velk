@@ -1,9 +1,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use velk_ir::ir::cfg::opaque;
-use velk_ir::ir::visit::{children, statement_registers};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
-use velk_types::types::CType;
+use vlk_ir::ir::cfg::opaque;
+use vlk_ir::ir::visit::{children, statement_registers};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_types::types::CType;
 
 use super::{Groups, interference, rename};
 

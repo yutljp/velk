@@ -25,8 +25,8 @@ pub struct CodeViewData {
     ids: types::Types,
     pub procedures: Vec<Procedure>,
     definitions: std::sync::OnceLock<(
-        Vec<velk_types::types::Definition>,
-        Vec<velk_types::types::Member>,
+        Vec<vlk_types::types::Definition>,
+        Vec<vlk_types::types::Member>,
     )>,
 }
 
@@ -74,14 +74,14 @@ impl CodeViewData {
             .chain(signature.ret.iter_mut())
         {
             let mut target = ty;
-            while let velk_types::types::CType::Pointer(inner) = target {
-                if let velk_types::types::CType::Named(name) = inner.as_ref()
+            while let vlk_types::types::CType::Pointer(inner) = target {
+                if let vlk_types::types::CType::Named(name) = inner.as_ref()
                     && name.starts_with("struct ")
                     && !definitions
                         .iter()
                         .any(|definition| definition.name == *name)
                 {
-                    **inner = velk_types::types::CType::Void;
+                    **inner = vlk_types::types::CType::Void;
                     break;
                 }
                 target = inner;

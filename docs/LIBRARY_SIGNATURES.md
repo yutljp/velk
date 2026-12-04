@@ -1,26 +1,26 @@
 # Library function names
 
-When a binary with unnamed functions is opened, velk matches them against embedded
+When a binary with unnamed functions is opened, vlk matches them against embedded
 instruction signatures of common libraries. A unique, confirmed match names the function in
 the function list and printed C; symbol names stay in place.
 
 ## Usage
 
 ```sh
-velk -f app --json
-velk --identify app
-velk -D app XXH32
-velk -f app --no-default-signatures
-velk -f app --signatures first.json --signatures second.json
-velk -f app --no-default-signatures --signatures target/library-signatures/libraries.json.gz
+vlk -f app --json
+vlk --identify app
+vlk -D app XXH32
+vlk -f app --no-default-signatures
+vlk -f app --signatures first.json --signatures second.json
+vlk -f app --no-default-signatures --signatures target/library-signatures/libraries.json.gz
 ```
 
 ```js
-const b = velk.open("app", {signatures: ["extra.json"]});
+const b = vlk.open("app", {signatures: ["extra.json"]});
 b.functions().filter(f => f.library).map(f => ({
   addr: f.addr, name: f.name, evidence: f.library
 }));
-const disabled = velk.open("app", {defaultSignatures: false});
+const disabled = vlk.open("app", {defaultSignatures: false});
 ```
 
 `--signatures` (repeatable) adds a JSON or gzip-compressed JSON database, and
@@ -103,7 +103,7 @@ The full database is generated at `target/library-signatures/libraries.json.gz` 
 and is not stored in the repository. To load it:
 
 ```sh
-velk -f app --no-default-signatures --signatures target/library-signatures/libraries.json.gz
+vlk -f app --no-default-signatures --signatures target/library-signatures/libraries.json.gz
 ```
 
 ## Licenses

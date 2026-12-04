@@ -3,9 +3,9 @@
 use gimli::{AttributeValue, Dwarf, EndianSlice, RunTimeEndian, SectionId, Unit};
 
 use crate::loader::Image;
-use velk_types::types::abi::TypeLayout;
-use velk_types::types::calls::{FunctionSource, TypeSource};
-use velk_types::types::{AbiIssue, AbiProfile, CType, Definition, Member};
+use vlk_types::types::abi::TypeLayout;
+use vlk_types::types::calls::{FunctionSource, TypeSource};
+use vlk_types::types::{AbiIssue, AbiProfile, CType, Definition, Member};
 
 mod aggregates;
 mod globals;
@@ -27,7 +27,7 @@ pub struct DwarfFunction {
 #[derive(Debug, Clone)]
 pub struct FunctionTypes {
     pub globals: Vec<(u64, CType, u64)>,
-    pub locals: Vec<velk_types::types::DebugLocal>,
+    pub locals: Vec<vlk_types::types::DebugLocal>,
     pub registers: Vec<(u16, String)>,
     /// Parameter names and types; either may be absent from the debug info.
     pub params: Vec<(Option<String>, Option<CType>)>,
@@ -228,7 +228,7 @@ pub fn has_promoted_parameters(image: &Image, addr: u64) -> bool {
     read_function_types(image, addr, TypeDetails::Parameters).is_some_and(|types| {
         types.params.iter().any(|(_, ty)| {
             ty.as_ref()
-                .is_some_and(velk_types::types::promoted_parameter)
+                .is_some_and(vlk_types::types::promoted_parameter)
         })
     })
 }
@@ -275,11 +275,11 @@ fn read_function_types(image: &Image, addr: u64, details: TypeDetails) -> Option
                 Some(AttributeValue::UnitRef(offset)) => layout::read(&unit, offset, 16).map(Some),
                 _ => Err(AbiIssue::UnknownLayout),
             };
-            let abi_profile = velk_types::types::abi::profile(image.isa, image.format)
+            let abi_profile = vlk_types::types::abi::profile(image.isa, image.format)
                 .and_then(|profile| layout::function_profile(&unit, entry).map(|()| profile));
             // A subprogram without a type returns nothing.
             let ret = match attribute(entry, gimli::DW_AT_type) {
-                None => Some(velk_types::types::CType::Void),
+                None => Some(vlk_types::types::CType::Void),
                 Some(value) => match value {
                     AttributeValue::UnitRef(offset) => type_name(&dwarf, &unit, offset, 8),
                     _ => None,

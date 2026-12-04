@@ -1,12 +1,12 @@
 # mips32be/switch_value_table.O2.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20150 52 dispatch symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 dispatch
 -- decompile
-/* velk pseudo-C: dispatch @ 0x20150 */
+/* vlk pseudo-C: dispatch @ 0x20150 */
 /* ref: 0x10148 .rodata */
 int dispatch(int x) {
     uint32_t v1 = (uint32_t)x - 10;

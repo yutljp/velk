@@ -3,14 +3,14 @@
 0xc 68 _helper symtab,dynamic
 0x50 12 _pair_sum symtab,dynamic
 0x5c 164 _sum_arr symtab,dynamic
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -23,8 +23,8 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_sum_lanes32
-#define VELK_sum_lanes32
+#ifndef VLK_sum_lanes32
+#define VLK_sum_lanes32
 static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -33,11 +33,11 @@ static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 _sum3
 -- decompile
-/* velk pseudo-C: _sum3 @ 0x0 */
+/* vlk pseudo-C: _sum3 @ 0x0 */
 int32_t sum3(uint32_t a0, uint32_t a1, uint32_t a2) {
     return a1 + a0 + a2;
 }
@@ -54,7 +54,7 @@ fn _sum3 @ 0x0 (size 12)
 
 == 0xc _helper
 -- decompile
-/* velk pseudo-C: _helper @ 0xc */
+/* vlk pseudo-C: _helper @ 0xc */
 int32_t helper(int32_t a0) {
     uint32_t v1 = (uint32_t)a0 - 1;
     if (a0 < 1) {
@@ -86,7 +86,7 @@ fn _helper @ 0xc (size 68)
 
 == 0x50 _pair_sum
 -- decompile
-/* velk pseudo-C: _pair_sum @ 0x50 */
+/* vlk pseudo-C: _pair_sum @ 0x50 */
 int32_t pair_sum(struct S1 *a0) {
     return a0->f_4 + a0->f_0;
 }
@@ -103,7 +103,7 @@ fn _pair_sum @ 0x50 (size 12)
 
 == 0x5c _sum_arr
 -- decompile
-/* velk pseudo-C: _sum_arr @ 0x5c */
+/* vlk pseudo-C: _sum_arr @ 0x5c */
 int32_t sum_arr(uint32_t *a0, int32_t a1) {
     uint64_t v2;
     int32_t v3;
@@ -124,10 +124,10 @@ int32_t sum_arr(uint32_t *a0, int32_t a1) {
         uint64_t v12 = 0;
         uint64_t v13 = 0;
         do {
-            struct velk_vector vector = { .low.u64 = v4[-4], .high.u64 = v4[-3] };
-            struct velk_vector vector_2 = { .low.u64 = v4[-2], .high.u64 = v4[-1] };
-            struct velk_vector vector_3 = { .low.u64 = *v4, .high.u64 = v4[1] };
-            struct velk_vector vector_4 = { .low.u64 = v4[2], .high.u64 = v4[3] };
+            struct vlk_vector vector = { .low.u64 = v4[-4], .high.u64 = v4[-3] };
+            struct vlk_vector vector_2 = { .low.u64 = v4[-2], .high.u64 = v4[-1] };
+            struct vlk_vector vector_3 = { .low.u64 = *v4, .high.u64 = v4[1] };
+            struct vlk_vector vector_4 = { .low.u64 = v4[2], .high.u64 = v4[3] };
             v4 += 0x8;
             v5 = add_lanes32(vector.low.u64, v5);
             v6 = add_lanes32(vector.high.u64, v6);

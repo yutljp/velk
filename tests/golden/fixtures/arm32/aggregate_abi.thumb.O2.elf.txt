@@ -10,7 +10,7 @@
 0x203c8 46 abi_indirect_make symtab,dwarf
 0x203f8 180 abi_exhaust_five_aligned symtab,dwarf
 0x204ac 250 abi_exhaust_seven_aligned symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_2016a();
@@ -18,14 +18,14 @@ uint64_t sub_20186();
 uint64_t sub_201a4();
 uint64_t sub_201ce();
 uint64_t sub_20202();
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-/* end velk prelude */
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+/* end vlk prelude */
 
 == 0x20134 abi_pair_adjust
 -- decompile
-/* velk pseudo-C: abi_pair_adjust @ 0x20134 */
+/* vlk pseudo-C: abi_pair_adjust @ 0x20134 */
 int32_t abi_pair_adjust(uint32_t a0, int64_t a1, uint32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v10;
 
     /* unsupported: AAPCS32 multiword, floating-point or aggregate declaration */
@@ -73,9 +73,9 @@ fn abi_pair_adjust @ 0x20134 (size 32)
 
 == 0x20154 abi_mixed_adjust
 -- decompile
-/* velk pseudo-C: abi_mixed_adjust @ 0x20154 */
+/* vlk pseudo-C: abi_mixed_adjust @ 0x20154 */
 int32_t abi_mixed_adjust(int32_t a0, int64_t a1, int64_t a2) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v27;
     uint32_t v8;
     uint32_t v10;
@@ -159,9 +159,9 @@ fn abi_mixed_adjust @ 0x20154 (size 36)
 
 == 0x20178 abi_hfa1_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa1_adjust @ 0x20178 */
+/* vlk pseudo-C: abi_hfa1_adjust @ 0x20178 */
 int32_t abi_hfa1_adjust(int32_t a0, int64_t a1, int64_t a2) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v9;
     uint32_t v2;
     uint32_t v4;
@@ -200,9 +200,9 @@ fn abi_hfa1_adjust @ 0x20178 (size 20)
 
 == 0x2018c abi_hfa2_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa2_adjust @ 0x2018c */
+/* vlk pseudo-C: abi_hfa2_adjust @ 0x2018c */
 int32_t abi_hfa2_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v17;
     uint32_t v2;
     uint32_t v3;
@@ -267,9 +267,9 @@ fn abi_hfa2_adjust @ 0x2018c (size 34)
 
 == 0x201b0 abi_hfa3_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa3_adjust @ 0x201b0 */
+/* vlk pseudo-C: abi_hfa3_adjust @ 0x201b0 */
 int32_t abi_hfa3_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v23;
     uint32_t v2;
     uint32_t v3;
@@ -352,9 +352,9 @@ fn abi_hfa3_adjust @ 0x201b0 (size 46)
 
 == 0x201e0 abi_hfa4_adjust
 -- decompile
-/* velk pseudo-C: abi_hfa4_adjust @ 0x201e0 */
+/* vlk pseudo-C: abi_hfa4_adjust @ 0x201e0 */
 int32_t abi_hfa4_adjust(int32_t a0, int64_t a1, int32_t a2, int32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint64_t v29;
     uint32_t v2;
     uint32_t v3;
@@ -455,9 +455,9 @@ fn abi_hfa4_adjust @ 0x201e0 (size 54)
 
 == 0x20218 abi_exhaust_five
 -- decompile
-/* velk pseudo-C: abi_exhaust_five @ 0x20218 */
+/* vlk pseudo-C: abi_exhaust_five @ 0x20218 */
 int32_t abi_exhaust_five(uint32_t a0, int32_t a1, uint32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v4;
     uint32_t v7;
@@ -684,9 +684,9 @@ fn abi_exhaust_five @ 0x20218 (size 180)
 
 == 0x202cc abi_exhaust_seven
 -- decompile
-/* velk pseudo-C: abi_exhaust_seven @ 0x202cc */
+/* vlk pseudo-C: abi_exhaust_seven @ 0x202cc */
 int32_t abi_exhaust_seven(uint32_t a0, int32_t a1, uint32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v4;
     uint32_t v7;
@@ -957,9 +957,9 @@ fn abi_exhaust_seven @ 0x202cc (size 250)
 
 == 0x203c8 abi_indirect_make
 -- decompile
-/* velk pseudo-C: abi_indirect_make @ 0x203c8 */
+/* vlk pseudo-C: abi_indirect_make @ 0x203c8 */
 int32_t abi_indirect_make(uint32_t a0, int64_t a1, uint32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v15;
     uint32_t v16;
     uint32_t v17;
@@ -1027,9 +1027,9 @@ fn abi_indirect_make @ 0x203c8 (size 46)
 
 == 0x203f8 abi_exhaust_five_aligned
 -- decompile
-/* velk pseudo-C: abi_exhaust_five_aligned @ 0x203f8 */
+/* vlk pseudo-C: abi_exhaust_five_aligned @ 0x203f8 */
 int32_t abi_exhaust_five_aligned(uint32_t a0, int32_t a1, uint32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v4;
     uint32_t v7;
@@ -1256,9 +1256,9 @@ fn abi_exhaust_five_aligned @ 0x203f8 (size 180)
 
 == 0x204ac abi_exhaust_seven_aligned
 -- decompile
-/* velk pseudo-C: abi_exhaust_seven_aligned @ 0x204ac */
+/* vlk pseudo-C: abi_exhaust_seven_aligned @ 0x204ac */
 int32_t abi_exhaust_seven_aligned(uint32_t a0, int32_t a1, uint32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v4;
     uint32_t v7;

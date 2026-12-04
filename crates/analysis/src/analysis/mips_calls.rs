@@ -12,9 +12,9 @@ use std::collections::HashSet;
 /// a call through a pointer is not known, and the summary of a known one
 /// may say more than the compiler found, as when it calls through a
 /// pointer itself; the read says what the compiler knew.
-pub(super) fn keep_registers_read_after_calls(blocks: &mut [velk_ir::ir::Block]) {
-    use velk_ir::ir::Stmt;
-    use velk_types::types::{CallKind, Convention, Registers};
+pub(super) fn keep_registers_read_after_calls(blocks: &mut [vlk_ir::ir::Block]) {
+    use vlk_ir::ir::Stmt;
+    use vlk_types::types::{CallKind, Convention, Registers};
     // a0 to a3, t0 to t9 and at.
     let candidates: Registers = (2..=15).chain([24]).collect();
     let unknown = |stmt: &Stmt| {
@@ -38,14 +38,14 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [velk_ir::ir::Block])
         }
         let mut read = HashSet::new();
         for operand in stmt.operands() {
-            velk_ir::ir::visit::collect_reads(operand, &mut read);
+            vlk_ir::ir::visit::collect_reads(operand, &mut read);
         }
         read.into_iter()
             .filter(|register| candidates.contains(*register))
             .collect()
     };
     let writes = |stmt: &Stmt| -> Registers {
-        velk_ir::ir::visit::statement_registers(stmt)
+        vlk_ir::ir::visit::statement_registers(stmt)
             .0
             .into_iter()
             .filter(|register| candidates.contains(*register))
@@ -53,7 +53,7 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [velk_ir::ir::Block])
     };
     // The registers read before they are written from `position` on in
     // a block, given those read after it.
-    let live_from = |block: &velk_ir::ir::Block, position: usize, after: Registers| {
+    let live_from = |block: &vlk_ir::ir::Block, position: usize, after: Registers| {
         let mut live = after;
         for stmt in block.stmts[position..].iter().rev() {
             live = Registers(live.0 & !writes(stmt).0 | reads(stmt).0);
@@ -61,7 +61,7 @@ pub(super) fn keep_registers_read_after_calls(blocks: &mut [velk_ir::ir::Block])
         live
     };
     let successors: Vec<Vec<usize>> = (0..blocks.len())
-        .map(|index| velk_ir::ir::cfg::block_successors(blocks, index))
+        .map(|index| vlk_ir::ir::cfg::block_successors(blocks, index))
         .collect();
     // A call that keeps a register lets a read after it reach the calls
     // before it: once more for each call found to keep one.

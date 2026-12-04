@@ -3,8 +3,8 @@
 use std::process::Command;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
-use velk::symbolic;
+use vlk::service::Binary;
+use vlk::symbolic;
 
 use super::matrix::{self, Interfaces};
 
@@ -241,16 +241,16 @@ fn symbolic_runtime_state() {
                 let arguments = if parsed.arguments.is_empty() {
                     parsed.argument_values.clone()
                 } else {
-                    vec![velk::addr::Word::Text(inputs.arguments[&0].clone())]
+                    vec![vlk::addr::Word::Text(inputs.arguments[&0].clone())]
                 };
-                let replay = velk::emulation::Options {
+                let replay = vlk::emulation::Options {
                     arguments,
                     time: parsed.time,
                     anti_analysis: parsed.anti_analysis.clone(),
                     ..Default::default()
                 };
                 let actual =
-                    velk::emulation::run(&binary, name, &replay, None).expect("runtime replay");
+                    vlk::emulation::run(&binary, name, &replay, None).expect("runtime replay");
                 let actual: Value = serde_json::to_value(actual).expect("replay JSON");
                 let expected = options["returns"]["eq"].as_u64().expect("expected return") as u32;
                 assert_eq!(matrix::value(&actual), expected, "{name} {inputs:?}");
@@ -262,7 +262,7 @@ fn symbolic_runtime_state() {
 fn check_search_interfaces(path: &std::path::Path, name: &str, options: &Value, expected: &Value) {
     use std::process::Stdio;
 
-    let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args([
             "--solve",
             name,
@@ -280,19 +280,15 @@ fn check_search_interfaces(path: &std::path::Path, name: &str, options: &Value, 
         serde_json::from_slice::<Value>(&cli.stdout).expect("CLI JSON"),
         *expected
     );
-    let engine = velk::script::Engine::new().expect("script engine");
-    let script = format!(
-        "velk.open({}).solve({},{options})",
-        json!(path),
-        json!(name)
-    );
+    let engine = vlk::script::Engine::new().expect("script engine");
+    let script = format!("vlk.open({}).solve({},{options})", json!(path), json!(name));
     let result = engine.run(&script, None);
     assert!(result.error.is_none(), "{:?}", result.error);
     assert_eq!(
         serde_json::from_str::<Value>(&result.output).expect("script JSON"),
         *expected
     );
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -300,7 +296,7 @@ fn check_search_interfaces(path: &std::path::Path, name: &str, options: &Value, 
         .expect("MCP server");
     let output = crate::common::mcp_request(
         child,
-        &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_solve","arguments":{"path":path,"start":name,"options":options}}}),
+        &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_solve","arguments":{"path":path,"start":name,"options":options}}}),
     );
     let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
     assert_eq!(response["result"]["isError"], false, "{response}");

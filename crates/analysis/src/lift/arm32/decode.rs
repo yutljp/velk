@@ -6,8 +6,8 @@ use yaxpeax_arm::armv7::{self, Instruction, Opcode, Operand};
 use super::instruction_fallback;
 use super::literals::double_literal;
 use crate::lift::Decoded;
-use velk_ir::ir::Cond;
-use velk_loader::loader::{ArmMode, Image};
+use vlk_ir::ir::Cond;
+use vlk_loader::loader::{ArmMode, Image};
 
 pub(in crate::lift) enum Step {
     Guard {

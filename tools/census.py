@@ -1,6 +1,6 @@
 """Build and inspect a bounded corpus.
 
-Build velk with `CARGO_BUILD_JOBS=2 CARGO_PROFILE_RELEASE_INCREMENTAL=true
+Build vlk with `CARGO_BUILD_JOBS=2 CARGO_PROFILE_RELEASE_INCREMENTAL=true
 cargo build --release`. Run `UV_CACHE_DIR=target/uv-cache uv run tools/census_build.py`, followed by
 `UV_CACHE_DIR=target/uv-cache uv run tools/census.py`. Results, including
 attempted commands and per-binary diagnostics, are under target/census.
@@ -25,9 +25,9 @@ import time
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'target/census'
-BIN = ROOT / 'target/release/velk'
+BIN = ROOT / 'target/release/vlk'
 os.environ.setdefault('RAYON_NUM_THREADS', '1')
-os.environ.setdefault('VELK_THREADS', '1')
+os.environ.setdefault('VLK_THREADS', '1')
 PROCESSES = set()
 PROCESS_LOCK = threading.Lock()
 STOP = threading.Event()
@@ -211,8 +211,8 @@ def main():
         if not results_path.exists():
             parser.error('--resume requires an existing results file')
         saved = json.loads(results_path.read_text())
-        if saved.get('velk_sha256') != identity:
-            parser.error('--resume requires the same velk binary as the saved results')
+        if saved.get('vlk_sha256') != identity:
+            parser.error('--resume requires the same vlk binary as the saved results')
         results = [record for record in saved['results']
                    if not any(finding.startswith('census error:')
                               for finding in record['findings'])]
@@ -287,7 +287,7 @@ def main():
     pending = [entry for entry in paths if entry['name'] not in completed]
     def save_results():
         temporary = results_path.with_suffix('.tmp')
-        temporary.write_text(json.dumps({'velk_sha256': identity, 'results': results}, indent=2))
+        temporary.write_text(json.dumps({'vlk_sha256': identity, 'results': results}, indent=2))
         temporary.replace(results_path)
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         jobs = {pool.submit(inspect, entry): entry for entry in pending}
@@ -372,7 +372,7 @@ def write_report(results, builds, identity, planned=None):
              f'Native build attempts: {len(builds)}; successful: {sum(b["status"] == 0 for b in builds)}.',
              f'Cross build attempts: {len(cross_builds)}; successful: {sum(b["status"] == 0 for b in cross_builds)}.',
              f'Source revision at reporting: `{revision}`.',
-             f'velk SHA-256: `{identity}`.',
+             f'vlk SHA-256: `{identity}`.',
              'Commands and failures: `builds-current.json` and `cross-builds.json`. Detailed results and verified executable properties: `results-current.json`.',
              'Cross binaries are freestanding and use the repository input stubs; they are not native libc builds.',
              'System binaries are sampled from /bin, /sbin, /usr/bin, /usr/sbin and /usr/libexec, deduplicated by resolved path. Universal binaries use the default architecture.',

@@ -5,9 +5,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use velk_base::error::{Error, Result};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_base::error::{Error, Result};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 mod bundled;
 mod bytes;
@@ -264,7 +264,7 @@ fn expr_tokens(expr: &Expr, out: &mut Vec<String>) {
             for arg in args {
                 expr_tokens(arg, out);
             }
-            out.push(velk_ir::ir::operation_name(*op));
+            out.push(vlk_ir::ir::operation_name(*op));
         }
     }
 }

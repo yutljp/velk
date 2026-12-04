@@ -10,13 +10,13 @@
 0x2102e4 24 - unwind,prologue
 0x2102fc 60 - unwind,prologue
 0x210338 84 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210214 -
 -- decompile
-/* velk pseudo-C: sub_210214 @ 0x210214 */
+/* vlk pseudo-C: sub_210214 @ 0x210214 */
 int64_t sub_210214(uint64_t a0, int64_t a1, uint64_t a2) {
     return a0 + a2;
 }
@@ -33,7 +33,7 @@ fn <unnamed> @ 0x210214 (size 12)
 
 == 0x210220 -
 -- decompile
-/* velk pseudo-C: sub_210220 @ 0x210220 */
+/* vlk pseudo-C: sub_210220 @ 0x210220 */
 int64_t sub_210220(int64_t a0, int64_t a1, int64_t a2, double a3) {
     return ((union { double value; uint64_t bits; }){ .value = ((union { uint64_t bits; double value; }){ .bits = a0 }).value + a3 }).bits;
 }
@@ -50,7 +50,7 @@ fn <unnamed> @ 0x210220 (size 20)
 
 == 0x210234 -
 -- decompile
-/* velk pseudo-C: sub_210234 @ 0x210234 */
+/* vlk pseudo-C: sub_210234 @ 0x210234 */
 double sub_210234(double a0, double a1) {
     return a0 + a1;
 }
@@ -67,7 +67,7 @@ fn <unnamed> @ 0x210234 (size 8)
 
 == 0x21023c -
 -- decompile
-/* velk pseudo-C: sub_21023c @ 0x21023c */
+/* vlk pseudo-C: sub_21023c @ 0x21023c */
 int64_t sub_21023c(int64_t a0, float a1, double a2, double a3) {
     return a0;
 }
@@ -84,7 +84,7 @@ fn <unnamed> @ 0x21023c (size 8)
 
 == 0x210244 -
 -- decompile
-/* velk pseudo-C: sub_210244 @ 0x210244 */
+/* vlk pseudo-C: sub_210244 @ 0x210244 */
 int64_t sub_210244(int64_t a0, float a1, float a2, double a3, double a4) {
     return a0;
 }
@@ -101,7 +101,7 @@ fn <unnamed> @ 0x210244 (size 8)
 
 == 0x21024c -
 -- decompile
-/* velk pseudo-C: sub_21024c @ 0x21024c */
+/* vlk pseudo-C: sub_21024c @ 0x21024c */
 int64_t sub_21024c(int64_t a0, float a1, float a2, float a3, double a4, double a5) {
     return a0;
 }
@@ -118,7 +118,7 @@ fn <unnamed> @ 0x21024c (size 8)
 
 == 0x210254 -
 -- decompile
-/* velk pseudo-C: sub_210254 @ 0x210254 */
+/* vlk pseudo-C: sub_210254 @ 0x210254 */
 int64_t sub_210254(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7) {
     return a7 * 19 + (a5 * 13 + (a4 * 11 + (a1 * 3 + a0 + a2 * 5 - a3 + (a3 << 3))) + a6 * 17);
 }
@@ -135,7 +135,7 @@ fn <unnamed> @ 0x210254 (size 60)
 
 == 0x210290 -
 -- decompile
-/* velk pseudo-C: sub_210290 @ 0x210290 */
+/* vlk pseudo-C: sub_210290 @ 0x210290 */
 int64_t sub_210290(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, int64_t a7, int64_t a8, int64_t a9) {
     return a9 * 29 + (a8 * 23 + (a7 * 19 + (a5 * 13 + (a4 * 11 + (a1 * 3 + a0 + a2 * 5 - a3 + (a3 << 3))) + a6 * 17)));
 }
@@ -152,7 +152,7 @@ fn <unnamed> @ 0x210290 (size 84)
 
 == 0x2102e4 -
 -- decompile
-/* velk pseudo-C: sub_2102e4 @ 0x2102e4 */
+/* vlk pseudo-C: sub_2102e4 @ 0x2102e4 */
 int64_t sub_2102e4(uint64_t a0, uint64_t a1, uint64_t a2) {
     uint64_t v1;
 
@@ -177,7 +177,7 @@ fn <unnamed> @ 0x2102e4 (size 24)
 
 == 0x2102fc -
 -- decompile
-/* velk pseudo-C: sub_2102fc @ 0x2102fc */
+/* vlk pseudo-C: sub_2102fc @ 0x2102fc */
 int64_t sub_2102fc(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7) {
     return a7 * 19 + (a5 * 13 + (a4 * 11 + (a1 * 3 + a0 + a2 * 5 - a3 + (a3 << 3))) + a6 * 17);
 }
@@ -194,7 +194,7 @@ fn <unnamed> @ 0x2102fc (size 60)
 
 == 0x210338 -
 -- decompile
-/* velk pseudo-C: sub_210338 @ 0x210338 */
+/* vlk pseudo-C: sub_210338 @ 0x210338 */
 int64_t sub_210338(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, int64_t a7, int64_t a8, int64_t a9) {
     return a9 * 29 + (a8 * 23 + (a7 * 19 + (a5 * 13 + (a4 * 11 + (a1 * 3 + a0 + a2 * 5 - a3 + (a3 << 3))) + a6 * 17)));
 }

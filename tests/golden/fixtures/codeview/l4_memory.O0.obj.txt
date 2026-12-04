@@ -3,16 +3,16 @@
 0x40 77 array_sum symtab,codeview
 0x90 16 bump symtab,codeview
 0xa0 11 banner_first symtab,codeview
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_counter; /* address: 0xb8 */
 extern uint64_t banner; /* address: 0xb0 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x0 */
+/* vlk pseudo-C: point_dot @ 0x0 */
 struct point { __attribute__((aligned(4))) int32_t x; int32_t y; };
 int32_t point_dot(struct point *a, struct point *b) {
     return (uint32_t)a->x * b->x + (uint32_t)a->y * b->y;
@@ -30,7 +30,7 @@ fn point_dot @ 0x0 (size 50)
 
 == 0x40 array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x40 */
+/* vlk pseudo-C: array_sum @ 0x40 */
 int32_t array_sum(int32_t *a, int32_t n) {
     uint32_t s; /* [sp-14] */
     int32_t i; /* [sp-18] */
@@ -63,7 +63,7 @@ fn array_sum @ 0x40 (size 77)
 
 == 0x90 bump
 -- decompile
-/* velk pseudo-C: bump @ 0x90 */
+/* vlk pseudo-C: bump @ 0x90 */
 void bump(void) {
     g_counter += 1;
 }
@@ -81,7 +81,7 @@ fn bump @ 0x90 (size 16)
 
 == 0xa0 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0xa0 */
+/* vlk pseudo-C: banner_first @ 0xa0 */
 int32_t banner_first(void) {
     return *(int8_t *)(banner);
 }

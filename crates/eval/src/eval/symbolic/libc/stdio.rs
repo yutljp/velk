@@ -4,8 +4,8 @@ use super::super::{Evaluation, State, Term};
 use super::{IntegerKind, IntegerModel, PredicatePreference, ScanIntegerType};
 use crate::eval::emulation::io::{self, Operation};
 use crate::symbolic::invalid;
-use velk_smt::smt;
-use velk_types::types::Convention;
+use vlk_smt::smt;
+use vlk_types::types::Convention;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum ScanSource {
@@ -20,8 +20,8 @@ impl State {
         convention: Convention,
         operation: Operation,
     ) -> Evaluation<Term> {
-        if self.isa == velk_base::target::Isa::AArch64
-            && binary.image().format != velk_base::target::Format::Elf
+        if self.isa == vlk_base::target::Isa::AArch64
+            && binary.image().format != vlk_base::target::Format::Elf
             && matches!(
                 operation,
                 Operation::Scanf | Operation::Fscanf | Operation::Sscanf | Operation::Printf
@@ -508,7 +508,7 @@ impl State {
                     } else {
                         IntegerModel::Exact
                     },
-                    u32::from(velk_arch::arch::pointer_bytes(self.isa)) * 8,
+                    u32::from(vlk_arch::arch::pointer_bytes(self.isa)) * 8,
                 ) {
                     Ok(value) => value,
                     Err(error) => return Err(error),

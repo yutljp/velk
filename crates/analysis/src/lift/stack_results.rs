@@ -3,8 +3,8 @@
 use std::collections::HashSet;
 
 use super::Summaries;
-use velk_ir::ir::{Block, Expr, Stmt};
-use velk_loader::loader::Image;
+use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_loader::loader::Image;
 
 /// What a call to `target` under Go's assembly ABI leaves past its stack
 /// arguments: its results, stored from the registers the convention moves
@@ -14,7 +14,7 @@ pub(crate) fn stack_results(image: &Image, summaries: Summaries<'_>, target: u64
     if !convention.go_assembly() {
         return Vec::new();
     }
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     // The summary counts from the first argument; the caller's stack
     // pointer is short of it by what the call pushes.
     let first = convention.stack_arguments().unwrap_or(0) - convention.pushed_by_call();
@@ -28,7 +28,7 @@ pub(crate) fn stack_results(image: &Image, summaries: Summaries<'_>, target: u64
             addr: match u64::from(*offset).wrapping_add(first as u64) {
                 0 => Expr::reg(sp, 64),
                 offset => Expr::bin(
-                    velk_ir::ir::BinOp::Add,
+                    vlk_ir::ir::BinOp::Add,
                     Expr::reg(sp, 64),
                     Expr::Const(offset),
                 ),
@@ -46,7 +46,7 @@ fn stack_offset(addr: &Expr, sp: u16) -> Option<u64> {
     match addr {
         Expr::Reg { index, width: 64 } if *index == sp => Some(0),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -62,7 +62,7 @@ fn stack_offset(addr: &Expr, sp: u16) -> Option<u64> {
 /// `stack_results` stored it from, while that still holds it. The store
 /// goes when no later read may see it, on any path from the call.
 pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries: Summaries<'_>) {
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     for index in 0..blocks.len() {
         let mut at = 0;
         while at < blocks[index].stmts.len() {
@@ -119,7 +119,7 @@ pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries:
                 for operand in stmt.operands_mut() {
                     take_result_reads(operand, sp, delta, &fields, &held, &open, &mut needed);
                 }
-                let written = velk_ir::ir::visit::statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_registers(stmt).0;
                 moved = stack_moved(stmt, sp, delta);
                 for (position, field) in fields.iter().enumerate() {
                     if written.contains(&field.2) {
@@ -144,7 +144,7 @@ pub(super) fn take_stack_results(blocks: &mut [Block], image: &Image, summaries:
                             ends_unknown(blocks, index)
                                 || read_later(
                                     blocks,
-                                    &velk_ir::ir::cfg::block_successors(blocks, index),
+                                    &vlk_ir::ir::cfg::block_successors(blocks, index),
                                     sp,
                                     delta,
                                     *field,
@@ -202,7 +202,7 @@ fn take_result_reads(
             needed[position] = true;
         }
     }
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         take_result_reads(child, sp, delta, fields, held, open, needed);
     }
 }
@@ -234,18 +234,15 @@ fn stack_moved(stmt: &Stmt, sp: u16, delta: u64) -> Option<u64> {
         return match value {
             Expr::Bin { op, lhs, rhs } if stack_offset(lhs, sp) == Some(0) => {
                 match (op, rhs.as_ref()) {
-                    (velk_ir::ir::BinOp::Add, Expr::Const(by)) => Some(delta.wrapping_add(*by)),
-                    (velk_ir::ir::BinOp::Sub, Expr::Const(by)) => Some(delta.wrapping_sub(*by)),
+                    (vlk_ir::ir::BinOp::Add, Expr::Const(by)) => Some(delta.wrapping_add(*by)),
+                    (vlk_ir::ir::BinOp::Sub, Expr::Const(by)) => Some(delta.wrapping_sub(*by)),
                     _ => None,
                 }
             }
             _ => None,
         };
     }
-    (!velk_ir::ir::visit::statement_registers(stmt)
-        .0
-        .contains(&sp))
-    .then_some(delta)
+    (!vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp)).then_some(delta)
 }
 
 /// Whether the block may go on to code not lifted with it.
@@ -282,7 +279,7 @@ fn read_later(
         {
             return true;
         }
-        velk_ir::ir::visit::children(expr)
+        vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| reads(child, sp, delta, field))
     }
@@ -316,7 +313,7 @@ fn read_later(
             return true;
         }
         work.extend(
-            velk_ir::ir::cfg::block_successors(blocks, index)
+            vlk_ir::ir::cfg::block_successors(blocks, index)
                 .into_iter()
                 .map(|next| (next, delta)),
         );

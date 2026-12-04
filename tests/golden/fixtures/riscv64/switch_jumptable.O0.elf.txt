@@ -1,14 +1,14 @@
 # riscv64/switch_jumptable.O0.elf: elf riscv64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x111fc 516 d7 symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g; /* address: 0x12400 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x111fc d7
 -- decompile
-/* velk pseudo-C: d7 @ 0x111fc */
+/* vlk pseudo-C: d7 @ 0x111fc */
 /* ref: 0x10190 .rodata */
 /* ref: 0x12400 .bss */
 int d7(int x) {

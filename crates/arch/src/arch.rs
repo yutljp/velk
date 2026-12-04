@@ -1,4 +1,4 @@
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 pub const RETURN: u16 = 0;
 

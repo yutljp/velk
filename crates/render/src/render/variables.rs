@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 /// Types values used exclusively as matching pointer arguments.
 pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) {
@@ -16,8 +16,8 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
             ..
         } = stmt
             && dest.width == 64
-            && velk_ir::ir::is_temp(dest.index)
-            && velk_ir::ir::is_temp(*index)
+            && vlk_ir::ir::is_temp(dest.index)
+            && vlk_ir::ir::is_temp(*index)
         {
             copies.push((dest.index, *index));
             accepted.insert(*index);
@@ -39,15 +39,15 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
                         symbols
                             .original_or_printed_function_name(*target)
                             .and_then(|name| {
-                                let name = velk_types::types::sanitize(name);
+                                let name = vlk_types::types::sanitize(name);
                                 symbols
                                     .library_prototypes
                                     .get(&name)
                                     .or_else(|| {
-                                        velk_prototypes::prototypes::of(
+                                        vlk_prototypes::prototypes::of(
                                             &name,
                                             symbols.target_format
-                                                == Some(velk_base::target::Format::MachO),
+                                                == Some(vlk_base::target::Format::MachO),
                                         )
                                     })
                                     .map(|prototype| prototype.params.iter().collect())
@@ -59,13 +59,13 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
             {
                 for (arg, ty) in args.iter().zip(parameters) {
                     if let Expr::Reg { index, width: 64 } = arg
-                        && velk_ir::ir::is_temp(*index)
+                        && vlk_ir::ir::is_temp(*index)
                         && ty.is_pointer()
                     {
                         accepted.insert(*index);
                         pointer_constraint(&mut types, &mut rejected, *index, ty);
                     } else {
-                        velk_ir::ir::visit::expr_reads(arg, &mut rejected);
+                        vlk_ir::ir::visit::expr_reads(arg, &mut rejected);
                     }
                 }
             }
@@ -96,7 +96,7 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
             pointer_constraint(&mut types, &mut rejected, *index, &ir.ret_type);
         }
         if let Stmt::Brif {
-            cond: velk_ir::ir::Cond::Eq | velk_ir::ir::Cond::Ne,
+            cond: vlk_ir::ir::Cond::Eq | vlk_ir::ir::Cond::Ne,
             lhs,
             rhs,
             ..
@@ -117,7 +117,7 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
             {
                 continue;
             }
-            velk_ir::ir::visit::expr_reads(value, &mut rejected);
+            vlk_ir::ir::visit::expr_reads(value, &mut rejected);
         }
         if let Stmt::Assign { dest, .. } = stmt
             && dest.width != 64
@@ -125,8 +125,8 @@ pub(super) fn call_pointer_types(ir: &mut FunctionIr, symbols: &super::Symbols) 
             rejected.insert(dest.index);
         }
         if let Stmt::Assign { dest, value, .. } = stmt
-            && velk_analysis::analysis::variables::base(value)
-                == Some(velk_arch::arch::stack_pointer(ir.isa))
+            && vlk_analysis::analysis::variables::base(value)
+                == Some(vlk_arch::arch::stack_pointer(ir.isa))
         {
             rejected.insert(dest.index);
         }
@@ -180,12 +180,12 @@ fn pointer_constraint(
     match types.get(&index) {
         Some(previous) if previous == ty => false,
         Some(previous)
-            if velk_prototypes::prototypes::void_pointer(ty)
+            if vlk_prototypes::prototypes::void_pointer(ty)
                 && !matches!(previous, CType::Pointer(target) if matches!(target.as_ref(), CType::Function { .. })) =>
         {
             false
         }
-        Some(previous) if !velk_prototypes::prototypes::void_pointer(previous) => {
+        Some(previous) if !vlk_prototypes::prototypes::void_pointer(previous) => {
             rejected.insert(index)
         }
         _ => {

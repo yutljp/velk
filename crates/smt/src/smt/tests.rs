@@ -1,6 +1,6 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{FunctionIr, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{FunctionIr, RegRef, Stmt};
 
 fn select(cond: Cond, lhs: Expr, rhs: Expr, then: Expr, els: Expr) -> Expr {
     Expr::Select {
@@ -27,11 +27,8 @@ fn a_zero_arithmetic_shift_still_truncates_its_operand() {
         );
         let after = Expr::bin(BinOp::Sar, input, Expr::Const(0));
         let register = |index| (index == 0).then_some(1u64 << (bits - 1));
-        assert_eq!(
-            velk_ir::ir::semantics::evaluate(&before, &register),
-            Some(0)
-        );
-        assert_eq!(velk_ir::ir::semantics::evaluate(&after, &register), Some(0));
+        assert_eq!(vlk_ir::ir::semantics::evaluate(&before, &register), Some(0));
+        assert_eq!(vlk_ir::ir::semantics::evaluate(&after, &register), Some(0));
         let mut ir = FunctionIr::single_block(
             Isa::X86_64,
             vec![Stmt::Ret {
@@ -39,11 +36,11 @@ fn a_zero_arithmetic_shift_still_truncates_its_operand() {
                 at: None,
             }],
         );
-        velk_analysis::passes::simplify::simplify(&mut ir);
+        vlk_analysis::passes::simplify::simplify(&mut ir);
         let Stmt::Ret { value, .. } = &ir.blocks[0].stmts[0] else {
             panic!("return remains");
         };
-        assert_eq!(velk_ir::ir::semantics::evaluate(value, &register), Some(0));
+        assert_eq!(vlk_ir::ir::semantics::evaluate(value, &register), Some(0));
     }
 }
 
@@ -57,23 +54,23 @@ fn merging_masks_keeps_the_width_of_an_enclosing_signed_operation() {
     let value = raw_bin(BinOp::Sar, value, Expr::Const(1));
     let register = |index| (index == 0).then_some(0x80);
     assert_eq!(
-        velk_ir::ir::semantics::evaluate(&value, &register),
+        vlk_ir::ir::semantics::evaluate(&value, &register),
         Some(0x40)
     );
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![Stmt::Ret { value, at: None }]);
-    velk_analysis::passes::simplify::simplify(&mut ir);
+    vlk_analysis::passes::simplify::simplify(&mut ir);
     let Stmt::Ret { value, .. } = &ir.blocks[0].stmts[0] else {
         panic!("return remains");
     };
     assert_eq!(
-        velk_ir::ir::semantics::evaluate(value, &register),
+        vlk_ir::ir::semantics::evaluate(value, &register),
         Some(0x40)
     );
 }
 
 #[test]
 fn propagated_constants_keep_the_assignment_truncation() {
-    use velk_eval::eval;
+    use vlk_eval::eval;
     let setup = eval::Setup {
         seed: 0,
         convention: eval::Convention {
@@ -103,7 +100,7 @@ fn propagated_constants_keep_the_assignment_truncation() {
             ],
         );
         let original = eval::run(&ir, &setup);
-        velk_analysis::passes::simplify::simplify(&mut ir);
+        vlk_analysis::passes::simplify::simplify(&mut ir);
         assert_eq!(eval::run(&ir, &setup), original, "assignment width {bits}");
     }
 }
@@ -119,8 +116,8 @@ fn equal_divisions_must_still_evaluate_the_denominator() {
     for op in [BinOp::Sub, BinOp::Xor] {
         let before = raw_bin(op, divided.clone(), divided.clone());
         let after = Expr::bin(op, divided.clone(), divided.clone());
-        assert_eq!(velk_ir::ir::semantics::evaluate(&before, &registers), None);
-        assert_eq!(velk_ir::ir::semantics::evaluate(&after, &registers), None);
+        assert_eq!(vlk_ir::ir::semantics::evaluate(&before, &registers), None);
+        assert_eq!(vlk_ir::ir::semantics::evaluate(&after, &registers), None);
     }
 }
 
@@ -139,16 +136,13 @@ fn an_eight_byte_extension_keeps_the_high_half_of_a_merge() {
         1 => Some(1),
         _ => None,
     };
-    let expected = velk_ir::ir::semantics::evaluate(&value, &registers);
+    let expected = vlk_ir::ir::semantics::evaluate(&value, &registers);
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![Stmt::Ret { value, at: None }]);
-    velk_analysis::passes::simplify::simplify(&mut ir);
+    vlk_analysis::passes::simplify::simplify(&mut ir);
     let Stmt::Ret { value, .. } = &ir.blocks[0].stmts[0] else {
         panic!("return remains");
     };
-    assert_eq!(
-        velk_ir::ir::semantics::evaluate(value, &registers),
-        expected
-    );
+    assert_eq!(vlk_ir::ir::semantics::evaluate(value, &registers), expected);
 }
 
 pub(super) fn check_rewrite(proofs: &mut Proofs, name: &str, before: &Expr, after: &Expr) {
@@ -156,7 +150,7 @@ pub(super) fn check_rewrite(proofs: &mut Proofs, name: &str, before: &Expr, afte
         return;
     }
     proofs.expression(name, before, after, 64);
-    if velk_ir::ir::semantics::width(before) == velk_ir::ir::semantics::width(after) {
+    if vlk_ir::ir::semantics::width(before) == vlk_ir::ir::semantics::width(after) {
         return;
     }
     for cond in CONDITIONS {
@@ -174,7 +168,7 @@ pub(super) fn check_rewrite(proofs: &mut Proofs, name: &str, before: &Expr, afte
                 at: None,
             }],
         );
-        velk_analysis::passes::simplify::simplify(&mut ir);
+        vlk_analysis::passes::simplify::simplify(&mut ir);
         let Stmt::Ret { value: actual, .. } = &ir.blocks[0].stmts[0] else {
             panic!("return remains");
         };
@@ -189,7 +183,7 @@ pub(super) fn check_rewrite(proofs: &mut Proofs, name: &str, before: &Expr, afte
                 at: None,
             }],
         );
-        velk_analysis::passes::simplify::simplify(&mut ir);
+        vlk_analysis::passes::simplify::simplify(&mut ir);
         let Stmt::Ret { value: actual, .. } = &ir.blocks[0].stmts[0] else {
             panic!("return remains");
         };
@@ -207,7 +201,7 @@ fn constructors_and_simplification_are_equivalent() {
         let x = Expr::reg(0, bits);
         let y = Expr::reg(1, bits);
         let c = Expr::Const;
-        let mask = velk_ir::ir::semantics::mask(u32::from(bits));
+        let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
         let mut cases = Vec::new();
         let mut arbitrary = Expr::reg(0, bits);
         for part in 1..64 / bits {
@@ -369,7 +363,7 @@ fn constructors_and_simplification_are_equivalent() {
             ));
         }
         for bytes in [1, 2, 4, 8] {
-            let low_mask = velk_ir::ir::semantics::mask(u32::from(bytes) * 8);
+            let low_mask = vlk_ir::ir::semantics::mask(u32::from(bytes) * 8);
             cases.push(Expr::SignExtend {
                 width: bytes,
                 value: Box::new(raw_bin(BinOp::And, x.clone(), c(low_mask))),
@@ -418,7 +412,7 @@ fn constructors_and_simplification_are_equivalent() {
                     at: None,
                 }],
             );
-            velk_analysis::passes::simplify::simplify(&mut ir);
+            vlk_analysis::passes::simplify::simplify(&mut ir);
             let Stmt::Ret { value: after, .. } = &ir.blocks[0].stmts[0] else {
                 panic!("return remains");
             };
@@ -459,7 +453,7 @@ fn lane_identities_and_bit_counts_are_equivalent() {
                     at: None,
                 }],
             );
-            velk_analysis::passes::simplify::simplify(&mut ir);
+            vlk_analysis::passes::simplify::simplify(&mut ir);
             let Stmt::Ret { value: after, .. } = &ir.blocks[0].stmts[0] else {
                 panic!("return remains");
             };
@@ -476,7 +470,7 @@ fn lane_identities_and_bit_counts_are_equivalent() {
                 at: None,
             }],
         );
-        velk_analysis::passes::simplify::simplify(&mut ir);
+        vlk_analysis::passes::simplify::simplify(&mut ir);
         let Stmt::Ret { value: after, .. } = &ir.blocks[0].stmts[0] else {
             panic!("return remains");
         };
@@ -518,7 +512,7 @@ fn lane_identities_and_bit_counts_are_equivalent() {
                 at: None,
             }],
         );
-        velk_analysis::passes::simplify::simplify(&mut ir);
+        vlk_analysis::passes::simplify::simplify(&mut ir);
         let Stmt::Ret { value: after, .. } = &ir.blocks[0].stmts[0] else {
             panic!("return remains");
         };
@@ -552,25 +546,25 @@ fn assignment_rewrites_preserve_truncation() {
     let passes = [
         (
             "simplify",
-            velk_analysis::passes::simplify::simplify as fn(&mut FunctionIr),
+            vlk_analysis::passes::simplify::simplify as fn(&mut FunctionIr),
         ),
-        ("copies", velk_analysis::passes::copies::copy_propagate),
+        ("copies", vlk_analysis::passes::copies::copy_propagate),
         (
             "guarded copies",
-            velk_analysis::passes::copies::copy_propagate_guarded,
+            vlk_analysis::passes::copies::copy_propagate_guarded,
         ),
         (
             "local copies",
-            velk_analysis::passes::copies::inline_local_copies,
+            vlk_analysis::passes::copies::inline_local_copies,
         ),
         (
             "read once",
-            velk_analysis::passes::read_once::fold_values_read_once,
+            vlk_analysis::passes::read_once::fold_values_read_once,
         ),
-        ("CSE", velk_analysis::passes::cse::cse),
-        ("SSA constants", velk_analysis::ssa::propagate_constants),
+        ("CSE", vlk_analysis::passes::cse::cse),
+        ("SSA constants", vlk_analysis::ssa::propagate_constants),
         ("SSA ranges", |ir| {
-            velk_analysis::ssa::ranges::simplify(ir);
+            vlk_analysis::ssa::ranges::simplify(ir);
         }),
     ];
     for bits in [8, 16, 32, 64] {
@@ -642,7 +636,7 @@ fn nested_frame_offsets_and_alias_differences_are_equivalent() {
     }
     let mut proofs = Proofs::default();
     for isa in [Isa::I386, Isa::Arm32] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for first in [-512i64, -13, 0, 4, 256] {
             for second in [-32i64, 0, 12, 1024] {
                 let nested = raw_bin(
@@ -650,8 +644,7 @@ fn nested_frame_offsets_and_alias_differences_are_equivalent() {
                     raw_bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(first as u64)),
                     Expr::Const(second as u64),
                 );
-                let offset =
-                    velk_analysis::passes::frame_slots::frame_slot(&nested, 0, sp).unwrap();
+                let offset = vlk_analysis::passes::frame_slots::frame_slot(&nested, 0, sp).unwrap();
                 let canonical = raw_bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset as u64));
                 proofs.expression(
                     format!("frame offset/{isa:?}/{first}/{second}"),
@@ -685,7 +678,7 @@ fn nested_frame_offsets_and_alias_differences_are_equivalent() {
                     ],
                 );
                 let mut after = before.clone();
-                velk_analysis::passes::frame_slots::settle(&mut after);
+                vlk_analysis::passes::frame_slots::settle(&mut after);
                 proofs.program(
                     format!("frame aliases/{isa:?}/{first}/{second}"),
                     &before.blocks[0].stmts,
@@ -703,7 +696,7 @@ fn word_pair_join_is_equivalent() {
         return;
     }
     let mut proofs = Proofs::default();
-    let joined = velk_analysis::lift::pairs32::join(Expr::reg(0, 32), Expr::reg(1, 32));
+    let joined = vlk_analysis::lift::pairs32::join(Expr::reg(0, 32), Expr::reg(1, 32));
     let expected = format!(
         "(concat ((_ extract 31 0) {}) ((_ extract 31 0) {}))",
         super::term(&Expr::reg(1, 32)),

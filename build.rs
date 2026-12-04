@@ -38,5 +38,5 @@ fn main() {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
-    println!("cargo::rustc-env=VELK_ANALYSIS_BUILD={digest}");
+    println!("cargo::rustc-env=VLK_ANALYSIS_BUILD={digest}");
 }

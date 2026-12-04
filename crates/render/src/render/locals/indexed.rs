@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use super::FrameAccess;
-use velk_analysis::passes::frame_slots::frame_slot;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_analysis::passes::frame_slots::frame_slot;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 /// An offset from an escaped frame pointer can cross any inferred slot boundary.
 pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i64>]) -> bool {
@@ -47,7 +47,7 @@ pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i
                 {
                     return true;
                 }
-                pending.extend(velk_ir::ir::visit::children(value));
+                pending.extend(vlk_ir::ir::visit::children(value));
             }
             let assigned = match stmt {
                 Stmt::Assign { dest, value, .. } if dest.index != sp => {
@@ -61,7 +61,7 @@ pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i
             if matches!(stmt, Stmt::Call { .. } | Stmt::Unsupported { .. }) {
                 exceptional.extend(&pointers);
             }
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 pointers.remove(&register);
             }
             if assigned && let Stmt::Assign { dest, .. } = stmt {
@@ -69,7 +69,7 @@ pub(super) fn offsets_frame_pointer(ir: &FunctionIr, sp: u16, frames: &[Option<i
             }
             frame = super::frame_after(stmt, frame, sp);
         }
-        let edges = velk_ir::ir::cfg::block_successors_with_exceptions(
+        let edges = vlk_ir::ir::cfg::block_successors_with_exceptions(
             &ir.blocks,
             position,
             &ir.landing_pads,
@@ -118,7 +118,7 @@ pub(super) fn extend(
             let before = frame;
             frame = super::frame_after(stmt, frame, sp);
             let Stmt::Assign { dest, value, .. } = stmt else {
-                invalid.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+                invalid.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
                 continue;
             };
             if dest.width != 64 || dest.index == sp {
@@ -168,7 +168,7 @@ pub(super) fn extend(
                     if let Expr::Load { addr, .. } = expr {
                         inspect(addr);
                     }
-                    pending.extend(velk_ir::ir::visit::children(expr));
+                    pending.extend(vlk_ir::ir::visit::children(expr));
                 }
             }
         }
@@ -197,28 +197,28 @@ pub(super) fn extents(ir: &FunctionIr, sp: u16) -> HashMap<i64, i64> {
             if let Expr::Load { addr, .. } = value {
                 indexed |= super::offset_local(addr, sp).is_some();
             }
-            pending.extend(velk_ir::ir::visit::children(value));
+            pending.extend(vlk_ir::ir::visit::children(value));
         }
     }
     if !indexed
-        || ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
-                .0
-                .contains(&sp)
-        })
+        || ir
+            .blocks
+            .iter()
+            .flat_map(|block| &block.stmts)
+            .any(|stmt| vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp))
     {
         return extents;
     }
-    let Some(ssa) = velk_analysis::ssa::build(ir) else {
+    let Some(ssa) = vlk_analysis::ssa::build(ir) else {
         return extents;
     };
     let Some(&renamed_sp) = ssa.entry.get(&sp) else {
         return extents;
     };
-    let Some(ranges) = velk_analysis::ssa::ranges::Ranges::solve(&ssa) else {
+    let Some(ranges) = vlk_analysis::ssa::ranges::Ranges::solve(&ssa) else {
         return extents;
     };
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(ir, sp);
     let block_pairs = ir.blocks.iter().zip(&ssa.ir.blocks).enumerate();
     for (index, (block, renamed)) in block_pairs {
         let Some(mut frame) = frames[index] else {
@@ -277,9 +277,9 @@ pub(super) fn extents(ir: &FunctionIr, sp: u16) -> HashMap<i64, i64> {
                     inspect(addr, renamed, *width, &mut extents);
                 }
                 pending.extend(
-                    velk_ir::ir::visit::children(value)
+                    vlk_ir::ir::visit::children(value)
                         .into_iter()
-                        .zip(velk_ir::ir::visit::children(renamed)),
+                        .zip(vlk_ir::ir::visit::children(renamed)),
                 );
             }
             frame = match super::frame_after(stmt, Some(frame), sp) {

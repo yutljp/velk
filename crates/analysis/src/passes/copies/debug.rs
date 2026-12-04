@@ -1,10 +1,10 @@
-use velk_ir::ir::visit::{expr_reads, statement_registers};
-use velk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_ir::ir::visit::{expr_reads, statement_registers};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 /// Uses an integer stack variable in place of the register copied into it,
 /// only when every read sees the same complete value in the slot.
 pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if !crate::passes::memory::fixed_private_frame(ir, sp) {
         return false;
     }
@@ -12,8 +12,8 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
     let mut predecessors = vec![Vec::new(); ir.blocks.len()];
     for (index, block) in ir.blocks.iter().enumerate() {
         let edges =
-            velk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads);
-        if velk_ir::ir::cfg::opaque(block)
+            vlk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads);
+        if vlk_ir::ir::cfg::opaque(block)
             || edges.unknown_normal
             || edges.unknown_exceptional
             || !edges.exceptional.is_empty()
@@ -54,7 +54,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
             let (addr, width) = (addr.clone(), *width);
             let slot = crate::passes::frame_slots::frame_slot(&addr, 0, sp);
             let integer = (ir.debug_locals.is_empty()
-                && matches!(types.get(&dest.index), Some(velk_types::types::CType::Int { .. }))
+                && matches!(types.get(&dest.index), Some(vlk_types::types::CType::Int { .. }))
                 && !crate::passes::read_once::floats(&value))
                 || ir.debug_locals.iter().any(|local| {
                 Some(local.slot) == slot
@@ -63,7 +63,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
                         .ty
                         .integer()
                         .is_some_and(|(bits, _)| bits == u32::from(width) * 8)
-                    && !matches!(&local.ty, velk_types::types::CType::Named(name)
+                    && !matches!(&local.ty, vlk_types::types::CType::Named(name)
                         if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool" | "volatile")))
                     && !ir.debug_locals.iter().any(|other| {
                         !std::ptr::eq(local, other)
@@ -80,7 +80,7 @@ pub fn fold_stack_locals(ir: &mut FunctionIr) -> bool {
                 || dest.index < VARIABLE_BASE
                 || u32::from(width) * 8 > u32::from(dest.width)
                 || crate::ssa::ranges::of(&super::truncated(&value, dest.width)).hi
-                    > velk_ir::ir::semantics::mask(u32::from(width) * 8)
+                    > vlk_ir::ir::semantics::mask(u32::from(width) * 8)
                 || !matches!(stored, Expr::Reg { index, width: read } if *index == dest.index && u32::from(*read) >= u32::from(width) * 8)
                 || sources.contains(&dest.index)
                 || definitions.get(&dest.index) != Some(&1)

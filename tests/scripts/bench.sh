@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # A cache left beside a fixture by one run would decide what the next prints.
-export VELK_CACHE="${VELK_CACHE:-off}"
+export VLK_CACHE="${VLK_CACHE:-off}"
 FIX=tests/fixtures
 BIG=tests/out/arm64_big.o
 
@@ -16,7 +16,7 @@ cargo build --release --quiet
 
 ITER=${ITER:-50}
 
-uv run python - "${CARGO_TARGET_DIR:-$PWD/target}/release/velk" "$ITER" "$PWD/$FIX" "$PWD/$BIG" <<'PY'
+uv run python - "${CARGO_TARGET_DIR:-$PWD/target}/release/vlk" "$ITER" "$PWD/$FIX" "$PWD/$BIG" <<'PY'
 import subprocess
 import sys
 import time

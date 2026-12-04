@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use clap::builder::Styles;
 use clap::builder::styling::{AnsiColor, Style};
 use clap::{ArgGroup, Parser};
-use velk::card;
+use vlk::card;
 
 pub(super) use execute::run;
 
@@ -20,11 +20,11 @@ const HELP_STYLES: Styles = Styles::styled()
 
 #[derive(Parser)]
 #[command(
-    name = "velk",
+    name = "vlk",
     version,
     about = "Binary analysis for terminals and agents",
     styles = HELP_STYLES,
-    override_usage = "velk <OPERATION> [OPTIONS] [INPUT] [FUNCTION]",
+    override_usage = "vlk <OPERATION> [OPTIONS] [INPUT] [FUNCTION]",
     group(ArgGroup::new("operation").required(true).multiple(false).args([
         "similar", "compare", "annotate", "annotation", "annotations", "unannotate", "export_project", "import_project", "origins",
         "api_docs", "functions", "classes", "sections", "card", "decompile", "disasm", "ir",
@@ -32,7 +32,7 @@ const HELP_STYLES: Styles = Styles::styled()
     ])),
     group(ArgGroup::new("multi_target").args(["decompile", "path"])),
     group(ArgGroup::new("graph").args(["callers", "callees", "path"])),
-    after_help = "Examples:\n  velk -f app.elf\n  velk -D app.elf main\n  velk --disasm app.elf 0x401000 --limit 20\n  velk --build-signatures app.elf --output signatures.json\n  velk -r analysis.js\n  velk --annotations app.elf\n  velk --xrefs app.elf main\n  velk --path app.elf main helper --depth 4\n  velk --strings app.elf --contains hello\n\nChoose one operation. Use --help to list its arguments and options.\nProject and annotation operations return JSON results and JSON errors after argument parsing."
+    after_help = "Examples:\n  vlk -f app.elf\n  vlk -D app.elf main\n  vlk --disasm app.elf 0x401000 --limit 20\n  vlk --build-signatures app.elf --output signatures.json\n  vlk -r analysis.js\n  vlk --annotations app.elf\n  vlk --xrefs app.elf main\n  vlk --path app.elf main helper --depth 4\n  vlk --strings app.elf --contains hello\n\nChoose one operation. Use --help to list its arguments and options.\nProject and annotation operations return JSON results and JSON errors after argument parsing."
 )]
 #[command(group(clap::ArgGroup::new("symbolic_operation").args(["explore", "solve", "opaque"]).multiple(false)))]
 pub(super) struct Cli {
@@ -87,7 +87,7 @@ pub(super) struct Cli {
     opaque: Option<String>,
     /// Return comparison: eq:VALUE, ne:VALUE, lt:VALUE, or gt:VALUE (64-bit signed ordering).
     #[arg(long, requires = "solve", value_parser = parse_return_condition)]
-    returns: Option<velk::symbolic::ReturnCondition>,
+    returns: Option<vlk::symbolic::ReturnCondition>,
     /// Symbolic initial state and bounds as JSON.
     #[arg(long, requires = "symbolic_operation", value_name = "JSON")]
     symbolic_options: Option<String>,
@@ -100,12 +100,12 @@ pub(super) struct Cli {
     /// Number of symbolic stdin bytes.
     #[arg(long, requires = "symbolic_operation")]
     stdin: Option<usize>,
-    /// Initial state and limits as JSON; see velk --api-docs emulation.
+    /// Initial state and limits as JSON; see vlk --api-docs emulation.
     #[arg(long, requires = "emulate", value_name = "JSON", conflicts_with_all = ["compare", "annotate", "annotation", "annotations", "unannotate", "export_project", "import_project", "origins", "functions", "classes", "sections", "card", "decompile", "disasm", "ir", "build_signatures", "identify", "run", "mcp", "serve", "xrefs", "callers", "callees", "path", "strings", "constants", "summary", "search", "read_memory", "detect_constants"])]
     emulation_options: Option<String>,
     /// Instruction set for a headerless input file.
     #[arg(long, value_enum, requires = "load_address", conflicts_with_all = ["arch", "compare", "run", "mcp", "serve"])]
-    pub(super) raw_arch: Option<velk::loader::RawArchitecture>,
+    pub(super) raw_arch: Option<vlk::loader::RawArchitecture>,
     /// Virtual address of the first raw input byte (hex or decimal).
     #[arg(long, requires = "raw_arch", value_parser = crate::parse_address)]
     pub(super) load_address: Option<u64>,
@@ -114,7 +114,7 @@ pub(super) struct Cli {
     pub(super) entry: Vec<u64>,
     /// Raw byte order (default: little); big-endian code is read for mips32 only.
     #[arg(long, requires = "raw_arch", value_enum, default_value = "little")]
-    pub(super) raw_byte_order: velk::loader::ByteOrder,
+    pub(super) raw_byte_order: vlk::loader::ByteOrder,
     /// Save a successfully unpacked executable to a new file before analysis.
     #[arg(long, conflicts_with_all = ["run", "mcp", "serve", "compare"])]
     pub(super) save_unpacked: Option<PathBuf>,
@@ -126,7 +126,7 @@ pub(super) struct Cli {
     pub(super) unpack_at: Option<u64>,
     /// Select a Mach-O architecture (default: host architecture).
     #[arg(long, value_enum, conflicts_with_all = ["run", "mcp", "serve"])]
-    pub(super) arch: Option<velk::loader::Architecture>,
+    pub(super) arch: Option<vlk::loader::Architecture>,
     /// Set one annotation from a JSON object.
     #[arg(long, help_heading = "Operations (choose one)")]
     pub(super) annotate: bool,
@@ -148,10 +148,10 @@ pub(super) struct Cli {
     /// List stable parameter and local storage targets for a function.
     #[arg(long, help_heading = "Operations (choose one)")]
     pub(super) origins: bool,
-    /// Analysis cache file; use off to disable (default: `VELK_CACHE` or `<binary>.velk-cache`).
+    /// Analysis cache file; use off to disable (default: `VLK_CACHE` or `<binary>.vlk-cache`).
     #[arg(long, value_name = "PATH|off", conflicts_with_all = ["run", "mcp", "serve"])]
     pub(super) cache: Option<String>,
-    /// Annotation file location; defaults to <binary>.velk.json.
+    /// Annotation file location; defaults to <binary>.vlk.json.
     #[arg(long, value_name = "PATH", conflicts_with_all = ["run", "mcp", "serve"])]
     pub(super) project: Option<PathBuf>,
     /// List the discovered functions.
@@ -357,7 +357,7 @@ pub(super) enum Command {
     Explore {
         path: PathBuf,
         start: String,
-        options: Box<velk::symbolic::Options>,
+        options: Box<vlk::symbolic::Options>,
         json: bool,
         opaque: bool,
         options_json: Option<String>,
@@ -370,7 +370,7 @@ pub(super) enum Command {
     },
     Navigation {
         path: PathBuf,
-        query: velk::xrefs::query::Query,
+        query: vlk::xrefs::query::Query,
     },
     Iocs {
         path: PathBuf,
@@ -446,11 +446,11 @@ impl Cli {
             };
         }
         if let Some(start) = self.explore.or(self.solve).or(self.opaque.clone()) {
-            let word = |value| velk::addr::Word::Text(format!("0x{value:x}"));
+            let word = |value| vlk::addr::Word::Text(format!("0x{value:x}"));
             return Command::Explore {
                 path: self.input.expect("clap requires input"),
                 start,
-                options: Box::new(velk::symbolic::Options {
+                options: Box::new(vlk::symbolic::Options {
                     find: self.find.into_iter().map(word).collect(),
                     avoid: self.avoid.into_iter().map(word).collect(),
                     stdin: self.stdin.unwrap_or(0),
@@ -481,12 +481,12 @@ impl Cli {
             || self.constants
             || self.summary
         {
-            use velk::xrefs::query::Query;
+            use vlk::xrefs::query::Query;
             let target = self.function.unwrap_or_default();
             let query = if self.search {
                 Query::Search {
                     pattern: target,
-                    options: velk::memory::Search {
+                    options: vlk::memory::Search {
                         encoding: self.encoding.unwrap_or_else(|| "hex".to_owned()),
                         width: self
                             .width
@@ -675,11 +675,11 @@ pub(super) fn parse() -> Result<Cli, ExitCode> {
     Ok(cli)
 }
 
-fn parse_return_condition(text: &str) -> Result<velk::symbolic::ReturnCondition, String> {
+fn parse_return_condition(text: &str) -> Result<vlk::symbolic::ReturnCondition, String> {
     let Some((operator, value)) = text.split_once(':') else {
         return Err("expected eq:VALUE, ne:VALUE, lt:VALUE, or gt:VALUE".into());
     };
-    let word = velk::addr::Word::Text(value.into());
+    let word = vlk::addr::Word::Text(value.into());
     if value.starts_with('-') {
         if let Err(error) = value.parse::<i64>() {
             return Err(format!("invalid signed return constant: {error}"));
@@ -687,7 +687,7 @@ fn parse_return_condition(text: &str) -> Result<velk::symbolic::ReturnCondition,
     } else if let Err(error) = crate::parse_address(value) {
         return Err(error);
     }
-    use velk::symbolic::ReturnCondition;
+    use vlk::symbolic::ReturnCondition;
     match operator {
         "eq" => Ok(ReturnCondition::Eq(word)),
         "ne" => Ok(ReturnCondition::Ne(word)),

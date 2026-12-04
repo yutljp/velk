@@ -1,9 +1,9 @@
-use velk_arch::arch::stack_pointer;
+use vlk_arch::arch::stack_pointer;
 
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
-pub use velk_ir::ir::memory::{disjoint, loads_avoid, memory_ordering_barrier, split_offset};
+pub use vlk_ir::ir::memory::{disjoint, loads_avoid, memory_ordering_barrier, split_offset};
 
 mod frame_values;
 
@@ -116,11 +116,11 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     // A remembered value that loads memory the call may
                     // change, such as a result an earlier call left on the
                     // stack, no longer describes what the slot holds.
-                    pending.retain(|(_, _, stored)| !velk_ir::ir::visit::reads_memory(stored));
+                    pending.retain(|(_, _, stored)| !vlk_ir::ir::visit::reads_memory(stored));
                     pending.retain(|(_, addr, stored)| {
                         let (base, offset) = split_offset(addr);
                         let mut reads = std::collections::HashSet::new();
-                        velk_ir::ir::visit::collect_reads(stored, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         private_frame
                             && matches!(base, Expr::Reg { index, .. } if *index == sp)
                             && offset >= reserved
@@ -142,14 +142,14 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                             .drain(..)
                             .filter_map(|(width, addr, stored)| {
                                 let mut reads = std::collections::HashSet::new();
-                                velk_ir::ir::visit::collect_reads(&stored, &mut reads);
+                                vlk_ir::ir::visit::collect_reads(&stored, &mut reads);
                                 if reads.contains(&sp) {
                                     return None;
                                 }
                                 let (base, offset) = split_offset(&addr);
                                 if !matches!(base, Expr::Reg { index, .. } if *index == sp) {
                                     reads.clear();
-                                    velk_ir::ir::visit::collect_reads(&addr, &mut reads);
+                                    vlk_ir::ir::visit::collect_reads(&addr, &mut reads);
                                     return (!reads.contains(&sp)).then_some((width, addr, stored));
                                 }
                                 let moved = (offset as u64).wrapping_sub(delta);
@@ -157,7 +157,7 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                                 let addr = if moved == 0 {
                                     base
                                 } else {
-                                    Expr::bin(velk_ir::ir::BinOp::Add, base, Expr::Const(moved))
+                                    Expr::bin(vlk_ir::ir::BinOp::Add, base, Expr::Const(moved))
                                 };
                                 Some((width, addr, stored))
                             })
@@ -169,8 +169,8 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     // its old value.
                     pending.retain(|(_, addr, stored)| {
                         let mut reads = std::collections::HashSet::new();
-                        velk_ir::ir::visit::collect_reads(addr, &mut reads);
-                        velk_ir::ir::visit::collect_reads(stored, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(addr, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         !reads.contains(&dest.index)
                     });
                 }
@@ -185,18 +185,17 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                 } => {
                     if matches!(
                         instruction,
-                        velk_ir::ir::MachineInstruction::ArmSystem { .. }
-                            | velk_ir::ir::MachineInstruction::RiscvCsr { .. }
-                            | velk_ir::ir::MachineInstruction::MipsFloatControl { .. }
-                            | velk_ir::ir::MachineInstruction::RiscvRounded { .. }
-                            | velk_ir::ir::MachineInstruction::ArmBarrier { .. }
-                            | velk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
-                            | velk_ir::ir::MachineInstruction::ArmExclusive { .. }
-                            | velk_ir::ir::MachineInstruction::ArmCacheZero
+                        vlk_ir::ir::MachineInstruction::ArmSystem { .. }
+                            | vlk_ir::ir::MachineInstruction::RiscvCsr { .. }
+                            | vlk_ir::ir::MachineInstruction::MipsFloatControl { .. }
+                            | vlk_ir::ir::MachineInstruction::RiscvRounded { .. }
+                            | vlk_ir::ir::MachineInstruction::ArmBarrier { .. }
+                            | vlk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
+                            | vlk_ir::ir::MachineInstruction::ArmExclusive { .. }
+                            | vlk_ir::ir::MachineInstruction::ArmCacheZero
                     ) {
                         pending.clear();
-                    } else if matches!(instruction, velk_ir::ir::MachineInstruction::Atomic { .. })
-                    {
+                    } else if matches!(instruction, vlk_ir::ir::MachineInstruction::Atomic { .. }) {
                         pending.retain(|(width, addr, stored)| {
                             atomic_private_frame
                                 && private_address(addr, *width, sp)
@@ -208,8 +207,8 @@ fn forward_stored_values_unchecked(ir: &mut FunctionIr) {
                     }
                     pending.retain(|(_, addr, stored)| {
                         let mut reads = std::collections::HashSet::new();
-                        velk_ir::ir::visit::collect_reads(addr, &mut reads);
-                        velk_ir::ir::visit::collect_reads(stored, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(addr, &mut reads);
+                        vlk_ir::ir::visit::collect_reads(stored, &mut reads);
                         !outputs.iter().any(|output| reads.contains(&output.index))
                     });
                 }
@@ -224,14 +223,14 @@ pub fn fixed_private_frame(ir: &FunctionIr, sp: u16) -> bool {
     fixed_private_frame_blocks(&ir.blocks, sp)
 }
 
-pub(crate) fn fixed_private_frame_blocks(blocks: &[velk_ir::ir::Block], sp: u16) -> bool {
+pub(crate) fn fixed_private_frame_blocks(blocks: &[vlk_ir::ir::Block], sp: u16) -> bool {
     !frame_addresses_escape(blocks, sp)
         && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
             matches!(
                 stmt,
                 Stmt::Machine {
-                    instruction: velk_ir::ir::MachineInstruction::ArmCacheZero
-                        | velk_ir::ir::MachineInstruction::ArmExclusive { .. },
+                    instruction: vlk_ir::ir::MachineInstruction::ArmCacheZero
+                        | vlk_ir::ir::MachineInstruction::ArmExclusive { .. },
                     ..
                 }
             )
@@ -253,9 +252,9 @@ pub fn private_address(addr: &Expr, width: u8, sp: u16) -> bool {
 
 pub fn spill_range(ir: &FunctionIr) -> Option<(i64, i64)> {
     match ir.convention {
-        velk_types::types::Convention::Win64 => Some((8, 40)),
+        vlk_types::types::Convention::Win64 => Some((8, 40)),
         // The sixteen bytes the caller keeps for a0 to a3.
-        velk_types::types::Convention::O32 if ir.stack_params.is_empty() => Some((0, 16)),
+        vlk_types::types::Convention::O32 if ir.stack_params.is_empty() => Some((0, 16)),
         _ => ir.stack_spills,
     }
 }
@@ -277,7 +276,7 @@ fn private_loads(value: &Expr, sp: u16) -> bool {
         Expr::Load { addr, width, .. } => {
             private_address(addr, *width, sp) && private_loads(addr, sp)
         }
-        _ => velk_ir::ir::visit::children(value)
+        _ => vlk_ir::ir::visit::children(value)
             .into_iter()
             .all(|child| private_loads(child, sp)),
     }
@@ -289,7 +288,7 @@ fn private_loads(value: &Expr, sp: u16) -> bool {
 /// retained slots cannot overlap the atomic access, for any memory ordering.
 /// Incoming stack arguments remain potentially shared with the caller.
 pub(crate) fn crosses_atomic(value: &Expr, sp: u16, private_frame: bool) -> bool {
-    !velk_ir::ir::visit::reads_memory(value) || (private_frame && private_loads(value, sp))
+    !vlk_ir::ir::visit::reads_memory(value) || (private_frame && private_loads(value, sp))
 }
 
 /// Whether an address in the frame is used as a value: stored, passed, or
@@ -298,7 +297,7 @@ pub fn frame_address_escapes(ir: &FunctionIr, sp: u16) -> bool {
     frame_addresses_escape(&ir.blocks, sp)
 }
 
-pub fn frame_addresses_escape(blocks: &[velk_ir::ir::Block], sp: u16) -> bool {
+pub fn frame_addresses_escape(blocks: &[vlk_ir::ir::Block], sp: u16) -> bool {
     fn escapes(expr: &Expr, sp: u16) -> bool {
         match expr {
             Expr::Reg { index, .. } => *index == sp,
@@ -310,7 +309,7 @@ pub fn frame_addresses_escape(blocks: &[velk_ir::ir::Block], sp: u16) -> bool {
                     escapes(addr, sp)
                 }
             }
-            other => velk_ir::ir::visit::children(other)
+            other => vlk_ir::ir::visit::children(other)
                 .into_iter()
                 .any(|child| escapes(child, sp)),
         }
@@ -331,12 +330,12 @@ pub fn frame_addresses_escape(blocks: &[velk_ir::ir::Block], sp: u16) -> bool {
 }
 
 fn forward_comparison(
-    cond: velk_ir::ir::Cond,
+    cond: vlk_ir::ir::Cond,
     lhs: &mut Expr,
     rhs: &mut Expr,
     pending: &[(u8, Expr, Expr)],
 ) {
-    let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+    let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
     let original = (lhs.clone(), rhs.clone());
     forward_expr(lhs, pending);
     forward_expr(rhs, pending);
@@ -364,13 +363,13 @@ fn forward_expr(expr: &mut Expr, pending: &[(u8, Expr, Expr)]) {
                     },
                     (width, false) => {
                         let bits = width.saturating_mul(8);
-                        if velk_ir::ir::semantics::width(value) == u32::from(bits) {
+                        if vlk_ir::ir::semantics::width(value) == u32::from(bits) {
                             crate::passes::copies::truncated(value, bits)
                         } else {
                             Expr::bin(
-                                velk_ir::ir::BinOp::And,
+                                vlk_ir::ir::BinOp::And,
                                 value.clone(),
-                                Expr::Const(velk_ir::ir::semantics::mask(u32::from(bits))),
+                                Expr::Const(vlk_ir::ir::semantics::mask(u32::from(bits))),
                             )
                         }
                     }
@@ -415,8 +414,8 @@ pub fn fuse_load_op_store(ir: &mut FunctionIr) {
 }
 
 fn fuse_load_op_store_unchecked(ir: &mut FunctionIr) {
-    let live_in = velk_ir::ir::cfg::live_in(ir);
-    let live_out = velk_ir::ir::cfg::live_outs(ir, &live_in);
+    let live_in = vlk_ir::ir::cfg::live_in(ir);
+    let live_out = vlk_ir::ir::cfg::live_outs(ir, &live_in);
     let sp = stack_pointer(ir.isa);
     let private_frame = fixed_private_frame(ir, sp);
     for (block, live_out) in ir.blocks.iter_mut().zip(&live_out) {
@@ -445,7 +444,7 @@ fn read_later(
 }
 
 fn fuse_block(
-    block: &mut velk_ir::ir::Block,
+    block: &mut vlk_ir::ir::Block,
     live_out: &std::collections::HashSet<u16>,
     sp: u16,
     private_frame: bool,
@@ -485,7 +484,7 @@ fn fuse_block(
         let mut op_at = None;
         let mut clean = true;
         let mut sources = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(&load, &mut sources);
+        vlk_ir::ir::visit::collect_reads(&load, &mut sources);
         if sources.contains(&dest) {
             index += 1;
             continue;
@@ -537,7 +536,7 @@ fn fuse_block(
             index += 1;
             continue;
         }
-        velk_ir::ir::visit::collect_reads(&rhs, &mut sources);
+        vlk_ir::ir::visit::collect_reads(&rhs, &mut sources);
         if sources.contains(&dest) {
             index += 1;
             continue;
@@ -621,7 +620,7 @@ fn temporary_load(stmt: &Stmt) -> Option<(u16, Expr, Expr)> {
 }
 
 /// `t = op(t, rhs)` as the operator and its other operand.
-fn update_of(stmt: &Stmt, dest: u16) -> Option<(velk_ir::ir::BinOp, Expr)> {
+fn update_of(stmt: &Stmt, dest: u16) -> Option<(vlk_ir::ir::BinOp, Expr)> {
     let Stmt::Assign {
         dest: written,
         value,
@@ -679,7 +678,7 @@ fn store_back(
 ) -> Option<usize> {
     let mut store_at = None;
     let mut sources = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(update, &mut sources);
+    vlk_ir::ir::visit::collect_reads(update, &mut sources);
     if sources.contains(&dest) {
         return None;
     }
@@ -718,7 +717,7 @@ fn fusion_barrier(stmt: &Stmt, sources: &std::collections::HashSet<u16>) -> bool
         return true;
     }
     match stmt {
-        Stmt::Assign { value, .. } => velk_ir::ir::visit::reads_memory(value),
+        Stmt::Assign { value, .. } => vlk_ir::ir::visit::reads_memory(value),
         _ => !memory_ordering_barrier(stmt),
     }
 }
@@ -742,7 +741,7 @@ fn reads_temporary(value: &Expr, dest: u16) -> bool {
 pub(crate) fn strip_mask(expr: &Expr) -> &Expr {
     match expr {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => match rhs.as_ref() {
@@ -895,7 +894,7 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
         }
     }
     let successors: Vec<Vec<usize>> = (0..ir.blocks.len())
-        .map(|index| velk_ir::ir::cfg::successors(ir, index))
+        .map(|index| vlk_ir::ir::cfg::successors(ir, index))
         .collect();
     let idom = crate::ssa::dom::dominators(&successors).idom;
     let dominates = |above: usize, mut block: usize| loop {
@@ -907,7 +906,7 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
             _ => return false,
         }
     };
-    let cyclic = velk_ir::ir::cfg::cyclic_blocks(ir);
+    let cyclic = vlk_ir::ir::cfg::cyclic_blocks(ir);
     let mut forwarded: Vec<(i64, u8, u16)> = Vec::new();
     let mut dropped: Vec<(usize, usize)> = Vec::new();
     for (offset, uses) in &accesses {
@@ -970,7 +969,7 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
                 dominates(store_block, *block)
             }
         });
-        if variable < velk_ir::ir::VARIABLE_BASE || !defined_before || !read_after || overwritten {
+        if variable < vlk_ir::ir::VARIABLE_BASE || !defined_before || !read_after || overwritten {
             continue;
         }
         forwarded.push((*offset, width, variable));
@@ -1003,7 +1002,7 @@ fn forward_spilled_variables_unchecked(ir: &mut FunctionIr) {
                 return;
             }
         }
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             replace(child, sp, frame, forwarded);
         }
     }
@@ -1038,8 +1037,8 @@ fn stack_pointer_delta(value: &Expr, sp: u16) -> Option<i64> {
         return None;
     }
     match (op, rhs.as_ref()) {
-        (velk_ir::ir::BinOp::Add, Expr::Const(delta)) => Some(*delta as i64),
-        (velk_ir::ir::BinOp::Sub, Expr::Const(delta)) => Some((*delta as i64).wrapping_neg()),
+        (vlk_ir::ir::BinOp::Add, Expr::Const(delta)) => Some(*delta as i64),
+        (vlk_ir::ir::BinOp::Sub, Expr::Const(delta)) => Some((*delta as i64).wrapping_neg()),
         _ => None,
     }
 }
@@ -1049,7 +1048,7 @@ fn collect_loads<'e>(expr: &'e Expr, out: &mut Vec<(&'e Expr, u8)>) {
     if let Expr::Load { addr, width, .. } = expr {
         out.push((addr, *width));
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         collect_loads(child, out);
     }
 }

@@ -8,7 +8,7 @@
 0x15a0 16 puts plt
 0x15b0 16 strlen plt
 0x15c0 16 memcpy plt
-/* velk prelude */
+/* vlk prelude */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -18,11 +18,11 @@ extern uint64_t g_26b8; /* address: 0x26b8 */
 
 uint64_t sub_1506();
 uint64_t sub_153c();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x14dc report
 -- decompile
-/* velk pseudo-C: report @ 0x14dc */
+/* vlk pseudo-C: report @ 0x14dc */
 int32_t report(const char *__s) {
     puts(__s);
     size_t len = strlen(__s);
@@ -46,7 +46,7 @@ fn report @ 0x14dc (size 42)
 
 == 0x1506 -
 -- decompile
-/* velk pseudo-C: sub_1506 @ 0x1506 */
+/* vlk pseudo-C: sub_1506 @ 0x1506 */
 int32_t sub_1506(uint8_t *a0, uint32_t a1) {
     uint32_t v1 = *a0;
     if (v1 == 0) {
@@ -91,7 +91,7 @@ fn <unnamed> @ 0x1506 (size 46)
 
 == 0x1534 forward
 -- decompile
-/* velk pseudo-C: forward @ 0x1534 */
+/* vlk pseudo-C: forward @ 0x1534 */
 int forward(const char *__s) {
     return puts(__s);
 }
@@ -109,7 +109,7 @@ fn forward @ 0x1534 (size 2)
 
 == 0x1536 chain
 -- decompile
-/* velk pseudo-C: chain @ 0x1536 */
+/* vlk pseudo-C: chain @ 0x1536 */
 int32_t chain(int32_t a0) {
     return sub_153c((int32_t)((uint64_t)a0 << 1));
 }
@@ -127,7 +127,7 @@ fn chain @ 0x1536 (size 6)
 
 == 0x153c -
 -- decompile
-/* velk pseudo-C: sub_153c @ 0x153c */
+/* vlk pseudo-C: sub_153c @ 0x153c */
 /* struct: a0 +0x17c:uint64_t */
 int32_t sub_153c(int32_t a0) {
     *(uint32_t *)(g_26b8) = a0;
@@ -147,7 +147,7 @@ fn <unnamed> @ 0x153c (size 16)
 
 == 0x154c copy
 -- decompile
-/* velk pseudo-C: copy @ 0x154c */
+/* vlk pseudo-C: copy @ 0x154c */
 int32_t copy(void *dst, const char *s) {
     size_t len = strlen(s);
     memcpy(dst, s, len + 1);

@@ -3,10 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::analysis::Analysis;
-use velk_ir::ir::{Expr, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_types::types::CType;
+use vlk_ir::ir::{Expr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_types::types::CType;
 
 pub fn recover(program: &Program, functions: &mut [Analysis]) {
     let image = &program.image;
@@ -29,7 +29,7 @@ pub fn recover(program: &Program, functions: &mut [Analysis]) {
                 && !image.functions.get(&ir.addr).is_some_and(|function| {
                     function
                         .sources
-                        .contains(&velk_loader::loader::NameSource::Plt)
+                        .contains(&vlk_loader::loader::NameSource::Plt)
                 }))
             .then_some(ir.addr)
         })
@@ -72,7 +72,7 @@ pub fn recover(program: &Program, functions: &mut [Analysis]) {
             };
             analysis.unused_parameters.insert(
                 target,
-                velk_prototypes::prototypes::Prototype {
+                vlk_prototypes::prototypes::Prototype {
                     params: types.clone(),
                     parameter_names: Vec::new(),
                     ret: callee.clone(),
@@ -86,10 +86,10 @@ pub fn recover(program: &Program, functions: &mut [Analysis]) {
 }
 
 pub fn unknown_import(image: &Image, target: u64) -> bool {
-    if image.isa == velk_base::target::Isa::I386
+    if image.isa == vlk_base::target::Isa::I386
         && matches!(
             image.format,
-            velk_base::target::Format::Pe | velk_base::target::Format::Coff
+            vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
         )
     {
         return false;
@@ -99,11 +99,11 @@ pub fn unknown_import(image: &Image, target: u64) -> bool {
     };
     function
         .sources
-        .contains(&velk_loader::loader::NameSource::Plt)
+        .contains(&vlk_loader::loader::NameSource::Plt)
         && function
             .name
             .as_ref()
-            .is_some_and(|name| velk_prototypes::prototypes::for_image(name, image).is_none())
+            .is_some_and(|name| vlk_prototypes::prototypes::for_image(name, image).is_none())
 }
 
 fn import_parameters(
@@ -201,7 +201,7 @@ pub fn import_argument_type(
                 .flat_map(|block| &block.stmts)
                 .any(|stmt| {
                     !call.is_some_and(|call| std::ptr::eq(call, stmt))
-                        && velk_ir::ir::visit::statement_registers(stmt)
+                        && vlk_ir::ir::visit::statement_registers(stmt)
                             .0
                             .contains(index)
                 }) =>
@@ -259,7 +259,7 @@ fn unused_argument_type(image: &Image, analysis: &Analysis, value: &Expr) -> CTy
         }
     }
     if let Expr::Reg { index, .. } = value {
-        if *index == velk_arch::arch::stack_pointer(ir.isa) {
+        if *index == vlk_arch::arch::stack_pointer(ir.isa) {
             return CType::Named("_Bool".into());
         }
         if let Some(ty) = ir.value_types.get(index) {
@@ -273,7 +273,7 @@ fn unused_argument_type(image: &Image, analysis: &Analysis, value: &Expr) -> CTy
         }
     }
     if let Expr::Bin {
-        op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::Sub,
+        op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub,
         lhs,
         ..
     } = value

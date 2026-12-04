@@ -6,33 +6,33 @@ navigation index is saved after its first query. These results are reused by a
 later process; function C is still rendered on request. The navigation index is
 read only when a query needs it.
 
-The default file is `<binary>.velk-cache`, beside the canonical binary,
-separate from the `<binary>.velk.json` annotation project. You can delete the
+The default file is `<binary>.vlk-cache`, beside the canonical binary,
+separate from the `<binary>.vlk.json` annotation project. You can delete the
 cache at any time. Annotations stay in the project file.
 
 Choose a different file or disable both reading and writing:
 
 ```sh
-velk --functions app.elf --cache analysis.json
-velk --functions app.elf --cache off
-VELK_CACHE=analysis.json velk --functions app.elf
-VELK_CACHE=off velk --functions app.elf
+vlk --functions app.elf --cache analysis.json
+vlk --functions app.elf --cache off
+VLK_CACHE=analysis.json vlk --functions app.elf
+VLK_CACHE=off vlk --functions app.elf
 ```
 
-The CLI option takes precedence over `VELK_CACHE`. JavaScript and MCP scripts
+The CLI option takes precedence over `VLK_CACHE`. JavaScript and MCP scripts
 use the same open option, which also takes precedence over that variable:
 
 ```js
-const b = velk.open("app.elf", {cache: "analysis.json"});
+const b = vlk.open("app.elf", {cache: "analysis.json"});
 b.getFunction("main").decompile();
-const uncached = velk.open("app.elf", {cache: false});
+const uncached = vlk.open("app.elf", {cache: false});
 uncached.getFunction("main").decompile();
 ```
 
 Omitting `cache` uses the environment variable or default location. `cache: true`
-selects the default location. MCP's `velk_run_script` accepts these scripts.
+selects the default location. MCP's `vlk_run_script` accepts these scripts.
 
-A cache is reused only when the binary contents, velk version and build, cache
+A cache is reused only when the binary contents, vlk version and build, cache
 format, architecture and raw mapping, signature options and database contents,
 external PDB contents, and project annotations match. All project changes
 invalidate the cache, including comments. A damaged, incomplete, or mismatched
@@ -58,4 +58,4 @@ To measure opening and the first C and cross-reference queries in two separate
 processes, run `uv run tools/measure_analysis_cache.py --library LIBRARY` after
 `cargo build --release`. The script prints elapsed times and cache sizes. It uses
 the two largest Rust fixtures and the largest Go fixture, plus the supplied
-system library. Use `--binary` to select another velk executable.
+system library. Use `--binary` to select another vlk executable.

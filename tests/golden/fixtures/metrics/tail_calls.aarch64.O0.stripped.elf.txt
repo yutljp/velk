@@ -2,15 +2,15 @@
 0x210194 40 - unwind,prologue
 0x2101bc 40 - unwind,prologue
 0x2101e4 32 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_210194();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210194 -
 -- decompile
-/* velk pseudo-C: sub_210194 @ 0x210194 */
+/* vlk pseudo-C: sub_210194 @ 0x210194 */
 int32_t sub_210194(uint32_t a0) {
     return a0 * 3 + 1;
 }
@@ -27,7 +27,7 @@ fn <unnamed> @ 0x210194 (size 40)
 
 == 0x2101bc -
 -- decompile
-/* velk pseudo-C: sub_2101bc @ 0x2101bc */
+/* vlk pseudo-C: sub_2101bc @ 0x2101bc */
 int32_t sub_2101bc(uint32_t a0) {
     return sub_210194(a0 + 2);
 }
@@ -45,7 +45,7 @@ fn <unnamed> @ 0x2101bc (size 40)
 
 == 0x2101e4 -
 -- decompile
-/* velk pseudo-C: sub_2101e4 @ 0x2101e4 */
+/* vlk pseudo-C: sub_2101e4 @ 0x2101e4 */
 int32_t sub_2101e4(uint32_t a0) {
     return a0 - 7;
 }

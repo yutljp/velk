@@ -17,13 +17,13 @@
 0x2103f4 20 pdiv64 symtab,dwarf,unwind
 0x210408 20 qdiv64 symtab,dwarf,unwind
 0x21041c 28 pdiv10 symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2102a4 l3
 -- decompile
-/* velk pseudo-C: l3 @ 0x2102a4 */
+/* vlk pseudo-C: l3 @ 0x2102a4 */
 long long l3(long long x) {
     return x / 3;
 }
@@ -40,7 +40,7 @@ fn l3 @ 0x2102a4 (size 20)
 
 == 0x2102b8 l10
 -- decompile
-/* velk pseudo-C: l10 @ 0x2102b8 */
+/* vlk pseudo-C: l10 @ 0x2102b8 */
 long long l10(long long x) {
     return x / 10;
 }
@@ -57,7 +57,7 @@ fn l10 @ 0x2102b8 (size 24)
 
 == 0x2102d0 h3
 -- decompile
-/* velk pseudo-C: h3 @ 0x2102d0 */
+/* vlk pseudo-C: h3 @ 0x2102d0 */
 unsigned long long h3(unsigned long long x) {
     return x / 3;
 }
@@ -74,7 +74,7 @@ fn h3 @ 0x2102d0 (size 20)
 
 == 0x2102e4 h10
 -- decompile
-/* velk pseudo-C: h10 @ 0x2102e4 */
+/* vlk pseudo-C: h10 @ 0x2102e4 */
 unsigned long long h10(unsigned long long x) {
     return x / 10;
 }
@@ -91,7 +91,7 @@ fn h10 @ 0x2102e4 (size 20)
 
 == 0x2102f8 u64
 -- decompile
-/* velk pseudo-C: u64 @ 0x2102f8 */
+/* vlk pseudo-C: u64 @ 0x2102f8 */
 unsigned int u64(unsigned int x) {
     return x / 3;
 }
@@ -108,7 +108,7 @@ fn u64 @ 0x2102f8 (size 20)
 
 == 0x21030c sdiv16x
 -- decompile
-/* velk pseudo-C: sdiv16x @ 0x21030c */
+/* vlk pseudo-C: sdiv16x @ 0x21030c */
 int sdiv16x(int x) {
     return x / 16;
 }
@@ -125,7 +125,7 @@ fn sdiv16x @ 0x21030c (size 20)
 
 == 0x210320 ldiv16x
 -- decompile
-/* velk pseudo-C: ldiv16x @ 0x210320 */
+/* vlk pseudo-C: ldiv16x @ 0x210320 */
 long long ldiv16x(long long x) {
     return x / 16;
 }
@@ -142,7 +142,7 @@ fn ldiv16x @ 0x210320 (size 20)
 
 == 0x210334 umod3x
 -- decompile
-/* velk pseudo-C: umod3x @ 0x210334 */
+/* vlk pseudo-C: umod3x @ 0x210334 */
 int umod3x(unsigned int x) {
     return x % 3;
 }
@@ -159,7 +159,7 @@ fn umod3x @ 0x210334 (size 28)
 
 == 0x210350 smod3x
 -- decompile
-/* velk pseudo-C: smod3x @ 0x210350 */
+/* vlk pseudo-C: smod3x @ 0x210350 */
 int smod3x(int x) {
     return x % 3;
 }
@@ -176,7 +176,7 @@ fn smod3x @ 0x210350 (size 36)
 
 == 0x210374 pmod8x
 -- decompile
-/* velk pseudo-C: pmod8x @ 0x210374 */
+/* vlk pseudo-C: pmod8x @ 0x210374 */
 unsigned int pmod8x(unsigned int x) {
     return x & 0x7;
 }
@@ -193,7 +193,7 @@ fn pmod8x @ 0x210374 (size 8)
 
 == 0x21037c pmod8s
 -- decompile
-/* velk pseudo-C: pmod8s @ 0x21037c */
+/* vlk pseudo-C: pmod8s @ 0x21037c */
 int pmod8s(int x) {
     return x % 8;
 }
@@ -210,7 +210,7 @@ fn pmod8s @ 0x21037c (size 20)
 
 == 0x210390 pmod16l
 -- decompile
-/* velk pseudo-C: pmod16l @ 0x210390 */
+/* vlk pseudo-C: pmod16l @ 0x210390 */
 long long pmod16l(long long x) {
     return x % 16;
 }
@@ -227,7 +227,7 @@ fn pmod16l @ 0x210390 (size 20)
 
 == 0x2103a4 pdiv16l
 -- decompile
-/* velk pseudo-C: pdiv16l @ 0x2103a4 */
+/* vlk pseudo-C: pdiv16l @ 0x2103a4 */
 long long pdiv16l(long long x) {
     return x / 16;
 }
@@ -244,7 +244,7 @@ fn pdiv16l @ 0x2103a4 (size 20)
 
 == 0x2103b8 lmod10x
 -- decompile
-/* velk pseudo-C: lmod10x @ 0x2103b8 */
+/* vlk pseudo-C: lmod10x @ 0x2103b8 */
 long long lmod10x(long long x) {
     return x % 10;
 }
@@ -261,7 +261,7 @@ fn lmod10x @ 0x2103b8 (size 32)
 
 == 0x2103d8 umod10x
 -- decompile
-/* velk pseudo-C: umod10x @ 0x2103d8 */
+/* vlk pseudo-C: umod10x @ 0x2103d8 */
 unsigned long long umod10x(unsigned long long x) {
     return x % 10;
 }
@@ -278,7 +278,7 @@ fn umod10x @ 0x2103d8 (size 28)
 
 == 0x2103f4 pdiv64
 -- decompile
-/* velk pseudo-C: pdiv64 @ 0x2103f4 */
+/* vlk pseudo-C: pdiv64 @ 0x2103f4 */
 int pdiv64(int x) {
     return x / 64;
 }
@@ -295,7 +295,7 @@ fn pdiv64 @ 0x2103f4 (size 20)
 
 == 0x210408 qdiv64
 -- decompile
-/* velk pseudo-C: qdiv64 @ 0x210408 */
+/* vlk pseudo-C: qdiv64 @ 0x210408 */
 long long qdiv64(long long x) {
     return x / 64;
 }
@@ -312,7 +312,7 @@ fn qdiv64 @ 0x210408 (size 20)
 
 == 0x21041c pdiv10
 -- decompile
-/* velk pseudo-C: pdiv10 @ 0x21041c */
+/* vlk pseudo-C: pdiv10 @ 0x21041c */
 int pdiv10(int x) {
     return x / 10;
 }

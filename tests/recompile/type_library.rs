@@ -58,7 +58,7 @@ fn header_prototypes_print_arguments_results_and_record_fields() {
         let address = binary.find("library_group_at").unwrap().addr;
         let indexed = binary.decompile(address, None, None).unwrap();
         assert!(indexed.contains(".gr_gid"), "{indexed}");
-        let combined = velk::render::combine(&format!("{group}{indexed}"));
+        let combined = vlk::render::combine(&format!("{group}{indexed}"));
         assert_eq!(combined.matches("struct group {").count(), 1, "{combined}");
         syntax::run_printed(
             &format!(
@@ -223,7 +223,7 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
             "int send(unsigned long long socket, const char *buffer, int length, int flags) { observed = socket == 7 && length == 8 && !flags && buffer[0] == 65 && buffer[3] == 0 && buffer[7] == 94; return length; }",
         ),
     ] {
-        let prototype = velk::prototypes::for_image(import, binary.image()).unwrap();
+        let prototype = vlk::prototypes::for_image(import, binary.image()).unwrap();
         let ir = synthetic_ir(
             "check_pointer",
             vec![],
@@ -231,7 +231,7 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::Win64,
@@ -248,20 +248,20 @@ fn windows_pointer_arguments_preserve_bytes_after_a_string_terminator() {
                 },
             ],
         );
-        let references = [velk::analysis::refs::Reference {
+        let references = [vlk::analysis::refs::Reference {
             guid: None,
             addr: 0x2000,
             section: ".rdata".into(),
             text: Some(reference.into()),
             pointer: None,
         }];
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, name.into())].into(),
             library_prototypes: [(name.into(), prototype.clone())].into(),
-            target_format: Some(velk::target::Format::Pe),
+            target_format: Some(vlk::target::Format::Pe),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &references, &symbols, &[]);
+        let code = vlk::render::render(&ir, &references, &symbols, &[]);
         assert!(
             !code.lines().any(|line| !line.trim_start().starts_with("/*")
                 && line.contains(&format!("\"{reference}\""))),
@@ -371,7 +371,7 @@ fn every_windows_header_and_crt_fixture_function_compiles() {
             .image()
             .functions
             .values()
-            .filter(|function| !function.sources.contains(&velk::loader::NameSource::Plt))
+            .filter(|function| !function.sources.contains(&vlk::loader::NameSource::Plt))
             .map(|function| function.addr)
             .collect();
         for address in &addresses {
@@ -399,8 +399,8 @@ fn every_windows_header_and_crt_fixture_function_compiles() {
 #[test]
 fn header_variables_keep_declared_names_and_types() {
     for fixture in ["type_library_linux_x86_64", "type_library_linux_arm64"] {
-        let mut program = velk::program::Program::new(
-            velk::lift::load(&common::fixtures_dir().join(fixture)).unwrap(),
+        let mut program = vlk::program::Program::new(
+            vlk::lift::load(&common::fixtures_dir().join(fixture)).unwrap(),
         );
         for (name, width, ty, assertions) in [
             (
@@ -433,7 +433,7 @@ fn header_variables_keep_declared_names_and_types() {
                 .image
                 .data_symbols
                 .insert(0x9000, format!("{name}@TEST"));
-            let symbols = velk::render::callee_names(&program);
+            let symbols = vlk::render::callee_names(&program);
             let mut ir = synthetic_ir(
                 "read_object",
                 vec![],
@@ -448,7 +448,7 @@ fn header_variables_keep_declared_names_and_types() {
                 }],
             );
             ir.isa = program.image.isa;
-            let code = velk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
             assert!(code.contains(&format!("return {name};")), "{code}");
             assert!(!code.contains("extern "), "{code}");
             let scratch = scratch_dir(&format!("header-variable-{fixture}-{name}"));
@@ -468,7 +468,7 @@ fn header_variables_keep_declared_names_and_types() {
                     },
                     at: None,
                 }];
-                let partial = velk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
+                let partial = vlk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
                 assert!(!partial.contains("extern "), "{partial}");
                 syntax::run_printed(
                     &partial,
@@ -493,7 +493,7 @@ fn header_variables_keep_declared_names_and_types() {
                     },
                     at: None,
                 };
-                let stored = velk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
+                let stored = vlk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
                 syntax::run_printed(
                     &stored,
                     "",
@@ -530,12 +530,12 @@ fn copy_relocated_stream_uses_the_header_object() {
 
 #[test]
 fn header_variable_import_slots_keep_address_storage() {
-    let mut program = velk::program::Program::new(
-        velk::lift::load(&common::fixtures_dir().join("type_library_linux_x86_64")).unwrap(),
+    let mut program = vlk::program::Program::new(
+        vlk::lift::load(&common::fixtures_dir().join("type_library_linux_x86_64")).unwrap(),
     );
     program.image.data_symbols.clear();
     program.image.imports.insert(0x9000, "stderr".into());
-    let symbols = velk::render::callee_names(&program);
+    let symbols = vlk::render::callee_names(&program);
     let ir = synthetic_ir(
         "read_slot",
         vec![],
@@ -549,7 +549,7 @@ fn header_variable_import_slots_keep_address_storage() {
             at: None,
         }],
     );
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x9000, 8)]);
     assert!(code.contains("extern uint64_t data_stderr_9000;"), "{code}");
     syntax::run_printed(
         &code,

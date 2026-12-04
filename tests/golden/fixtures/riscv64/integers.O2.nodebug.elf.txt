@@ -9,13 +9,13 @@
 0x112a4 20 min3 symtab,unwind
 0x112b8 10 labs_value symtab,unwind
 0x112c2 6 mul_high symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1123c narrow_add
 -- decompile
-/* velk pseudo-C: narrow_add @ 0x1123c */
+/* vlk pseudo-C: narrow_add @ 0x1123c */
 int64_t narrow_add(int64_t a0, int64_t a1) {
     return (int64_t)(((uint64_t)a0 + a1) << 56) >> 56;
 }
@@ -32,7 +32,7 @@ fn narrow_add @ 0x1123c (size 8)
 
 == 0x11244 widen_mul
 -- decompile
-/* velk pseudo-C: widen_mul @ 0x11244 */
+/* vlk pseudo-C: widen_mul @ 0x11244 */
 int64_t widen_mul(uint64_t a0, uint64_t a1) {
     return a1 * a0;
 }
@@ -49,7 +49,7 @@ fn widen_mul @ 0x11244 (size 6)
 
 == 0x1124a mixed_sign
 -- decompile
-/* velk pseudo-C: mixed_sign @ 0x1124a */
+/* vlk pseudo-C: mixed_sign @ 0x1124a */
 uint64_t mixed_sign(uint64_t a0, uint64_t a1) {
     return a0 - (a1 << 32 >> 32);
 }
@@ -66,7 +66,7 @@ fn mixed_sign @ 0x1124a (size 8)
 
 == 0x11252 in_range
 -- decompile
-/* velk pseudo-C: in_range @ 0x11252 */
+/* vlk pseudo-C: in_range @ 0x11252 */
 int32_t in_range(int64_t a0, int64_t a1, int64_t a2) {
     int32_t v3 = (a2 < a0) | (a0 < a1);
     return v3 ^ 0x1;
@@ -85,7 +85,7 @@ fn in_range @ 0x11252 (size 16)
 
 == 0x11262 rotate_left
 -- decompile
-/* velk pseudo-C: rotate_left @ 0x11262 */
+/* vlk pseudo-C: rotate_left @ 0x11262 */
 uint32_t rotate_left(int32_t a0, int32_t a1) {
     return (int32_t)((a0 & 0xffffffff) >> (-(uint32_t)a1 & 0x1f)) | (int32_t)((uint64_t)a0 << (a1 & 0x1f));
 }
@@ -102,7 +102,7 @@ fn rotate_left @ 0x11262 (size 16)
 
 == 0x11272 popcount
 -- decompile
-/* velk pseudo-C: popcount @ 0x11272 */
+/* vlk pseudo-C: popcount @ 0x11272 */
 int32_t popcount(int64_t a0) {
     int32_t result = 0;
     if (a0 == 0) {
@@ -134,7 +134,7 @@ fn popcount @ 0x11272 (size 18)
 
 == 0x11284 byte_swap
 -- decompile
-/* velk pseudo-C: byte_swap @ 0x11284 */
+/* vlk pseudo-C: byte_swap @ 0x11284 */
 uint64_t byte_swap(int64_t a0) {
     return (int32_t)((uint64_t)a0 << 24) | (0xff00 & a0) << 8 | ((uint64_t)a0 >> 8 & 0xff00 | (int32_t)((a0 & 0xffffffff) >> 24));
 }
@@ -151,7 +151,7 @@ fn byte_swap @ 0x11284 (size 32)
 
 == 0x112a4 min3
 -- decompile
-/* velk pseudo-C: min3 @ 0x112a4 */
+/* vlk pseudo-C: min3 @ 0x112a4 */
 int64_t min3(int64_t a0, int64_t a1, int64_t a2) {
     if (a0 >= a1) {
         int64_t v1 = a1;
@@ -187,7 +187,7 @@ fn min3 @ 0x112a4 (size 20)
 
 == 0x112b8 labs_value
 -- decompile
-/* velk pseudo-C: labs_value @ 0x112b8 */
+/* vlk pseudo-C: labs_value @ 0x112b8 */
 int64_t labs_value(int64_t a0) {
     uint64_t v1 = a0 >> 63;
     return (a0 ^ v1) - v1;
@@ -206,7 +206,7 @@ fn labs_value @ 0x112b8 (size 10)
 
 == 0x112c2 mul_high
 -- decompile
-/* velk pseudo-C: mul_high @ 0x112c2 */
+/* vlk pseudo-C: mul_high @ 0x112c2 */
 int64_t mul_high(int64_t a0, int64_t a1) {
     return ((unsigned __int128)(uint64_t)a1 * (uint64_t)a0) >> 64;
 }

@@ -350,7 +350,7 @@ pub fn live_outs(ir: &FunctionIr, live_in: &[HashSet<u16>]) -> Vec<HashSet<u16>>
 /// Every register the function's statements name, and the machine registers
 /// of either architecture, which an unmodeled effect may read.
 fn registers_used_or_machine(ir: &FunctionIr) -> Vec<u16> {
-    let mut registers: std::collections::BTreeSet<u16> = velk_arch::arch::machine_registers()
+    let mut registers: std::collections::BTreeSet<u16> = vlk_arch::arch::machine_registers()
         .chain(crate::ir::FLAG_OPERANDS)
         .chain([crate::ir::EXCHANGE])
         .collect();

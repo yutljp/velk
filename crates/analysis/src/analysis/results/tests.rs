@@ -1,5 +1,5 @@
 use super::{Fate, fate};
-use velk_ir::ir::{Block, Expr, RegRef, Stmt};
+use vlk_ir::ir::{Block, Expr, RegRef, Stmt};
 
 fn after_call(rest: Vec<Stmt>) -> Fate {
     let blocks = vec![Block {
@@ -23,7 +23,7 @@ fn a_go_function_returns_as_many_values_as_its_callers_read() {
         let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
             .join("tests/fixtures")
             .join(file);
-        let program = velk_program::program::Program::new(crate::lift::load(&path).unwrap());
+        let program = vlk_program::program::Program::new(crate::lift::load(&path).unwrap());
         let further = |name: &str| {
             let address = program
                 .image
@@ -55,16 +55,16 @@ fn a_register_compared_with_itself_is_not_read() {
     };
     // carry ? 1 : 0 as `sbb` of a register and itself spreads it.
     let spread = Expr::Select {
-        cond: velk_ir::ir::Cond::Cc,
+        cond: vlk_ir::ir::Cond::Cc,
         lhs: Box::new(Expr::reg(10, 64)),
         rhs: Box::new(Expr::reg(10, 64)),
         then: Box::new(Expr::reg(3, 64)),
         els: Box::new(Expr::Const(0)),
     };
     assert_eq!(reads(&spread), [3]);
-    let cleared = Expr::bin(velk_ir::ir::BinOp::Xor, Expr::reg(9, 64), Expr::reg(9, 64));
+    let cleared = Expr::bin(vlk_ir::ir::BinOp::Xor, Expr::reg(9, 64), Expr::reg(9, 64));
     assert_eq!(reads(&cleared), [0u16; 0]);
-    let sum = Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(9, 64), Expr::reg(8, 64));
+    let sum = Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(9, 64), Expr::reg(8, 64));
     assert_eq!(reads(&sum), [8, 9]);
 }
 
@@ -75,7 +75,7 @@ fn results_count_while_every_path_to_a_return_sets_them() {
         at: None,
     };
     let branch = |target| Stmt::Brif {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: Expr::reg(0, 64),
         rhs: Expr::Const(0),
         target,
@@ -111,13 +111,13 @@ fn results_count_while_every_path_to_a_return_sets_them() {
 #[test]
 fn explicit_return_assignment_is_not_an_incidental_result() {
     let ret = Stmt::Ret {
-        value: Expr::reg(velk_arch::arch::RETURN, 64),
+        value: Expr::reg(vlk_arch::arch::RETURN, 64),
         at: None,
     };
-    let result = assign(velk_arch::arch::RETURN, Expr::reg(8, 64));
+    let result = assign(vlk_arch::arch::RETURN, Expr::reg(8, 64));
     let store = Stmt::Store {
         addr: Expr::Const(0x2000),
-        value: Expr::reg(velk_arch::arch::RETURN, 64),
+        value: Expr::reg(vlk_arch::arch::RETURN, 64),
         width: 8,
         at: None,
     };
@@ -132,20 +132,20 @@ fn explicit_return_assignment_is_not_an_incidental_result() {
         ret.clone()
     ])));
     assert!(super::returns_value(&block(vec![
-        assign(velk_arch::arch::RETURN, Expr::Const(0)),
+        assign(vlk_arch::arch::RETURN, Expr::Const(0)),
         store,
         ret.clone()
     ])));
     assert!(!super::returns_value(&block(vec![ret.clone()])));
     let call = Stmt::Call {
         abi: None,
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::Aapcs64,
+        convention: vlk_types::types::Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: true,
-        outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::Aapcs64, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::Aapcs64, None),
         clobbers: None,
         via: None,
         at: None,
@@ -178,15 +178,15 @@ fn a_result_is_read_only_before_the_register_is_written() {
 #[test]
 fn result_liveness_distinguishes_preserving_calls_and_named_destinations() {
     let mut call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(Vec::new()),
         floats_named: true,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(
-            velk_types::types::Convention::SysV,
+        outputs: vlk_ir::ir::fallback_call_outputs(
+            vlk_types::types::Convention::SysV,
             Some(Default::default()),
         ),
         clobbers: Some(Default::default()),
@@ -201,7 +201,7 @@ fn result_liveness_distinguishes_preserving_calls_and_named_destinations() {
         unreachable!()
     };
     *clobbers = Some([2].into_iter().collect());
-    *outputs = vec![velk_ir::ir::CallOutput {
+    *outputs = vec![vlk_ir::ir::CallOutput {
         register: 2,
         dest: RegRef {
             index: 0,
@@ -216,10 +216,10 @@ fn result_liveness_distinguishes_preserving_calls_and_named_destinations() {
         unreachable!()
     };
     *clobbers = Some(Default::default());
-    *outputs = vec![velk_ir::ir::CallOutput {
+    *outputs = vec![vlk_ir::ir::CallOutput {
         register: 0,
         dest: RegRef {
-            index: velk_ir::ir::VARIABLE_BASE,
+            index: vlk_ir::ir::VARIABLE_BASE,
             width: 64,
         },
     }];

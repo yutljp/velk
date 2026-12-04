@@ -111,9 +111,9 @@ fn scaled_register_sums_preserve_wrapping_and_comparison_widths() {
                     }],
                 );
                 let mut optimized = original.clone();
-                velk::passes::simplify::simplify(&mut optimized);
+                vlk::passes::simplify::simplify(&mut optimized);
                 let mut candidate = printed_candidate(original, inputs.clone());
-                candidate.code = velk::render::render(&optimized, &[], &Default::default(), &[]);
+                candidate.code = vlk::render::render(&optimized, &[], &Default::default(), &[]);
                 if width == 64 && case == "sum" && !compare {
                     assert!(
                         candidate.code.contains("return x * 3;"),
@@ -159,7 +159,7 @@ fn scaled_register_sums_keep_distinct_values_and_memory_reads() {
                 at: None,
             }],
         );
-        velk::passes::simplify::simplify(&mut ir);
+        vlk::passes::simplify::simplify(&mut ir);
         let [Stmt::Ret { value, .. }] = ir.blocks[0].stmts.as_slice() else {
             panic!("expected the return");
         };
@@ -169,7 +169,7 @@ fn scaled_register_sums_keep_distinct_values_and_memory_reads() {
 
 #[test]
 fn spilled_absolute_offsets_use_integer_arithmetic_through_zero() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
     let slot = Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const((-8i64) as u64));
     let load = Expr::Load {
         addr: Box::new(slot.clone()),
@@ -265,7 +265,7 @@ fn spilled_absolute_offsets_use_integer_arithmetic_through_zero() {
 
 #[test]
 fn nonzero_offsets_stay_integer_through_distinct_spill_registers() {
-    use velk::ir::{RegRef, VARIABLE_BASE};
+    use vlk::ir::{RegRef, VARIABLE_BASE};
     let slot = Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const((-8i64) as u64));
     let loaded = VARIABLE_BASE + 1;
     let mut ir = synthetic_ir(

@@ -2,12 +2,12 @@
 
 use std::collections::HashSet;
 
-use velk_base::error::LiftError;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, FunctionIr, Operation, Stmt};
-use velk_loader::loader::{Function, Image, NameSource};
-use velk_program::program::Program;
-use velk_types::types::{
+use vlk_base::error::LiftError;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, FunctionIr, Operation, Stmt};
+use vlk_loader::loader::{Function, Image, NameSource};
+use vlk_program::program::Program;
+use vlk_types::types::{
     AbiLocation, CType, Convention, Passing, Precision, SignatureAbi, StackParam, Structure,
     ValueAbi,
 };
@@ -24,7 +24,7 @@ use crate::lift;
 pub(super) struct Lifted {
     pub(super) ir: FunctionIr,
     pub(super) has_jump_tables: bool,
-    pub(super) types: Option<velk_loader::loader::dwarf::FunctionTypes>,
+    pub(super) types: Option<vlk_loader::loader::dwarf::FunctionTypes>,
 }
 
 /// Folds the cases of jump tables back into their functions where the
@@ -40,16 +40,16 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
             .filter(|function| {
                 function
                     .sources
-                    .contains(&velk_loader::loader::NameSource::Prologue)
+                    .contains(&vlk_loader::loader::NameSource::Prologue)
             })
             .collect();
-        let found = velk_base::parallel::map(&functions, |function| {
+        let found = vlk_base::parallel::map(&functions, |function| {
             let mut cases = HashSet::new();
             let size = function.size.unwrap_or(UNKNOWN_SIZE);
             // Function extents are still settling, so no callee is summarized yet.
             let Ok(blocks) =
                 lift::lift_with(program, function.addr, size, &HashSet::new(), &|_| {
-                    velk_loader::loader::Summary::default()
+                    vlk_loader::loader::Summary::default()
                 })
             else {
                 return cases;
@@ -80,22 +80,22 @@ pub fn absorb_jump_table_cases(program: &mut Program) {
 
 /// The results the function at `addr` returns past its stack arguments,
 /// under Go's assembly ABI, as it finds them when it returns.
-pub(super) fn stack_results(program: &Program, addr: u64) -> Vec<velk_ir::ir::Expr> {
+pub(super) fn stack_results(program: &Program, addr: u64) -> Vec<vlk_ir::ir::Expr> {
     let image = &program.image;
     let convention = crate::lift::convention_of(image, addr);
     let Some(start) = convention.stack_arguments() else {
         return Vec::new();
     };
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     summary::summary(program, addr)
         .stack_results
         .iter()
         .take_while(|(_, width)| *width != 0)
-        .map(|(offset, width)| velk_ir::ir::Expr::Load {
-            addr: Box::new(velk_ir::ir::Expr::bin(
-                velk_ir::ir::BinOp::Add,
-                velk_ir::ir::Expr::reg(sp, 64),
-                velk_ir::ir::Expr::Const(start as u64 + u64::from(*offset)),
+        .map(|(offset, width)| vlk_ir::ir::Expr::Load {
+            addr: Box::new(vlk_ir::ir::Expr::bin(
+                vlk_ir::ir::BinOp::Add,
+                vlk_ir::ir::Expr::reg(sp, 64),
+                vlk_ir::ir::Expr::Const(start as u64 + u64::from(*offset)),
             )),
             width: *width,
             signed: false,
@@ -109,7 +109,7 @@ pub(super) fn stack_results(program: &Program, addr: u64) -> Vec<velk_ir::ir::Ex
 /// otherwise, as an unrecovered jump table's, stays a jump, as does one
 /// made with the stack away from its height on entry.
 pub(super) fn tail_calls_through_pointers(
-    blocks: &mut [velk_ir::ir::Block],
+    blocks: &mut [vlk_ir::ir::Block],
     switched: &HashSet<u64>,
     image: &Image,
 ) {
@@ -127,9 +127,9 @@ pub(super) fn tail_calls_through_pointers(
         let mut copied = target;
         let mut earlier = block.stmts.iter().rev().skip(1);
         loop {
-            if image.isa == velk_base::target::Isa::Arm32
+            if image.isa == vlk_base::target::Isa::Arm32
                 && let Expr::Bin {
-                    op: velk_ir::ir::BinOp::And,
+                    op: vlk_ir::ir::BinOp::And,
                     lhs,
                     rhs,
                 } = copied
@@ -158,23 +158,23 @@ pub(super) fn tail_calls_through_pointers(
         let through = target.clone();
         let at = block.stmts.pop().and_then(|stmt| stmt.origin());
         block.stmts.push(Stmt::Call {
-            kind: velk_types::types::CallKind::Tail,
+            kind: vlk_types::types::CallKind::Tail,
             target: None,
             through: Some(through),
-            convention: velk_types::types::Convention::of(image.isa, image.format, image.go),
+            convention: vlk_types::types::Convention::of(image.isa, image.format, image.go),
             args: None,
             floats_named: false,
             abi: None,
             clobbers: None,
-            outputs: velk_ir::ir::fallback_call_outputs(
-                velk_types::types::Convention::of(image.isa, image.format, image.go),
+            outputs: vlk_ir::ir::fallback_call_outputs(
+                vlk_types::types::Convention::of(image.isa, image.format, image.go),
                 None,
             ),
             via: None,
             at,
         });
         block.stmts.push(Stmt::Ret {
-            value: Expr::reg(velk_arch::arch::RETURN, 64),
+            value: Expr::reg(vlk_arch::arch::RETURN, 64),
             at: None,
         });
     }
@@ -186,12 +186,12 @@ pub(super) fn tail_calls_through_pointers(
 /// looked for again.
 pub(super) fn recover_tables(
     program: &Program,
-    blocks: &mut [velk_ir::ir::Block],
+    blocks: &mut [vlk_ir::ir::Block],
     extent: std::ops::Range<u64>,
 ) -> Vec<jump_table::Recovered> {
     let image = &program.image;
     let mut tables = jump_table::recover(blocks, program, extent.clone());
-    if image.isa == velk_base::target::Isa::Mips32 {
+    if image.isa == vlk_base::target::Isa::Mips32 {
         for _ in 0..4 {
             let known: Vec<(u64, Vec<u64>)> = tables
                 .iter()
@@ -268,7 +268,7 @@ fn settle_register_return(
     stack_results: bool,
 ) -> RegisterReturn {
     let image = &program.image;
-    if velk_arch::arch::pointer_bytes(image.isa) == 4 && declared.is_some_and(lift::pairs32::wide) {
+    if vlk_arch::arch::pointer_bytes(image.isa) == 4 && declared.is_some_and(lift::pairs32::wide) {
         let (low, high) = lift::pairs32::result_registers(image);
         set_returns(
             blocks,
@@ -375,7 +375,7 @@ fn recover_signature(
     let mut signature = signature::recover_for(image, function, blocks, landing_pads);
     // Go lists the registers that pass a function's arguments: one read
     // past them, as one handed on to a callee is, is no parameter.
-    if let Some(listed) = velk_loader::loader::go::argument_registers(image, function.addr) {
+    if let Some(listed) = vlk_loader::loader::go::argument_registers(image, function.addr) {
         let arguments = lift::convention_of(image, function.addr).arguments();
         signature.params.retain(|param| {
             param.name == "closure"
@@ -400,7 +400,7 @@ fn stack_parameters(
             let position = signature.params.len();
             let name = format!(
                 "{}_a{position}",
-                velk_types::types::structure_prefix(function.name.as_deref(), function.addr)
+                vlk_types::types::structure_prefix(function.name.as_deref(), function.addr)
             );
             let structure = Structure {
                 name: name.clone(),
@@ -435,7 +435,7 @@ fn stack_parameters(
                     };
                     StackParam {
                         offset: *offset,
-                        size: u64::from(velk_arch::arch::pointer_bytes(isa)),
+                        size: u64::from(vlk_arch::arch::pointer_bytes(isa)),
                         name: format!("a{position}"),
                         ty,
                         position,
@@ -479,7 +479,7 @@ fn add_indirect_result_parameter(ir: &mut FunctionIr) {
         {
             position += 1;
         }
-        ir.params.push(velk_types::types::Param {
+        ir.params.push(vlk_types::types::Param {
             index: register,
             name: format!("a{position}"),
             ty: CType::U64,
@@ -514,7 +514,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
     if image.isa == Isa::Mips32 {
         keep_registers_read_after_calls(&mut blocks);
     }
-    let types = velk_loader::loader::dwarf::function_types(image, function.addr);
+    let types = vlk_loader::loader::dwarf::function_types(image, function.addr);
     let declared_signature = types.as_ref().and_then(abi::declaration);
     let inferred = if types.is_none() {
         lift::pairs32::definition_types(program, function.addr)
@@ -580,7 +580,7 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
         params: signature.params,
         declared_signature,
         stack_params,
-        stack_spills: velk_loader::loader::go::stack_spills(image, function.addr),
+        stack_spills: vlk_loader::loader::go::stack_spills(image, function.addr),
         debug_globals: types
             .as_ref()
             .map(|types| types.globals.clone())
@@ -644,15 +644,15 @@ pub(super) fn lift_function(program: &Program, function: &Function) -> Result<Li
 /// image's entry point is entered however its loader chose. Every other
 /// function is called as its convention says.
 pub(super) fn entry_alignment(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     addr: u64,
-) -> Option<velk_types::types::EntryAlignment> {
-    use velk_base::target::{Format, Isa};
+) -> Option<vlk_types::types::EntryAlignment> {
+    use vlk_base::target::{Format, Isa};
     if image.entry == Some(addr) {
         match image.format {
             Format::Raw => return None,
             Format::Elf if image.isa == Isa::X86_64 => {
-                return Some(velk_types::types::EntryAlignment {
+                return Some(vlk_types::types::EntryAlignment {
                     residue: 0,
                     modulus: 16,
                 });

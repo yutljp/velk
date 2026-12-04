@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, HashSet};
 
 use super::Symbols;
 use super::names::vacant_name;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, Convention};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, Convention};
 
 pub(super) struct Group {
     pub(super) name: String,
@@ -21,13 +21,13 @@ pub(super) struct Group {
 /// descriptor has, or a long one, ends with the descriptor's address.
 /// An interface table is named after its type and its interface:
 /// `itab_ptr_os_File_io_Writer`.
-pub(super) fn type_names(image: &velk_loader::loader::Image) -> Vec<(u64, String)> {
+pub(super) fn type_names(image: &vlk_loader::loader::Image) -> Vec<(u64, String)> {
     if !image.go {
         return Vec::new();
     }
     let types = image
         .go_types
-        .get_or_init(|| velk_loader::loader::go::types::read(image));
+        .get_or_init(|| vlk_loader::loader::go::types::read(image));
     let mut taken = std::collections::HashSet::new();
     let described = types
         .names
@@ -143,7 +143,7 @@ pub(super) fn groups(
     if ir.params.is_empty()
         && let Some(ty) = ir.name.as_deref().and_then(shape)
     {
-        let fields = velk_loader::loader::go::types::shape_fields(ty);
+        let fields = vlk_loader::loader::go::types::shape_fields(ty);
         if ir.stack_params.len() == fields.len()
             && ir.stack_params.iter().all(|param| {
                 param.size == 8 && param.ty.integer().is_some_and(|(bits, _)| bits == 64)
@@ -177,7 +177,7 @@ pub(super) fn groups(
     let mut used = HashSet::new();
     let mut groups = Vec::new();
     for (ty, args) in candidates {
-        let fields = velk_loader::loader::go::types::shape_fields(ty);
+        let fields = vlk_loader::loader::go::types::shape_fields(ty);
         if args.len() != fields.len() {
             continue;
         }
@@ -232,7 +232,7 @@ pub(super) fn groups(
 }
 
 pub(super) fn definitions(groups: &[Group]) -> String {
-    velk_loader::loader::go::types::shapes()
+    vlk_loader::loader::go::types::shapes()
         .iter()
         .filter(|definition| groups.iter().any(|group| group.ty == definition.name))
         .map(|definition| {
@@ -306,8 +306,8 @@ fn initializer(field: &str, ty: &CType, source: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_types::types::{CallKind, Param};
+    use vlk_base::target::Isa;
+    use vlk_types::types::{CallKind, Param};
 
     #[test]
     fn unrelated_repeated_or_narrow_words_keep_scalar_storage() {
@@ -395,7 +395,7 @@ mod type_name_tests {
             let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
                 .join("tests/fixtures")
                 .join(file);
-            let image = velk_analysis::lift::load(&path).unwrap();
+            let image = vlk_analysis::lift::load(&path).unwrap();
             let names = super::type_names(&image);
             assert!(names.len() >= 400, "{file}: {}", names.len());
             let distinct: std::collections::HashSet<&String> =

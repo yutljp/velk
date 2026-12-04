@@ -4,10 +4,10 @@ use std::collections::{BTreeSet, HashSet};
 use std::fmt::Write as _;
 use std::process::Command;
 
-use velk::eval;
-use velk::ir::Stmt;
-use velk::service::Binary;
-use velk::target::Isa;
+use vlk::eval;
+use vlk::ir::Stmt;
+use vlk::service::Binary;
+use vlk::target::Isa;
 
 const HEADER: &str = "#include <stdint.h>\n#include <stdbool.h>\n#include <stddef.h>\n#include <stdio.h>\n#include <math.h>\n#include <string.h>\n#include <stdlib.h>\n";
 
@@ -44,7 +44,7 @@ fn every_mips32be_fixture_function_has_valid_c_syntax() {
         for function in &functions {
             let size = function.size.unwrap();
             let Ok(blocks) =
-                velk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
+                vlk::lift::lift(binary.program(), function.addr, size, &HashSet::new())
             else {
                 continue;
             };
@@ -63,12 +63,12 @@ fn every_mips32be_fixture_function_has_valid_c_syntax() {
                 "{}\n{rendered}",
                 fixture.display()
             );
-            let symbols = velk::render::callee_names(binary.program());
+            let symbols = vlk::render::callee_names(binary.program());
             // The headers declare the imported library functions.
             let imported =
                 |address: &u64| {
                     binary.image().functions.get(address).is_some_and(|callee| {
-                        callee.sources.contains(&velk::loader::NameSource::Plt)
+                        callee.sources.contains(&vlk::loader::NameSource::Plt)
                     })
                 };
             let mut callees: BTreeSet<_> = symbols
@@ -203,7 +203,7 @@ fn mips32be_arithmetic_matches_independent_oracles_and_printed_c() {
             for &name in names {
                 let function = binary.find(name).unwrap().clone();
                 let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-                ir.blocks = velk::lift::lift(
+                ir.blocks = vlk::lift::lift(
                     binary.program(),
                     function.addr,
                     function.size.unwrap(),
@@ -282,7 +282,7 @@ fn mips32be_arithmetic_matches_independent_oracles_and_printed_c() {
             }
             code.push_str(&format!("int main(void) {{\n{assertions}return 0;\n}}\n"));
             let source = scratch.join(format!("{case}.{variant}.c"));
-            std::fs::write(&source, format!("{HEADER}{}", velk::render::combine(&code))).unwrap();
+            std::fs::write(&source, format!("{HEADER}{}", vlk::render::combine(&code))).unwrap();
             compile_and_run(&source, &format!("{case} {variant}"));
         }
     }
@@ -298,7 +298,7 @@ fn mips32be_stack_arguments_match_the_interpreter_and_printed_c() {
                 .unwrap();
         let function = binary.find("six_args").unwrap().clone();
         let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-        ir.blocks = velk::lift::lift(
+        ir.blocks = vlk::lift::lift(
             binary.program(),
             function.addr,
             function.size.unwrap(),
@@ -428,7 +428,7 @@ fn mips32be_listings_match_the_toolchain_disassembler() {
         let binary = Binary::open(&path).unwrap();
         let functions: Vec<_> = binary.image().functions.values().cloned().collect();
         for function in functions {
-            let lines = velk::disasm::listing(
+            let lines = vlk::disasm::listing(
                 binary.image(),
                 function.addr,
                 function.size.unwrap(),
@@ -533,7 +533,7 @@ fn mips32be_object_files_are_relocated() {
     for function in binary.functions() {
         let code = binary.decompile(function.addr, None, None).unwrap();
         assert!(
-            !code.contains("unsupported") && !code.contains("velk_jump_target"),
+            !code.contains("unsupported") && !code.contains("vlk_jump_target"),
             "{code}"
         );
     }
@@ -544,15 +544,15 @@ fn mips32be_constant_search_reads_immediates() {
     let path = common::fixtures_dir().join("mips32be/control.O2.elf");
     let binary = Binary::open(&path).unwrap();
     // `addiu $at, $zero, 10000`
-    let found = velk::xrefs::constants::search(binary.image(), 10000, None).unwrap();
+    let found = vlk::xrefs::constants::search(binary.image(), 10000, None).unwrap();
     assert!(!found.is_empty());
 }
 
 /// Code without a header, read most significant byte first on request.
 #[test]
 fn mips32be_raw_code_is_read_in_the_order_asked_for() {
-    use velk::loader::{ByteOrder, RawArchitecture, RawOptions};
-    use velk::service::OpenOptions;
+    use vlk::loader::{ByteOrder, RawArchitecture, RawOptions};
+    use vlk::service::OpenOptions;
     let fixture = common::fixtures_dir().join("mips32be/l0_arith.O2.nodebug.elf");
     let mut linked = Binary::open(&fixture).unwrap();
     let function = linked.find("add3").unwrap().clone();
@@ -647,7 +647,7 @@ fn mips32be_tables_of_case_addresses_are_recovered() {
         for case in ["case 0:", "case 3:", "return 10;", "return 43;"] {
             assert!(code.contains(case), "{name}: {code}");
         }
-        assert!(!code.contains("velk_jump_target"), "{name}: {code}");
+        assert!(!code.contains("vlk_jump_target"), "{name}: {code}");
     }
 }
 
@@ -686,7 +686,7 @@ fn mips32be_a_local_whose_address_is_passed_on_is_read_from_the_frame() {
     let address = binary.find("kept").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("g"), "{code}");
-    assert!(!code.contains("velk_jump_target"), "{code}");
+    assert!(!code.contains("vlk_jump_target"), "{code}");
 }
 
 /// A call to a function of the program that takes further arguments

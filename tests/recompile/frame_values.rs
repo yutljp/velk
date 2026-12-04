@@ -1,10 +1,10 @@
 use super::*;
-use velk::ir::RegRef;
+use vlk::ir::RegRef;
 
 fn slot(offset: i64) -> Expr {
     Expr::bin(
         BinOp::Add,
-        Expr::reg(velk::arch::stack_pointer(Isa::X86_64), 64),
+        Expr::reg(vlk::arch::stack_pointer(Isa::X86_64), 64),
         Expr::Const(offset as u64),
     )
 }
@@ -99,16 +99,16 @@ fn diamond(name: &str, width: u8, signed: bool) -> FunctionIr {
 
 fn forward(ir: &FunctionIr) -> FunctionIr {
     let mut optimized = ir.clone();
-    velk::passes::memory::forward_stored_values(&mut optimized);
-    velk::passes::copies::copy_propagate_guarded(&mut optimized);
-    velk::passes::simplify::simplify(&mut optimized);
-    velk::passes::dce::dce(&mut optimized);
-    velk::passes::frame_slots::settle(&mut optimized);
+    vlk::passes::memory::forward_stored_values(&mut optimized);
+    vlk::passes::copies::copy_propagate_guarded(&mut optimized);
+    vlk::passes::simplify::simplify(&mut optimized);
+    vlk::passes::dce::dce(&mut optimized);
+    vlk::passes::frame_slots::settle(&mut optimized);
     optimized
 }
 
 fn printed(ir: &FunctionIr) -> String {
-    velk::render::render(ir, &[], &Default::default(), &[])
+    vlk::render::render(ir, &[], &Default::default(), &[])
 }
 
 fn returns_frame_value(text: &str) -> bool {
@@ -147,14 +147,14 @@ fn assert_forwarded(ir: &FunctionIr, expected: bool) {
 
 fn call() -> Stmt {
     Stmt::Call {
-        kind: velk::types::CallKind::Invoke,
+        kind: vlk::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,
         args: None,
         floats_named: false,
         abi: None,
-        outputs: velk::ir::fallback_call_outputs(Convention::SysV, None),
+        outputs: vlk::ir::fallback_call_outputs(Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -164,8 +164,8 @@ fn call() -> Stmt {
 #[test]
 fn printed_frame_join_values_keep_uncertain_reads() {
     let a = Convention::SysV.arguments()[0];
-    let sp = velk::arch::stack_pointer(Isa::X86_64);
-    let fp = velk::arch::frame_pointer(Isa::X86_64);
+    let sp = vlk::arch::stack_pointer(Isa::X86_64);
+    let fp = vlk::arch::frame_pointer(Isa::X86_64);
     let base = diamond("frame_join", 8, false);
     assert_forwarded(&base, true);
     let mut constant = diamond("frame_boolean", 1, false);
@@ -240,7 +240,7 @@ fn printed_frame_join_values_keep_uncertain_reads() {
             ),
             "escape" => ir.blocks[1]
                 .stmts
-                .insert(before_jump, assign(velk::ir::VARIABLE_BASE, 64, slot(-8))),
+                .insert(before_jump, assign(vlk::ir::VARIABLE_BASE, 64, slot(-8))),
             "call" => ir.blocks[1].stmts.insert(before_jump, call()),
             "unknown_store" => ir.blocks[1].stmts.insert(
                 before_jump,
@@ -334,7 +334,7 @@ fn printed_frame_join_values_keep_uncertain_reads() {
         }
         // Keep the escape visible to the analysis before dead-copy removal.
         let mut optimized = ir.clone();
-        velk::passes::memory::forward_stored_values(&mut optimized);
+        vlk::passes::memory::forward_stored_values(&mut optimized);
         assert!(
             matches!(
                 optimized.blocks[3].stmts.as_slice(),
@@ -362,7 +362,7 @@ fn printed_frame_join_values_keep_uncertain_reads() {
 fn printed_frame_join_values_recompile_with_exact_widths_and_loops() {
     let a = Convention::SysV.arguments()[0];
     let b = Convention::SysV.arguments()[1];
-    let sp = velk::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk::arch::stack_pointer(Isa::X86_64);
     let mut cases = Vec::new();
     for width in [1, 2, 4, 8] {
         for signed in [false, true] {
@@ -648,7 +648,7 @@ fn printed_promoted_slots_execute_joins_loops_and_alias_fallbacks() {
             "call" => ir.blocks[3].stmts.insert(0, call()),
             _ => ir.blocks[3].stmts = vec![Stmt::Trap { at: None }],
         }
-        velk::passes::memory::promote_frame_slots(&mut ir);
+        vlk::passes::memory::promote_frame_slots(&mut ir);
         assert!(printed(&ir).contains("/* [sp"), "{case}: {}", printed(&ir));
     }
     let mut cases = Vec::new();
@@ -689,7 +689,7 @@ fn printed_promoted_slots_execute_joins_loops_and_alias_fallbacks() {
     }];
     cases.push((looping, true));
     let mut snapshot = diamond("promoted_frame_snapshot", 8, false);
-    let saved = velk::ir::TEMP_BASE + 51;
+    let saved = vlk::ir::TEMP_BASE + 51;
     snapshot.blocks[0].stmts.splice(
         0..0,
         [
@@ -712,11 +712,11 @@ fn printed_promoted_slots_execute_joins_loops_and_alias_fallbacks() {
     let mut escaped = diamond("promoted_escape_fallback", 8, false);
     escaped.blocks[0]
         .stmts
-        .insert(0, assign(velk::ir::TEMP_BASE + 50, 64, slot(-8)));
+        .insert(0, assign(vlk::ir::TEMP_BASE + 50, 64, slot(-8)));
     escaped.blocks[3].stmts.insert(
         0,
         Stmt::Store {
-            addr: Expr::reg(velk::ir::TEMP_BASE + 50, 64),
+            addr: Expr::reg(vlk::ir::TEMP_BASE + 50, 64),
             value: Expr::reg(b, 64),
             width: 8,
             at: None,
@@ -726,7 +726,7 @@ fn printed_promoted_slots_execute_joins_loops_and_alias_fallbacks() {
     let mut candidates = Vec::new();
     for (ir, promoted) in cases {
         let mut optimized = ir.clone();
-        velk::passes::memory::promote_frame_slots(&mut optimized);
+        vlk::passes::memory::promote_frame_slots(&mut optimized);
         let text = printed(&optimized);
         assert_eq!(
             !text.contains("/* [sp")
@@ -735,10 +735,10 @@ fn printed_promoted_slots_execute_joins_loops_and_alias_fallbacks() {
             promoted,
             "{text}"
         );
-        velk::passes::copies::copy_propagate_guarded(&mut optimized);
-        velk::passes::simplify::simplify(&mut optimized);
-        velk::passes::dce::dce(&mut optimized);
-        velk::passes::frame_slots::settle(&mut optimized);
+        vlk::passes::copies::copy_propagate_guarded(&mut optimized);
+        vlk::passes::simplify::simplify(&mut optimized);
+        vlk::passes::dce::dce(&mut optimized);
+        vlk::passes::frame_slots::settle(&mut optimized);
         let inputs = [0, 1, 0x80, 0x8000, 0x8000_0000, u64::MAX]
             .into_iter()
             .flat_map(|a| [vec![a, 0], vec![a, 1]])
@@ -752,7 +752,7 @@ fn printed_promoted_slots_execute_joins_loops_and_alias_fallbacks() {
 
 #[test]
 fn printed_promoted_slots_survive_recursive_calls() {
-    let sp = velk::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk::arch::stack_pointer(Isa::X86_64);
     let mut invocation = call();
     if let Stmt::Call {
         args, floats_named, ..
@@ -787,15 +787,15 @@ fn printed_promoted_slots_survive_recursive_calls() {
             },
         ],
     );
-    velk::passes::memory::promote_frame_slots(&mut ir);
-    velk::passes::copies::copy_propagate_guarded(&mut ir);
-    velk::passes::dce::dce(&mut ir);
-    let symbols = velk::render::Symbols {
+    vlk::passes::memory::promote_frame_slots(&mut ir);
+    vlk::passes::copies::copy_propagate_guarded(&mut ir);
+    vlk::passes::dce::dce(&mut ir);
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "frame_helper".into())].into(),
         function_returns: [(0x1000, CType::U64)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(!code.contains("/* [sp"), "{code}");
     let mut text = String::from(HEADER);
     text.push_str("static uint64_t frame_recursive(uint64_t);\nstatic uint64_t frame_helper(uint64_t n) { return n ? frame_recursive(n) : 0; }\n");
@@ -815,7 +815,7 @@ fn printed_promoted_slots_survive_recursive_calls() {
 
 #[test]
 fn printed_call_slot_promotion_excludes_argument_and_escaping_slots() {
-    let sp = velk::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk::arch::stack_pointer(Isa::X86_64);
     for case in [
         "known",
         "unknown",
@@ -884,7 +884,7 @@ fn printed_call_slot_promotion_excludes_argument_and_escaping_slots() {
             },
         ]);
         let mut ir = synthetic_ir("frame_call_slot", Vec::new(), CType::U64, stmts);
-        velk::passes::memory::promote_frame_slots(&mut ir);
+        vlk::passes::memory::promote_frame_slots(&mut ir);
         let code = printed(&ir);
         assert_eq!(
             returns_frame_value(&code),
@@ -896,7 +896,7 @@ fn printed_call_slot_promotion_excludes_argument_and_escaping_slots() {
 
 #[test]
 fn printed_call_slots_execute_stack_arguments_and_address_writes() {
-    let sp = velk::arch::stack_pointer(Isa::X86_64);
+    let sp = vlk::arch::stack_pointer(Isa::X86_64);
     let mut text = String::from(HEADER);
     text.push_str("static uint64_t frame_write(int64_t *p) { *p = 19; return 3; }\nstatic uint64_t frame_seven(uint64_t a, uint64_t b, uint64_t c, uint64_t d, uint64_t e, uint64_t f, uint64_t g) { return a + b + c + d + e + f + g; }\n");
     for passes_address in [false, true] {
@@ -938,11 +938,11 @@ fn printed_call_slots_execute_stack_arguments_and_address_writes() {
                 },
             ],
         );
-        velk::passes::memory::promote_frame_slots(&mut ir);
-        velk::passes::frame_slots::settle(&mut ir);
-        velk::passes::copies::copy_propagate_guarded(&mut ir);
-        velk::passes::dce::dce(&mut ir);
-        let symbols = velk::render::Symbols {
+        vlk::passes::memory::promote_frame_slots(&mut ir);
+        vlk::passes::frame_slots::settle(&mut ir);
+        vlk::passes::copies::copy_propagate_guarded(&mut ir);
+        vlk::passes::dce::dce(&mut ir);
+        let symbols = vlk::render::Symbols {
             functions: [(
                 0x1000,
                 if passes_address {
@@ -955,7 +955,7 @@ fn printed_call_slots_execute_stack_arguments_and_address_writes() {
             function_returns: [(0x1000, CType::U64)].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains("/* [sp"), "{code}");
         if !passes_address {
             assert!(code.contains("return 11 +"), "{code}");
@@ -1015,7 +1015,7 @@ fn printed_context_saving_calls_keep_frame_storage() {
         .decompile(address, None, None)
         .expect("decompile context function");
     let callee = binary.find("setjmp").expect("context helper").addr;
-    let name = &velk::render::callee_names(binary.program()).functions[&callee];
+    let name = &vlk::render::callee_names(binary.program()).functions[&callee];
     assert!(code.contains(&format!("{name}(")), "{code}");
     assert!(code.contains("saved; /* [sp"), "{code}");
     std::fs::remove_dir_all(scratch).ok();

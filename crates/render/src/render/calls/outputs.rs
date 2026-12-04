@@ -4,15 +4,15 @@ use std::collections::HashSet;
 
 use super::{expression, identity_output, only_word, return_type, scalar_fusion, scalar_output};
 use crate::render::expr::Ctx;
-use velk_ir::ir::{CallOutput, Expr, Stmt, VARIABLE_BASE};
+use vlk_ir::ir::{CallOutput, Expr, Stmt, VARIABLE_BASE};
 
 pub(super) fn precision(
-    ty: Option<&velk_types::types::CType>,
-) -> Option<velk_types::types::Precision> {
+    ty: Option<&vlk_types::types::CType>,
+) -> Option<vlk_types::types::Precision> {
     let Some(ty) = ty else { return None };
     match ty.to_string().as_str() {
-        "float" => Some(velk_types::types::Precision::Single),
-        "double" => Some(velk_types::types::Precision::Double),
+        "float" => Some(vlk_types::types::Precision::Single),
+        "double" => Some(vlk_types::types::Precision::Double),
         _ => None,
     }
 }
@@ -24,7 +24,7 @@ enum ValueType {
         zero_extended: bool,
     },
     Pointer(String),
-    Float(velk_types::types::Precision),
+    Float(vlk_types::types::Precision),
 }
 
 impl ValueType {
@@ -43,7 +43,7 @@ impl ValueType {
             Self::Pointer(ty.to_string().trim_end().to_owned())
         } else {
             let (bits, signed) = ty
-                .and_then(velk_types::types::CType::integer)
+                .and_then(vlk_types::types::CType::integer)
                 .unwrap_or((64, false));
             Self::Integer {
                 bits,
@@ -104,7 +104,7 @@ fn projected(value: String, width: u8, ty: &ValueType) -> String {
         width @ (8 | 16 | 32) => format!("({})({value})", crate::render::type_of(width / 8, false)),
         width => format!(
             "((uint64_t)({value}) & 0x{:x})",
-            velk_ir::ir::semantics::mask(u32::from(width))
+            vlk_ir::ir::semantics::mask(u32::from(width))
         ),
     }
 }
@@ -150,7 +150,7 @@ fn assigned_value(output: &CallOutput, value: String, ty: &ValueType, ctx: &Ctx<
     } else if let Some(target) = ctx.pointer_types.get(&output.dest.index) {
         if matches!(output.dest.width, 8 | 16 | 32)
             || matches!(ty, ValueType::Integer { bits, .. } if *bits < 64)
-            || matches!(ty, ValueType::Float(velk_types::types::Precision::Single))
+            || matches!(ty, ValueType::Float(vlk_types::types::Precision::Single))
         {
             format!("({target})(uintptr_t)({value})")
         } else {
@@ -323,7 +323,7 @@ pub(in crate::render) fn captured(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> 
         && declared.integer
         && declared.bits == 64
         && return_type(call, ctx)
-            .and_then(velk_types::types::CType::integer)
+            .and_then(vlk_types::types::CType::integer)
             .is_none_or(|(bits, signed)| bits != declared.bits || signed != declared.signed)
     {
         return Some(format!(
@@ -338,7 +338,7 @@ pub(in crate::render) fn captured(call: &Stmt, ctx: &Ctx<'_>) -> Option<String> 
 /// returns in its structure, each as the call left it.
 fn passed_on(call: &Stmt, value: &Expr, ctx: &Ctx<'_>) -> Option<String> {
     let Expr::Apply {
-        op: velk_ir::ir::Operation::Results,
+        op: vlk_ir::ir::Operation::Results,
         args,
     } = value
     else {
@@ -453,9 +453,9 @@ pub(in crate::render) fn render(call: &Stmt, ctx: &Ctx<'_>) -> String {
             ctx.call_outputs.used(call, output) && !identity_output(call, output, ctx)
         })
         .collect();
-    let void = return_type(call, ctx) == Some(&velk_types::types::CType::Void);
+    let void = return_type(call, ctx) == Some(&vlk_types::types::CType::Void);
     let undefined =
-        crate::render::render_value(&Expr::apply(velk_ir::ir::Operation::Undefined, vec![]), ctx);
+        crate::render::render_value(&Expr::apply(vlk_ir::ir::Operation::Undefined, vec![]), ctx);
     let text = expression(call, ctx);
     if used.is_empty() {
         return format!("{text};");
@@ -473,7 +473,7 @@ pub(in crate::render) fn render(call: &Stmt, ctx: &Ctx<'_>) -> String {
     {
         return render_assignment(output, scalar_text, &scalar_type, ctx);
     }
-    let (_, mut reads) = velk_ir::ir::visit::statement_registers(call);
+    let (_, mut reads) = vlk_ir::ir::visit::statement_registers(call);
     reads.extend(
         call.call_outputs()
             .iter()

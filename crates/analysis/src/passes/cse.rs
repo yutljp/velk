@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use velk_ir::ir::visit::children;
-use velk_ir::ir::visit::unused_temporaries;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::visit::children;
+use vlk_ir::ir::visit::unused_temporaries;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 #[cfg(test)]
 mod tests;
@@ -152,7 +152,7 @@ fn bind(
     };
     bound.insert(rewritten.clone(), index);
     pending.push(Stmt::Assign {
-        dest: velk_ir::ir::RegRef { index, width },
+        dest: vlk_ir::ir::RegRef { index, width },
         value: rewritten,
         at: None,
     });
@@ -177,12 +177,12 @@ fn binding_width(expr: &Expr) -> Option<u8> {
         _ => return None,
     }
     // A constant expression has no width of its own.
-    let bits = velk_ir::ir::semantics::width(expr);
+    let bits = vlk_ir::ir::semantics::width(expr);
     if !(1..=64).contains(&bits) {
         return None;
     }
     // A narrow temporary keeps only its low bits.
-    if bits < 64 && crate::ssa::ranges::of(expr).hi > velk_ir::ir::semantics::mask(bits) {
+    if bits < 64 && crate::ssa::ranges::of(expr).hi > vlk_ir::ir::semantics::mask(bits) {
         return None;
     }
     u8::try_from(bits).ok()
@@ -255,5 +255,5 @@ fn count_nodes(expr: &Expr, counts: &mut std::collections::HashMap<Expr, usize>)
 
 /// Loads may be volatile, so a subtree that contains one is never shared.
 fn load_free(expr: &Expr) -> bool {
-    !velk_ir::ir::visit::reads_memory(expr)
+    !vlk_ir::ir::visit::reads_memory(expr)
 }

@@ -3,8 +3,8 @@
 
 mod common;
 
-use velk::eval;
-use velk::service::Binary;
+use vlk::eval;
+use vlk::service::Binary;
 
 /// Variants of `bytes`: cut at several lengths, and with a few bytes overwritten.
 fn damaged(bytes: &[u8]) -> Vec<Vec<u8>> {
@@ -81,7 +81,7 @@ fn universal_macho_selects_host_and_lists_unavailable_architectures() {
         bytes.extend_from_slice(&arm);
         bytes.extend_from_slice(&x86);
         std::fs::write(&path, bytes).unwrap();
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--functions", "--json"])
             .arg(&path)
             .output()
@@ -97,7 +97,7 @@ fn universal_macho_selects_host_and_lists_unavailable_architectures() {
         assert!(!listing["functions"].as_array().unwrap().is_empty());
         assert_eq!(listing["slices"][0]["arch"], "arm64");
         assert_eq!(listing["slices"][1]["arch"], "x86_64");
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--functions", "--arch", "arm64e"])
             .arg(&path)
             .output()
@@ -142,7 +142,7 @@ fn decompile_continues_after_an_undecodable_function() {
     let path = scratch.join("undecodable-function.o");
     std::fs::write(&path, object.write().unwrap()).unwrap();
     for targets in [&["undecodable", "last"][..], &["*"][..]] {
-        let output = std::process::Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--decompile")
             .arg(&path)
             .args(targets)
@@ -210,7 +210,7 @@ fn large_symbol_tables_preserve_function_boundaries() {
     std::fs::create_dir_all(&scratch).unwrap();
     let path = scratch.join("many-functions.o");
     std::fs::write(&path, object.write().unwrap()).unwrap();
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--functions")
         .arg(&path)
         .args(["--json", "--limit", "20000"])

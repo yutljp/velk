@@ -17,7 +17,7 @@ const PRIMITIVES: [(&str, &str); 6] = [
 ];
 
 pub(crate) fn type_name(image: &Image, address: u64) -> Option<String> {
-    let Some(at) = address.checked_add(2 * u64::from(velk_arch::arch::pointer_bytes(image.isa)))
+    let Some(at) = address.checked_add(2 * u64::from(vlk_arch::arch::pointer_bytes(image.isa)))
     else {
         return None;
     };
@@ -51,7 +51,7 @@ pub fn read(image: &Image) -> Vec<Class> {
     let Ok(file) = object::File::parse(image.bytes.as_slice()) else {
         return Vec::new();
     };
-    let width = u64::from(velk_arch::arch::pointer_bytes(image.isa));
+    let width = u64::from(vlk_arch::arch::pointer_bytes(image.isa));
     let base = if width == 8 {
         file.relative_address_base()
     } else {

@@ -17,7 +17,7 @@
 0x114e8 18 c14 symtab,unwind
 0x114fa 18 c15 symtab,unwind
 0x1150c 38 sparse symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_sink; /* address: 0x12534 */
@@ -38,11 +38,11 @@ int32_t c6();
 int32_t c7();
 int32_t c8();
 int32_t c9();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1135c dense
 -- decompile
-/* velk pseudo-C: dense @ 0x1135c */
+/* vlk pseudo-C: dense @ 0x1135c */
 /* ref: 0x10190 .rodata */
 /* ref: 0x12534 .bss */
 int32_t dense(uint64_t a0) {
@@ -174,7 +174,7 @@ fn dense @ 0x1135c (size 148)
 
 == 0x113f0 c0
 -- decompile
-/* velk pseudo-C: c0 @ 0x113f0 */
+/* vlk pseudo-C: c0 @ 0x113f0 */
 /* ref: 0x12534 .bss */
 int32_t c0(void) {
     g_sink += 11;
@@ -194,7 +194,7 @@ fn c0 @ 0x113f0 (size 16)
 
 == 0x11400 c1
 -- decompile
-/* velk pseudo-C: c1 @ 0x11400 */
+/* vlk pseudo-C: c1 @ 0x11400 */
 /* ref: 0x12534 .bss */
 int32_t c1(void) {
     g_sink ^= 18;
@@ -214,7 +214,7 @@ fn c1 @ 0x11400 (size 18)
 
 == 0x11412 c2
 -- decompile
-/* velk pseudo-C: c2 @ 0x11412 */
+/* vlk pseudo-C: c2 @ 0x11412 */
 /* ref: 0x12534 .bss */
 int32_t c2(void) {
     g_sink += -25;
@@ -234,7 +234,7 @@ fn c2 @ 0x11412 (size 16)
 
 == 0x11422 c3
 -- decompile
-/* velk pseudo-C: c3 @ 0x11422 */
+/* vlk pseudo-C: c3 @ 0x11422 */
 /* ref: 0x12534 .bss */
 int32_t c3(void) {
     g_sink |= 32;
@@ -254,7 +254,7 @@ fn c3 @ 0x11422 (size 18)
 
 == 0x11434 c4
 -- decompile
-/* velk pseudo-C: c4 @ 0x11434 */
+/* vlk pseudo-C: c4 @ 0x11434 */
 /* ref: 0x12534 .bss */
 int32_t c4(void) {
     g_sink += 39;
@@ -274,7 +274,7 @@ fn c4 @ 0x11434 (size 18)
 
 == 0x11446 c5
 -- decompile
-/* velk pseudo-C: c5 @ 0x11446 */
+/* vlk pseudo-C: c5 @ 0x11446 */
 /* ref: 0x12534 .bss */
 int32_t c5(void) {
     g_sink ^= 46;
@@ -294,7 +294,7 @@ fn c5 @ 0x11446 (size 18)
 
 == 0x11458 c6
 -- decompile
-/* velk pseudo-C: c6 @ 0x11458 */
+/* vlk pseudo-C: c6 @ 0x11458 */
 /* ref: 0x12534 .bss */
 int32_t c6(void) {
     g_sink += -53;
@@ -314,7 +314,7 @@ fn c6 @ 0x11458 (size 18)
 
 == 0x1146a c7
 -- decompile
-/* velk pseudo-C: c7 @ 0x1146a */
+/* vlk pseudo-C: c7 @ 0x1146a */
 /* ref: 0x12534 .bss */
 int32_t c7(void) {
     g_sink |= 60;
@@ -334,7 +334,7 @@ fn c7 @ 0x1146a (size 18)
 
 == 0x1147c c8
 -- decompile
-/* velk pseudo-C: c8 @ 0x1147c */
+/* vlk pseudo-C: c8 @ 0x1147c */
 /* ref: 0x12534 .bss */
 int32_t c8(void) {
     g_sink += 67;
@@ -354,7 +354,7 @@ fn c8 @ 0x1147c (size 18)
 
 == 0x1148e c9
 -- decompile
-/* velk pseudo-C: c9 @ 0x1148e */
+/* vlk pseudo-C: c9 @ 0x1148e */
 /* ref: 0x12534 .bss */
 int32_t c9(void) {
     g_sink ^= 74;
@@ -374,7 +374,7 @@ fn c9 @ 0x1148e (size 18)
 
 == 0x114a0 c10
 -- decompile
-/* velk pseudo-C: c10 @ 0x114a0 */
+/* vlk pseudo-C: c10 @ 0x114a0 */
 /* ref: 0x12534 .bss */
 int32_t c10(void) {
     g_sink += -81;
@@ -394,7 +394,7 @@ fn c10 @ 0x114a0 (size 18)
 
 == 0x114b2 c11
 -- decompile
-/* velk pseudo-C: c11 @ 0x114b2 */
+/* vlk pseudo-C: c11 @ 0x114b2 */
 /* ref: 0x12534 .bss */
 int32_t c11(void) {
     g_sink |= 88;
@@ -414,7 +414,7 @@ fn c11 @ 0x114b2 (size 18)
 
 == 0x114c4 c12
 -- decompile
-/* velk pseudo-C: c12 @ 0x114c4 */
+/* vlk pseudo-C: c12 @ 0x114c4 */
 /* ref: 0x12534 .bss */
 int32_t c12(void) {
     g_sink += 95;
@@ -434,7 +434,7 @@ fn c12 @ 0x114c4 (size 18)
 
 == 0x114d6 c13
 -- decompile
-/* velk pseudo-C: c13 @ 0x114d6 */
+/* vlk pseudo-C: c13 @ 0x114d6 */
 /* ref: 0x12534 .bss */
 int32_t c13(void) {
     g_sink ^= 102;
@@ -454,7 +454,7 @@ fn c13 @ 0x114d6 (size 18)
 
 == 0x114e8 c14
 -- decompile
-/* velk pseudo-C: c14 @ 0x114e8 */
+/* vlk pseudo-C: c14 @ 0x114e8 */
 /* ref: 0x12534 .bss */
 int32_t c14(void) {
     g_sink += -109;
@@ -474,7 +474,7 @@ fn c14 @ 0x114e8 (size 18)
 
 == 0x114fa c15
 -- decompile
-/* velk pseudo-C: c15 @ 0x114fa */
+/* vlk pseudo-C: c15 @ 0x114fa */
 /* ref: 0x12534 .bss */
 int32_t c15(void) {
     g_sink |= 116;
@@ -494,7 +494,7 @@ fn c15 @ 0x114fa (size 18)
 
 == 0x1150c sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x1150c */
+/* vlk pseudo-C: sparse @ 0x1150c */
 int32_t sparse(int64_t a0) {
     if (a0 == 1) {
         return 100;

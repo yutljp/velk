@@ -7,8 +7,8 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::emulation::{self, Options};
-use velk::service::Binary;
+use vlk::emulation::{self, Options};
+use vlk::service::Binary;
 
 use crate::common;
 
@@ -43,7 +43,7 @@ pub(super) fn fixtures() -> &'static Path {
 }
 
 pub(super) struct Interfaces {
-    engine: velk::script::Engine,
+    engine: vlk::script::Engine,
     child: Child,
     input: Option<ChildStdin>,
     output: BufReader<ChildStdout>,
@@ -51,7 +51,7 @@ pub(super) struct Interfaces {
 
 impl Interfaces {
     pub(super) fn new() -> Self {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -60,7 +60,7 @@ impl Interfaces {
         let input = child.stdin.take().expect("MCP input");
         let output = BufReader::new(child.stdout.take().expect("MCP output"));
         Self {
-            engine: velk::script::Engine::new().expect("JavaScript engine"),
+            engine: vlk::script::Engine::new().expect("JavaScript engine"),
             child,
             input: Some(input),
             output,
@@ -101,7 +101,7 @@ impl Interfaces {
             expected["reason"].as_str(),
             Some("return" | "end address" | "exit")
         );
-        let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--emulate", "--json"])
             .arg(path)
             .arg(start)
@@ -117,17 +117,17 @@ impl Interfaces {
             format!(".getFunction({}).emulate({options})", json!(start)),
         ] {
             // A raw data address need not be a discovered function.
-            if selection.starts_with(".getFunction") && velk::addr::parse(start).is_some() {
+            if selection.starts_with(".getFunction") && vlk::addr::parse(start).is_some() {
                 continue;
             }
-            let script = format!("velk.open({}){selection}", json!(path));
+            let script = format!("vlk.open({}){selection}", json!(path));
             let result = self.engine.run(&script, None);
             assert!(result.error.is_none(), "{start}: {:?}", result.error);
             let actual: Value =
                 serde_json::from_str(&result.output).expect("JavaScript report JSON");
             compare(&actual, "JavaScript");
         }
-        let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_emulate","arguments":{"path":path,"start":start,"options":options}}});
+        let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_emulate","arguments":{"path":path,"start":start,"options":options}}});
         writeln!(self.input.as_mut().expect("open MCP input"), "{request}").expect("MCP request");
         let mut line = String::new();
         assert_ne!(self.output.read_line(&mut line).expect("MCP response"), 0);
@@ -154,7 +154,7 @@ impl Drop for Interfaces {
 pub(super) fn bytes_after(report: &Value, address: u64, initial: &[u8]) -> Vec<u8> {
     let mut bytes = initial.to_vec();
     for region in report["memory"].as_array().expect("changed memory") {
-        let start = velk::addr::parse(region["address"].as_str().expect("region address"))
+        let start = vlk::addr::parse(region["address"].as_str().expect("region address"))
             .expect("hex address");
         for (offset, byte) in region["bytes"]
             .as_array()
@@ -174,8 +174,8 @@ pub(super) fn bytes_after(report: &Value, address: u64, initial: &[u8]) -> Vec<u
 
 pub(super) fn value(report: &Value) -> u32 {
     assert_eq!(report["reason"], "return", "{report}");
-    velk::addr::parse(report["returnValue"].as_str().expect("return value"))
-        .expect("integer return") as u32
+    vlk::addr::parse(report["returnValue"].as_str().expect("return value")).expect("integer return")
+        as u32
 }
 
 fn inputs() -> Vec<(Vec<u8>, u32)> {

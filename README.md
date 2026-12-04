@@ -1,14 +1,14 @@
 <div align="center">
 
-<img width="160" height="160" alt="velk" src="https://github.com/user-attachments/assets/31a1c0c1-3ca4-4d9f-8d88-917cc43bd49e" />
+<img width="160" height="160" alt="vlk" src="https://github.com/user-attachments/assets/31a1c0c1-3ca4-4d9f-8d88-917cc43bd49e" />
 
-# velk
+# vlk
 
 Turn machine code back into C that compiles.
 
 </div>
 
-velk is a decompiler: it reads executables and object files and prints C that computes the same
+vlk is a decompiler: it reads executables and object files and prints C that computes the same
 results as their machine code. You can use it from the command line, or let an LLM agent use it
 through its JavaScript API and MCP server.
 
@@ -48,64 +48,64 @@ Headerless code and UPX-packed files are also accepted; see [input](docs/INPUT.m
 
 ## Building
 
-velk needs a stable Rust toolchain with edition 2024 support.
+vlk needs a stable Rust toolchain with edition 2024 support.
 
 ```bash
 git checkout v0.2.1    # latest release; omit to build the development branch
 cargo build --release --locked
 ```
 
-The executable is `target/release/velk`.
+The executable is `target/release/vlk`.
 
 ## Usage
 
 ```bash
-velk --functions path/to/binary          # list functions
-velk --decompile path/to/binary main     # decompile one function
-velk --decompile path/to/binary          # decompile all functions
-velk --disasm    path/to/binary 0x1000   # disassemble
-velk --xrefs     path/to/binary main     # references to main
-velk --strings   path/to/binary          # strings with references
-velk --classes   path/to/binary          # C++ classes as JSON
+vlk --functions path/to/binary          # list functions
+vlk --decompile path/to/binary main     # decompile one function
+vlk --decompile path/to/binary          # decompile all functions
+vlk --disasm    path/to/binary 0x1000   # disassemble
+vlk --xrefs     path/to/binary main     # references to main
+vlk --strings   path/to/binary          # strings with references
+vlk --classes   path/to/binary          # C++ classes as JSON
 ```
 
-`velk --help` lists every operation and option, and the [command-line guide](docs/USAGE.md)
+`vlk --help` lists every operation and option, and the [command-line guide](docs/USAGE.md)
 explains output formats, threads, scripts and the JSON server.
 
-## Using velk from an agent
+## Using vlk from an agent
 
-`velk --mcp` serves MCP over standard input and output. Register it with your MCP client as a
+`vlk --mcp` serves MCP over standard input and output. Register it with your MCP client as a
 stdio server, giving the full path to the executable; a client configured with an `mcpServers`
 JSON file takes:
 
 ```json
 {
   "mcpServers": {
-    "velk": { "command": "/path/to/velk", "args": ["--mcp"] }
+    "vlk": { "command": "/path/to/vlk", "args": ["--mcp"] }
   }
 }
 ```
 
-The agent calls `velk_read_api` for the overview and worked examples, then writes short JavaScript
-snippets for `velk_run_script` that query the binary and return only what it needs:
+The agent calls `vlk_read_api` for the overview and worked examples, then writes short JavaScript
+snippets for `vlk_run_script` that query the binary and return only what it needs:
 
 ```js
-const b = velk.open("/path/to/binary");
+const b = vlk.open("/path/to/binary");
 b.functions({ named: true }).slice(0, 5).map(f => ({ addr: f.addr, name: f.name }));
 ```
 
-Scripts can also be run from the command line with `velk --run script.js`; see the
+Scripts can also be run from the command line with `vlk --run script.js`; see the
 [scripting API](src/script/api/index.md).
 
 ## Documentation
 
-Using velk
+Using vlk
 
 - [Command-line guide](docs/USAGE.md): operations, output formats, threads, scripts and the JSON server.
 - [Scripting API](src/script/api/index.md): the JavaScript API used by scripts and MCP.
 - [Input](docs/INPUT.md): headerless code and UPX-packed executables.
 - [Instruction addresses](docs/INSTRUCTION_ADDRESSES.md): mapping printed C lines to instructions.
-- [Saved analysis](docs/ANALYSIS_CACHE.md): the `<binary>.velk-cache` file.
+- [Saved analysis](docs/ANALYSIS_CACHE.md): the `<binary>.vlk-cache` file.
 - [Program comparison](docs/COMPARISON.md): differences between two versions and copying annotations.
 
 Recovered information

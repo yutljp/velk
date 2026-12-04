@@ -2,11 +2,11 @@ mod common;
 
 use object::Object;
 
-use velk::ir::Stmt;
-use velk::loader::NameSource;
-use velk::prototypes;
-use velk::service::Binary;
-use velk::target::Format;
+use vlk::ir::Stmt;
+use vlk::loader::NameSource;
+use vlk::prototypes;
+use vlk::service::Binary;
+use vlk::target::Format;
 
 #[test]
 fn pe_import_and_call_coverage() {

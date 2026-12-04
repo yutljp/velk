@@ -9,7 +9,7 @@ pub(crate) use switch::share_switch_tails;
 
 use super::breaks_out;
 use crate::render::structure::Node;
-use velk_ir::ir::{Expr, Stmt};
+use vlk_ir::ir::{Expr, Stmt};
 
 /// A conditional branch to the block right after the loop reads as `break`.
 /// Inside a nested loop or a switch a `break` would leave that instead, so
@@ -241,11 +241,11 @@ pub(crate) fn fold_header(
             return (prefix, lhs.clone(), rhs.clone());
         }
         let mut reads = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(value, &mut reads);
+        vlk_ir::ir::visit::collect_reads(value, &mut reads);
         if reads.contains(&dest.index) {
             return (prefix, lhs.clone(), rhs.clone());
         }
-        let value = velk_ir::ir::visit::substitute_values(value.clone(), &values);
+        let value = vlk_ir::ir::visit::substitute_values(value.clone(), &values);
         values.retain(|(register, _)| *register != dest.index);
         values.push((dest.index, value));
     }
@@ -255,7 +255,7 @@ pub(crate) fn fold_header(
     let killed: Option<u16> = body.first().and_then(|node| match node {
         Node::Stmt(Stmt::Assign { dest, value, .. }) => {
             let mut own = std::collections::HashSet::new();
-            velk_ir::ir::visit::collect_reads(value, &mut own);
+            vlk_ir::ir::visit::collect_reads(value, &mut own);
             (!own.contains(&dest.index)).then_some(dest.index)
         }
         _ => None,
@@ -265,8 +265,8 @@ pub(crate) fn fold_header(
     }) {
         return (prefix, lhs.clone(), rhs.clone());
     }
-    let lhs = velk_ir::ir::visit::substitute_values(lhs.clone(), &values);
-    let rhs = velk_ir::ir::visit::substitute_values(rhs.clone(), &values);
+    let lhs = vlk_ir::ir::visit::substitute_values(lhs.clone(), &values);
+    let rhs = vlk_ir::ir::visit::substitute_values(rhs.clone(), &values);
     (Vec::new(), lhs, rhs)
 }
 
@@ -275,7 +275,7 @@ fn moves_value(value: &Expr) -> bool {
     match value {
         Expr::Reg { .. } | Expr::Load { .. } => true,
         Expr::Bin { op, lhs, .. } => {
-            matches!(op, velk_ir::ir::BinOp::And)
+            matches!(op, vlk_ir::ir::BinOp::And)
                 && matches!(lhs.as_ref(), Expr::Reg { .. } | Expr::Load { .. })
         }
         _ => false,
@@ -286,7 +286,7 @@ fn collect_node_reads(nodes: &[Node], reads: &mut std::collections::HashSet<u16>
     for node in nodes {
         match node {
             Node::Stmt(stmt) => {
-                reads.extend(velk_ir::ir::visit::statement_reads(stmt));
+                reads.extend(vlk_ir::ir::visit::statement_reads(stmt));
             }
             Node::If {
                 lhs,
@@ -295,8 +295,8 @@ fn collect_node_reads(nodes: &[Node], reads: &mut std::collections::HashSet<u16>
                 els,
                 ..
             } => {
-                velk_ir::ir::visit::collect_reads(lhs, reads);
-                velk_ir::ir::visit::collect_reads(rhs, reads);
+                vlk_ir::ir::visit::collect_reads(lhs, reads);
+                vlk_ir::ir::visit::collect_reads(rhs, reads);
                 collect_node_reads(then, reads);
                 collect_node_reads(els, reads);
             }
@@ -308,13 +308,13 @@ fn collect_node_reads(nodes: &[Node], reads: &mut std::collections::HashSet<u16>
                 ..
             } => {
                 collect_node_reads(prefix, reads);
-                velk_ir::ir::visit::collect_reads(lhs, reads);
-                velk_ir::ir::visit::collect_reads(rhs, reads);
+                vlk_ir::ir::visit::collect_reads(lhs, reads);
+                vlk_ir::ir::visit::collect_reads(rhs, reads);
                 collect_node_reads(body, reads);
             }
             Node::DoWhile { lhs, rhs, body, .. } => {
-                velk_ir::ir::visit::collect_reads(lhs, reads);
-                velk_ir::ir::visit::collect_reads(rhs, reads);
+                vlk_ir::ir::visit::collect_reads(lhs, reads);
+                vlk_ir::ir::visit::collect_reads(rhs, reads);
                 collect_node_reads(body, reads);
             }
             Node::Forever { body } => collect_node_reads(body, reads),
@@ -736,7 +736,7 @@ pub(crate) fn undo_loop_inversion(nodes: &mut Vec<Node>) {
 /// The same, with `known` the registers an enclosing test leaves at least
 /// one.
 fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
-    use velk_ir::ir::{BinOp, Cond, Expr};
+    use vlk_ir::ir::{BinOp, Cond, Expr};
     let register = |expr: &Expr| match expr {
         Expr::Reg { index, .. } => Some(*index),
         Expr::Bin {
@@ -781,7 +781,7 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
             invert_loops(child, &inner);
         }
         if let Node::Stmt(stmt) = &nodes[index] {
-            velk_ir::ir::visit::for_each_write(stmt, |written| {
+            vlk_ir::ir::visit::for_each_write(stmt, |written| {
                 known.remove(&written);
             });
         }
@@ -836,7 +836,7 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
                     break;
                 }
                 Node::Stmt(stmt @ (Stmt::Assign { .. } | Stmt::Store { .. })) => {
-                    let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                    let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                     if writes.contains(&counter) || reads.contains(&counter) {
                         break;
                     }
@@ -879,7 +879,7 @@ fn invert_loops(nodes: &mut Vec<Node>, known: &std::collections::HashSet<u16>) {
 fn writes_in(nodes: &[Node], out: &mut rustc_hash::FxHashSet<u16>) {
     for node in nodes {
         if let Node::Stmt(stmt) = node {
-            velk_ir::ir::visit::for_each_write(stmt, |register| {
+            vlk_ir::ir::visit::for_each_write(stmt, |register| {
                 out.insert(register);
             });
         }

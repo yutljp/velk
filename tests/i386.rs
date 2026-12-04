@@ -1,6 +1,6 @@
 mod common;
 
-use velk::target::Isa;
+use vlk::target::Isa;
 
 #[test]
 fn fixtures_load_and_lift_in_i386_mode() {
@@ -11,12 +11,12 @@ fn fixtures_load_and_lift_in_i386_mode() {
         name.contains(".i386.") || name.contains(".win32.")
     });
     for path in fixtures {
-        let program = velk::program::Program::new(
-            velk::lift::load(&common::fixtures_dir().join(&path)).unwrap(),
+        let program = vlk::program::Program::new(
+            vlk::lift::load(&common::fixtures_dir().join(&path)).unwrap(),
         );
         assert_eq!(program.image.isa, Isa::I386, "{}", path.display());
         for function in program.image.functions.values() {
-            let blocks = velk::lift::lift(
+            let blocks = vlk::lift::lift(
                 &program,
                 function.addr,
                 function.size.unwrap(),
@@ -27,7 +27,7 @@ fn fixtures_load_and_lift_in_i386_mode() {
                 !blocks
                     .iter()
                     .flat_map(|block| &block.stmts)
-                    .any(|stmt| matches!(stmt, velk::ir::Stmt::Unsupported { .. })),
+                    .any(|stmt| matches!(stmt, vlk::ir::Stmt::Unsupported { .. })),
                 "{} {:?}",
                 path.display(),
                 function.name
@@ -42,7 +42,7 @@ fn fixtures_load_and_lift_in_i386_mode() {
 fn elf32_rel_and_pe32_import_slots_have_four_byte_width() {
     for optimization in ["O0", "O2"] {
         for variant in ["debug", "stripped"] {
-            let image = velk::lift::load(&common::fixtures_dir().join(format!(
+            let image = vlk::lift::load(&common::fixtures_dir().join(format!(
                 "metrics/relocations.i386.{optimization}.{variant}.elf"
             )))
             .unwrap();
@@ -66,7 +66,7 @@ fn elf32_rel_and_pe32_import_slots_have_four_byte_width() {
                 }
             }
             assert!(image.imports.values().any(|name| name == "abs"));
-            let image = velk::lift::load(&common::fixtures_dir().join(format!(
+            let image = vlk::lift::load(&common::fixtures_dir().join(format!(
                 "metrics/imports.win32.{optimization}.{variant}.dll"
             )))
             .unwrap();
@@ -81,8 +81,8 @@ fn elf32_rel_and_pe32_import_slots_have_four_byte_width() {
 
 #[test]
 fn lifted_fixture_arithmetic_matches_reference_semantics() {
-    use velk::eval;
-    use velk::service::Binary;
+    use vlk::eval;
+    use vlk::service::Binary;
     let fixtures = common::fixtures();
     let fixtures = fixtures.into_iter().filter(|path| {
         let name = path.to_string_lossy();
@@ -93,7 +93,7 @@ fn lifted_fixture_arithmetic_matches_reference_semantics() {
         for name in ["add3", "scale", "pick", "negate"] {
             let function = binary.find(name).unwrap().clone();
             let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-            ir.blocks = velk::lift::lift(
+            ir.blocks = vlk::lift::lift(
                 binary.program(),
                 function.addr,
                 function.size.unwrap(),
@@ -146,7 +146,7 @@ fn elf32_jump_slot_replaces_the_implicit_plt_address() {
         let path = common::fixtures_dir().join(format!("metrics/relocations.i386.{opt}.debug.elf"));
         let bytes = std::fs::read(&path).unwrap();
         let object = object::File::parse(bytes.as_slice()).unwrap();
-        let image = velk::lift::load(&path).unwrap();
+        let image = vlk::lift::load(&path).unwrap();
         let address = image
             .functions
             .values()
@@ -204,7 +204,7 @@ fn unknown_i386_call_arguments_are_marked() {
     std::fs::create_dir_all(&directory).unwrap();
     let path = directory.join(format!("unknown-i386-{}.o", std::process::id()));
     std::fs::write(&path, object.write().unwrap()).unwrap();
-    let mut binary = velk::service::Binary::open(&path).unwrap();
+    let mut binary = vlk::service::Binary::open(&path).unwrap();
     let address = binary.find("unknown_call").unwrap().addr;
     let code = binary
         .decompile(address, None, None)
@@ -215,25 +215,24 @@ fn unknown_i386_call_arguments_are_marked() {
 
 #[test]
 fn pe32_import_uses_windows_header_types() {
-    let image = velk::lift::load(&common::fixtures_dir().join("windows_types.pe32.dll")).unwrap();
+    let image = vlk::lift::load(&common::fixtures_dir().join("windows_types.pe32.dll")).unwrap();
     assert_eq!(image.isa, Isa::I386);
     assert_eq!(image.imports.len(), 2);
     let mut slots: Vec<_> = image.imports.keys().copied().collect();
     slots.sort_unstable();
     assert_eq!(slots[1] - slots[0], 4);
-    let prototype = velk::prototypes::for_image("GetFileType", &image).unwrap();
+    let prototype = vlk::prototypes::for_image("GetFileType", &image).unwrap();
     assert_eq!(prototype.params.len(), 1);
     assert!(prototype.params[0].is_pointer());
     assert_eq!(prototype.ret.integer(), Some((32, false)));
-    let error = velk::prototypes::for_image("GetLastError", &image).unwrap();
+    let error = vlk::prototypes::for_image("GetLastError", &image).unwrap();
     assert!(error.params.is_empty());
     assert_eq!(error.ret.integer(), Some((32, false)));
-    assert!(velk::prototypes::for_image("arithmetic.dll!GetFileType", &image).is_none());
-    let allocation = velk::prototypes::for_image("kernel32.dll!VirtualAlloc", &image).unwrap();
+    assert!(vlk::prototypes::for_image("arithmetic.dll!GetFileType", &image).is_none());
+    let allocation = vlk::prototypes::for_image("kernel32.dll!VirtualAlloc", &image).unwrap();
     assert_eq!(allocation.params[1].integer(), Some((32, false)));
     let mut binary =
-        velk::service::Binary::open(&common::fixtures_dir().join("windows_types.pe32.dll"))
-            .unwrap();
+        vlk::service::Binary::open(&common::fixtures_dir().join("windows_types.pe32.dll")).unwrap();
     let address = binary.find("windows_file").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert!(code.contains("uint32_t (GetFileType)(void *);"), "{code}");
@@ -266,7 +265,7 @@ fn unknown_call_arguments_remain_visible_and_compile() {
         &source,
         "extern int scanf(const char *, ...);\nint uncertain(const char *format) { int value; return scanf(format, &value); }\n",
     );
-    let mut binary = velk::service::Binary::open(&object).expect("call fixture");
+    let mut binary = vlk::service::Binary::open(&object).expect("call fixture");
     let address = binary.find("uncertain").expect("call function").addr;
     let code = binary
         .decompile(address, None, None)
@@ -280,7 +279,7 @@ fn unknown_call_arguments_remain_visible_and_compile() {
         .output()
         .expect("C compiler");
     assert!(output.status.success(), "{code}\n{output:?}");
-    let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--cache", "off", "-D"])
         .arg(&object)
         .arg("uncertain")
@@ -289,10 +288,10 @@ fn unknown_call_arguments_remain_visible_and_compile() {
     assert!(cli.status.success(), "{cli:?}");
     assert_eq!(String::from_utf8(cli.stdout).expect("CLI text"), code);
     let script = format!(
-        "velk.open({}).getFunction('uncertain').decompile()",
+        "vlk.open({}).getFunction('uncertain').decompile()",
         serde_json::json!(object)
     );
-    let result = velk::script::Engine::new()
+    let result = vlk::script::Engine::new()
         .expect("script engine")
         .run(&script, None);
     assert!(result.error.is_none(), "{:?}", result.error);
@@ -301,7 +300,7 @@ fn unknown_call_arguments_remain_visible_and_compile() {
         "{}",
         result.output
     );
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -309,7 +308,7 @@ fn unknown_call_arguments_remain_visible_and_compile() {
         .expect("MCP server");
     let output = common::mcp_request(
         child,
-        &serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":script}}}),
+        &serde_json::json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":script}}}),
     );
     let response: serde_json::Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
     assert_eq!(response["result"]["isError"], false, "{response}");

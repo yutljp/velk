@@ -1,15 +1,15 @@
 # metrics/imports.win32.O2.debug.dll: pe i386 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x10001000 17 _import_call symtab,dynamic,dwarf
 0x10001011 6 abs plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 int (abs)(int);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x10001000 _import_call
 -- decompile
-/* velk pseudo-C: _import_call @ 0x10001000 */
+/* vlk pseudo-C: _import_call @ 0x10001000 */
 /* ref: 0x100020dc .rdata */
 int _import_call(uint32_t a0) {
     return (uint32_t)abs(a0) + 3;
@@ -28,7 +28,7 @@ fn _import_call @ 0x10001000 (size 17)
 
 == 0x10001011 abs
 -- decompile
-/* velk pseudo-C: abs @ 0x10001011 */
+/* vlk pseudo-C: abs @ 0x10001011 */
 /* ref: 0x100020dc .rdata */
 int32_t abs_plt(uint32_t a0) {
     return abs(a0);

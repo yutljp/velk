@@ -1,29 +1,29 @@
 use super::{LIBRARY, RUNTIME, conversion_types, layout, of, parse, parse_type, runtime};
-use velk_types::types::CType;
+use vlk_types::types::CType;
 
 #[test]
 fn function_pointer_types_retain_signatures_and_conventions() {
     for (text, convention) in [
         (
             "int (*)(const void *, const void *)",
-            velk_types::types::Convention::Cdecl,
+            vlk_types::types::Convention::Cdecl,
         ),
         (
             "int __attribute__((stdcall)) (*)(struct IUnknown *, const int *, void **)",
-            velk_types::types::Convention::Stdcall,
+            vlk_types::types::Convention::Stdcall,
         ),
         (
             "void * __attribute__((ms_abi)) (*)(unsigned int)",
-            velk_types::types::Convention::Win64,
+            vlk_types::types::Convention::Win64,
         ),
-        ("void (*)(void)", velk_types::types::Convention::Cdecl),
+        ("void (*)(void)", vlk_types::types::Convention::Cdecl),
         (
             "int (*)(const char *, ...)",
-            velk_types::types::Convention::Cdecl,
+            vlk_types::types::Convention::Cdecl,
         ),
         (
             "int (*)(void (*)(int), void *)",
-            velk_types::types::Convention::Cdecl,
+            vlk_types::types::Convention::Cdecl,
         ),
     ] {
         let ty = parse_type(text);

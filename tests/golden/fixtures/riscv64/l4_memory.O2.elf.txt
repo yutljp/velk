@@ -3,16 +3,16 @@
 0x11220 24 array_sum symtab,dwarf,unwind
 0x11238 16 bump symtab,dwarf,unwind
 0x11248 14 banner_first symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern int g_counter; /* address: 0x12260 */
 extern uint64_t banner; /* address: 0x12258 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x1120c point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x1120c */
+/* vlk pseudo-C: point_dot @ 0x1120c */
 struct point { int x; int y; };
 int point_dot(struct point *a, struct point *b) {
     return (uint32_t)b->y * a->y + (uint32_t)b->x * a->x;
@@ -30,7 +30,7 @@ fn point_dot @ 0x1120c (size 20)
 
 == 0x11220 array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x11220 */
+/* vlk pseudo-C: array_sum @ 0x11220 */
 int array_sum(int *a, int n) {
     int32_t result = 0;
     if (0 >= n) {
@@ -67,7 +67,7 @@ fn array_sum @ 0x11220 (size 24)
 
 == 0x11238 bump
 -- decompile
-/* velk pseudo-C: bump @ 0x11238 */
+/* vlk pseudo-C: bump @ 0x11238 */
 /* ref: 0x12260 .bss */
 void bump(void) {
     g_counter += 1;
@@ -86,18 +86,18 @@ fn bump @ 0x11238 (size 16)
 
 == 0x11248 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0x11248 */
-/* ref: 0x12258 -> 0x10190 "velk ladder" */
+/* vlk pseudo-C: banner_first @ 0x11248 */
+/* ref: 0x12258 -> 0x10190 "test ladder" */
 int banner_first(void) {
     return *(uint8_t *)(banner);
 }
 -- signature
 int ()
 -- references
-0x12258 -> 0x10190 "velk ladder"
+0x12258 -> 0x10190 "test ladder"
 -- ir
 fn banner_first @ 0x11248 (size 14)
   blk0 @ 0x11248:
     ret sext32((load8(load64(#0x12258)) & #0xffffffff))
 -- card
-{"addr":"0x11248","approxTokens":120,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x11248","approxTokens":120,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"strings":["test ladder"],"unsupported":0}

@@ -1,6 +1,6 @@
 use std::fmt::Write;
 
-use velk_loader::loader::seh::Handler;
+use vlk_loader::loader::seh::Handler;
 
 pub fn comments(handlers: &[Handler], function: u64) -> String {
     let mut output = String::new();
@@ -50,7 +50,7 @@ pub fn comments(handlers: &[Handler], function: u64) -> String {
     output
 }
 
-pub fn cpp_comments(regions: &[velk_loader::loader::unwind::Region], function: u64) -> String {
+pub fn cpp_comments(regions: &[vlk_loader::loader::unwind::Region], function: u64) -> String {
     let mut output = String::new();
     let mut grouped = std::collections::BTreeMap::<(u64, u64), Vec<_>>::new();
     for region in regions {
@@ -88,13 +88,13 @@ pub fn cpp_comments(regions: &[velk_loader::loader::unwind::Region], function: u
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_loader::loader::Image;
-    use velk_loader::loader::seh::{discover, read};
+    use vlk_loader::loader::Image;
+    use vlk_loader::loader::seh::{discover, read};
 
     fn fixture() -> Image {
         let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
             .join("tests/fixtures/seh.O2.dll");
-        velk_analysis::lift::load(&path).unwrap()
+        vlk_analysis::lift::load(&path).unwrap()
     }
 
     fn write_word(image: &mut Image, address: u64, value: u32) {

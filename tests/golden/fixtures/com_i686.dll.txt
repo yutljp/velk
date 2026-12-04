@@ -10,7 +10,7 @@
 0x703c10fa 6 _com_stream_id symtab,dynamic,dwarf
 0x703c1100 6 _com_file_dialog_class symtab,dynamic,dwarf
 0x703c1106 6 _com_unknown_bytes symtab,dynamic,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct IDispatch;
@@ -70,11 +70,11 @@ extern const uint8_t _IID_IUnknown[]; /* address: 0x703c4b30 */
 extern uint8_t _bytes_0; /* address: 0x703c2000 */
 
 struct IStream; int32_t (CreateStreamOnHGlobal)(void *, int, struct IStream **);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x703c1000 _com_add_ref
 -- decompile
-/* velk pseudo-C: _com_add_ref @ 0x703c1000 */
+/* vlk pseudo-C: _com_add_ref @ 0x703c1000 */
 uint32_t _com_add_ref(struct IUnknown *object) {
     uintptr_t v1;
 
@@ -97,7 +97,7 @@ fn _com_add_ref @ 0x703c1000 (size 22)
 
 == 0x703c1016 _com_release
 -- decompile
-/* velk pseudo-C: _com_release @ 0x703c1016 */
+/* vlk pseudo-C: _com_release @ 0x703c1016 */
 uint32_t _com_release(struct IUnknown *object) {
     uintptr_t v1;
 
@@ -120,7 +120,7 @@ fn _com_release @ 0x703c1016 (size 22)
 
 == 0x703c102c _com_query
 -- decompile
-/* velk pseudo-C: _com_query @ 0x703c102c */
+/* vlk pseudo-C: _com_query @ 0x703c102c */
 int32_t _com_query(struct IUnknown *object, struct _GUID *iid, void **result) {
     uintptr_t v1;
 
@@ -144,7 +144,7 @@ fn _com_query @ 0x703c102c (size 37)
 
 == 0x703c1051 _com_read
 -- decompile
-/* velk pseudo-C: _com_read @ 0x703c1051 */
+/* vlk pseudo-C: _com_read @ 0x703c1051 */
 int32_t _com_read(struct IStream *stream, void *buffer, uint32_t size, uint32_t *read) {
     uintptr_t v1;
 
@@ -168,7 +168,7 @@ fn _com_read @ 0x703c1051 (size 46)
 
 == 0x703c107f _com_write
 -- decompile
-/* velk pseudo-C: _com_write @ 0x703c107f */
+/* vlk pseudo-C: _com_write @ 0x703c107f */
 int32_t _com_write(struct IStream *stream, void *buffer, uint32_t size, uint32_t *written) {
     uintptr_t v1;
 
@@ -192,7 +192,7 @@ fn _com_write @ 0x703c107f (size 46)
 
 == 0x703c10ad _com_type_info_count
 -- decompile
-/* velk pseudo-C: _com_type_info_count @ 0x703c10ad */
+/* vlk pseudo-C: _com_type_info_count @ 0x703c10ad */
 int32_t _com_type_info_count(struct IDispatch *object, unsigned int *count) {
     uintptr_t v1;
 
@@ -216,7 +216,7 @@ fn _com_type_info_count @ 0x703c10ad (size 30)
 
 == 0x703c10cb _com_create_stream
 -- decompile
-/* velk pseudo-C: _com_create_stream @ 0x703c10cb */
+/* vlk pseudo-C: _com_create_stream @ 0x703c10cb */
 /* ref: 0x703c8030 .idata */
 int32_t _com_create_stream(struct IStream **stream) {
     int32_t v1 = CreateStreamOnHGlobal(0x0, 1, (struct IStream **)*(uint32_t *)__builtin_memcpy((uint32_t[1]){0}, (uint8_t *)&stream + 0x0, 4));
@@ -236,7 +236,7 @@ fn _com_create_stream @ 0x703c10cb (size 39)
 
 == 0x703c10f4 _com_unknown_id
 -- decompile
-/* velk pseudo-C: _com_unknown_id @ 0x703c10f4 */
+/* vlk pseudo-C: _com_unknown_id @ 0x703c10f4 */
 /* ref: 0x703c4b30 IID_IUnknown (00000000-0000-0000-c000-000000000046) */
 struct _GUID *_com_unknown_id(void) {
     return (struct _GUID *)_IID_IUnknown;
@@ -254,7 +254,7 @@ fn _com_unknown_id @ 0x703c10f4 (size 6)
 
 == 0x703c10fa _com_stream_id
 -- decompile
-/* velk pseudo-C: _com_stream_id @ 0x703c10fa */
+/* vlk pseudo-C: _com_stream_id @ 0x703c10fa */
 /* ref: 0x703c4940 IID_IStream (0000000c-0000-0000-c000-000000000046) */
 struct _GUID *_com_stream_id(void) {
     return (struct _GUID *)_IID_IStream;
@@ -272,7 +272,7 @@ fn _com_stream_id @ 0x703c10fa (size 6)
 
 == 0x703c1100 _com_file_dialog_class
 -- decompile
-/* velk pseudo-C: _com_file_dialog_class @ 0x703c1100 */
+/* vlk pseudo-C: _com_file_dialog_class @ 0x703c1100 */
 /* ref: 0x703c21d0 CLSID_FileOpenDialog (dc1c5a9c-e88a-4dde-a5a1-60f82a20aef7) */
 struct _GUID *_com_file_dialog_class(void) {
     return (struct _GUID *)_CLSID_FileOpenDialog;
@@ -290,7 +290,7 @@ fn _com_file_dialog_class @ 0x703c1100 (size 6)
 
 == 0x703c1106 _com_unknown_bytes
 -- decompile
-/* velk pseudo-C: _com_unknown_bytes @ 0x703c1106 */
+/* vlk pseudo-C: _com_unknown_bytes @ 0x703c1106 */
 /* ref: 0x703c2000 .rdata */
 unsigned char *_com_unknown_bytes(void) {
     return (unsigned char *)(&_bytes_0);

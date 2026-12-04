@@ -1,14 +1,14 @@
 use super::*;
 
-fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
-    let convention = Convention::of(isa, velk::target::Format::Elf, false);
+fn thunk(isa: Isa, target: &str) -> (FunctionIr, vlk::render::Symbols) {
+    let convention = Convention::of(isa, vlk::target::Format::Elf, false);
     let mut ir = synthetic_ir(
         "forward_import",
         vec![],
         CType::U64,
         vec![
             Stmt::Call {
-                kind: velk::types::CallKind::Tail,
+                kind: vlk::types::CallKind::Tail,
                 target: None,
                 through: Some(Expr::Load {
                     addr: Box::new(Expr::Const(0x2000)),
@@ -37,7 +37,7 @@ fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
         "swscanf" => "sscanf",
         _ => target,
     };
-    let mut prototype = velk::prototypes::of(base, false)
+    let mut prototype = vlk::prototypes::of(base, false)
         .expect("the test target has a library prototype")
         .clone();
     if base != target {
@@ -51,7 +51,7 @@ fn thunk(isa: Isa, target: &str) -> (FunctionIr, velk::render::Symbols) {
             }
         }
     }
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         import_slots: [(0x2000, target.into())].into(),
         library_prototypes: [(target.into(), prototype)].into(),
         ..Default::default()
@@ -90,7 +90,7 @@ fn variadic_import_thunks_forward_fixed_and_variable_arguments_on_each_architect
             ),
         ] {
             let (ir, symbols) = thunk(isa, target);
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             assert!(code.contains(&format!(" = {counterpart}(")), "{code}");
             assert!(code.contains("va_end(args)"), "{code}");
             syntax::run_printed(
@@ -118,7 +118,7 @@ fn variadic_import_thunks_forward_fixed_and_variable_arguments_on_each_architect
             ),
         ] {
             let (ir, symbols) = thunk(isa, target);
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             assert!(code.contains(&format!(" = {counterpart}(")), "{code}");
             syntax::run_printed(
                 &format!("#include <stdio.h>\n#include <wchar.h>\n{code}"),
@@ -127,7 +127,7 @@ fn variadic_import_thunks_forward_fixed_and_variable_arguments_on_each_architect
             );
         }
         let (ir, symbols) = thunk(isa, "open");
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(
             code.contains("int forward_import(const char *a0, int a1, ...);"),
             "{code}"
@@ -145,7 +145,7 @@ fn tail_calls_with_explicit_arguments_are_not_forwarding_thunks() {
         panic!("the test body starts with a call");
     };
     *args = Some(vec![Expr::Const(0x3000), Expr::Const(7)]);
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(!code.contains("va_start"), "{code}");
     assert!(code.contains("0x3000"), "{code}");
 }

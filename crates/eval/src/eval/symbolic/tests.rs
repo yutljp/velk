@@ -17,7 +17,7 @@ fn known_widths_preserve_unsigned_bounds() {
         .expect("fixture function");
     let state = State::new(
         &binary,
-        &velk_base::addr::format(address),
+        &vlk_base::addr::format(address),
         &Options::default(),
     )
     .expect("bounds state");
@@ -92,7 +92,7 @@ fn an_invalid_switch_target_does_not_discard_other_cases() {
         ..Options::default()
     };
     let mut state =
-        State::new(&binary, &velk_base::addr::format(address), &options).expect("switch state");
+        State::new(&binary, &vlk_base::addr::format(address), &options).expect("switch state");
     let register = state.convention.arguments()[0];
     state.cursor = Cursor {
         blocks: Rc::from(vec![
@@ -133,7 +133,7 @@ fn an_invalid_switch_target_does_not_discard_other_cases() {
         match state.step(&binary, &[]).expect("case step") {
             Step::Stopped(reason) if reason == "return" => {
                 let term = state
-                    .read_register(velk_arch::arch::RETURN)
+                    .read_register(vlk_arch::arch::RETURN)
                     .expect("case return");
                 returned.extend(state.evaluate(&term, 1).expect("case value"));
             }
@@ -148,8 +148,8 @@ fn an_invalid_switch_target_does_not_discard_other_cases() {
 
 #[test]
 fn smt_defined_bits_survive_partial_writes() {
-    use velk_ir::ir::BinOp;
-    use velk_smt::smt::Proofs;
+    use vlk_ir::ir::BinOp;
+    use vlk_smt::smt::Proofs;
     if !Proofs::available() {
         return;
     }

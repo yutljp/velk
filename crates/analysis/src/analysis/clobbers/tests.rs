@@ -1,5 +1,5 @@
 use super::*;
-use velk_ir::ir::RegRef;
+use vlk_ir::ir::RegRef;
 
 const RSP: u16 = 4;
 const RBX: u16 = 3;
@@ -45,14 +45,14 @@ fn pop(index: u16) -> [Stmt; 2] {
 
 fn call() -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
         convention: Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -72,9 +72,9 @@ fn block(start: u64, stmts: Vec<Stmt>) -> Block {
 
 #[test]
 fn a_float_register_saved_and_restored_as_two_words_is_kept() {
-    use velk_arch::arch::mips32::SP;
+    use vlk_arch::arch::mips32::SP;
     // $f20 and $f21 are the two words of one register.
-    const F20: u16 = velk_arch::arch::mips32::F0 + 10;
+    const F20: u16 = vlk_arch::arch::mips32::F0 + 10;
     const WORD: u64 = 0xffff_ffff;
     let slot = |offset: u64| Expr::bin(BinOp::Add, reg(SP), Expr::Const(offset));
     let store = |offset: u64, value: Expr| Stmt::Store {
@@ -89,7 +89,7 @@ fn a_float_register_saved_and_restored_as_two_words_is_kept() {
         signed: false,
     };
     let call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
         convention: Convention::O32,
@@ -98,7 +98,7 @@ fn a_float_register_saved_and_restored_as_two_words_is_kept() {
         args: Some(vec![slot(0x8)]),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::O32, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::O32, None),
         clobbers: None,
         via: None,
         at: None,
@@ -146,9 +146,9 @@ fn a_float_register_saved_and_restored_as_two_words_is_kept() {
 
 #[test]
 fn joined_flag_operands_do_not_expose_saved_register_slots() {
-    let mut temporaries = velk_ir::ir::FLAG_OPERANDS.to_vec();
-    temporaries.extend(velk_ir::ir::FLAG_CARRIED);
-    temporaries.push(velk_ir::ir::EXCHANGE);
+    let mut temporaries = vlk_ir::ir::FLAG_OPERANDS.to_vec();
+    temporaries.extend(vlk_ir::ir::FLAG_CARRIED);
+    temporaries.push(vlk_ir::ir::EXCHANGE);
     for temporary in temporaries {
         let mut entry = push(RBP).to_vec();
         entry.push(assign(temporary, reg(RSP)));
@@ -171,7 +171,7 @@ fn joined_flag_operands_do_not_expose_saved_register_slots() {
                 vec![
                     assign(temporary, Expr::Const(2)),
                     Stmt::Brif {
-                        cond: velk_ir::ir::Cond::Eq,
+                        cond: vlk_ir::ir::Cond::Eq,
                         lhs: reg(0),
                         rhs: Expr::Const(0),
                         target: 0x1010,
@@ -182,13 +182,13 @@ fn joined_flag_operands_do_not_expose_saved_register_slots() {
             block(0x1020, exit),
         ];
         let changed = clobbers(&blocks, Convention::SysV, RSP).unwrap();
-        assert_eq!(changed.contains(RBP), temporary == velk_ir::ir::EXCHANGE);
+        assert_eq!(changed.contains(RBP), temporary == vlk_ir::ir::EXCHANGE);
     }
 }
 
 #[test]
 fn atomic_heap_accesses_preserve_saved_registers_but_writes_reaching_their_slots_do_not() {
-    use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+    use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
     for ordering in [
         Ordering::Relaxed,
@@ -292,7 +292,7 @@ fn a_block_taken_on_one_path_only_keeps_the_saves_where_the_paths_meet() {
     entry.push(assign(RBP, reg(RSP)));
     entry.extend(push(RBX));
     entry.push(Stmt::Brif {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: reg(7),
         rhs: Expr::Const(0),
         target: 0x1020,
@@ -350,7 +350,7 @@ fn cache_zeroing_invalidates_saved_registers_in_the_same_block() {
     let mut stmts = Vec::from(push(RBX));
     stmts.push(Stmt::Machine {
         at: None,
-        instruction: velk_ir::ir::MachineInstruction::ArmCacheZero,
+        instruction: vlk_ir::ir::MachineInstruction::ArmCacheZero,
         inputs: vec![Expr::bin(BinOp::Add, reg(RSP), Expr::Const(8))],
         outputs: vec![],
     });
@@ -361,7 +361,7 @@ fn cache_zeroing_invalidates_saved_registers_in_the_same_block() {
 }
 
 fn atomic_add(addr: Expr) -> Stmt {
-    use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+    use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
     Stmt::Machine {
         at: None,
         instruction: MachineInstruction::Atomic {
@@ -466,7 +466,7 @@ fn a_save_slot_address_kept_in_memory_is_still_written_through() {
 fn a_save_slot_address_held_on_one_way_into_a_join_is_still_written_through() {
     let mut entry: Vec<_> = push(RBX).into();
     entry.push(Stmt::Brif {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: reg(0),
         rhs: Expr::Const(0),
         target: 0x1020,
@@ -551,11 +551,11 @@ fn an_exposed_address_reaches_the_rest_of_its_object() {
 
 #[test]
 fn joined_frame_pointers_keep_atomic_aliasing_conservative() {
-    use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+    use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
     let mut entry: Vec<_> = push(RBX).into();
     entry.push(Stmt::Brif {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: reg(0),
         rhs: Expr::Const(0),
         target: 0x1020,
@@ -628,7 +628,7 @@ fn a_register_restored_on_one_path_only_is_changed() {
     let mut first: Vec<Stmt> = push(RBX).into();
     first.push(assign(RBX, Expr::Const(7)));
     first.push(Stmt::Brif {
-        cond: velk_ir::ir::Cond::Eq,
+        cond: vlk_ir::ir::Cond::Eq,
         lhs: reg(7),
         rhs: Expr::Const(0),
         target: 0x1020,
@@ -660,14 +660,14 @@ fn a_call_changes_what_its_callee_does_and_a_save_survives_it() {
     assert!(changed.contains(0) && changed.contains(11));
     // A callee known to change only rbx changes only rbx.
     stmts[2] = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x2000),
         through: None,
         convention: Convention::SysV,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(
+        outputs: vlk_ir::ir::fallback_call_outputs(
             Convention::SysV,
             Some([RBX].into_iter().collect()),
         ),
@@ -699,10 +699,10 @@ fn named_outputs_do_not_hide_physical_callee_effects() {
         unreachable!()
     };
     *clobbers = Some([2].into_iter().collect());
-    *outputs = vec![velk_ir::ir::CallOutput {
+    *outputs = vec![vlk_ir::ir::CallOutput {
         register: 2,
         dest: RegRef {
-            index: velk_ir::ir::VARIABLE_BASE,
+            index: vlk_ir::ir::VARIABLE_BASE,
             width: 64,
         },
     }];
@@ -722,14 +722,14 @@ fn preserved_output_destinations_use_one_pre_call_snapshot() {
     };
     *clobbers = Some(Registers::default());
     *outputs = vec![
-        velk_ir::ir::CallOutput {
+        vlk_ir::ir::CallOutput {
             register: 0,
             dest: RegRef {
                 index: 2,
                 width: 64,
             },
         },
-        velk_ir::ir::CallOutput {
+        vlk_ir::ir::CallOutput {
             register: 2,
             dest: RegRef {
                 index: 0,

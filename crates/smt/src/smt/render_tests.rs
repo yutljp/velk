@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_types::types::{CType, Param};
 
 #[test]
 fn wrapping_arithmetic_avoids_c_overflow() {
@@ -27,7 +27,7 @@ fn wrapping_arithmetic_avoids_c_overflow() {
             ty: CType::I32,
         })
         .collect();
-    let code = velk_render::render::render(&ir, &[], &velk_render::render::Symbols::default(), &[]);
+    let code = vlk_render::render::render(&ir, &[], &vlk_render::render::Symbols::default(), &[]);
     let index = raw_bin(BinOp::Add, Expr::reg(6, 64), Expr::Const(2));
     let address = raw_bin(
         BinOp::Add,
@@ -59,7 +59,7 @@ fn wrapping_arithmetic_avoids_c_overflow() {
         },
     ];
     let pointer_code =
-        velk_render::render::render(&indexed, &[], &velk_render::render::Symbols::default(), &[]);
+        vlk_render::render::render(&indexed, &[], &vlk_render::render::Symbols::default(), &[]);
     let mut negated = FunctionIr::single_block(
         Isa::X86_64,
         vec![Stmt::Ret {
@@ -74,7 +74,7 @@ fn wrapping_arithmetic_avoids_c_overflow() {
         ty: CType::I64,
     }];
     let negative_code =
-        velk_render::render::render(&negated, &[], &velk_render::render::Symbols::default(), &[]);
+        vlk_render::render::render(&negated, &[], &vlk_render::render::Symbols::default(), &[]);
     let mut arithmetic_code = String::new();
     for bits in [32, 64] {
         for (name, op) in [("quotient", BinOp::DivS), ("remainder", BinOp::ModS)] {
@@ -95,10 +95,10 @@ fn wrapping_arithmetic_avoids_c_overflow() {
                     ty: CType::int(bits / 8, true),
                 })
                 .collect();
-            arithmetic_code.push_str(&velk_render::render::render(
+            arithmetic_code.push_str(&vlk_render::render::render(
                 &divided,
                 &[],
-                &velk_render::render::Symbols::default(),
+                &vlk_render::render::Symbols::default(),
                 &[],
             ));
         }
@@ -121,10 +121,10 @@ fn wrapping_arithmetic_avoids_c_overflow() {
                 name: "input".to_owned(),
                 ty: CType::U64,
             }];
-            arithmetic_code.push_str(&velk_render::render::render(
+            arithmetic_code.push_str(&vlk_render::render::render(
                 &counted,
                 &[],
-                &velk_render::render::Symbols::default(),
+                &vlk_render::render::Symbols::default(),
                 &[],
             ));
         }
@@ -317,10 +317,10 @@ fn compiled_scalar_c_is_equivalent_to_ir() {
                             ty: ty.clone(),
                         })
                         .collect();
-                    source.push_str(&velk_render::render::render(
+                    source.push_str(&vlk_render::render::render(
                         &ir,
                         &[],
-                        &velk_render::render::Symbols::default(),
+                        &vlk_render::render::Symbols::default(),
                         &[],
                     ));
                     source.push('\n');
@@ -411,7 +411,7 @@ fn compiled_assignments_and_return_conversions_are_equivalent() {
             let ty = CType::int(bits / 8, signed);
             let x = Expr::reg(7, 64);
             let y = Expr::reg(6, 64);
-            let mask = velk_ir::ir::semantics::mask(u32::from(bits));
+            let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
             let mut expressions = vec![
                 x.clone(),
                 raw_bin(BinOp::Add, x.clone(), y.clone()),
@@ -431,7 +431,7 @@ fn compiled_assignments_and_return_conversions_are_equivalent() {
                     let statements = if local {
                         vec![
                             Stmt::Assign {
-                                dest: velk_ir::ir::RegRef {
+                                dest: vlk_ir::ir::RegRef {
                                     index: 3,
                                     width: bits,
                                 },
@@ -439,7 +439,7 @@ fn compiled_assignments_and_return_conversions_are_equivalent() {
                                 at: None,
                             },
                             Stmt::Assign {
-                                dest: velk_ir::ir::RegRef {
+                                dest: vlk_ir::ir::RegRef {
                                     index: 3,
                                     width: bits,
                                 },
@@ -459,7 +459,7 @@ fn compiled_assignments_and_return_conversions_are_equivalent() {
                         // Give the update-shaped expressions a reaching definition too.
                         vec![
                             Stmt::Assign {
-                                dest: velk_ir::ir::RegRef {
+                                dest: vlk_ir::ir::RegRef {
                                     index: 3,
                                     width: bits,
                                 },
@@ -490,10 +490,10 @@ fn compiled_assignments_and_return_conversions_are_equivalent() {
                             ty: CType::U64,
                         })
                         .collect();
-                    source.push_str(&velk_render::render::render(
+                    source.push_str(&vlk_render::render::render(
                         &ir,
                         &[],
-                        &velk_render::render::Symbols::default(),
+                        &vlk_render::render::Symbols::default(),
                         &[],
                     ));
                     source.push('\n');

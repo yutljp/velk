@@ -23,7 +23,7 @@ def encode_length_prefixed(value):
 def encode_compact_database(entries):
     entries = sorted(entries, key=lambda e: (e['name'], e['bytes'], e['set']))
     sources = sorted({e['set'] for e in entries})
-    binary = bytearray(b'VELKSIG1')
+    binary = bytearray(b'VLKSIG1')
     binary += struct.pack('<I', len(sources))
     for source in sources:
         binary += encode_length_prefixed(source)

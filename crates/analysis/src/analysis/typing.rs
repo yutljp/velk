@@ -1,6 +1,6 @@
-use velk_arch::arch;
-use velk_ir::ir::FunctionIr;
-use velk_types::types::{CType, Param};
+use vlk_arch::arch;
+use vlk_ir::ir::FunctionIr;
+use vlk_types::types::{CType, Param};
 
 pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collections::HashSet<u16>) {
     let outputs = live_call_outputs(ir);
@@ -74,10 +74,10 @@ pub(crate) fn apply_width_types(ir: &mut FunctionIr, uniform_32: &std::collectio
     // computes is most likely signed.
     let mut returned = SignEvidence::default();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        if let velk_ir::ir::Stmt::Ret { value, .. } = stmt {
+        if let vlk_ir::ir::Stmt::Ret { value, .. } = stmt {
             returned.walk(value);
             // Widening a zero-extended constant must not turn it negative.
-            if matches!(value, velk_ir::ir::Expr::Const(value) if *value > i32::MAX as u64 && *value <= u32::MAX as u64)
+            if matches!(value, vlk_ir::ir::Expr::Const(value) if *value > i32::MAX as u64 && *value <= u32::MAX as u64)
             {
                 returned.any_unsigned = true;
             }
@@ -122,7 +122,7 @@ impl SignEvidence {
     }
 
     fn collect(mut self, ir: &FunctionIr) -> Self {
-        use velk_ir::ir::Stmt;
+        use vlk_ir::ir::Stmt;
         for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
             match stmt {
                 Stmt::Assign { value, .. } | Stmt::Ret { value, .. } => self.walk(value),
@@ -147,10 +147,10 @@ impl SignEvidence {
         self
     }
 
-    fn note(&mut self, signed: bool, operands: &[&velk_ir::ir::Expr]) {
+    fn note(&mut self, signed: bool, operands: &[&vlk_ir::ir::Expr]) {
         let mut read = std::collections::HashSet::new();
         for operand in operands {
-            velk_ir::ir::visit::expr_reads(operand, &mut read);
+            vlk_ir::ir::visit::expr_reads(operand, &mut read);
         }
         for index in &read {
             let (signed_reads, unsigned_reads) = self.counts.entry(*index).or_default();
@@ -176,13 +176,8 @@ impl SignEvidence {
             .is_none_or(|(signed, unsigned)| signed >= unsigned)
     }
 
-    fn compare(
-        &mut self,
-        cond: velk_ir::ir::Cond,
-        lhs: &velk_ir::ir::Expr,
-        rhs: &velk_ir::ir::Expr,
-    ) {
-        use velk_ir::ir::Cond;
+    fn compare(&mut self, cond: vlk_ir::ir::Cond, lhs: &vlk_ir::ir::Expr, rhs: &vlk_ir::ir::Expr) {
+        use vlk_ir::ir::Cond;
         match cond {
             Cond::Lt | Cond::Le | Cond::Gt | Cond::Ge => self.note(true, &[lhs, rhs]),
             Cond::Cc | Cond::Cs | Cond::Hi | Cond::Ls => self.note(false, &[lhs, rhs]),
@@ -190,11 +185,11 @@ impl SignEvidence {
         }
     }
 
-    fn walk(&mut self, expr: &velk_ir::ir::Expr) {
-        use velk_ir::ir::{BinOp, Expr};
+    fn walk(&mut self, expr: &vlk_ir::ir::Expr) {
+        use vlk_ir::ir::{BinOp, Expr};
         match expr {
             Expr::Bin { op, lhs, rhs } => {
-                if velk_ir::ir::semantics::operand_width(lhs, rhs) >= 32 {
+                if vlk_ir::ir::semantics::operand_width(lhs, rhs) >= 32 {
                     match op {
                         BinOp::Add | BinOp::Sub | BinOp::Mul => {
                             self.wrap(lhs);
@@ -223,22 +218,22 @@ impl SignEvidence {
             Expr::Select { cond, lhs, rhs, .. } => self.compare(*cond, lhs, rhs),
             _ => {}
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             self.walk(child);
         }
     }
 
-    fn wrap(&mut self, expr: &velk_ir::ir::Expr) {
-        velk_ir::ir::visit::expr_reads(expr, &mut self.wrapping);
+    fn wrap(&mut self, expr: &vlk_ir::ir::Expr) {
+        vlk_ir::ir::visit::expr_reads(expr, &mut self.wrapping);
     }
 }
 
 /// The last value assigned to a register anywhere in the body.
-fn last_definition(ir: &FunctionIr, index: u16) -> Option<&velk_ir::ir::Expr> {
+fn last_definition(ir: &FunctionIr, index: u16) -> Option<&vlk_ir::ir::Expr> {
     let mut found = None;
     for block in &ir.blocks {
         for stmt in &block.stmts {
-            if let velk_ir::ir::Stmt::Assign { dest, value, .. } = stmt
+            if let vlk_ir::ir::Stmt::Assign { dest, value, .. } = stmt
                 && dest.index == index
             {
                 found = Some(value);
@@ -256,13 +251,13 @@ fn returns_wide(
     entry: Option<&std::collections::HashMap<u16, u64>>,
     demands: &std::cell::OnceCell<Option<std::collections::HashMap<u16, u64>>>,
 ) -> bool {
-    let Some(value) = velk_ir::ir::cfg::own_return(&ir.blocks) else {
+    let Some(value) = vlk_ir::ir::cfg::own_return(&ir.blocks) else {
         return false;
     };
     // Look through a wide register read to its last definition: a 32-bit
     // division is not wide just because it lands in a 64-bit register.
     let mut resolved = value;
-    if let velk_ir::ir::Expr::Reg { index, width } = value
+    if let vlk_ir::ir::Expr::Reg { index, width } = value
         && *width > 32
         && let Some(definition) = last_definition(ir, *index)
     {
@@ -279,12 +274,12 @@ fn returns_wide(
 const WIDE_VALUE: u16 = u16::MAX;
 
 fn collect_wide_registers(
-    expr: &velk_ir::ir::Expr,
+    expr: &vlk_ir::ir::Expr,
     narrow: bool,
-    isa: velk_base::target::Isa,
+    isa: vlk_base::target::Isa,
     wide: &mut Vec<u16>,
 ) {
-    use velk_ir::ir::Expr;
+    use vlk_ir::ir::Expr;
     match expr {
         Expr::Reg { index, width } => {
             if !narrow && *width > 32 {
@@ -297,7 +292,7 @@ fn collect_wide_registers(
             }
         }
         Expr::Bin { op, lhs, rhs } => {
-            if matches!(op, velk_ir::ir::BinOp::And)
+            if matches!(op, vlk_ir::ir::BinOp::And)
                 && matches!(rhs.as_ref(), Expr::Const(mask) if *mask <= 0xffff_ffff)
             {
                 collect_wide_registers(lhs, true, isa, wide);
@@ -306,17 +301,17 @@ fn collect_wide_registers(
             // A division or remainder is as wide as its dividend.
             if matches!(
                 op,
-                velk_ir::ir::BinOp::DivS
-                    | velk_ir::ir::BinOp::DivU
-                    | velk_ir::ir::BinOp::ModS
-                    | velk_ir::ir::BinOp::ModU
+                vlk_ir::ir::BinOp::DivS
+                    | vlk_ir::ir::BinOp::DivU
+                    | vlk_ir::ir::BinOp::ModS
+                    | vlk_ir::ir::BinOp::ModU
             ) {
                 let dividend_narrow = matches!(
                     lhs.as_ref(),
                     Expr::SignExtend { width, .. } if *width <= 4
                 ) || matches!(
                     lhs.as_ref(),
-                    Expr::Bin { op: velk_ir::ir::BinOp::And, rhs, .. }
+                    Expr::Bin { op: vlk_ir::ir::BinOp::And, rhs, .. }
                         if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff))
                 );
                 collect_wide_registers(lhs, narrow || dividend_narrow, isa, wide);
@@ -352,7 +347,7 @@ fn collect_wide_registers(
         }
         // An operation's result is as wide as it says, whatever it reads.
         Expr::Apply { .. } => {
-            if !narrow && velk_ir::ir::semantics::width(expr) > 32 {
+            if !narrow && vlk_ir::ir::semantics::width(expr) > 32 {
                 wide.push(WIDE_VALUE);
             }
         }
@@ -384,8 +379,8 @@ fn call_output_entry_demands(
 
 fn live_call_outputs(ir: &FunctionIr) -> LiveCallOutputs {
     use std::collections::HashSet;
-    use velk_ir::ir::visit::statement_registers;
-    use velk_ir::ir::{Stmt, cfg};
+    use vlk_ir::ir::visit::statement_registers;
+    use vlk_ir::ir::{Stmt, cfg};
     let mut outputs = HashSet::new();
     if !ir
         .blocks
@@ -482,8 +477,8 @@ fn narrow_only(
             block.stmts.as_slice(),
             [
                 ..,
-                velk_ir::ir::Stmt::Call { .. },
-                velk_ir::ir::Stmt::Ret { .. }
+                vlk_ir::ir::Stmt::Call { .. },
+                vlk_ir::ir::Stmt::Ret { .. }
             ]
         );
         let own = block.stmts.len() - usize::from(tail_call);
@@ -536,8 +531,8 @@ struct WidthUses {
     seen: bool,
 }
 
-fn collect_uses(stmt: &velk_ir::ir::Stmt, register: u16, output_live: bool, uses: &mut WidthUses) {
-    use velk_ir::ir::Stmt;
+fn collect_uses(stmt: &vlk_ir::ir::Stmt, register: u16, output_live: bool, uses: &mut WidthUses) {
+    use vlk_ir::ir::Stmt;
     match stmt {
         Stmt::Assign { dest, value, .. } => {
             if dest.index == register {
@@ -609,7 +604,7 @@ fn collect_uses(stmt: &velk_ir::ir::Stmt, register: u16, output_live: bool, uses
                 }
             }
             for value in stmt.operands() {
-                if !matches!(value, velk_ir::ir::Expr::Reg { .. }) {
+                if !matches!(value, vlk_ir::ir::Expr::Reg { .. }) {
                     scan_reads(
                         value,
                         register,
@@ -625,13 +620,13 @@ fn collect_uses(stmt: &velk_ir::ir::Stmt, register: u16, output_live: bool, uses
 }
 
 pub(crate) fn scan_reads(
-    expr: &velk_ir::ir::Expr,
+    expr: &vlk_ir::ir::Expr,
     register: u16,
     narrow: bool,
     reads_narrow: &mut bool,
     seen: &mut bool,
 ) {
-    use velk_ir::ir::Expr;
+    use vlk_ir::ir::Expr;
     match expr {
         Expr::Reg { index, width } => {
             if *index != register {
@@ -645,7 +640,7 @@ pub(crate) fn scan_reads(
         Expr::Const(_) => {}
         Expr::Bin { op, lhs, rhs } => {
             // Everything under a mask within 32 bits reads at most 32 bits.
-            if matches!(op, velk_ir::ir::BinOp::And)
+            if matches!(op, vlk_ir::ir::BinOp::And)
                 && matches!(rhs.as_ref(), Expr::Const(mask) if *mask <= 0xffff_ffff)
             {
                 scan_reads(lhs, register, true, reads_narrow, seen);
@@ -671,7 +666,7 @@ pub(crate) fn scan_reads(
         }
         // An operation reads the bits it names, whatever masks its result.
         Expr::Apply { op, args } => {
-            let narrow = velk_ir::ir::semantics::argument_bits(*op) <= 32;
+            let narrow = vlk_ir::ir::semantics::argument_bits(*op) <= 32;
             for arg in args {
                 scan_reads(arg, register, narrow, reads_narrow, seen);
             }
@@ -680,11 +675,11 @@ pub(crate) fn scan_reads(
 }
 
 /// True when a wide write is masked within 32 bits or provably fits in them.
-fn masked_wide(value: &velk_ir::ir::Expr) -> bool {
-    use velk_ir::ir::Expr;
+fn masked_wide(value: &vlk_ir::ir::Expr) -> bool {
+    use vlk_ir::ir::Expr;
     if matches!(
         value,
-        Expr::Bin { op: velk_ir::ir::BinOp::And, rhs, .. }
+        Expr::Bin { op: vlk_ir::ir::BinOp::And, rhs, .. }
             if matches!(rhs.as_ref(), Expr::Const(mask) if *mask <= 0xffff_ffff)
     ) {
         return true;
@@ -692,44 +687,44 @@ fn masked_wide(value: &velk_ir::ir::Expr) -> bool {
     fits_32_bits(value)
 }
 
-fn fits_32_bits(value: &velk_ir::ir::Expr) -> bool {
-    use velk_ir::ir::Expr;
+fn fits_32_bits(value: &vlk_ir::ir::Expr) -> bool {
+    use vlk_ir::ir::Expr;
     match value {
         Expr::Const(number) => (*number >> 32) == 0,
         Expr::Reg { width, .. } => u32::from(*width) <= 32,
         Expr::Load { width, .. } => u32::from(*width) * 8 <= 32,
         Expr::Bin { op, lhs, rhs } => match op {
-            velk_ir::ir::BinOp::And | velk_ir::ir::BinOp::Or | velk_ir::ir::BinOp::Xor => {
+            vlk_ir::ir::BinOp::And | vlk_ir::ir::BinOp::Or | vlk_ir::ir::BinOp::Xor => {
                 fits_32_bits(lhs) && fits_32_bits(rhs)
             }
             // A quotient and a remainder are bounded by their operands, and
             // a right shift only ever loses bits.
-            velk_ir::ir::BinOp::DivS
-            | velk_ir::ir::BinOp::DivU
-            | velk_ir::ir::BinOp::ModS
-            | velk_ir::ir::BinOp::ModU
-            | velk_ir::ir::BinOp::Shr
-            | velk_ir::ir::BinOp::Sar => fits_32_bits(lhs) && fits_32_bits(rhs),
+            vlk_ir::ir::BinOp::DivS
+            | vlk_ir::ir::BinOp::DivU
+            | vlk_ir::ir::BinOp::ModS
+            | vlk_ir::ir::BinOp::ModU
+            | vlk_ir::ir::BinOp::Shr
+            | vlk_ir::ir::BinOp::Sar => fits_32_bits(lhs) && fits_32_bits(rhs),
             _ => false,
         },
         Expr::Select { then, els, .. } => fits_32_bits(then) && fits_32_bits(els),
         Expr::SignExtend { .. } => false,
-        Expr::Apply { .. } => velk_ir::ir::semantics::width(value) <= 32,
+        Expr::Apply { .. } => vlk_ir::ir::semantics::width(value) <= 32,
     }
 }
 
-fn reads_register(expr: &velk_ir::ir::Expr, register: u16) -> bool {
-    use velk_ir::ir::Expr;
+fn reads_register(expr: &vlk_ir::ir::Expr, register: u16) -> bool {
+    use vlk_ir::ir::Expr;
     matches!(expr, Expr::Reg { index, .. } if *index == register)
-        || velk_ir::ir::visit::children(expr)
+        || vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(|child| reads_register(child, register))
 }
 
 pub fn apply_pointer_return(ir: &mut FunctionIr) {
     if ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-        matches!(stmt, velk_ir::ir::Stmt::Ret { value, .. } if !matches!(value,
-            velk_ir::ir::Expr::Reg { index, width: 64 }
+        matches!(stmt, vlk_ir::ir::Stmt::Ret { value, .. } if !matches!(value,
+            vlk_ir::ir::Expr::Reg { index, width: 64 }
             if ir.params.iter().any(|param| param.index == *index && param.ty.is_pointer())))
     }) {
         return;
@@ -742,7 +737,7 @@ pub(crate) fn apply_pointer_return_with(
     callees: super::signature::CalleePrototypeLookup<'_>,
 ) {
     use std::collections::{HashMap, HashSet};
-    use velk_ir::ir::{Expr, Stmt};
+    use vlk_ir::ir::{Expr, Stmt};
 
     fn known(value: &Expr, types: &HashMap<u16, CType>) -> Option<CType> {
         match value {
@@ -769,7 +764,7 @@ pub(crate) fn apply_pointer_return_with(
     let starts: HashSet<u64> = ir.blocks.iter().map(|block| block.start).collect();
     for (at, block) in ir.blocks.iter().enumerate() {
         let edges =
-            velk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, at, &ir.landing_pads);
+            vlk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, at, &ir.landing_pads);
         if edges.unknown_normal || edges.unknown_exceptional || !edges.exceptional.is_empty() {
             return;
         }
@@ -815,7 +810,7 @@ pub(crate) fn apply_pointer_return_with(
             return;
         }
     }
-    if !velk_ir::ir::cfg::cyclic_blocks(ir).is_empty() {
+    if !vlk_ir::ir::cfg::cyclic_blocks(ir).is_empty() {
         return;
     }
     let Some(ssa) = crate::ssa::build(ir) else {
@@ -839,7 +834,7 @@ pub(crate) fn apply_pointer_return_with(
             };
             if prototype.ret.is_pointer()
                 && let Some(output) =
-                    velk_prototypes::prototypes::scalar_call_output(renamed, &prototype.ret)
+                    vlk_prototypes::prototypes::scalar_call_output(renamed, &prototype.ret)
                 && output.dest.width == 64
             {
                 types.insert(output.dest.index, prototype.ret.clone());
@@ -850,7 +845,7 @@ pub(crate) fn apply_pointer_return_with(
         let before = types.len();
         for stmt in ssa.ir.blocks.iter().flat_map(|block| &block.stmts) {
             if let Stmt::Assign {
-                dest: velk_ir::ir::RegRef { index, width: 64 },
+                dest: vlk_ir::ir::RegRef { index, width: 64 },
                 value,
                 ..
             } = stmt
@@ -889,7 +884,7 @@ pub(crate) fn apply_pointer_return_with(
 }
 
 pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
-    use velk_ir::ir::{Expr, Stmt};
+    use vlk_ir::ir::{Expr, Stmt};
     let mut written = false;
     let mut side_effect = false;
     let mut used_elsewhere = false;
@@ -910,7 +905,7 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
                 }
                 Stmt::Call { .. } | Stmt::Machine { .. } => {
                     side_effect = true;
-                    let (definitions, reads) = velk_ir::ir::visit::statement_registers(stmt);
+                    let (definitions, reads) = vlk_ir::ir::visit::statement_registers(stmt);
                     written |= definitions.contains(&arch::RETURN);
                     used_elsewhere |= reads.contains(&arch::RETURN);
                 }
@@ -942,7 +937,7 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
         || (carries_argument
             && (matches!(
                 ir.convention,
-                velk_types::types::Convention::Aapcs64 | velk_types::types::Convention::Lp64
+                vlk_types::types::Convention::Aapcs64 | vlk_types::types::Convention::Lp64
             ) || !side_effect))
         || used_elsewhere
     {
@@ -957,7 +952,7 @@ pub(crate) fn apply_void_return(ir: &mut FunctionIr) {
 /// `mov eax, r15d`) returns that narrow value: the convention leaves the
 /// rest of the return register undefined for the caller.
 pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
-    use velk_ir::ir::{BinOp, Expr, Stmt};
+    use vlk_ir::ir::{BinOp, Expr, Stmt};
     if !ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(
             stmt,
@@ -1111,15 +1106,15 @@ pub(crate) fn apply_partial_return(ir: &mut FunctionIr) {
 }
 
 /// Places a scalar declaration without changing aggregate physical inputs.
-fn place_parameters(types: &velk_loader::loader::dwarf::FunctionTypes, ir: &mut FunctionIr) {
-    use velk_types::types::{Convention, StackParam};
+fn place_parameters(types: &vlk_loader::loader::dwarf::FunctionTypes, ir: &mut FunctionIr) {
+    use vlk_types::types::{Convention, StackParam};
     let convention = ir.convention;
-    if ir.isa == velk_base::target::Isa::I386
+    if ir.isa == vlk_base::target::Isa::I386
         && matches!(convention, Convention::Cdecl | Convention::Stdcall)
         && types.params.iter().any(|(_, ty)| {
             ty.as_ref()
-                .and_then(velk_prototypes::prototypes::record_name)
-                .is_some_and(velk_prototypes::prototypes::is_i386_com_interface)
+                .and_then(vlk_prototypes::prototypes::record_name)
+                .is_some_and(vlk_prototypes::prototypes::is_i386_com_interface)
         })
     {
         super::pairs32::place_parameters(types, ir);
@@ -1167,7 +1162,7 @@ fn place_parameters(types: &velk_loader::loader::dwarf::FunctionTypes, ir: &mut 
         | Convention::GoWriteBarrier => return,
         Convention::GoAbi0 | Convention::GoAbi0Arm64 => 8,
     };
-    let slot_bytes = u64::from(velk_arch::arch::pointer_bytes(ir.isa));
+    let slot_bytes = u64::from(vlk_arch::arch::pointer_bytes(ir.isa));
     let mut params = Vec::new();
     let mut stack_params = Vec::new();
     // Under o32 the words of the arguments so far, and whether every one
@@ -1181,7 +1176,7 @@ fn place_parameters(types: &velk_loader::loader::dwarf::FunctionTypes, ir: &mut 
         let mut size = slot_bytes;
         let register = match convention {
             Convention::O32 => {
-                let double = ty.precision() == Some(velk_types::types::Precision::Double);
+                let double = ty.precision() == Some(vlk_types::types::Precision::Double);
                 let pair = double || crate::lift::pairs32::wide(&ty);
                 if pair {
                     words = (words + 1) & !1;
@@ -1261,7 +1256,7 @@ fn place_parameters(types: &velk_loader::loader::dwarf::FunctionTypes, ir: &mut 
 }
 
 pub(crate) fn apply_dwarf_types(
-    types: Option<velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<vlk_loader::loader::dwarf::FunctionTypes>,
     ir: &mut FunctionIr,
 ) {
     let Some(types) = types else {
@@ -1270,7 +1265,7 @@ pub(crate) fn apply_dwarf_types(
     ir.members = types.members.clone();
     ir.debug_globals = types.globals.clone();
     ir.definitions = types.definitions.clone();
-    if ir.convention == velk_types::types::Convention::Aapcs32 && !super::abi::aapcs32_words(&types)
+    if ir.convention == vlk_types::types::Convention::Aapcs32 && !super::abi::aapcs32_words(&types)
     {
         return;
     }
@@ -1304,14 +1299,14 @@ pub(crate) fn apply_dwarf_types(
 /// the values it passes them and the values they return: the variables
 /// that hold them, and the parameters it passes on unchanged where a
 /// variadic function's format string takes them.
-pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &velk_loader::loader::Image) {
-    use velk_ir::ir::{Expr, Stmt};
-    use velk_prototypes::prototypes::{called, conversion_types, preferred};
+pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &vlk_loader::loader::Image) {
+    use vlk_ir::ir::{Expr, Stmt};
+    use vlk_prototypes::prototypes::{called, conversion_types, preferred};
     // The register a value is, or the low half of.
     let held = |expr: &Expr| match expr {
         Expr::Reg { index, .. } => Some(*index),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => match lhs.as_ref() {
@@ -1354,21 +1349,20 @@ pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &velk_loader::loader:
             let Some(index) = held(arg) else {
                 continue;
             };
-            if (velk_ir::ir::TEMP_BASE..velk_ir::ir::VALUE_BASE).contains(&index) {
+            if (vlk_ir::ir::TEMP_BASE..vlk_ir::ir::VALUE_BASE).contains(&index) {
                 offer(&mut values, index, ty);
             } else if position >= fixed && ir.params.iter().any(|param| param.index == index) {
                 offer(&mut variadic, index, ty);
             }
         }
-        if let Some(output) = velk_prototypes::prototypes::scalar_call_output(stmt, &prototype.ret)
-        {
+        if let Some(output) = vlk_prototypes::prototypes::scalar_call_output(stmt, &prototype.ret) {
             offer(&mut values, output.dest.index, &prototype.ret);
         }
     }
     let mut written_through = std::collections::HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Store { addr, .. } = stmt {
-            velk_ir::ir::visit::collect_reads(addr, &mut written_through);
+            vlk_ir::ir::visit::collect_reads(addr, &mut written_through);
         }
     }
     for param in &mut ir.params {
@@ -1397,7 +1391,7 @@ pub(crate) fn apply_prototypes(ir: &mut FunctionIr, image: &velk_loader::loader:
 pub(crate) fn settle_param(param: &mut Param, ty: &CType) {
     let keep = param.ty.is_sse_float()
         || (param.ty.is_pointer()
-            && (velk_prototypes::prototypes::void_pointer(ty) || !ty.is_pointer()));
+            && (vlk_prototypes::prototypes::void_pointer(ty) || !ty.is_pointer()));
     if !keep {
         param.ty = ty.clone();
     }

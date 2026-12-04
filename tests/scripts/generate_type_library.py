@@ -145,7 +145,7 @@ def extract(clang, sdk, target, source):
     queries = {}
     for i, (ident, name) in enumerate(sorted(enum_names.items(), key=lambda item: item[1])):
         for j, scalar in enumerate(candidates):
-            var = f"velk_enum_{i}_{j}"
+            var = f"vlk_enum_{i}_{j}"
             lines.append(f"char {var}[__builtin_types_compatible_p({name}, {scalar}) ? 1 : 2];")
             queries[var] = (ident, scalar)
     record_queries = {}
@@ -160,11 +160,11 @@ def extract(clang, sdk, target, source):
         name = "struct " + n["name"]
         layouts[name] = [0, 0, [0] * len(fields)]
         for kind, expression in [(0, f"sizeof({name})"), (1, f"_Alignof({name})")]:
-            var = f"velk_record_{i}_{kind}"
+            var = f"vlk_record_{i}_{kind}"
             lines.append(f"char {var}[{expression}];")
             record_queries[var] = (name, kind, None)
         for j, field in enumerate(fields):
-            var = f"velk_offset_{i}_{j}"
+            var = f"vlk_offset_{i}_{j}"
             lines.append(f'char {var}[offsetof({name}, {field["name"]}) + 1];')
             record_queries[var] = (name, 2, j)
     probe.write_text("\n".join(lines))
@@ -477,7 +477,7 @@ def verify_target(clang, target, headers, data, sdk=None):
                 names.extend(re.findall(r"struct (\w+)", text))
         lines.extend(undefinitions(names))
         for i, (name, declaration) in enumerate(data["functions"].items()):
-            alias = f"velk_api_{i}"
+            alias = f"vlk_api_{i}"
             pointer = declaration.replace(name + "(", "(*" + alias + ")(", 1)
             if target.startswith("i686") and data["conventions"].get(name) == "stdcall":
                 pointer = pointer.replace("(*", "(__attribute__((stdcall)) *", 1)
@@ -486,7 +486,7 @@ def verify_target(clang, target, headers, data, sdk=None):
         # Compare both the original layout and the exact padded representation
         # against the compiler for this target.
         lines.extend(["#include <stddef.h>", "#include <stdint.h>"])
-        rename = lambda text: re.sub(r"\bstruct (\w+)", r"struct velk_header_\1", text)
+        rename = lambda text: re.sub(r"\bstruct (\w+)", r"struct vlk_header_\1", text)
         tags = set(data["records"])
         for record in data["records"].values():
             for _, _, text, _ in record["fields"]:
@@ -499,7 +499,7 @@ def verify_target(clang, target, headers, data, sdk=None):
                     members.append(f"uint8_t gap_0x{offset:x}[{at-offset}];")
                 members.append(field_declaration(rename(printed_type(text, target)), field) + ";")
                 if re.search(r"\(\*+\)", text):
-                    alias = f"velk_field_{len(lines)}"
+                    alias = f"vlk_field_{len(lines)}"
                     lines.extend([f"typedef {field_declaration(text, alias)};",
                                   f'_Static_assert(__builtin_types_compatible_p(__typeof__((({name} *)0)->{field}), {alias}), "{field}");'])
                 offset = at + width

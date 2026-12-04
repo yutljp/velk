@@ -24,14 +24,14 @@ use iced_x86::{
     ConditionCode, Decoder, DecoderOptions, EncodingKind, FlowControl, Instruction, Mnemonic,
     OpKind, Register, RflagsBits,
 };
-use velk_arch::arch::x86::{RAX, RDX, RSP};
+use vlk_arch::arch::x86::{RAX, RDX, RSP};
 
 use super::calls::bare;
 use super::flags::{Flags, Test};
 use super::{Decoded, Machine, Write, call_through, flags, reverse_bytes, rotate};
-use velk_ir::ir::{BinOp, Block, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
-use velk_loader::loader::Image;
-use velk_types::types::{CallKind, Precision};
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, LaneOp, Operation, RegRef, Rounding, Stmt};
+use vlk_loader::loader::Image;
+use vlk_types::types::{CallKind, Precision};
 
 /// The flags conditions read; the direction flag is none of them.
 const CONDITION_FLAGS: u32 = RflagsBits::CF
@@ -41,7 +41,7 @@ const CONDITION_FLAGS: u32 = RflagsBits::CF
     | RflagsBits::SF
     | RflagsBits::OF;
 
-pub(super) const DIRECTION: u16 = velk_ir::ir::TEMP_BASE + 0x4d;
+pub(super) const DIRECTION: u16 = vlk_ir::ir::TEMP_BASE + 0x4d;
 
 pub(super) struct Lifter<'a> {
     out: super::Emitter,
@@ -70,7 +70,7 @@ impl<'a> Lifter<'a> {
     }
 
     fn word_bits(&self) -> u8 {
-        if self.image.isa == velk_base::target::Isa::I386 {
+        if self.image.isa == vlk_base::target::Isa::I386 {
             32
         } else {
             64
@@ -83,7 +83,7 @@ impl<'a> Lifter<'a> {
 
     /// `cond` under the flags; flags set in another block are unknown.
     fn test(&self, cond: Cond) -> Test {
-        self.out.test(cond, velk_base::target::Isa::X86_64)
+        self.out.test(cond, vlk_base::target::Isa::X86_64)
     }
 
     /// The condition code `code` under the flags.
@@ -162,7 +162,7 @@ fn written_registers(
         } else if (register.is_xmm() || register.is_ymm() || register.is_zmm())
             && register.number() < 16
         {
-            let slot = velk_arch::arch::x86::XMM0 + 2 * register.number() as u16;
+            let slot = vlk_arch::arch::x86::XMM0 + 2 * register.number() as u16;
             out.extend([slot, slot + 1]);
         }
     }
@@ -250,7 +250,7 @@ fn return_address_register(image: &Image, target: u64) -> Option<u16> {
 /// A call. Returns whether it ends the block: a call through the slot
 /// of an import that does not return.
 fn call(lifter: &mut Lifter, ins: &Instruction, relocation_target: Option<u64>) -> bool {
-    if lifter.image.isa == velk_base::target::Isa::I386 && ins.op0_kind() == OpKind::NearBranch32 {
+    if lifter.image.isa == vlk_base::target::Isa::I386 && ins.op0_kind() == OpKind::NearBranch32 {
         let target = resolved_target(ins, relocation_target);
         let return_register = return_address_register(lifter.image, target);
         if target == ins.next_ip() || return_register.is_some() {
@@ -291,8 +291,8 @@ fn call(lifter: &mut Lifter, ins: &Instruction, relocation_target: Option<u64>) 
         } else {
             let noreturn = super::import_called(lifter.image, &through)
                 .is_some_and(|summary| summary.noreturn);
-            let cleanup = velk_prototypes::prototypes::import_name(lifter.image, &through)
-                .and_then(|name| velk_prototypes::prototypes::i386_import(lifter.image, name))
+            let cleanup = vlk_prototypes::prototypes::import_name(lifter.image, &through)
+                .and_then(|name| vlk_prototypes::prototypes::i386_import(lifter.image, name))
                 .map_or(0, |properties| properties.1);
             lifter
                 .out
@@ -337,7 +337,7 @@ fn jump(lifter: &mut Lifter, ins: &Instruction, relocation_target: Option<u64>) 
             Some(target) => lifter.out.stmts.extend([
                 bare(CallKind::Tail, lifter.image, Some(target)),
                 Stmt::Ret {
-                    value: Expr::reg(velk_arch::arch::RETURN, 64),
+                    value: Expr::reg(vlk_arch::arch::RETURN, 64),
                     at: None,
                 },
             ]),
@@ -622,7 +622,7 @@ fn lift_instruction(
         Mnemonic::Movzx => {
             if let Some(value) = operand(lifter, ins, 1) {
                 let width = operand_width(ins, 1).unwrap_or(8);
-                let mask = velk_ir::ir::semantics::mask(u32::from(width));
+                let mask = vlk_ir::ir::semantics::mask(u32::from(width));
                 let value = Expr::bin(BinOp::And, value, Expr::constant(mask));
                 write_destination(lifter, ins, value);
             }
@@ -806,20 +806,20 @@ fn lift_instruction(
         Mnemonic::Syscall | Mnemonic::Int
             if ins.mnemonic() == Mnemonic::Syscall
                 || (ins.immediate8() == 0x80
-                    && lifter.image.isa == velk_base::target::Isa::I386) =>
+                    && lifter.image.isa == vlk_base::target::Isa::I386) =>
         {
             lifter.out.stmts.push(Stmt::Call {
                 kind: CallKind::Syscall,
                 target: None,
                 through: None,
                 convention: if ins.mnemonic() == Mnemonic::Int {
-                    velk_types::types::Convention::SyscallI386
+                    vlk_types::types::Convention::SyscallI386
                 } else {
-                    velk_types::types::Convention::SyscallX86
+                    vlk_types::types::Convention::SyscallX86
                 },
                 args: if ins.mnemonic() == Mnemonic::Int {
                     Some(
-                        velk_types::types::Convention::SyscallI386
+                        vlk_types::types::Convention::SyscallI386
                             .arguments()
                             .iter()
                             .map(|register| Lifter::read_reg(*register, 32))
@@ -832,11 +832,11 @@ fn lift_instruction(
                 floats_named: true,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(
+                outputs: vlk_ir::ir::fallback_call_outputs(
                     if ins.mnemonic() == Mnemonic::Int {
-                        velk_types::types::Convention::SyscallI386
+                        vlk_types::types::Convention::SyscallI386
                     } else {
-                        velk_types::types::Convention::SyscallX86
+                        vlk_types::types::Convention::SyscallX86
                     },
                     None,
                 ),

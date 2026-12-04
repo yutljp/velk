@@ -4,9 +4,9 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use serde_json::json;
-use velk::error::{Error, Result};
-use velk::sigs::Database;
-use velk::{mcp, script};
+use vlk::error::{Error, Result};
+use vlk::sigs::Database;
+use vlk::{mcp, script};
 
 use super::Command;
 use crate::terminal::{Language, Terminal};
@@ -17,10 +17,10 @@ fn compare_binaries(
     other: &Path,
     project: Option<&Path>,
     other_project: Option<&Path>,
-    input_options: &velk::service::OpenOptions,
+    input_options: &vlk::service::OpenOptions,
     carry_annotations: bool,
-    signature_options: &velk::service::SignatureOptions,
-) -> Result<velk::compare::Report> {
+    signature_options: &vlk::service::SignatureOptions,
+) -> Result<vlk::compare::Report> {
     let mut first = match crate::open_binary(path, project, input_options, signature_options) {
         Ok(binary) => binary,
         Err(error) => return Err(error),
@@ -30,15 +30,15 @@ fn compare_binaries(
             Ok(binary) => binary,
             Err(error) => return Err(error),
         };
-    velk::compare::compare(&mut first, &mut second, carry_annotations, None)
+    vlk::compare::compare(&mut first, &mut second, carry_annotations, None)
 }
 
 pub(crate) fn run(
     command: Command,
     project: Option<&Path>,
-    input_options: &velk::service::OpenOptions,
+    input_options: &vlk::service::OpenOptions,
     decode_strings: bool,
-    signature_options: &velk::service::SignatureOptions,
+    signature_options: &vlk::service::SignatureOptions,
 ) -> Result<ExitCode> {
     match command {
         Command::Api { topic } => {
@@ -49,7 +49,7 @@ pub(crate) fn run(
             } else if let Some((_, text)) = mcp::TOPICS.iter().find(|(name, _)| *name == topic) {
                 print!("{text}");
             } else {
-                eprintln!("error: unknown API topic {topic:?}; use velk --api-docs to list topics");
+                eprintln!("error: unknown API topic {topic:?}; use vlk --api-docs to list topics");
                 return Ok(ExitCode::FAILURE);
             }
         }
@@ -75,7 +75,7 @@ pub(crate) fn run(
                         Ok(binary) => binary,
                         Err(error) => return Err(error),
                     };
-                match velk::similar::search(&mut binary, addr, &mut destination, limit, None) {
+                match vlk::similar::search(&mut binary, addr, &mut destination, limit, None) {
                     Ok(report) => report,
                     Err(error) => return Err(error),
                 }
@@ -141,7 +141,7 @@ pub(crate) fn run(
                 };
             }
             if opaque {
-                let report = match velk::symbolic::branch_feasibility(&binary, &start, &options) {
+                let report = match vlk::symbolic::branch_feasibility(&binary, &start, &options) {
                     Ok(report) => report,
                     Err(error) => return Err(error),
                 };
@@ -149,9 +149,9 @@ pub(crate) fn run(
                 return Ok(ExitCode::SUCCESS);
             }
             let result = if options.returns.is_some() {
-                velk::symbolic::solve(&binary, &start, &options)
+                vlk::symbolic::solve(&binary, &start, &options)
             } else {
-                velk::symbolic::explore(&binary, &start, &options)
+                vlk::symbolic::explore(&binary, &start, &options)
             };
             let report = match result {
                 Ok(report) => report,
@@ -181,16 +181,16 @@ pub(crate) fn run(
                 Ok(binary) => binary,
                 Err(error) => return Err(error),
             };
-            let options: velk::emulation::Options = match options {
+            let options: vlk::emulation::Options = match options {
                 Some(text) => match serde_json::from_str(&text) {
                     Ok(options) => options,
                     Err(error) => {
                         return Err(Error::Emulation(format!("invalid options: {error}")));
                     }
                 },
-                None => velk::emulation::Options::default(),
+                None => vlk::emulation::Options::default(),
             };
-            let report = match velk::emulation::run(&binary, &start, &options, None) {
+            let report = match vlk::emulation::run(&binary, &start, &options, None) {
                 Ok(report) => report,
                 Err(error) => return Err(error),
             };
@@ -213,7 +213,7 @@ pub(crate) fn run(
                     Ok(binary) => binary,
                     Err(error) => return Err(error),
                 };
-            match velk::xrefs::query::run(&mut binary, query, None) {
+            match vlk::xrefs::query::run(&mut binary, query, None) {
                 Ok(value) => {
                     use std::io::Write;
                     // A listing has millions of lines, and standard output
@@ -345,7 +345,7 @@ pub(crate) fn run(
                 println!("{}", json!(listing));
                 return Ok(ExitCode::SUCCESS);
             }
-            let lines = velk::disasm::format_lines(&listing);
+            let lines = vlk::disasm::format_lines(&listing);
             if Terminal::stdout().interactive() {
                 let code: String = lines.iter().map(|line| format!("{line}\n")).collect();
                 cli_output::print_code(&binary, addr, &function, &code, Language::Disassembly);
@@ -383,7 +383,7 @@ pub(crate) fn run(
                     Err(error) => return Err(error),
                 }
             } else {
-                match velk::sigs::build(&path, None) {
+                match vlk::sigs::build(&path, None) {
                     Ok(database) => database,
                     Err(error) => return Err(error),
                 }
@@ -419,7 +419,7 @@ pub(crate) fn run(
             }
         }
         Command::Serve => {
-            if let Err(error) = velk::serve::serve() {
+            if let Err(error) = vlk::serve::serve() {
                 return Err(error);
             }
         }
@@ -429,7 +429,7 @@ pub(crate) fn run(
 
 /// Prints the candidates of a similarity search with the evidence for each, and
 /// then the functions that could not be compared.
-fn print_similar(report: &velk::similar::Report) {
+fn print_similar(report: &vlk::similar::Report) {
     for candidate in &report.matches {
         println!(
             "{:.6}  0x{:x}  {}",
@@ -454,14 +454,11 @@ fn print_similar(report: &velk::similar::Report) {
 
 /// Reads symbolic options from `text` and lets the options given on the command
 /// line replace the ones that they set.
-fn overlay_options(
-    text: &str,
-    options: velk::symbolic::Options,
-) -> Result<velk::symbolic::Options> {
-    let mut parsed: velk::symbolic::Options = match serde_json::from_str(text) {
+fn overlay_options(text: &str, options: vlk::symbolic::Options) -> Result<vlk::symbolic::Options> {
+    let mut parsed: vlk::symbolic::Options = match serde_json::from_str(text) {
         Ok(parsed) => parsed,
         Err(error) => {
-            return Err(velk::error::Error::Symbolic(format!(
+            return Err(vlk::error::Error::Symbolic(format!(
                 "invalid symbolic options: {error}"
             )));
         }
@@ -483,7 +480,7 @@ fn overlay_options(
 
 /// Prints a symbolic exploration as text: the reason it stopped, the inputs it
 /// found, and the path it took. Fails when an input memory address is not valid.
-fn print_exploration(report: &velk::symbolic::Report) -> Result<()> {
+fn print_exploration(report: &vlk::symbolic::Report) -> Result<()> {
     println!("{} ({} states)", report.reason, report.paths);
     if let Some(inputs) = &report.inputs {
         print_symbolic_bytes("stdin", &inputs.stdin);
@@ -501,9 +498,9 @@ fn print_exploration(report: &velk::symbolic::Report) -> Result<()> {
         let mut previous = None;
         let mut bytes = Vec::new();
         let mut memory: Vec<_> = inputs.memory.iter().collect();
-        memory.sort_by_key(|(address, _)| velk::addr::parse(address));
+        memory.sort_by_key(|(address, _)| vlk::addr::parse(address));
         for (address, byte) in memory {
-            let Some(address) = velk::addr::parse(address) else {
+            let Some(address) = vlk::addr::parse(address) else {
                 return Err(Error::Symbolic(format!(
                     "invalid input memory address: {address}"
                 )));
@@ -538,7 +535,7 @@ fn print_exploration(report: &velk::symbolic::Report) -> Result<()> {
 
 /// Prints the result of an emulation as text: why it stopped, its output, the
 /// files it wrote and the memory it was asked to read.
-fn print_emulation(report: &velk::emulation::Report) {
+fn print_emulation(report: &vlk::emulation::Report) {
     println!(
         "Stop: {} at {}\nReturn: {}",
         report.reason, report.address, report.return_value
@@ -557,7 +554,7 @@ fn print_emulation(report: &velk::emulation::Report) {
 
 /// Prints indicators grouped by kind, each with its sources and the places
 /// that refer to it.
-fn print_indicators(indicators: Vec<velk::iocs::Indicator>) {
+fn print_indicators(indicators: Vec<vlk::iocs::Indicator>) {
     let mut current = String::new();
     for indicator in indicators {
         if current != indicator.kind {
@@ -568,8 +565,8 @@ fn print_indicators(indicators: Vec<velk::iocs::Indicator>) {
         for reference in indicator.references {
             println!(
                 "    function {} at {}",
-                velk::addr::format(reference.function),
-                velk::addr::format(reference.address)
+                vlk::addr::format(reference.function),
+                vlk::addr::format(reference.address)
             );
         }
     }
@@ -579,7 +576,7 @@ fn print_indicators(indicators: Vec<velk::iocs::Indicator>) {
 /// is named or one is `*`, otherwise those named. A `main` that was not
 /// identified gives the entry function, with a note.
 fn decompile_addresses(
-    binary: &velk::service::Binary,
+    binary: &vlk::service::Binary,
     functions: &[String],
     json: bool,
 ) -> Result<Vec<u64>> {

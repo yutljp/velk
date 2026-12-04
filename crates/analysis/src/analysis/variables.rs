@@ -4,8 +4,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use crate::analysis::typing::SignEvidence;
 use crate::analysis::widths::Narrow;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
-use velk_types::types::{CType, Precision};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Operation, Stmt};
+use vlk_types::types::{CType, Precision};
 
 /// Keep layout inference untyped; choose byte pointers only for the final expressions.
 #[derive(Clone, Copy)]
@@ -75,7 +75,7 @@ pub fn variable_types(
             } if dest.width == 64 => {}
             Stmt::Store { value, .. } => integer_reads(value, &mut integer_copies),
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Atomic { .. },
+                instruction: vlk_ir::ir::MachineInstruction::Atomic { .. },
                 inputs,
                 ..
             } => {
@@ -98,7 +98,7 @@ pub fn variable_types(
             Stmt::Assign { dest, value, .. } => {
                 uses.seen.insert(dest.index);
                 let mut dependencies = HashSet::new();
-                velk_ir::ir::visit::expr_reads(value, &mut dependencies);
+                vlk_ir::ir::visit::expr_reads(value, &mut dependencies);
                 uses.dependencies
                     .entry(dest.index)
                     .or_default()
@@ -152,7 +152,7 @@ pub fn variable_types(
                 outputs,
                 ..
             } => {
-                if let velk_ir::ir::MachineInstruction::Atomic { width, .. } = instruction
+                if let vlk_ir::ir::MachineInstruction::Atomic { width, .. } = instruction
                     && let Some(addr) = inputs.first()
                 {
                     uses.address(addr, *width);
@@ -228,7 +228,7 @@ pub fn variable_types(
     let mut types = BTreeMap::new();
     let mut ints = HashSet::new();
     for &index in &uses.seen {
-        if !velk_ir::ir::is_temp(index) {
+        if !vlk_ir::ir::is_temp(index) {
             continue;
         }
         let ty = if let Some(Some(precision)) = uses.floats.get(&index) {
@@ -267,7 +267,7 @@ pub fn variable_types(
                     if given.is_pointer()
                         && (given.pointee_struct().is_some()
                             || !uses.derived.get(&index).is_some_and(|sources| {
-                                sources.contains(&velk_arch::arch::stack_pointer(ir.isa))
+                                sources.contains(&vlk_arch::arch::stack_pointer(ir.isa))
                             })) =>
                 {
                     given.clone()
@@ -295,7 +295,7 @@ pub fn variable_types(
                 .filter(|param| param.ty.is_pointer())
                 .map(|param| param.index),
         )
-        .chain([velk_arch::arch::stack_pointer(ir.isa)])
+        .chain([vlk_arch::arch::stack_pointer(ir.isa)])
         .collect();
     let narrowed = crate::analysis::widths::narrow_variables(ir, &ints, narrow, &pointers);
     for index in ints {
@@ -346,7 +346,7 @@ fn derived_structure(ir: &FunctionIr, index: u16) -> Option<CType> {
         .iter()
         .flat_map(|block| &block.stmts)
         .filter(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
+            vlk_ir::ir::visit::statement_registers(stmt)
                 .0
                 .contains(&index)
         });
@@ -430,7 +430,7 @@ fn is_multiple_of_size(expr: &Expr, size: u64) -> bool {
 }
 
 pub fn literal_offsets(ir: &FunctionIr) -> HashSet<u16> {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let statements = || ir.blocks.iter().flat_map(|block| &block.stmts);
     let mut known: HashSet<u16> = statements()
         .filter_map(|stmt| match stmt {
@@ -541,7 +541,7 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
         {
             *loads.entry(key).or_default() += 1;
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             count_loads(child, field, loads);
         }
     }
@@ -587,7 +587,7 @@ pub fn pointer_fields(ir: &mut FunctionIr, types: &BTreeMap<u16, CType>) {
     }
     for structure in &mut ir.structures {
         // A field sharing its cell with others is a member of a union.
-        let shared: HashSet<u64> = velk_types::types::unions::cells(&structure.fields)
+        let shared: HashSet<u64> = vlk_types::types::unions::cells(&structure.fields)
             .into_iter()
             .filter(|(_, _, fields)| fields.len() > 1)
             .flat_map(|(_, _, fields)| fields.into_iter().map(|(offset, _)| offset))
@@ -619,7 +619,7 @@ fn integer_reads(expr: &Expr, reads: &mut HashSet<u16>) {
             reads.insert(*index);
         }
         other => {
-            for child in velk_ir::ir::visit::children(other) {
+            for child in vlk_ir::ir::visit::children(other) {
                 integer_reads(child, reads);
             }
         }
@@ -644,7 +644,7 @@ fn compatible_type(used: CType, given: &CType, narrow: bool, arithmetic: Pointer
         return given.clone();
     }
     if given.is_pointer() {
-        let vague = velk_prototypes::prototypes::void_pointer(given) && used.is_pointer();
+        let vague = vlk_prototypes::prototypes::void_pointer(given) && used.is_pointer();
         return if narrow || arithmetic || vague {
             used
         } else {
@@ -808,7 +808,7 @@ impl Uses {
     }
 
     fn address(&mut self, addr: &Expr, width: u8) {
-        velk_ir::ir::visit::expr_reads(addr, &mut self.address_values);
+        vlk_ir::ir::visit::expr_reads(addr, &mut self.address_values);
         if let Some(base) = base(addr) {
             self.addresses.entry(base).or_default().push(width);
         }
@@ -831,8 +831,8 @@ impl Uses {
             }
             Expr::Bin { op, lhs, rhs } => {
                 if matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
-                    velk_ir::ir::visit::expr_reads(lhs, &mut self.wrapping);
-                    velk_ir::ir::visit::expr_reads(rhs, &mut self.wrapping);
+                    vlk_ir::ir::visit::expr_reads(lhs, &mut self.wrapping);
+                    vlk_ir::ir::visit::expr_reads(rhs, &mut self.wrapping);
                 }
                 if matches!(op, BinOp::Shr | BinOp::Sar)
                     && matches!(rhs.as_ref(), Expr::Const(shift) if *shift >= 32 && *shift < 64)
@@ -876,7 +876,7 @@ impl Uses {
             }
             _ => {}
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             self.walk(child);
         }
     }

@@ -6,15 +6,15 @@
 0x2102cc 60 short_circuit symtab,dwarf,unwind
 0x210308 156 skip_negatives symtab,dwarf,unwind
 0x2103a4 136 find_pair symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint32_t g_200120[]; /* address: 0x200120 */
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -27,8 +27,8 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_max_lanes32
-#define VELK_max_lanes32
+#ifndef VLK_max_lanes32
+#define VLK_max_lanes32
 static inline uint64_t max_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -41,8 +41,8 @@ static inline uint64_t max_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-#ifndef VELK_sum_lanes32
-#define VELK_sum_lanes32
+#ifndef VLK_sum_lanes32
+#define VLK_sum_lanes32
 static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -51,11 +51,11 @@ static inline uint64_t sum_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2101d4 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x2101d4 */
+/* vlk pseudo-C: matrix_trace @ 0x2101d4 */
 int matrix_trace(int *m, int n) {
     if (n < 1) {
         return 0;
@@ -110,7 +110,7 @@ fn matrix_trace @ 0x2101d4 (size 100)
 
 == 0x210238 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x210238 */
+/* vlk pseudo-C: cleanup_on_error @ 0x210238 */
 int cleanup_on_error(int a, int b, int *out) {
     if ((a & 0x80000000) != 0 || b == 0) {
         return -1;
@@ -140,7 +140,7 @@ fn cleanup_on_error @ 0x210238 (size 32)
 
 == 0x210258 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x210258 */
+/* vlk pseudo-C: fallthrough @ 0x210258 */
 /* ref: 0x200120 .rodata */
 int fallthrough(int x) {
     if ((uint32_t)x > 3) {
@@ -165,7 +165,7 @@ fn fallthrough @ 0x210258 (size 32)
 
 == 0x210278 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x210278 */
+/* vlk pseudo-C: sparse @ 0x210278 */
 int sparse(int x) {
     if (x > 0x3e7) {
         switch (x) {
@@ -218,7 +218,7 @@ fn sparse @ 0x210278 (size 84)
 
 == 0x2102cc short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x2102cc */
+/* vlk pseudo-C: short_circuit @ 0x2102cc */
 int short_circuit(int *p, int n) {
     if (p == 0 || n < 1) {
         return 0;
@@ -253,7 +253,7 @@ fn short_circuit @ 0x2102cc (size 60)
 
 == 0x210308 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x210308 */
+/* vlk pseudo-C: skip_negatives @ 0x210308 */
 int skip_negatives(int *p, int n) {
     uint64_t v2;
     int32_t v3;
@@ -270,8 +270,8 @@ int skip_negatives(int *p, int n) {
         v2 = (uint32_t)n & 0x7ffffff8;
         uint64_t v9 = v2;
         do {
-            struct velk_vector vector = { .low.u64 = v8[-2], .high.u64 = v8[-1] };
-            struct velk_vector vector_2 = { .low.u64 = *v8, .high.u64 = v8[1] };
+            struct vlk_vector vector = { .low.u64 = v8[-2], .high.u64 = v8[-1] };
+            struct vlk_vector vector_2 = { .low.u64 = *v8, .high.u64 = v8[1] };
             v9 -= 8;
             v8 += 0x4;
             v4 = add_lanes32(max_lanes32(vector.low.u64, 0), v4);
@@ -353,7 +353,7 @@ fn skip_negatives @ 0x210308 (size 156)
 
 == 0x2103a4 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x2103a4 */
+/* vlk pseudo-C: find_pair @ 0x2103a4 */
 int find_pair(int *p, int n, int target) {
     uint64_t v7;
 

@@ -2,11 +2,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_base::error::LiftError;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
+use vlk_base::error::LiftError;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
 
 use super::carry::{self, Carried, Exit, drop_unread_compare_operands, finish_block};
 use super::machine::{Decoded, Machine};
@@ -320,7 +320,7 @@ fn build<M: Machine>(
         let from = from.min(stmts.len());
         for stmt in &mut stmts[from..] {
             if !matches!(stmt, Stmt::Assign { dest, .. }
-                if velk_ir::ir::is_temp(dest.index) || dest.index == execution::ADDRESS)
+                if vlk_ir::ir::is_temp(dest.index) || dest.index == execution::ADDRESS)
             {
                 stmt.set_origin(Some(origin));
             }

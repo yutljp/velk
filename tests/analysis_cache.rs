@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
-use velk::service::OpenOptions;
-use velk::service::{Binary, CacheLocation};
+use vlk::service::OpenOptions;
+use vlk::service::{Binary, CacheLocation};
 
 fn cache_test_directory(name: &str) -> PathBuf {
     let path = common::root()
@@ -27,11 +27,11 @@ fn options(path: &Path) -> OpenOptions {
 }
 
 fn list_functions_cli(path: &Path, cache: &str) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_velk"))
+    Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--cache", cache, "--functions", "--json"])
         .arg(path)
         .output()
-        .expect("running velk")
+        .expect("running vlk")
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn cached_c_and_navigation_match_uncached_results_on_every_architecture() {
         for operation in ["--decompile", "--xrefs"] {
             let mut results = Vec::new();
             for selection in ["off", cache.to_str().unwrap()] {
-                let result = Command::new(env!("CARGO_BIN_EXE_velk"))
+                let result = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .args([operation, "--cache", selection])
                     .arg(&path)
                     .arg(format!("0x{address:x}"))
@@ -207,7 +207,7 @@ fn cli_handles_damage_parallel_writers_and_disabled_cache() {
     fs::remove_file(&path).unwrap();
     for _ in 0..6 {
         children.push(
-            Command::new(env!("CARGO_BIN_EXE_velk"))
+            Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["--cache", path_text, "--functions", "--json"])
                 .arg(&binary)
                 .stdout(Stdio::piped())
@@ -234,16 +234,16 @@ fn cli_handles_damage_parallel_writers_and_disabled_cache() {
             .ends_with(".tmp")
     }));
     let disabled = directory.join("disabled.json");
-    let result = Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env("VELK_CACHE", &disabled)
+    let result = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env("VLK_CACHE", &disabled)
         .args(["--cache", "off", "--functions", "--json"])
         .arg(&binary)
         .output()
         .unwrap();
     assert!(result.status.success());
     assert!(!disabled.exists());
-    let result = Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env("VELK_CACHE", &disabled)
+    let result = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env("VLK_CACHE", &disabled)
         .args(["--functions", "--json"])
         .arg(&binary)
         .output()
@@ -251,12 +251,12 @@ fn cli_handles_damage_parallel_writers_and_disabled_cache() {
     assert!(result.status.success());
     assert!(disabled.exists());
     assert_eq!(result.stdout, expected.stdout);
-    let default_path = binary.with_file_name("input.o.velk-cache");
+    let default_path = binary.with_file_name("input.o.vlk-cache");
     let _ = fs::remove_file(&default_path);
     assert!(list_functions_cli(&binary, "off").status.success());
     assert!(!default_path.exists());
-    let result = Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env_remove("VELK_CACHE")
+    let result = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env_remove("VLK_CACHE")
         .arg("--functions")
         .arg(&binary)
         .output()
@@ -290,27 +290,27 @@ fn javascript_and_mcp_use_the_same_cache_options() {
     let path = common::fixtures_dir().join("tail_calls.o");
     let cache = directory.join("script.json");
     let code = format!(
-        "const b = velk.open({}, {{cache:{}}}); b.getFunction('tail_one').decompile()",
+        "const b = vlk.open({}, {{cache:{}}}); b.getFunction('tail_one').decompile()",
         json!(path),
         json!(cache)
     );
     let script = directory.join("query.js");
     fs::write(&script, &code).unwrap();
-    let javascript = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let javascript = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--run")
         .arg(&script)
         .output()
         .unwrap();
     assert!(javascript.status.success(), "{javascript:?}");
     assert!(cache.exists());
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":code}}});
+    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":code}}});
     writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
     let result = child.wait_with_output().unwrap();
     assert!(result.status.success(), "{result:?}");
@@ -328,13 +328,13 @@ fn javascript_and_mcp_use_the_same_cache_options() {
     fs::write(
         &script,
         format!(
-            "velk.open({}, {{cache:false}}).getFunction('tail_one').decompile()",
+            "vlk.open({}, {{cache:false}}).getFunction('tail_one').decompile()",
             json!(path)
         ),
     )
     .unwrap();
-    let disabled = Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env("VELK_CACHE", &cache)
+    let disabled = Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env("VLK_CACHE", &cache)
         .arg("--run")
         .arg(&script)
         .output()
@@ -357,7 +357,7 @@ fn documentation_examples_run_with_the_documented_precedence() {
         &source_path,
         "int main(void) { return 0; }\n",
     );
-    let executable = env!("CARGO_BIN_EXE_velk");
+    let executable = env!("CARGO_BIN_EXE_vlk");
     let docs = fs::read_to_string(common::root().join("docs/ANALYSIS_CACHE.md")).unwrap();
     let shell = docs
         .split("```sh\n")
@@ -367,11 +367,11 @@ fn documentation_examples_run_with_the_documented_precedence() {
         .next()
         .unwrap();
     for line in shell.lines() {
-        let line = line.replace("velk --", &format!("'{executable}' --"));
+        let line = line.replace("vlk --", &format!("'{executable}' --"));
         let result = Command::new("sh")
             .args(["-lc", &line])
             .current_dir(&directory)
-            .env_remove("VELK_CACHE")
+            .env_remove("VLK_CACHE")
             .output()
             .unwrap();
         assert!(result.status.success(), "{line}: {result:?}");
@@ -479,26 +479,26 @@ fn mcp_tools_forward_explicit_cache_selection() {
     let directory = cache_test_directory("mcp-tools");
     let path = common::fixtures_dir().join("tail_calls.o");
     let disabled = directory.join("disabled.cache");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
-        .env("VELK_CACHE", &disabled)
+        .env("VLK_CACHE", &disabled)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let mut input = child.stdin.take().unwrap();
-    for (index, name) in ["velk_classes", "velk_emulate"].into_iter().enumerate() {
+    for (index, name) in ["vlk_classes", "vlk_emulate"].into_iter().enumerate() {
         let cache = directory.join(format!("{index}.cache"));
         let mut arguments = json!({"path":path,"cache":cache});
-        if name == "velk_emulate" {
+        if name == "vlk_emulate" {
             arguments["start"] = json!("tail_one");
             arguments["options"] = json!({"arguments":[5]});
         }
         let request = json!({"jsonrpc":"2.0","id":index,"method":"tools/call","params":{"name":name,"arguments":arguments}});
         writeln!(input, "{request}").unwrap();
     }
-    let request = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"velk_classes","arguments":{"path":path,"cache":false}}});
+    let request = json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"vlk_classes","arguments":{"path":path,"cache":false}}});
     writeln!(input, "{request}").unwrap();
     drop(input);
     let result = child.wait_with_output().unwrap();

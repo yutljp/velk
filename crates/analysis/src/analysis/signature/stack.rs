@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Expr, Stmt};
-use velk_types::types::Convention;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_types::types::Convention;
 
 /// What the body uses of the caller's frame past the register arguments.
 #[derive(Default)]
@@ -77,10 +77,10 @@ pub(super) fn stack_arguments(
     }
     let caller = CallerFrame {
         isa,
-        sp: velk_arch::arch::stack_pointer(isa),
-        fp: velk_arch::arch::frame_pointer(isa),
+        sp: vlk_arch::arch::stack_pointer(isa),
+        fp: vlk_arch::arch::frame_pointer(isa),
         start,
-        slot_bytes: i64::from(velk_arch::arch::pointer_bytes(isa)),
+        slot_bytes: i64::from(vlk_arch::arch::pointer_bytes(isa)),
         go_assembly: convention.go_assembly(),
         tracks_writes: matches!(
             convention,
@@ -116,12 +116,12 @@ fn based(expr: &Expr, i386: bool) -> Option<(u16, i64)> {
     match expr {
         Expr::Reg { index, width: 64 } => Some((*index, 0)),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } if i386 && matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => based(lhs, i386),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sub,
+            op: vlk_ir::ir::BinOp::Sub,
             lhs,
             rhs,
         } if i386 => match rhs.as_ref() {
@@ -130,7 +130,7 @@ fn based(expr: &Expr, i386: bool) -> Option<(u16, i64)> {
             _ => None,
         },
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Add,
+            op: vlk_ir::ir::BinOp::Add,
             lhs,
             rhs,
         } => match rhs.as_ref() {
@@ -147,7 +147,7 @@ fn all_loads<'a>(expr: &'a Expr, out: &mut Vec<(&'a Expr, u8)>) {
     if let Expr::Load { addr, width, .. } = expr {
         out.push((addr, *width));
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         all_loads(child, out);
     }
 }
@@ -212,7 +212,7 @@ impl CallerFrame {
         let (base, delta) = match expr {
             Expr::Reg { .. }
             | Expr::Bin {
-                op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::And,
                 ..
             } => {
                 let Some(base) = based(expr, self.isa == Isa::I386) else {
@@ -221,7 +221,7 @@ impl CallerFrame {
                 base
             }
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Sub,
+                op: vlk_ir::ir::BinOp::Sub,
                 lhs,
                 rhs,
             } => match (lhs.as_ref(), rhs.as_ref()) {
@@ -301,7 +301,7 @@ impl CallerFrame {
                 written[byte / 8] |= 1 << (byte % 8);
             }
         }
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             held.remove(&register);
             if self.tracked(register) {
                 frame.remove(&register);
@@ -342,7 +342,7 @@ impl CallerFrame {
         entries.queued[0] = true;
         let graph: Vec<_> = (0..blocks.len())
             .map(|index| {
-                velk_ir::ir::cfg::block_successors_with_exceptions(blocks, index, landing_pads)
+                vlk_ir::ir::cfg::block_successors_with_exceptions(blocks, index, landing_pads)
             })
             .collect();
         let all: Vec<_> = (0..blocks.len()).collect();
@@ -450,7 +450,7 @@ impl CallerFrame {
                 }
                 Stmt::Call { .. } if self.go_assembly && effects => {
                     uses.handed.extend(
-                        velk_ir::ir::visit::statement_registers(stmt)
+                        vlk_ir::ir::visit::statement_registers(stmt)
                             .1
                             .iter()
                             .filter_map(|register| frame.get(register))

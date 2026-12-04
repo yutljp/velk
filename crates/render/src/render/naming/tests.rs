@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_types::types::{CType, Definition, Member, Param, Structure};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_types::types::{CType, Definition, Member, Param, Structure};
 
 fn address(offset: u64) -> Expr {
     if offset == 0 {
@@ -355,7 +355,7 @@ fn boolean_array_and_aggregate_storage_keeps_raw_accesses() {
 fn float_locals_keep_the_bits_of_different_precision_and_partial_stores() {
     let slot = Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const((-8i64) as u64));
     let float_sum = |precision, one| Expr::Apply {
-        op: velk_ir::ir::Operation::FloatAdd(precision),
+        op: vlk_ir::ir::Operation::FloatAdd(precision),
         args: vec![Expr::Const(one), Expr::Const(0)],
     };
     for (width, value, expected) in [
@@ -381,7 +381,7 @@ fn float_locals_keep_the_bits_of_different_precision_and_partial_stores() {
             },
             Stmt::Ret {
                 value: Expr::Apply {
-                    op: velk_ir::ir::Operation::FloatAdd(Precision::Single),
+                    op: vlk_ir::ir::Operation::FloatAdd(Precision::Single),
                     args: vec![
                         Expr::Load {
                             addr: Box::new(slot.clone()),
@@ -427,7 +427,7 @@ fn aggregate_stack_parameters_keep_access_widths_and_unknown_offsets() {
         "uint32_t value; uint32_t next;",
     );
     ir.params.clear();
-    ir.stack_params = vec![velk_types::types::StackParam {
+    ir.stack_params = vec![vlk_types::types::StackParam {
         offset: 8,
         size: 8,
         name: "arg".to_owned(),
@@ -452,7 +452,7 @@ fn a_float_read_of_aggregate_stack_storage_reinterprets_the_loaded_bits() {
     let mut ir = declared_member(
         vec![Stmt::Ret {
             value: Expr::Apply {
-                op: velk_ir::ir::Operation::FloatAdd(Precision::Single),
+                op: vlk_ir::ir::Operation::FloatAdd(Precision::Single),
                 args: vec![
                     Expr::Load {
                         addr: Box::new(Expr::bin(BinOp::Add, Expr::reg(4, 64), Expr::Const(8))),
@@ -470,7 +470,7 @@ fn a_float_read_of_aggregate_stack_storage_reinterprets_the_loaded_bits() {
     );
     ir.params.clear();
     ir.ret_type = CType::Named("float".to_owned());
-    ir.stack_params = vec![velk_types::types::StackParam {
+    ir.stack_params = vec![vlk_types::types::StackParam {
         offset: 8,
         size: 4,
         name: "arg".to_owned(),
@@ -493,7 +493,7 @@ fn an_integer_read_of_a_float_local_uses_its_memory_bits() {
             addr: slot.clone(),
             width: 4,
             value: Expr::Apply {
-                op: velk_ir::ir::Operation::FloatAdd(Precision::Single),
+                op: vlk_ir::ir::Operation::FloatAdd(Precision::Single),
                 args: vec![Expr::Const(u64::from(1.0f32.to_bits())), Expr::Const(0)],
             },
             at: None,

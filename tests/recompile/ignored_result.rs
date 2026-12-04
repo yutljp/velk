@@ -54,12 +54,12 @@ fn check_result(debug: bool) {
         .ir
         .clone();
     ir.name = Some("returned_byte".into());
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(effect, "effect".into())].into(),
         function_returns: [(effect, CType::Void)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert_ne!(ir.ret_type, CType::Void, "{code}");
     assert!(code.contains("return (int8_t)"), "{code}");
     assert_eq!(ir.params.len(), 1, "{code}");

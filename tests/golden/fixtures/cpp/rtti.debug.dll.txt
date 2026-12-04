@@ -48,7 +48,7 @@
 0x180001670 16 ??_7type_info@@6B@ symtab,plt
 0x180001680 16 __CxxFrameHandler3 symtab,plt
 0x180001690 6 ?imported_value@@YAHH@Z plt
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct Root { uint8_t gap_0x0[0x8]; int number; uint8_t gap_0xc[0x4]; };
@@ -83,12 +83,12 @@ uint64_t _other_Multiple__UEBAHXZ();
 uint64_t _value_Single__UEBAHXZ();
 uint64_t _value_Virtual__UEBAHXZ();
 uint64_t dispatch();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 ??0Root@@QEAA@H@Z
 -- decompile
 /* C++ object initialization or destruction: Root vtable at 0x180002008. */
-/* velk pseudo-C: ??0Root@@QEAA@H@Z @ 0x180001000 */
+/* vlk pseudo-C: ??0Root@@QEAA@H@Z @ 0x180001000 */
 /* ref: 0x180002008 .rdata */
 void __0Root__QEAA_H_Z(struct Root *this, int value) {
     *(uint64_t *)(this) = (uintptr_t)(&___7Root__6B_);
@@ -110,7 +110,7 @@ fn ??0Root@@QEAA@H@Z @ 0x180001000 (size 32)
 
 == 0x180001020 ?value@Root@@UEBAHXZ
 -- decompile
-/* velk pseudo-C: ?value@Root@@UEBAHXZ @ 0x180001020 */
+/* vlk pseudo-C: ?value@Root@@UEBAHXZ @ 0x180001020 */
 struct Root { uint8_t gap_0x0[0x8]; int number; uint8_t gap_0xc[0x4]; };
 void _value_Root__UEBAHXZ(struct Root *this) {
     int32_t v1 = this->number;
@@ -129,7 +129,7 @@ fn ?value@Root@@UEBAHXZ @ 0x180001020 (size 16)
 
 == 0x180001030 ??1Root@@UEAA@XZ
 -- decompile
-/* velk pseudo-C: ??1Root@@UEAA@XZ @ 0x180001030 */
+/* vlk pseudo-C: ??1Root@@UEAA@XZ @ 0x180001030 */
 void __1Root__UEAA_XZ(struct Root *this) {
 }
 -- signature
@@ -146,7 +146,7 @@ fn ??1Root@@UEAA@XZ @ 0x180001030 (size 16)
 == 0x180001040 ??0Single@@QEAA@H@Z
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x180002028. */
-/* velk pseudo-C: ??0Single@@QEAA@H@Z @ 0x180001040 */
+/* vlk pseudo-C: ??0Single@@QEAA@H@Z @ 0x180001040 */
 /* ref: 0x180002028 .rdata */
 void __0Single__QEAA_H_Z(struct Single *this, int value) {
     __0Root__QEAA_H_Z(this, value);
@@ -168,7 +168,7 @@ fn ??0Single@@QEAA@H@Z @ 0x180001040 (size 32)
 
 == 0x180001060 ?value@Single@@UEBAHXZ
 -- decompile
-/* velk pseudo-C: ?value@Single@@UEBAHXZ @ 0x180001060 */
+/* vlk pseudo-C: ?value@Single@@UEBAHXZ @ 0x180001060 */
 void _value_Single__UEBAHXZ(struct Single *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this + 0x8);
 }
@@ -187,7 +187,7 @@ fn ?value@Single@@UEBAHXZ @ 0x180001060 (size 16)
 == 0x180001070 ??1Single@@UEAA@XZ
 -- decompile
 /* C++ object initialization or destruction: Single vtable at 0x180002028. */
-/* velk pseudo-C: ??1Single@@UEAA@XZ @ 0x180001070 */
+/* vlk pseudo-C: ??1Single@@UEAA@XZ @ 0x180001070 */
 /* ref: 0x180002028 .rdata */
 /* ref: 0x1800030e0 .data */
 void __1Single__UEAA_XZ(struct Single *this) {
@@ -210,7 +210,7 @@ fn ??1Single@@UEAA@XZ @ 0x180001070 (size 32)
 
 == 0x180001090 ?other@Other@@UEBAHXZ
 -- decompile
-/* velk pseudo-C: ?other@Other@@UEBAHXZ @ 0x180001090 */
+/* vlk pseudo-C: ?other@Other@@UEBAHXZ @ 0x180001090 */
 void _other_Other__UEBAHXZ(struct Other *this) {
 }
 -- signature
@@ -226,7 +226,7 @@ fn ?other@Other@@UEBAHXZ @ 0x180001090 (size 16)
 
 == 0x1800010a0 ??1Other@@UEAA@XZ
 -- decompile
-/* velk pseudo-C: ??1Other@@UEAA@XZ @ 0x1800010a0 */
+/* vlk pseudo-C: ??1Other@@UEAA@XZ @ 0x1800010a0 */
 void __1Other__UEAA_XZ(struct Other *this) {
 }
 -- signature
@@ -244,7 +244,7 @@ fn ??1Other@@UEAA@XZ @ 0x1800010a0 (size 16)
 -- decompile
 /* C++ object initialization or destruction: Multiple vtable at 0x180002048. */
 /* C++ object initialization or destruction: Multiple vtable at 0x180002068. */
-/* velk pseudo-C: ??0Multiple@@QEAA@H@Z @ 0x1800010b0 */
+/* vlk pseudo-C: ??0Multiple@@QEAA@H@Z @ 0x1800010b0 */
 /* ref: 0x180002048 .rdata */
 /* ref: 0x180002068 .rdata */
 void __0Multiple__QEAA_H_Z(struct Multiple *this, int value) {
@@ -272,7 +272,7 @@ fn ??0Multiple@@QEAA@H@Z @ 0x1800010b0 (size 52)
 
 == 0x1800010f0 ?value@Multiple@@UEBAHXZ
 -- decompile
-/* velk pseudo-C: ?value@Multiple@@UEBAHXZ @ 0x1800010f0 */
+/* vlk pseudo-C: ?value@Multiple@@UEBAHXZ @ 0x1800010f0 */
 void _value_Multiple__UEBAHXZ(struct Multiple *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this + 0x8);
 }
@@ -290,7 +290,7 @@ fn ?value@Multiple@@UEBAHXZ @ 0x1800010f0 (size 16)
 
 == 0x180001100 ?other@Multiple@@UEBAHXZ
 -- decompile
-/* velk pseudo-C: ?other@Multiple@@UEBAHXZ @ 0x180001100 */
+/* vlk pseudo-C: ?other@Multiple@@UEBAHXZ @ 0x180001100 */
 void _other_Multiple__UEBAHXZ(struct Multiple *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this - 0x8);
 }
@@ -308,7 +308,7 @@ fn ?other@Multiple@@UEBAHXZ @ 0x180001100 (size 16)
 
 == 0x180001110 ??1Multiple@@UEAA@XZ
 -- decompile
-/* velk pseudo-C: ??1Multiple@@UEAA@XZ @ 0x180001110 */
+/* vlk pseudo-C: ??1Multiple@@UEAA@XZ @ 0x180001110 */
 void __1Multiple__UEAA_XZ(struct Multiple *this) {
 }
 -- signature
@@ -325,7 +325,7 @@ fn ??1Multiple@@UEAA@XZ @ 0x180001110 (size 16)
 == 0x180001120 ??0Virtual@@QEAA@H@Z
 -- decompile
 /* C++ object initialization or destruction: Virtual vtable at 0x180002088. */
-/* velk pseudo-C: ??0Virtual@@QEAA@H@Z @ 0x180001120 */
+/* vlk pseudo-C: ??0Virtual@@QEAA@H@Z @ 0x180001120 */
 /* ref: 0x180002078 .rdata */
 /* ref: 0x180002088 .rdata */
 void __0Virtual__QEAA_H_Z(struct Virtual *this, int value, int is_most_derived) {
@@ -362,7 +362,7 @@ fn ??0Virtual@@QEAA@H@Z @ 0x180001120 (size 80)
 
 == 0x180001170 ?value@Virtual@@UEBAHXZ
 -- decompile
-/* velk pseudo-C: ?value@Virtual@@UEBAHXZ @ 0x180001170 */
+/* vlk pseudo-C: ?value@Virtual@@UEBAHXZ @ 0x180001170 */
 void _value_Virtual__UEBAHXZ(struct Virtual *this) {
     int32_t v1 = *(uint32_t *)((uint8_t *)this - 0x10) + *(uint32_t *)((uint8_t *)this + *(int32_t *)(*(uint64_t *)((uint8_t *)this - 0x18) + 0x4) - 0x10);
 }
@@ -380,7 +380,7 @@ fn ?value@Virtual@@UEBAHXZ @ 0x180001170 (size 16)
 
 == 0x180001180 ??1Virtual@@UEAA@XZ
 -- decompile
-/* velk pseudo-C: ??1Virtual@@UEAA@XZ @ 0x180001180 */
+/* vlk pseudo-C: ??1Virtual@@UEAA@XZ @ 0x180001180 */
 void __1Virtual__UEAA_XZ(struct Virtual *this) {
 }
 -- signature
@@ -396,7 +396,7 @@ fn ??1Virtual@@UEAA@XZ @ 0x180001180 (size 16)
 
 == 0x180001190 dispatch
 -- decompile
-/* velk pseudo-C: dispatch @ 0x180001190 */
+/* vlk pseudo-C: dispatch @ 0x180001190 */
 struct Root_vtable { uint64_t (*value)(); };
 struct Root_2 { struct Root_vtable *vtable; };
 int dispatch(struct Root *object) {
@@ -417,7 +417,7 @@ fn dispatch @ 0x180001190 (size 6)
 
 == 0x1800011a0 dispatch_multiple
 -- decompile
-/* velk pseudo-C: dispatch_multiple @ 0x1800011a0 */
+/* vlk pseudo-C: dispatch_multiple @ 0x1800011a0 */
 int dispatch_multiple(struct Multiple *object) {
     uint64_t *v1 = *(uint64_t **)((uint8_t *)object + 0x10);
     return ((uint64_t (*)())*v1)((uint8_t *)object + 0x10);
@@ -439,7 +439,7 @@ fn dispatch_multiple @ 0x1800011a0 (size 11)
 -- decompile
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x180002530. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
-/* velk pseudo-C: single @ 0x1800011b0 */
+/* vlk pseudo-C: single @ 0x1800011b0 */
 int single(int value) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x10]; int64_t f_10; } local_0; /* [sp-28] */
 
@@ -467,7 +467,7 @@ fn single @ 0x1800011b0 (size 63)
 
 == 0x1800011f0 ?dtor$2@?0?single@4HA
 -- decompile
-/* velk pseudo-C: ?dtor$2@?0?single@4HA @ 0x1800011f0 */
+/* vlk pseudo-C: ?dtor$2@?0?single@4HA @ 0x1800011f0 */
 void _dtor_2__0_single_4HA(int64_t a0, uint64_t a1) {
     __1Single__UEAA_XZ(a1 + 32);
 }
@@ -485,7 +485,7 @@ fn ?dtor$2@?0?single@4HA @ 0x1800011f0 (size 32)
 
 == 0x180001210 multiple
 -- decompile
-/* velk pseudo-C: multiple @ 0x180001210 */
+/* vlk pseudo-C: multiple @ 0x180001210 */
 int multiple(int value) {
     _Alignas(16) uint8_t local_0[0x10]; /* [sp-20] */
     _Alignas(16) uint8_t local_1[0x8]; /* [sp-10] */
@@ -513,7 +513,7 @@ fn multiple @ 0x180001210 (size 48)
 -- decompile
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x1800025a0. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
-/* velk pseudo-C: virtual_base @ 0x180001240 */
+/* vlk pseudo-C: virtual_base @ 0x180001240 */
 int virtual_base(int value) {
     _Alignas(16) struct __attribute__((packed)) { uint32_t *f_0; uint8_t gap_8[0x20]; int64_t f_28; } local_0; /* [sp-40] */
 
@@ -540,7 +540,7 @@ fn virtual_base @ 0x180001240 (size 78)
 
 == 0x180001290 ?dtor$2@?0?virtual_base@4HA
 -- decompile
-/* velk pseudo-C: ?dtor$2@?0?virtual_base@4HA @ 0x180001290 */
+/* vlk pseudo-C: ?dtor$2@?0?virtual_base@4HA @ 0x180001290 */
 void _dtor_2__0_virtual_base_4HA(int64_t a0, int64_t a1) {
     ___DVirtual__QEAAXXZ();
 }
@@ -564,7 +564,7 @@ fn ?dtor$2@?0?virtual_base@4HA @ 0x180001290 (size 32)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x18000260c. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 0]: catch handler at 0x1800012e0. */
-/* velk pseudo-C: catch_one @ 0x1800012b0 */
+/* vlk pseudo-C: catch_one @ 0x1800012b0 */
 /* ref: 0x180002488 .rdata */
 int catch_one(int value) {
     return ((int32_t)(_imported_value__YAHH_Z(value)));
@@ -586,7 +586,7 @@ fn catch_one @ 0x1800012b0 (size 36)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x18000260c. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 0]: catch handler at 0x1800012e0. */
-/* velk pseudo-C: ?catch$2@?0?catch_one@4HA @ 0x1800012e0 */
+/* vlk pseudo-C: ?catch$2@?0?catch_one@4HA @ 0x1800012e0 */
 int64_t _catch_2__0_catch_one_4HA(int64_t a0, struct S1 *a1) {
     a1->f_2c = *(uint32_t *)(a1->f_38);
     return 0x1800012cb;
@@ -616,7 +616,7 @@ fn ?catch$2@?0?catch_one@4HA @ 0x1800012e0 (size 36)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: catch_many @ 0x180001310 */
+/* vlk pseudo-C: catch_many @ 0x180001310 */
 /* ref: 0x180002488 .rdata */
 int catch_many(int value) {
     return ((int32_t)(_imported_value__YAHH_Z(value)));
@@ -640,7 +640,7 @@ fn catch_many @ 0x180001310 (size 36)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: ?catch$2@?0?catch_many@4HA @ 0x180001340 */
+/* vlk pseudo-C: ?catch$2@?0?catch_many@4HA @ 0x180001340 */
 int64_t _catch_2__0_catch_many_4HA(int64_t a0, struct S2 *a1) {
     a1->f_24 = *(uint32_t *)(a1->f_38) + 1;
     return 0x18000132b;
@@ -665,7 +665,7 @@ fn ?catch$2@?0?catch_many@4HA @ 0x180001340 (size 38)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: ?catch$3@?0?catch_many@4HA @ 0x180001370 */
+/* vlk pseudo-C: ?catch$3@?0?catch_many@4HA @ 0x180001370 */
 int64_t _catch_3__0_catch_many_4HA(int64_t a0, struct S3 *a1) {
     a1->f_24 = a1->f_34 + 2;
     return 0x18000132b;
@@ -690,7 +690,7 @@ fn ?catch$3@?0?catch_many@4HA @ 0x180001370 (size 36)
 /* C++ try states [0, 0]: catch handler at 0x180001340. */
 /* C++ try states [0, 0]: catch handler at 0x180001370. */
 /* C++ try states [0, 0]: catch handler at 0x1800013a0. */
-/* velk pseudo-C: ?catch$4@?0?catch_many@4HA @ 0x1800013a0 */
+/* vlk pseudo-C: ?catch$4@?0?catch_many@4HA @ 0x1800013a0 */
 int64_t _catch_4__0_catch_many_4HA(int64_t a0, uint32_t *a1) {
     a1[9] = 0xffffffff;
     return 0x18000132b;
@@ -720,7 +720,7 @@ fn ?catch$4@?0?catch_many@4HA @ 0x1800013a0 (size 34)
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [1, 1]: catch handler at 0x180001430. */
 /* C++ try states [0, 2]: catch handler at 0x180001400. */
-/* velk pseudo-C: catch_nested @ 0x1800013d0 */
+/* vlk pseudo-C: catch_nested @ 0x1800013d0 */
 /* ref: 0x180002488 .rdata */
 int catch_nested(int value) {
     return ((int32_t)(_imported_value__YAHH_Z(value)));
@@ -743,7 +743,7 @@ fn catch_nested @ 0x1800013d0 (size 36)
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [1, 1]: catch handler at 0x180001430. */
 /* C++ try states [0, 2]: catch handler at 0x180001400. */
-/* velk pseudo-C: ?catch$2@?0?catch_nested@4HA @ 0x180001400 */
+/* vlk pseudo-C: ?catch$2@?0?catch_nested@4HA @ 0x180001400 */
 int64_t _catch_2__0_catch_nested_4HA(int64_t a0, struct S4 *a1) {
     a1->f_24 = *(uint32_t *)(a1->f_30) + 3;
     return 0x1800013eb;
@@ -767,7 +767,7 @@ fn ?catch$2@?0?catch_nested@4HA @ 0x180001400 (size 39)
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [1, 1]: catch handler at 0x180001430. */
 /* C++ try states [0, 2]: catch handler at 0x180001400. */
-/* velk pseudo-C: ?catch$3@?0?catch_nested@4HA @ 0x180001430 */
+/* vlk pseudo-C: ?catch$3@?0?catch_nested@4HA @ 0x180001430 */
 /* ref: 0x180002488 .rdata */
 int64_t _catch_3__0_catch_nested_4HA(int64_t a0, struct S5 *a1) {
     a1->f_24 = ((int32_t)(_imported_value__YAHH_Z(a1->f_3c)));
@@ -795,7 +795,7 @@ fn ?catch$3@?0?catch_nested@4HA @ 0x180001430 (size 39)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x1800028b0. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 1]: catch handler at 0x1800014d0. */
-/* velk pseudo-C: catch_cleanup @ 0x180001460 */
+/* vlk pseudo-C: catch_cleanup @ 0x180001460 */
 /* ref: 0x180002488 .rdata */
 int catch_cleanup(int value) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x14]; uint32_t f_14; int64_t f_18; } local_0; /* [sp-30] */
@@ -827,7 +827,7 @@ fn catch_cleanup @ 0x180001460 (size 72)
 
 == 0x1800014b0 ?dtor$3@?0?catch_cleanup@4HA
 -- decompile
-/* velk pseudo-C: ?dtor$3@?0?catch_cleanup@4HA @ 0x1800014b0 */
+/* vlk pseudo-C: ?dtor$3@?0?catch_cleanup@4HA @ 0x1800014b0 */
 void _dtor_3__0_catch_cleanup_4HA(int64_t a0, uint64_t a1) {
     __1Single__UEAA_XZ(a1 + 40);
 }
@@ -848,7 +848,7 @@ fn ?dtor$3@?0?catch_cleanup@4HA @ 0x1800014b0 (size 32)
 /* Windows x64 exception handler: __CxxFrameHandler3 at 0x180001680, data at 0x1800028b0. */
 /* Exception metadata only; exception dispatch is not represented by standard C. */
 /* C++ try states [0, 1]: catch handler at 0x1800014d0. */
-/* velk pseudo-C: ?catch$4@?0?catch_cleanup@4HA @ 0x1800014d0 */
+/* vlk pseudo-C: ?catch$4@?0?catch_cleanup@4HA @ 0x1800014d0 */
 int64_t _catch_4__0_catch_cleanup_4HA(int64_t a0, uint32_t *a1) {
     a1[15] = 0xfffffffe;
     return 0x18000149e;
@@ -867,7 +867,7 @@ fn ?catch$4@?0?catch_cleanup@4HA @ 0x1800014d0 (size 36)
 
 == 0x180001500 ??3@YAXPEAX@Z
 -- decompile
-/* velk pseudo-C: ??3@YAXPEAX@Z @ 0x180001500 */
+/* vlk pseudo-C: ??3@YAXPEAX@Z @ 0x180001500 */
 void __3_YAXPEAX_Z(void *a0) {
 }
 -- signature
@@ -883,7 +883,7 @@ fn ??3@YAXPEAX@Z @ 0x180001500 (size 16)
 
 == 0x180001510 ??3@YAXPEAX_K@Z
 -- decompile
-/* velk pseudo-C: ??3@YAXPEAX_K@Z @ 0x180001510 */
+/* vlk pseudo-C: ??3@YAXPEAX_K@Z @ 0x180001510 */
 void __3_YAXPEAX_K_Z(void *a0, unsigned long long a1) {
 }
 -- signature
@@ -930,7 +930,7 @@ fn ??3@YAXPEAX_K@Z @ 0x180001510 (size 16)
 == 0x180001520 ??0Other@@QEAA@XZ
 -- decompile
 /* C++ object initialization or destruction: Other vtable at 0x1800022b8. */
-/* velk pseudo-C: ??0Other@@QEAA@XZ @ 0x180001520 */
+/* vlk pseudo-C: ??0Other@@QEAA@XZ @ 0x180001520 */
 /* ref: 0x1800022b8 .rdata */
 void __0Other__QEAA_XZ(struct Other *this) {
     *(uint64_t *)(this) = (uintptr_t)(&___7Other__6B_);
@@ -953,7 +953,7 @@ fn ??0Other@@QEAA@XZ @ 0x180001520 (size 16)
 
 == 0x180001530 ?value@Virtual@@$4PPPPPPPM@A@EBAHXZ
 -- decompile
-/* velk pseudo-C: ?value@Virtual@@$4PPPPPPPM@A@EBAHXZ @ 0x180001530 */
+/* vlk pseudo-C: ?value@Virtual@@$4PPPPPPPM@A@EBAHXZ @ 0x180001530 */
 void _value_Virtual___4PPPPPPPM_A_EBAHXZ(uint32_t *a0) {
     _value_Virtual__UEBAHXZ((uint8_t *)a0 + (int32_t)-a0[-1]);
 }
@@ -973,7 +973,7 @@ fn ?value@Virtual@@$4PPPPPPPM@A@EBAHXZ @ 0x180001530 (size 16)
 
 == 0x180001540 ??_DVirtual@@QEAAXXZ
 -- decompile
-/* velk pseudo-C: ??_DVirtual@@QEAAXXZ @ 0x180001540 */
+/* vlk pseudo-C: ??_DVirtual@@QEAAXXZ @ 0x180001540 */
 void ___DVirtual__QEAAXXZ(struct Virtual *this) {
 }
 -- signature
@@ -1019,7 +1019,7 @@ fn ??_DVirtual@@QEAAXXZ @ 0x180001540 (size 16)
 
 == 0x180001550 ??_EMultiple@@WBA@EAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_EMultiple@@WBA@EAAPEAXI@Z @ 0x180001550 */
+/* vlk pseudo-C: ??_EMultiple@@WBA@EAAPEAXI@Z @ 0x180001550 */
 void ___EMultiple__WBA_EAAPEAXI_Z(uint64_t a0, int64_t a1) {
     ___GMultiple__UEAAPEAXI_Z(a0 - 16, a1);
 }
@@ -1051,7 +1051,7 @@ fn ??_EMultiple@@WBA@EAAPEAXI@Z @ 0x180001550 (size 16)
 
 == 0x180001560 ??_EVirtual@@$4PPPPPPPM@A@EAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_EVirtual@@$4PPPPPPPM@A@EAAPEAXI@Z @ 0x180001560 */
+/* vlk pseudo-C: ??_EVirtual@@$4PPPPPPPM@A@EAAPEAXI@Z @ 0x180001560 */
 void ___EVirtual___4PPPPPPPM_A_EAAPEAXI_Z(uint32_t *a0, int64_t a1) {
     ___GVirtual__UEAAPEAXI_Z((uint8_t *)a0 + (int32_t)-a0[-1], a1);
 }
@@ -1071,7 +1071,7 @@ fn ??_EVirtual@@$4PPPPPPPM@A@EAAPEAXI@Z @ 0x180001560 (size 16)
 
 == 0x180001570 ??_GOther@@UEAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_GOther@@UEAAPEAXI@Z @ 0x180001570 */
+/* vlk pseudo-C: ??_GOther@@UEAAPEAXI@Z @ 0x180001570 */
 void *___GOther__UEAAPEAXI_Z(struct Other *this, int should_call_delete) {
     if ((should_call_delete & 0x1) == 0) {
         return this;
@@ -1097,7 +1097,7 @@ fn ??_GOther@@UEAAPEAXI@Z @ 0x180001570 (size 35)
 
 == 0x1800015a0 ??_GRoot@@UEAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_GRoot@@UEAAPEAXI@Z @ 0x1800015a0 */
+/* vlk pseudo-C: ??_GRoot@@UEAAPEAXI@Z @ 0x1800015a0 */
 void *___GRoot__UEAAPEAXI_Z(struct Root *this, int should_call_delete) {
     if ((should_call_delete & 0x1) == 0) {
         return this;
@@ -1123,7 +1123,7 @@ fn ??_GRoot@@UEAAPEAXI@Z @ 0x1800015a0 (size 35)
 
 == 0x1800015d0 ??_GSingle@@UEAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_GSingle@@UEAAPEAXI@Z @ 0x1800015d0 */
+/* vlk pseudo-C: ??_GSingle@@UEAAPEAXI@Z @ 0x1800015d0 */
 void *___GSingle__UEAAPEAXI_Z(struct Single *this, int should_call_delete) {
     __1Single__UEAA_XZ(this);
     if ((should_call_delete & 0x1) == 0) {
@@ -1151,7 +1151,7 @@ fn ??_GSingle@@UEAAPEAXI@Z @ 0x1800015d0 (size 45)
 
 == 0x180001600 ??_GMultiple@@UEAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_GMultiple@@UEAAPEAXI@Z @ 0x180001600 */
+/* vlk pseudo-C: ??_GMultiple@@UEAAPEAXI@Z @ 0x180001600 */
 void *___GMultiple__UEAAPEAXI_Z(struct Multiple *this, int should_call_delete) {
     if ((should_call_delete & 0x1) == 0) {
         return this;
@@ -1177,7 +1177,7 @@ fn ??_GMultiple@@UEAAPEAXI@Z @ 0x180001600 (size 35)
 
 == 0x180001630 ??_GVirtual@@UEAAPEAXI@Z
 -- decompile
-/* velk pseudo-C: ??_GVirtual@@UEAAPEAXI@Z @ 0x180001630 */
+/* vlk pseudo-C: ??_GVirtual@@UEAAPEAXI@Z @ 0x180001630 */
 void *___GVirtual__UEAAPEAXI_Z(struct Virtual *this, int should_call_delete) {
     void *v1 = (uint8_t *)this - 0x18;
     ___DVirtual__QEAAXXZ();

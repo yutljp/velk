@@ -1,9 +1,9 @@
 //! Finite loads from constant tables without splitting execution paths.
 
 use super::{State, Term};
-use velk_base::error::Result;
-use velk_ir::ir::semantics;
-use velk_smt::smt;
+use vlk_base::error::Result;
+use vlk_ir::ir::semantics;
+use vlk_smt::smt;
 
 impl State {
     pub(super) fn table_load(

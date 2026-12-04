@@ -2,9 +2,9 @@ use super::{
     BinOp, Cond, Expr, Flags, Instruction, Lifter, Mnemonic, OpKind, RAX, RDX, RegRef, Stmt, Write,
     memory_address, memory_width, operand, write_operand,
 };
-use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
-const OUTPUT: u16 = velk_ir::ir::TEMP_BASE + 0x60;
+const OUTPUT: u16 = vlk_ir::ir::TEMP_BASE + 0x60;
 
 pub(super) fn lift(lifter: &mut Lifter, instruction: &Instruction) -> bool {
     if !instruction.has_lock_prefix()

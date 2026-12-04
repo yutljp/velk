@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 mod dispatcher;
 #[cfg(test)]
@@ -38,7 +38,7 @@ pub(crate) fn simplify(ir: &mut FunctionIr) -> Simplification {
 }
 
 fn simplify_unchecked(ir: &mut FunctionIr) -> Simplification {
-    velk_base::timing::scope!("deobfuscation::simplify");
+    vlk_base::timing::scope!("deobfuscation::simplify");
     let mba = super::mba::simplify(ir);
     if !ir.blocks.iter().any(|block| {
         matches!(
@@ -85,7 +85,7 @@ pub(super) fn predicates(ir: &mut FunctionIr) -> Simplification {
 }
 
 fn predicates_unchecked(ir: &mut FunctionIr) -> Simplification {
-    velk_base::timing::scope!("deobfuscation::predicates");
+    vlk_base::timing::scope!("deobfuscation::predicates");
     let before = branches(ir);
     for at in 0..ir.blocks.len() {
         let next = ir.blocks.get(at + 1).map(|block| block.start);
@@ -107,11 +107,11 @@ fn predicates_unchecked(ir: &mut FunctionIr) -> Simplification {
         let (Some(a), Some(b)) = (value(lhs), value(rhs)) else {
             continue;
         };
-        let taken = velk_ir::ir::semantics::holds(
+        let taken = vlk_ir::ir::semantics::holds(
             *cond,
             a,
             b,
-            velk_ir::ir::semantics::operand_width(lhs, rhs),
+            vlk_ir::ir::semantics::operand_width(lhs, rhs),
         );
         let target = if taken { Some(*target) } else { next };
         if let Some(target) = target {
@@ -125,11 +125,11 @@ fn predicates_unchecked(ir: &mut FunctionIr) -> Simplification {
         }
     }
     {
-        velk_base::timing::scope!("deobfuscation::constants");
+        vlk_base::timing::scope!("deobfuscation::constants");
         crate::ssa::propagate_constants(ir);
     }
     {
-        velk_base::timing::scope!("deobfuscation::ranges");
+        vlk_base::timing::scope!("deobfuscation::ranges");
         crate::ssa::ranges::simplify(ir);
     }
     let removed = before.saturating_sub(branches(ir));

@@ -1,5 +1,5 @@
-use velk_ir::ir::visit::expr_width;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::visit::expr_width;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
 
 /// An inclusive interval of case values.
 type Range = (i64, i64);
@@ -48,7 +48,7 @@ fn same_value(left: &Expr, right: &Expr) -> bool {
 }
 
 pub(crate) fn successors(ir: &FunctionIr, index: usize) -> Vec<usize> {
-    velk_ir::ir::cfg::block_successors(&ir.blocks, index)
+    vlk_ir::ir::cfg::block_successors(&ir.blocks, index)
 }
 
 fn incoming_comparison(
@@ -56,7 +56,7 @@ fn incoming_comparison(
     destination: usize,
     destination_start: u64,
     value: &Expr,
-) -> Option<(velk_ir::ir::Cond, i64, bool)> {
+) -> Option<(vlk_ir::ir::Cond, i64, bool)> {
     let mut incoming = Vec::new();
     for (source, block) in ir.blocks.iter().enumerate() {
         let Some(last) = block.stmts.last() else {
@@ -108,7 +108,7 @@ fn incoming_interval(
         return None;
     };
     let (taken, rest): (Vec<Range>, Vec<Range>) = match cond {
-        velk_ir::ir::Cond::Eq => (
+        vlk_ir::ir::Cond::Eq => (
             if (lo..=hi).contains(&k) {
                 vec![(k, k)]
             } else {
@@ -119,7 +119,7 @@ fn incoming_interval(
                 (lo.max(k.saturating_add(1)), hi),
             ],
         ),
-        velk_ir::ir::Cond::Ne => (
+        vlk_ir::ir::Cond::Ne => (
             vec![
                 (lo, hi.min(k.saturating_sub(1))),
                 (lo.max(k.saturating_add(1)), hi),
@@ -130,35 +130,35 @@ fn incoming_interval(
                 Vec::new()
             },
         ),
-        velk_ir::ir::Cond::Lt => (
+        vlk_ir::ir::Cond::Lt => (
             vec![(lo, hi.min(k.saturating_sub(1)))],
             vec![(lo.max(k), hi)],
         ),
-        velk_ir::ir::Cond::Cc if lo >= 0 && k >= 0 => (
+        vlk_ir::ir::Cond::Cc if lo >= 0 && k >= 0 => (
             vec![(lo, hi.min(k.saturating_sub(1)))],
             vec![(lo.max(k), hi)],
         ),
-        velk_ir::ir::Cond::Le => (
+        vlk_ir::ir::Cond::Le => (
             vec![(lo, hi.min(k))],
             vec![(lo.max(k.saturating_add(1)), hi)],
         ),
-        velk_ir::ir::Cond::Ls if lo >= 0 && k >= 0 => (
+        vlk_ir::ir::Cond::Ls if lo >= 0 && k >= 0 => (
             vec![(lo, hi.min(k))],
             vec![(lo.max(k.saturating_add(1)), hi)],
         ),
-        velk_ir::ir::Cond::Gt => (
+        vlk_ir::ir::Cond::Gt => (
             vec![(lo.max(k.saturating_add(1)), hi)],
             vec![(lo, hi.min(k))],
         ),
-        velk_ir::ir::Cond::Hi if lo >= 0 && k >= 0 => (
+        vlk_ir::ir::Cond::Hi if lo >= 0 && k >= 0 => (
             vec![(lo.max(k.saturating_add(1)), hi)],
             vec![(lo, hi.min(k))],
         ),
-        velk_ir::ir::Cond::Ge => (
+        vlk_ir::ir::Cond::Ge => (
             vec![(lo.max(k), hi)],
             vec![(lo, hi.min(k.saturating_sub(1)))],
         ),
-        velk_ir::ir::Cond::Cs if lo >= 0 && k >= 0 => (
+        vlk_ir::ir::Cond::Cs if lo >= 0 && k >= 0 => (
             vec![(lo.max(k), hi)],
             vec![(lo, hi.min(k.saturating_sub(1)))],
         ),
@@ -200,7 +200,7 @@ impl ChainWalk<'_> {
             let Some((cond, k, target)) = self.compare_at(at) else {
                 continue;
             };
-            if !matches!(cond, velk_ir::ir::Cond::Eq | velk_ir::ir::Cond::Ne) {
+            if !matches!(cond, vlk_ir::ir::Cond::Eq | vlk_ir::ir::Cond::Ne) {
                 range_compare = true;
             }
             lo = lo.min(k);
@@ -222,7 +222,7 @@ impl ChainWalk<'_> {
         self.ir.blocks.get(index + 1).map(|block| block.start)
     }
 
-    fn compare_at(&self, at: u64) -> Option<(velk_ir::ir::Cond, i64, u64)> {
+    fn compare_at(&self, at: u64) -> Option<(vlk_ir::ir::Cond, i64, u64)> {
         let Some(position) = self.position.get(&at) else {
             return None;
         };
@@ -375,7 +375,7 @@ impl ChainWalk<'_> {
         };
         self.blocks.push(at);
         let (taken, rest): (Vec<Range>, Vec<Range>) = match cond {
-            velk_ir::ir::Cond::Eq => (
+            vlk_ir::ir::Cond::Eq => (
                 if k >= lo && k <= hi {
                     vec![(k, k)]
                 } else {
@@ -383,7 +383,7 @@ impl ChainWalk<'_> {
                 },
                 vec![(lo, hi.min(k - 1)), (lo.max(k + 1), hi)],
             ),
-            velk_ir::ir::Cond::Ne => (
+            vlk_ir::ir::Cond::Ne => (
                 vec![(lo, hi.min(k - 1)), (lo.max(k + 1), hi)],
                 if k >= lo && k <= hi {
                     vec![(k, k)]
@@ -391,16 +391,16 @@ impl ChainWalk<'_> {
                     Vec::new()
                 },
             ),
-            velk_ir::ir::Cond::Lt | velk_ir::ir::Cond::Cc => {
+            vlk_ir::ir::Cond::Lt | vlk_ir::ir::Cond::Cc => {
                 (vec![(lo, hi.min(k - 1))], vec![(lo.max(k), hi)])
             }
-            velk_ir::ir::Cond::Le | velk_ir::ir::Cond::Ls => {
+            vlk_ir::ir::Cond::Le | vlk_ir::ir::Cond::Ls => {
                 (vec![(lo, hi.min(k))], vec![(lo.max(k + 1), hi)])
             }
-            velk_ir::ir::Cond::Gt | velk_ir::ir::Cond::Hi => {
+            vlk_ir::ir::Cond::Gt | vlk_ir::ir::Cond::Hi => {
                 (vec![(lo.max(k + 1), hi)], vec![(lo, hi.min(k))])
             }
-            velk_ir::ir::Cond::Ge | velk_ir::ir::Cond::Cs => {
+            vlk_ir::ir::Cond::Ge | vlk_ir::ir::Cond::Cs => {
                 (vec![(lo.max(k), hi)], vec![(lo, hi.min(k - 1))])
             }
             _ => {
@@ -442,8 +442,8 @@ impl ChainWalk<'_> {
 }
 
 /// Whether `cond` holds between `value` and `k`, both taken at `bits` bits.
-fn holds(cond: velk_ir::ir::Cond, value: i64, k: i64, bits: u32) -> Option<bool> {
-    use velk_ir::ir::Cond;
+fn holds(cond: vlk_ir::ir::Cond, value: i64, k: i64, bits: u32) -> Option<bool> {
+    use vlk_ir::ir::Cond;
     let shift = 64 - bits;
     let (a, b) = (
         (value as u64) << shift >> shift,
@@ -503,8 +503,7 @@ fn equality_chain(
         else {
             break block.start;
         };
-        if !matches!(cond, velk_ir::ir::Cond::Eq | velk_ir::ir::Cond::Ne)
-            || normalized(lhs) != value
+        if !matches!(cond, vlk_ir::ir::Cond::Eq | vlk_ir::ir::Cond::Ne) || normalized(lhs) != value
         {
             break block.start;
         }
@@ -522,7 +521,7 @@ fn equality_chain(
             None => return None,
         })
         .start;
-        let (case, next) = if *cond == velk_ir::ir::Cond::Eq {
+        let (case, next) = if *cond == vlk_ir::ir::Cond::Eq {
             (*target, fallthrough)
         } else {
             (fallthrough, *target)
@@ -580,7 +579,7 @@ pub fn recover_chains(ir: &FunctionIr) -> Vec<ChainSwitch> {
         .enumerate()
         .map(|(index, block)| (block.start, index))
         .collect();
-    let predecessor_counts = velk_ir::ir::cfg::predecessor_counts(ir);
+    let predecessor_counts = vlk_ir::ir::cfg::predecessor_counts(ir);
     let mut out: Vec<ChainSwitch> = Vec::new();
     for (block_index, block) in ir.blocks.iter().enumerate() {
         let Some(Stmt::Brif { lhs, rhs, .. }) = block.stmts.last() else {

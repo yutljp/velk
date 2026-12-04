@@ -1,12 +1,12 @@
 # mips32/switch_value_table.O0.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20160 212 dispatch symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20160 dispatch
 -- decompile
-/* velk pseudo-C: dispatch @ 0x20160 */
+/* vlk pseudo-C: dispatch @ 0x20160 */
 int dispatch(int x) {
     uint32_t local_0; /* [sp-14] */
 

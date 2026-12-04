@@ -1,8 +1,8 @@
 //! Symbolic templates for branch, memory, demand and expression rewrites.
 
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, FunctionIr, RegRef};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, FunctionIr, RegRef};
 
 fn assign(index: u16, width: u8, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -127,7 +127,7 @@ fn branch_offsets_and_round_trips_are_equivalent() {
                     for cond in CONDITIONS {
                         let before = branch(cond, round_trip.clone(), Expr::Const(0x80));
                         let mut after = before.clone();
-                        velk_analysis::passes::simplify::simplify(&mut after);
+                        vlk_analysis::passes::simplify::simplify(&mut after);
                         proofs.function(
                             format!("round trip/{bits}/{op:?}/{masked}/{cond:?}/{offset:?}"),
                             &before,
@@ -142,7 +142,7 @@ fn branch_offsets_and_round_trips_are_equivalent() {
                         Expr::Const(0xff),
                     );
                     let mut after = before.clone();
-                    velk_analysis::passes::simplify::simplify(&mut after);
+                    vlk_analysis::passes::simplify::simplify(&mut after);
                     assert_ne!(
                         format!("{:?}", before.blocks),
                         format!("{:?}", after.blocks),
@@ -177,7 +177,7 @@ fn sums_substitutions_and_field_partitions_are_equivalent() {
             );
             for negative in [false, true] {
                 let mut terms = Vec::new();
-                velk_ir::ir::visit::sum_terms(&before, negative, &mut terms);
+                vlk_ir::ir::visit::sum_terms(&before, negative, &mut terms);
                 let mut after = Expr::Const(0);
                 for (value, subtract) in terms {
                     after = raw_bin(
@@ -201,11 +201,11 @@ fn sums_substitutions_and_field_partitions_are_equivalent() {
             let replacement = raw_bin(
                 BinOp::And,
                 raw_bin(BinOp::Xor, y.clone(), Expr::Const(offset)),
-                Expr::Const(velk_ir::ir::semantics::mask(u32::from(bits))),
+                Expr::Const(vlk_ir::ir::semantics::mask(u32::from(bits))),
             );
             let mut registers = BTreeMap::new();
             registers.insert(0, term(&replacement));
-            let after = velk_ir::ir::visit::substitute_values(before.clone(), &[(0, replacement)]);
+            let after = vlk_ir::ir::visit::substitute_values(before.clone(), &[(0, replacement)]);
             proofs.predicate(
                 format!("substitution/{bits}/{offset}"),
                 &value(&before, &registers).term,
@@ -234,7 +234,7 @@ fn sums_substitutions_and_field_partitions_are_equivalent() {
                     at: None,
                 }],
             );
-            velk_analysis::passes::simplify::simplify(&mut ir);
+            vlk_analysis::passes::simplify::simplify(&mut ir);
             let Stmt::Ret { value: after, .. } = &ir.blocks[0].stmts[0] else {
                 panic!("return remains");
             };
@@ -260,7 +260,7 @@ fn stores_forwarding_and_fusion_are_equivalent() {
     let mut proofs = Proofs::default();
     for bits in [8, 16, 32, 64] {
         let width = bits / 8;
-        let mask = velk_ir::ir::semantics::mask(u32::from(bits));
+        let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
         let addr = Expr::reg(2, 64);
         let x = Expr::reg(0, 64);
         for stored in [
@@ -287,7 +287,7 @@ fn stores_forwarding_and_fusion_are_equivalent() {
                 ],
             );
             let mut after = before.clone();
-            velk_analysis::passes::simplify::simplify(&mut after);
+            vlk_analysis::passes::simplify::simplify(&mut after);
             proofs.function(
                 format!("store masks/{bits}/{:?}", before.blocks),
                 &before,
@@ -318,7 +318,7 @@ fn stores_forwarding_and_fusion_are_equivalent() {
                     ],
                 );
                 let mut after = before.clone();
-                velk_analysis::passes::memory::forward_stored_values(&mut after);
+                vlk_analysis::passes::memory::forward_stored_values(&mut after);
                 proofs.function(
                     format!("forward overlap/{bits}/{signed}/{overlap}"),
                     &before,
@@ -341,7 +341,7 @@ fn stores_forwarding_and_fusion_are_equivalent() {
                 ],
             );
             let mut after = before.clone();
-            velk_analysis::passes::memory::forward_stored_values(&mut after);
+            vlk_analysis::passes::memory::forward_stored_values(&mut after);
             assert_ne!(
                 format!("{:?}", before.blocks),
                 format!("{:?}", after.blocks),
@@ -368,7 +368,7 @@ fn stores_forwarding_and_fusion_are_equivalent() {
                 ],
             );
             let mut after = before.clone();
-            velk_analysis::passes::memory::fuse_load_op_store(&mut after);
+            vlk_analysis::passes::memory::fuse_load_op_store(&mut after);
             proofs.function(format!("load/store fusion/{bits}/{op:?}"), &before, &after);
         }
     }
@@ -384,28 +384,28 @@ fn cfg_propagation_and_demand_are_equivalent() {
     let passes = [
         (
             "copies",
-            velk_analysis::passes::copies::copy_propagate as fn(&mut FunctionIr),
+            vlk_analysis::passes::copies::copy_propagate as fn(&mut FunctionIr),
         ),
         (
             "local copies",
-            velk_analysis::passes::copies::inline_local_copies,
+            vlk_analysis::passes::copies::inline_local_copies,
         ),
         (
             "read once",
-            velk_analysis::passes::read_once::fold_values_read_once,
+            vlk_analysis::passes::read_once::fold_values_read_once,
         ),
-        ("CSE", velk_analysis::passes::cse::cse),
-        ("SCCP", velk_analysis::ssa::propagate_constants),
+        ("CSE", vlk_analysis::passes::cse::cse),
+        ("SCCP", vlk_analysis::ssa::propagate_constants),
         ("ranges", |ir| {
-            velk_analysis::ssa::ranges::simplify(ir);
+            vlk_analysis::ssa::ranges::simplify(ir);
         }),
-        ("demand", velk_analysis::ssa::narrow_partial_writes),
+        ("demand", vlk_analysis::ssa::narrow_partial_writes),
         ("widths", |ir| {
-            velk_analysis::passes::widths::specialize_widths(ir, &|_| false);
+            vlk_analysis::passes::widths::specialize_widths(ir, &|_| false);
         }),
     ];
     for bits in [8, 16, 32, 64] {
-        let mask = velk_ir::ir::semantics::mask(u32::from(bits));
+        let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
         for cond in CONDITIONS {
             for narrow in [false, true] {
                 let merged = raw_bin(
@@ -472,7 +472,7 @@ fn cfg_propagation_and_demand_are_equivalent() {
         ],
     );
     let mut after = before.clone();
-    let narrowed = velk_analysis::passes::widths::specialize_widths(&mut after, &|_| false);
+    let narrowed = vlk_analysis::passes::widths::specialize_widths(&mut after, &|_| false);
     assert!(
         narrowed.contains(&3),
         "width specialization must exercise the narrow variable"
@@ -511,7 +511,7 @@ fn quotient_arithmetic_and_range_masks_are_equivalent() {
                 }
             }
             for (index, before) in cases.into_iter().enumerate() {
-                let after = velk_analysis::passes::simplify::algebraic(before.clone());
+                let after = vlk_analysis::passes::simplify::algebraic(before.clone());
                 if bits <= 16 || divisor.is_power_of_two() || divisor <= 1 || index > 0 {
                     super::tests::check_rewrite(
                         &mut proofs,
@@ -540,7 +540,7 @@ fn quotient_arithmetic_and_range_masks_are_equivalent() {
                 raw_bin(BinOp::Mul, x.clone(), Expr::Const(magic)),
                 Expr::Const(shift),
             );
-            let after = velk_analysis::passes::simplify::algebraic(before.clone());
+            let after = vlk_analysis::passes::simplify::algebraic(before.clone());
             if bits <= 32 {
                 assert_ne!(before, after, "reciprocal template must be accepted");
             }
@@ -577,7 +577,7 @@ fn full_width_multiply_back_remainders_are_equivalent() {
         // A divisor in a register, and the constants at which the signed
         // quotient wraps or the product does.
         let after =
-            velk_analysis::passes::simplify::algebraic(multiplied_back(op, Expr::reg(1, 64)));
+            vlk_analysis::passes::simplify::algebraic(multiplied_back(op, Expr::reg(1, 64)));
         assert_eq!(
             after,
             raw_bin(remainder, x.clone(), Expr::reg(1, 64)),
@@ -585,7 +585,7 @@ fn full_width_multiply_back_remainders_are_equivalent() {
         );
         for divisor in [1, 2, 8, u64::MAX, 1 << 63] {
             let before = multiplied_back(op, Expr::Const(divisor));
-            let after = velk_analysis::passes::simplify::algebraic(before.clone());
+            let after = vlk_analysis::passes::simplify::algebraic(before.clone());
             super::tests::check_rewrite(
                 &mut proofs,
                 &format!("multiply-back remainder/{op:?}/{divisor:#x}"),
@@ -627,7 +627,7 @@ fn full_width_power_of_two_reciprocals_are_equivalent() {
             raw_bin(BinOp::Mul, Expr::reg(0, 32), Expr::Const(magic)),
             Expr::Const(shift),
         );
-        let after = velk_analysis::passes::simplify::algebraic(before.clone());
+        let after = vlk_analysis::passes::simplify::algebraic(before.clone());
         let expected = raw_bin(BinOp::DivU, Expr::reg(0, 32), Expr::Const(divisor));
         assert_eq!(after, expected, "the real reciprocal rewrite must match");
         proofs.expression(format!("full32 reciprocal/{shift}"), &before, &after, 64);
@@ -643,8 +643,8 @@ fn full_width_power_of_two_reciprocals_are_equivalent() {
 
 #[test]
 fn ieee_constant_folding_matches_the_solver() {
-    use velk_ir::ir::Rounding;
-    use velk_types::types::Precision;
+    use vlk_ir::ir::Rounding;
+    use vlk_types::types::Precision;
     if !Proofs::available() {
         return;
     }
@@ -732,7 +732,7 @@ fn ieee_constant_folding_matches_the_solver() {
                         _ => unreachable!(),
                     })
                     .collect();
-                let after = velk_ir::ir::semantics::fold(op, &values)
+                let after = vlk_ir::ir::semantics::fold(op, &values)
                     .map(Expr::Const)
                     .unwrap_or_else(|| before.clone());
                 proofs.expression(
@@ -763,7 +763,7 @@ fn ieee_constant_folding_matches_the_solver() {
                         args: vec![Expr::Const(number)],
                     };
                     let after = Expr::Const(
-                        velk_ir::ir::semantics::fold(op, &[number])
+                        vlk_ir::ir::semantics::fold(op, &[number])
                             .expect("integer conversion folds"),
                     );
                     proofs.expression(
@@ -853,7 +853,7 @@ fn integer_and_lane_constant_folding_matches_the_solver() {
                         format!("integer fold/{op:?}/{a}/{b}"),
                         &Expr::Apply { op, args },
                         &Expr::Const(
-                            velk_ir::ir::semantics::fold(op, &values)
+                            vlk_ir::ir::semantics::fold(op, &values)
                                 .expect("integer operation folds"),
                         ),
                         64,
@@ -872,7 +872,7 @@ fn private_frame_and_spill_rewrites_are_equivalent() {
     }
     let mut proofs = Proofs::default();
     for isa in [Isa::X86_64, Isa::AArch64, Isa::Arm32] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for bits in [32, 64] {
             for offset in [8, 16, 32] {
                 let slot = raw_bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
@@ -903,7 +903,7 @@ fn private_frame_and_spill_rewrites_are_equivalent() {
                     ],
                 );
                 let mut after = before.clone();
-                velk_analysis::passes::frame_slots::settle(&mut after);
+                vlk_analysis::passes::frame_slots::settle(&mut after);
                 assert_ne!(
                     before.render(),
                     after.render(),
@@ -914,7 +914,7 @@ fn private_frame_and_spill_rewrites_are_equivalent() {
                     &before,
                     &after,
                 );
-                let variable = velk_ir::ir::VARIABLE_BASE;
+                let variable = vlk_ir::ir::VARIABLE_BASE;
                 before = FunctionIr::single_block(
                     isa,
                     vec![
@@ -944,7 +944,7 @@ fn private_frame_and_spill_rewrites_are_equivalent() {
                     ],
                 );
                 after = before.clone();
-                velk_analysis::passes::memory::forward_spilled_variables(&mut after);
+                vlk_analysis::passes::memory::forward_spilled_variables(&mut after);
                 assert_ne!(
                     before.render(),
                     after.render(),
@@ -968,7 +968,7 @@ fn range_branches_and_switch_pruning_preserve_results() {
     }
     let mut proofs = Proofs::default();
     for bits in [8, 16, 32] {
-        let mask = velk_ir::ir::semantics::mask(u32::from(bits));
+        let mask = vlk_ir::ir::semantics::mask(u32::from(bits));
         for cond in CONDITIONS {
             let mut before = branch(cond, Expr::reg(3, bits), Expr::Const(mask + 1));
             before.blocks[0].stmts.insert(
@@ -980,7 +980,7 @@ fn range_branches_and_switch_pruning_preserve_results() {
                 ),
             );
             let mut after = before.clone();
-            velk_analysis::ssa::ranges::simplify(&mut after);
+            vlk_analysis::ssa::ranges::simplify(&mut after);
             proofs.function(format!("range branch/{bits}/{cond:?}"), &before, &after);
         }
         // A choice between two values, decided the same way: a value
@@ -1024,7 +1024,7 @@ fn range_branches_and_switch_pruning_preserve_results() {
                 ],
             );
             let mut after = before.clone();
-            velk_analysis::ssa::ranges::simplify(&mut after);
+            vlk_analysis::ssa::ranges::simplify(&mut after);
             assert!(
                 !after.render().contains('?'),
                 "{name}/{bits}: the choice must be decided: {}",
@@ -1058,7 +1058,7 @@ fn range_branches_and_switch_pruning_preserve_results() {
                 });
             }
             let mut after = before.clone();
-            velk_analysis::ssa::ranges::simplify(&mut after);
+            vlk_analysis::ssa::ranges::simplify(&mut after);
             assert_ne!(
                 before.render(),
                 after.render(),
@@ -1070,7 +1070,7 @@ fn range_branches_and_switch_pruning_preserve_results() {
                 &after,
             );
             let mut after = before.clone();
-            velk_analysis::ssa::propagate_constants(&mut after);
+            vlk_analysis::ssa::propagate_constants(&mut after);
             proofs.function(
                 format!("SCCP switch/{bits}/{:?}", before.blocks),
                 &before,
@@ -1160,7 +1160,7 @@ fn caller_frame_stores_preserve_memory() {
     }
     let mut proofs = Proofs::default();
     for isa in [Isa::X86_64, Isa::I386, Isa::AArch64, Isa::Arm32] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         let input = if sp == 0 { 1 } else { 0 };
         for width in [1, 2, 4, 8] {
             for offset in [0_u64, 8, 32, i64::MAX as u64, u64::MAX] {
@@ -1170,10 +1170,10 @@ fn caller_frame_stores_preserve_memory() {
                 let before = FunctionIr::single_block(
                     isa,
                     vec![
-                        assign(velk_ir::ir::VARIABLE_BASE, 64, Expr::reg(input, 64)),
+                        assign(vlk_ir::ir::VARIABLE_BASE, 64, Expr::reg(input, 64)),
                         Stmt::Store {
                             addr: raw_bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset)),
-                            value: Expr::reg(velk_ir::ir::VARIABLE_BASE, 64),
+                            value: Expr::reg(vlk_ir::ir::VARIABLE_BASE, 64),
                             width,
                             at: None,
                         },
@@ -1184,8 +1184,8 @@ fn caller_frame_stores_preserve_memory() {
                     ],
                 );
                 let mut after = before.clone();
-                velk_analysis::passes::frame::drop_dead_frame_stores(&mut after);
-                velk_analysis::passes::memory::forward_spilled_variables(&mut after);
+                vlk_analysis::passes::frame::drop_dead_frame_stores(&mut after);
+                vlk_analysis::passes::memory::forward_spilled_variables(&mut after);
                 proofs.function(
                     format!("caller memory/{isa:?}/{width}/{offset}"),
                     &before,
@@ -1199,7 +1199,7 @@ fn caller_frame_stores_preserve_memory() {
 
 #[test]
 fn abi_spill_removal_preserves_results_and_caller_memory() {
-    use velk_types::types::Convention;
+    use vlk_types::types::Convention;
 
     if !Proofs::available() {
         return;
@@ -1214,17 +1214,17 @@ fn abi_spill_removal_preserves_results_and_caller_memory() {
         (Isa::X86_64, Convention::SysV, None, (-8_i64) as u64, 8),
         (Isa::Arm32, Convention::Aapcs32, None, (-8_i64) as u64, 0),
     ] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         let address = |offset| raw_bin(BinOp::Add, Expr::reg(sp, 64), Expr::Const(offset));
         for width in [1, 2, 4, 8] {
             for read in [false, true] {
                 let mut before = FunctionIr::single_block(
                     isa,
                     vec![
-                        assign(velk_ir::ir::VARIABLE_BASE, 64, Expr::reg(0, 64)),
+                        assign(vlk_ir::ir::VARIABLE_BASE, 64, Expr::reg(0, 64)),
                         Stmt::Store {
                             addr: address(slot),
-                            value: Expr::reg(velk_ir::ir::VARIABLE_BASE, 64),
+                            value: Expr::reg(vlk_ir::ir::VARIABLE_BASE, 64),
                             width,
                             at: None,
                         },
@@ -1247,8 +1247,8 @@ fn abi_spill_removal_preserves_results_and_caller_memory() {
                 before.convention = convention;
                 before.stack_spills = spills;
                 let mut after = before.clone();
-                velk_analysis::passes::frame::drop_dead_frame_stores(&mut after);
-                velk_analysis::passes::memory::forward_spilled_variables(&mut after);
+                vlk_analysis::passes::frame::drop_dead_frame_stores(&mut after);
+                vlk_analysis::passes::memory::forward_spilled_variables(&mut after);
                 // Exclude only the ABI's private bytes from the final memory comparison.
                 for ir in [&mut before, &mut after] {
                     let position = ir.blocks[0].stmts.len() - 1;
@@ -1269,10 +1269,10 @@ fn abi_spill_removal_preserves_results_and_caller_memory() {
                         unreachable!()
                     };
                     let value =
-                        std::mem::replace(value, Expr::reg(velk_ir::ir::VARIABLE_BASE + 1, 64));
+                        std::mem::replace(value, Expr::reg(vlk_ir::ir::VARIABLE_BASE + 1, 64));
                     ir.blocks[0].stmts.insert(
                         position - 1,
-                        assign(velk_ir::ir::VARIABLE_BASE + 1, 64, value),
+                        assign(vlk_ir::ir::VARIABLE_BASE + 1, 64, value),
                     );
                 }
                 proofs.function(
@@ -1292,7 +1292,7 @@ fn narrowed_extended_words_are_equivalent() {
         return;
     }
     let mut proofs = Proofs::default();
-    let (v, w) = (velk_ir::ir::VARIABLE_BASE, velk_ir::ir::VARIABLE_BASE + 1);
+    let (v, w) = (vlk_ir::ir::VARIABLE_BASE, vlk_ir::ir::VARIABLE_BASE + 1);
     let word = |value: Expr| Expr::SignExtend {
         value: Box::new(value),
         width: 4,
@@ -1383,7 +1383,7 @@ fn narrowed_extended_words_are_equivalent() {
                     },
                 ]);
                 let mut after = before.clone();
-                let words = velk_analysis::passes::widths::narrow_extended_words(&mut after);
+                let words = vlk_analysis::passes::widths::narrow_extended_words(&mut after);
                 assert_eq!(words.len(), 2, "{}", before.render());
                 changed +=
                     usize::from(format!("{:?}", before.blocks) != format!("{:?}", after.blocks));

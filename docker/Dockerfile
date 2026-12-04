@@ -1,7 +1,7 @@
 # Canonical test environment: pinned toolchain versions on x86-64 Linux.
 #
 #   docker compose run --rm check          # via compose.yml
-#   docker build -t velk-canonical docker  # direct build
+#   docker build -t vlk-canonical docker  # direct build
 #
 # Toolchain versions are pinned with ARGs. To change them, override build.args
 # in compose.yml and put the actual versions recorded in

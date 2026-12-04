@@ -6,17 +6,17 @@
 0x20200 64 short_circuit symtab,dwarf
 0x20240 136 skip_negatives symtab,dwarf
 0x202c8 140 find_pair symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_20190();
 uint64_t sub_20298();
 uint64_t sub_202bc();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20118 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x20118 */
+/* vlk pseudo-C: matrix_trace @ 0x20118 */
 int matrix_trace(int *m, int n) {
     uint32_t v1;
     uintptr_t v6;
@@ -102,7 +102,7 @@ fn matrix_trace @ 0x20118 (size 80)
 
 == 0x20168 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x20168 */
+/* vlk pseudo-C: cleanup_on_error @ 0x20168 */
 int cleanup_on_error(int a, int b, int *out) {
     uintptr_t v1;
 
@@ -145,7 +145,7 @@ fn cleanup_on_error @ 0x20168 (size 52)
 
 == 0x2019c fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x2019c */
+/* vlk pseudo-C: fallthrough @ 0x2019c */
 int fallthrough(int x) {
     uintptr_t v2;
 
@@ -191,7 +191,7 @@ fn fallthrough @ 0x2019c (size 32)
 
 == 0x201bc sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x201bc */
+/* vlk pseudo-C: sparse @ 0x201bc */
 int sparse(int x) {
     int32_t v1 = x;
     int32_t v2 = 1000;
@@ -289,7 +289,7 @@ fn sparse @ 0x201bc (size 68)
 
 == 0x20200 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x20200 */
+/* vlk pseudo-C: short_circuit @ 0x20200 */
 int short_circuit(int *p, int n) {
     uintptr_t v1;
 
@@ -340,7 +340,7 @@ fn short_circuit @ 0x20200 (size 64)
 
 == 0x20240 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x20240 */
+/* vlk pseudo-C: skip_negatives @ 0x20240 */
 int skip_negatives(int *p, int n) {
     if (n < 1) {
         int32_t v1 = (uint32_t)(sub_202bc());
@@ -379,7 +379,7 @@ fn skip_negatives @ 0x20240 (size 136)
 
 == 0x202c8 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x202c8 */
+/* vlk pseudo-C: find_pair @ 0x202c8 */
 int find_pair(int *p, int n, int target) {
     uintptr_t v1;
     uintptr_t v10;

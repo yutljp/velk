@@ -6,17 +6,17 @@
 0x1800010f0 87 - unwind,prologue
 0x180001150 16 __chkstk plt,prologue
 0x180001160 6 imported_value plt,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint64_t f_0; uint64_t f_8; uint64_t f_10; };
 
 uint64_t imported_value();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 /* ref: 0x1800020a0 .rdata */
 int32_t sub_180001000(int32_t a0) {
     return ((uint32_t)(imported_value(a0 & 0xffffffff))) + 3;
@@ -35,7 +35,7 @@ fn <unnamed> @ 0x180001000 (size 26)
 
 == 0x180001020 -
 -- decompile
-/* velk pseudo-C: sub_180001020 @ 0x180001020 */
+/* vlk pseudo-C: sub_180001020 @ 0x180001020 */
 int32_t sub_180001020(int32_t a0) {
     _Alignas(16) struct __attribute__((packed)) { uint8_t gap_0[0x2004]; uint32_t f_2004; } local_0; /* [sp-2008] */
 
@@ -61,7 +61,7 @@ fn <unnamed> @ 0x180001020 (size 65)
 
 == 0x180001070 -
 -- decompile
-/* velk pseudo-C: sub_180001070 @ 0x180001070 */
+/* vlk pseudo-C: sub_180001070 @ 0x180001070 */
 /* ref: 0x1800020a0 .rdata */
 double sub_180001070(double a0) {
     uint64_t v1 = ((union { double value; uint64_t bits; }){ .value = a0 }).bits;
@@ -86,7 +86,7 @@ fn <unnamed> @ 0x180001070 (size 52)
 
 == 0x1800010b0 -
 -- decompile
-/* velk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
+/* vlk pseudo-C: sub_1800010b0 @ 0x1800010b0 */
 struct S1 *sub_1800010b0(struct S1 *result, int64_t a1) {
     result->f_0 = a1;
     result->f_8 = (int64_t)((uint64_t)a1 + 1);
@@ -110,7 +110,7 @@ fn <unnamed> @ 0x1800010b0 (size 52)
 
 == 0x1800010f0 -
 -- decompile
-/* velk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
+/* vlk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
 int64_t sub_1800010f0(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, int64_t a4, int64_t a5) {
     return a0 + a1 * 3 + a2 * 5 + a3 * 7 + a4 * 11 + a5 * 13;
 }

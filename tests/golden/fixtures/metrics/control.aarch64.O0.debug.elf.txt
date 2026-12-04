@@ -6,13 +6,13 @@
 0x210434 144 short_circuit symtab,dwarf,unwind
 0x2104c4 124 skip_negatives symtab,dwarf,unwind
 0x210540 216 find_pair symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2101e4 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x2101e4 */
+/* vlk pseudo-C: matrix_trace @ 0x2101e4 */
 int matrix_trace(int *m, int n) {
     uint32_t total; /* [sp-10] */
     int i; /* [sp-14] */
@@ -73,7 +73,7 @@ fn matrix_trace @ 0x2101e4 (size 188)
 
 == 0x2102a0 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x2102a0 */
+/* vlk pseudo-C: cleanup_on_error @ 0x2102a0 */
 int cleanup_on_error(int a, int b, int *out) {
     uint32_t status; /* [sp-14] */
 
@@ -117,7 +117,7 @@ fn cleanup_on_error @ 0x2102a0 (size 96)
 
 == 0x210300 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x210300 */
+/* vlk pseudo-C: fallthrough @ 0x210300 */
 int fallthrough(int x) {
     uint32_t v3 = 0;
     if (x == 0) {
@@ -180,7 +180,7 @@ fn fallthrough @ 0x210300 (size 160)
 
 == 0x2103a0 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x2103a0 */
+/* vlk pseudo-C: sparse @ 0x2103a0 */
 int sparse(int x) {
     if ((uint32_t)x - 1 == 0) {
         return 10;
@@ -241,7 +241,7 @@ fn sparse @ 0x2103a0 (size 148)
 
 == 0x210434 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x210434 */
+/* vlk pseudo-C: short_circuit @ 0x210434 */
 int short_circuit(int *p, int n) {
     uint32_t result; /* [sp-10] */
     uint32_t local_1; /* [sp-14] */
@@ -297,7 +297,7 @@ fn short_circuit @ 0x210434 (size 144)
 
 == 0x2104c4 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x2104c4 */
+/* vlk pseudo-C: skip_negatives @ 0x2104c4 */
 int skip_negatives(int *p, int n) {
     uint32_t total; /* [sp-10] */
     int i; /* [sp-14] */
@@ -343,7 +343,7 @@ fn skip_negatives @ 0x2104c4 (size 124)
 
 == 0x210540 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x210540 */
+/* vlk pseudo-C: find_pair @ 0x210540 */
 int find_pair(int *p, int n, int target) {
     int i; /* [sp-1c] */
 

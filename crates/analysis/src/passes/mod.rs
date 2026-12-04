@@ -13,7 +13,7 @@ pub mod read_once;
 pub mod simplify;
 pub mod widths;
 
-use velk_ir::ir::FunctionIr;
+use vlk_ir::ir::FunctionIr;
 
 /// Runs the pass `site`; with the `validate` feature, records an SMT
 /// obligation for each statement it rewrites.
@@ -64,7 +64,7 @@ pub(crate) fn checked_assuming<R>(
 #[cfg(feature = "validate")]
 pub struct Validation {
     pub enabled: fn() -> bool,
-    pub applied: fn(&'static str, Vec<velk_ir::ir::Block>, &FunctionIr, &Callees),
+    pub applied: fn(&'static str, Vec<vlk_ir::ir::Block>, &FunctionIr, &Callees),
 }
 
 /// Set by the code that checks, when checking is first asked for.
@@ -77,14 +77,14 @@ pub static VALIDATION: std::sync::OnceLock<Validation> = std::sync::OnceLock::ne
 pub(crate) fn test_call_abi(
     dependencies: Vec<u16>,
     deferred_memory: bool,
-) -> std::sync::Arc<velk_types::types::calls::CallAbi> {
+) -> std::sync::Arc<vlk_types::types::calls::CallAbi> {
     use std::sync::Arc;
 
-    use velk_types::types::calls::{CallAbi, CallDeclaration, CallFallback};
-    use velk_types::types::{AbiIssue, CType, Convention, DeclaredSignature};
+    use vlk_types::types::calls::{CallAbi, CallDeclaration, CallFallback};
+    use vlk_types::types::{AbiIssue, CType, Convention, DeclaredSignature};
 
     Arc::new(CallAbi {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         declaration: Arc::new(CallDeclaration {
             signature: DeclaredSignature {
                 params: Vec::new(),

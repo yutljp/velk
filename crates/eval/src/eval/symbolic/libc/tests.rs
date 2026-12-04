@@ -61,9 +61,9 @@ fn smt_boolean_values_have_exactly_two_possible_values() {
 #[test]
 fn i386_models_read_only_the_requested_stack_slots() {
     use crate::symbolic::Options;
-    use velk_types::types::CallKind;
+    use vlk_types::types::CallKind;
 
-    if !velk_smt::smt::Proofs::available() {
+    if !vlk_smt::smt::Proofs::available() {
         return;
     }
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
@@ -77,8 +77,8 @@ fn i386_models_read_only_the_requested_stack_slots() {
         .expect("fixture function");
     let mut state =
         State::new(&binary, &format!("0x{address:x}"), &Options::default()).expect("i386 state");
-    let top = crate::eval::stack_top(velk_base::target::Isa::I386);
-    let stack = velk_arch::arch::stack_pointer(velk_base::target::Isa::I386);
+    let top = crate::eval::stack_top(vlk_base::target::Isa::I386);
+    let stack = vlk_arch::arch::stack_pointer(vlk_base::target::Isa::I386);
     state.registers.insert(stack, Term::constant(top - 8));
     state.model_call_kind = CallKind::Tail;
     state
@@ -107,7 +107,7 @@ fn i386_models_read_only_the_requested_stack_slots() {
 
 #[test]
 fn smt_integer_digit_bounds() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
     if !Proofs::available() {
         return;
     }
@@ -157,7 +157,7 @@ fn smt_integer_digit_bounds() {
 
 #[test]
 fn smt_integer_overflow_matches_wide_arithmetic() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
     if !Proofs::available() {
         return;
     }
@@ -196,7 +196,7 @@ fn smt_integer_overflow_matches_wide_arithmetic() {
 
 #[test]
 fn smt_ascii_case_conversion() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
     if !Proofs::available() {
         return;
     }

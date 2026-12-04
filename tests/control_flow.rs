@@ -5,7 +5,7 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 #[test]
 fn printed_control_flow_matches_originals() {
@@ -118,7 +118,7 @@ fn summaries_expose_simplification_counts() {
     let mut binary = Binary::open(&path).unwrap();
     let addr = binary.find("flattened_branch").unwrap().addr;
     let card = binary
-        .card(addr, velk::card::DEFAULT_BUDGET, None, None)
+        .card(addr, vlk::card::DEFAULT_BUDGET, None, None)
         .unwrap();
     let summary = binary.summary(addr, None).unwrap();
     assert!(card.simplification.simplified);
@@ -127,10 +127,10 @@ fn summaries_expose_simplification_counts() {
         card.simplification.dispatcher_states_removed
     );
     let code = format!(
-        "const f = velk.open({:?}).getFunction('flattened_branch'); [f.card().simplification, f.summary().simplification]",
+        "const f = vlk.open({:?}).getFunction('flattened_branch'); [f.card().simplification, f.summary().simplification]",
         path.to_str().unwrap()
     );
-    let output = velk::script::Engine::new().unwrap().run(&code, None);
+    let output = vlk::script::Engine::new().unwrap().run(&code, None);
     assert!(output.error.is_none(), "{:?}", output.error);
     assert!(
         output.output.contains("dispatcherStatesRemoved"),

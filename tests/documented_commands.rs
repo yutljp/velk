@@ -19,11 +19,11 @@ fn fixture_commands_run() {
         let text = fs::read_to_string(&path).unwrap();
         for line in text
             .lines()
-            .filter(|line| line.starts_with("velk ") && line.contains("tests/"))
+            .filter(|line| line.starts_with("vlk ") && line.contains("tests/"))
         {
             let mut arguments = line.split_whitespace();
-            assert_eq!(arguments.next(), Some("velk"));
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            assert_eq!(arguments.next(), Some("vlk"));
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(arguments)
                 .args(["--cache", "off"])
                 .output()
@@ -64,9 +64,9 @@ fn fixture_scripts_run() {
             {
                 continue;
             }
-            let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--serve")
-                .env("VELK_CACHE", "off")
+                .env("VLK_CACHE", "off")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()

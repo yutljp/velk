@@ -10,7 +10,7 @@ pub(crate) use msvc::type_name as msvc_type_name;
 use serde::{Deserialize, Serialize};
 
 use super::Image;
-use velk_base::target::{Format, Isa};
+use vlk_base::target::{Format, Isa};
 
 /// A class identified by runtime type information.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,8 +20,8 @@ pub struct Class {
     pub name: String,
     /// Address of the runtime type descriptor.
     #[serde(
-        serialize_with = "velk_base::addr::serialize",
-        deserialize_with = "velk_base::addr::deserialize"
+        serialize_with = "vlk_base::addr::serialize",
+        deserialize_with = "vlk_base::addr::deserialize"
     )]
     pub type_info: u64,
     /// Direct bases, in runtime descriptor order.
@@ -66,8 +66,8 @@ pub struct VirtualBase {
 pub struct Vtable {
     /// Address of the first method pointer.
     #[serde(
-        serialize_with = "velk_base::addr::serialize",
-        deserialize_with = "velk_base::addr::deserialize"
+        serialize_with = "vlk_base::addr::serialize",
+        deserialize_with = "vlk_base::addr::deserialize"
     )]
     pub address: u64,
     /// Offset of this table's subobject within the complete object.
@@ -85,8 +85,8 @@ pub struct Method {
     pub slot: u64,
     /// Code address, which may be an adjustment thunk.
     #[serde(
-        serialize_with = "velk_base::addr::serialize",
-        deserialize_with = "velk_base::addr::deserialize"
+        serialize_with = "vlk_base::addr::serialize",
+        deserialize_with = "vlk_base::addr::deserialize"
     )]
     pub address: u64,
     /// Symbol or debug name, when available.
@@ -136,7 +136,7 @@ pub(super) fn text(image: &Image, address: u64) -> Option<&str> {
 
 fn methods(image: &Image, address: u64) -> Vec<Method> {
     let mut methods = Vec::new();
-    let width = u64::from(velk_arch::arch::pointer_bytes(image.isa));
+    let width = u64::from(vlk_arch::arch::pointer_bytes(image.isa));
     for slot in 0..4096 {
         let Some(at) = address.checked_add(slot * width) else {
             break;

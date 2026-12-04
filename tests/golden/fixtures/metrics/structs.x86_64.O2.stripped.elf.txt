@@ -7,18 +7,18 @@
 0x2012c0 3 - unwind,prologue
 0x2012d0 23 - unwind,prologue
 0x2012f0 18 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; uint32_t f_c; };
 struct S2 { uint8_t gap_0x0[0x8]; uint64_t f_8; int16_t f_10; uint8_t gap_0x12[0x6]; };
 struct S3 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };
 struct sub_2012a0_a0 { int64_t f_0; int64_t f_8; int64_t f_10; int64_t f_18; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011e0 -
 -- decompile
-/* velk pseudo-C: sub_2011e0 @ 0x2011e0 */
+/* vlk pseudo-C: sub_2011e0 @ 0x2011e0 */
 int32_t sub_2011e0(struct S1 *a0) {
     return (a0->f_c - a0->f_4) * (a0->f_8 - a0->f_0);
 }
@@ -35,7 +35,7 @@ fn <unnamed> @ 0x2011e0 (size 15)
 
 == 0x2011f0 -
 -- decompile
-/* velk pseudo-C: sub_2011f0 @ 0x2011f0 */
+/* vlk pseudo-C: sub_2011f0 @ 0x2011f0 */
 int64_t sub_2011f0(struct S2 *a0, int32_t a1) {
     int64_t v2;
     int64_t v3;
@@ -102,7 +102,7 @@ fn <unnamed> @ 0x2011f0 (size 111)
 
 == 0x201260 -
 -- decompile
-/* velk pseudo-C: sub_201260 @ 0x201260 */
+/* vlk pseudo-C: sub_201260 @ 0x201260 */
 int64_t sub_201260(uint64_t a0, uint64_t a1) {
     return (a0 + a1) & 0xffffffff | (a0 & 0xffffffff00000000) + a1 & 0xffffffff00000000;
 }
@@ -119,7 +119,7 @@ fn <unnamed> @ 0x201260 (size 26)
 
 == 0x201280 -
 -- decompile
-/* velk pseudo-C: sub_201280 @ 0x201280 */
+/* vlk pseudo-C: sub_201280 @ 0x201280 */
 struct S3 *sub_201280(struct S3 *result, uint64_t a1) {
     result->f_0 = a1;
     result->f_8 = a1 + 1;
@@ -144,7 +144,7 @@ fn <unnamed> @ 0x201280 (size 31)
 
 == 0x2012a0 -
 -- decompile
-/* velk pseudo-C: sub_2012a0 @ 0x2012a0 */
+/* vlk pseudo-C: sub_2012a0 @ 0x2012a0 */
 int64_t sub_2012a0(struct sub_2012a0_a0 a0) {
     return *(uint64_t *)((uint8_t *)&a0 + 0x8) + *(uint64_t *)((uint8_t *)&a0 + 0x18) + (*(uint64_t *)((uint8_t *)&a0 + 0x0) + *(uint64_t *)((uint8_t *)&a0 + 0x10));
 }
@@ -161,7 +161,7 @@ fn <unnamed> @ 0x2012a0 (size 27)
 
 == 0x2012c0 -
 -- decompile
-/* velk pseudo-C: sub_2012c0 @ 0x2012c0 */
+/* vlk pseudo-C: sub_2012c0 @ 0x2012c0 */
 int32_t sub_2012c0(int32_t a0) {
     return a0;
 }
@@ -178,7 +178,7 @@ fn <unnamed> @ 0x2012c0 (size 3)
 
 == 0x2012d0 -
 -- decompile
-/* velk pseudo-C: sub_2012d0 @ 0x2012d0 */
+/* vlk pseudo-C: sub_2012d0 @ 0x2012d0 */
 uint32_t sub_2012d0(uint32_t a0) {
     return ((a0 & 0x1) == 0 ? a0 >> 1 & 0x7 : a0 >> 4 & 0xf);
 }
@@ -195,7 +195,7 @@ fn <unnamed> @ 0x2012d0 (size 23)
 
 == 0x2012f0 -
 -- decompile
-/* velk pseudo-C: sub_2012f0 @ 0x2012f0 */
+/* vlk pseudo-C: sub_2012f0 @ 0x2012f0 */
 uint8_t sub_2012f0(uint8_t *a0, int32_t a1) {
     uint8_t v1 = *a0 & 0xf1 | (uint32_t)a1 + a1 & 0xe;
     *a0 = v1;

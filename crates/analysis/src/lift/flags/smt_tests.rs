@@ -1,5 +1,5 @@
 use super::*;
-use velk_smt::smt::{self, CONDITIONS, Proofs};
+use vlk_smt::smt::{self, CONDITIONS, Proofs};
 
 fn decided(test: Test) -> Option<String> {
     match test {

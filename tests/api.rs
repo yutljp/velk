@@ -7,7 +7,7 @@ mod common;
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
-use velk::script::Engine;
+use vlk::script::Engine;
 
 #[test]
 fn windows_header_documentation_examples_run() {
@@ -41,7 +41,7 @@ fn target_library_types_expose_com_signatures_in_scripts_and_cli() {
     ] {
         let path = common::fixtures_dir().join(fixture);
         let script =
-            format!("JSON.stringify(velk.open({path:?}).libraryType('struct IUnknownVtbl'))");
+            format!("JSON.stringify(vlk.open({path:?}).libraryType('struct IUnknownVtbl'))");
         let outcome = Engine::new().unwrap().run(&script, None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
         let record: Value = serde_json::from_str(&outcome.output).unwrap();
@@ -73,7 +73,7 @@ fn target_library_types_expose_com_signatures_in_scripts_and_cli() {
         std::fs::create_dir_all(&directory).unwrap();
         let file = directory.join(format!("{width}.js"));
         std::fs::write(&file, &script).unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("-r")
             .arg(file)
             .output()
@@ -90,7 +90,7 @@ fn target_library_types_expose_com_signatures_in_scripts_and_cli() {
     }
     let path = common::fixtures_dir().join("arm64.o");
     let outcome = Engine::new().unwrap().run(
-        &format!("velk.open({path:?}).libraryType('struct IUnknownVtbl')"),
+        &format!("vlk.open({path:?}).libraryType('struct IUnknownVtbl')"),
         None,
     );
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -104,7 +104,7 @@ fn com_calls_and_guid_references_match_in_scripts_and_cli() {
     for arch in ["x86_64", "i686"] {
         let path = common::fixtures_dir().join(format!("com_{arch}.dll"));
         let script = format!(
-            "const b = velk.open({path:?}); JSON.stringify({{code:b.getFunction('com_read').decompile(), signature:b.getFunction('com_read').signature(), references:b.getFunction('com_unknown_id').references(), unknown:b.getFunction('com_unknown_bytes').references()}})"
+            "const b = vlk.open({path:?}); JSON.stringify({{code:b.getFunction('com_read').decompile(), signature:b.getFunction('com_read').signature(), references:b.getFunction('com_unknown_id').references(), unknown:b.getFunction('com_unknown_bytes').references()}})"
         );
         let outcome = Engine::new().unwrap().run(&script, None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -151,7 +151,7 @@ fn com_calls_and_guid_references_match_in_scripts_and_cli() {
         std::fs::create_dir_all(&directory).unwrap();
         let file = directory.join(format!("{arch}.js"));
         std::fs::write(&file, script).unwrap();
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("-r")
             .arg(file)
             .output()
@@ -194,7 +194,7 @@ fn macho_lookup_accepts_c_and_link_names() {
     let path = common::fixtures_dir().join("arm64_macho.o");
     let script = format!(
         r#"
-const b = velk.open({path:?});
+const b = vlk.open({path:?});
 const link = b.getFunction("_sum3");
 const c = b.getFunction("sum3");
 JSON.stringify([link.name, c.name, link.decompile(), c.decompile(), c.card().name])
@@ -251,7 +251,7 @@ fn exercise(fixture: &str, function: &str) -> Value {
     let path = common::fixtures_dir().join(fixture);
     let script = format!(
         r#"
-const b = velk.open({path:?});
+const b = vlk.open({path:?});
 const f = b.getFunction({function:?});
 try {{
   b.saveUnpacked("target/api-unused-unpacked");
@@ -315,7 +315,7 @@ JSON.stringify({{
 fn binary_iocs_returns_stable_fields() {
     let path = common::fixtures_dir().join("strings.o");
     let script = format!(
-        "const b = velk.open({:?}); JSON.stringify(b.iocs())",
+        "const b = vlk.open({:?}); JSON.stringify(b.iocs())",
         path.display().to_string()
     );
     let outcome = Engine::new()
@@ -637,7 +637,7 @@ fn a_global_pattern_finds_every_matching_function() {
     let engine = Engine::new().expect("an engine");
     let outcome = engine.run(
         &format!(
-            "const b = velk.open({path:?}); \
+            "const b = vlk.open({path:?}); \
              [b.functions({{ name: /^./ }}).length, b.functions({{ name: /^./g }}).length].join(' ')"
         ),
         None,
@@ -665,7 +665,7 @@ fn a_timeout_stops_an_operation_over_the_binary() {
     let engine = Engine::new().expect("an engine");
     let started = std::time::Instant::now();
     let outcome = engine.run(
-        &format!("const b = velk.open({path:?}); while (true) b.buildSignatures();"),
+        &format!("const b = vlk.open({path:?}); while (true) b.buildSignatures();"),
         Some(std::time::Duration::from_millis(500)),
     );
     assert!(outcome.error.is_some(), "{:?}", outcome.output);
@@ -675,8 +675,8 @@ fn a_timeout_stops_an_operation_over_the_binary() {
 #[test]
 fn a_timeout_stops_one_function_analysis() {
     let path = common::fixtures_dir().join("go_probe");
-    let script = format!("velk.open({path:?}).getFunction('main.main').decompile()");
-    let open = format!("velk.open({path:?}); null");
+    let script = format!("vlk.open({path:?}).getFunction('main.main').decompile()");
+    let open = format!("vlk.open({path:?}); null");
     let unlimited_engine = Engine::new().expect("an engine");
     assert_eq!(unlimited_engine.run(&open, None).error, None);
     let started = std::time::Instant::now();
@@ -708,13 +708,13 @@ fn a_timeout_stops_one_function_analysis() {
 fn batch_decompilation_prints_one_prelude() {
     let path = common::fixtures_dir().join("arm64.o");
     let script = format!(
-        "const b = velk.open({:?}); for (const f of b.functions()) console.log(f.decompile());",
+        "const b = vlk.open({:?}); for (const f of b.functions()) console.log(f.decompile());",
         path.display().to_string()
     );
     let outcome = Engine::new().unwrap().run(&script, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
-    assert!(outcome.output.starts_with("/* velk prelude */\n"));
-    assert_eq!(outcome.output.matches("/* velk prelude */").count(), 1);
+    assert!(outcome.output.starts_with("/* vlk prelude */\n"));
+    assert_eq!(outcome.output.matches("/* vlk prelude */").count(), 1);
     assert_eq!(
         outcome
             .output
@@ -722,8 +722,8 @@ fn batch_decompilation_prints_one_prelude() {
             .count(),
         1
     );
-    let end = outcome.output.find("/* end velk prelude */").unwrap();
-    assert!(end < outcome.output.find("/* velk pseudo-C:").unwrap());
+    let end = outcome.output.find("/* end vlk prelude */").unwrap();
+    assert!(end < outcome.output.find("/* vlk pseudo-C:").unwrap());
 }
 
 #[test]
@@ -736,7 +736,7 @@ fn project_methods_persist_and_apply_annotations() {
     std::fs::copy(common::fixtures_dir().join("arm64.o"), &path).unwrap();
     let script = format!(
         r#"
-const b = velk.open({path:?}, {{project: {project:?}}});
+const b = vlk.open({path:?}, {{project: {project:?}}});
 const f = b.getFunction("sum3");
 const target = {{kind:"function", address:f.addr}};
 b.projectSet({{target, name:"sum_values"}});
@@ -757,7 +757,7 @@ catch (error) {{ if (error.code !== "invalid_identifier") throw error; }}
         project = directory.join("annotations.json").to_str().unwrap()
     );
     let outcome = Engine::new().unwrap().run(&script, None);
-    assert!(!velk::project::path(&path).exists());
+    assert!(!vlk::project::path(&path).exists());
     assert!(directory.join("annotations.json").exists());
     let _ = std::fs::remove_dir_all(directory);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -771,7 +771,7 @@ fn class_results_match_the_declarations() {
         let path = common::fixtures_dir().join(format!("cpp/rtti.stripped.{format}"));
         let outcome = Engine::new()
             .unwrap()
-            .run(&format!("velk.open({path:?}).classes()"), None);
+            .run(&format!("vlk.open({path:?}).classes()"), None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
         let classes: Vec<Value> = serde_json::from_str(&outcome.output).unwrap();
         assert_eq!(classes.len(), 6);

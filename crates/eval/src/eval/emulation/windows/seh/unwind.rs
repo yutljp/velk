@@ -1,7 +1,7 @@
 //! Searches x64 exception tables using version-one unwind codes.
 
-use velk_loader::loader::{Image, image_reads};
-use velk_types::types::Convention;
+use vlk_loader::loader::{Image, image_reads};
+use vlk_types::types::Convention;
 
 use super::{Runner, Stop};
 
@@ -86,7 +86,7 @@ fn epilogue(image: &Image, frame: &Frame, frame_register: usize, mut pc: u64) ->
 impl Runner<'_> {
     fn exception_frame(&self, pc: u64) -> Result<Option<Frame>, Stop> {
         let Some((base, entries)) =
-            velk_loader::loader::seh::exception_directory(&self.program.image)
+            vlk_loader::loader::seh::exception_directory(&self.program.image)
         else {
             return Ok(None);
         };

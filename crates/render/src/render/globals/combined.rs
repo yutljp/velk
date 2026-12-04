@@ -152,14 +152,14 @@ pub(in crate::render) fn resolve(code: &str) -> String {
     let mut in_support = false;
     let mut pending = Vec::new();
     for line in code.lines() {
-        if line == "/* velk prelude */" {
+        if line == "/* vlk prelude */" {
             if !body.text.is_empty() {
                 bodies.push(body);
                 body = Body::default();
             }
             in_support = true;
             support.push('\n');
-        } else if line == "/* end velk prelude */" {
+        } else if line == "/* end vlk prelude */" {
             in_support = false;
             support.push('\n');
         } else if in_support {
@@ -170,7 +170,7 @@ pub(in crate::render) fn resolve(code: &str) -> String {
                 support.push('\n');
             }
         } else {
-            if line.starts_with("/* velk pseudo-C:") {
+            if line.starts_with("/* vlk pseudo-C:") {
                 bodies.push(body);
                 body = Body {
                     declarations: std::mem::take(&mut pending),

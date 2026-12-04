@@ -1,7 +1,7 @@
 use crate::passes::frame::reads_outside_frame;
-use velk_ir::ir::cfg::{cyclic_blocks, live_in, live_out, live_outs, opaque};
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{FunctionIr, Stmt};
+use vlk_ir::ir::cfg::{cyclic_blocks, live_in, live_out, live_outs, opaque};
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{FunctionIr, Stmt};
 
 /// Dead-store elimination over the control flow graph: removes a definition
 /// that no path reads before overwriting it.
@@ -11,7 +11,7 @@ pub fn dce_flow(ir: &mut FunctionIr) {
 
 fn dce_flow_unchecked(ir: &mut FunctionIr) {
     let live_in = live_in(ir);
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     for index in 0..ir.blocks.len() {
         if opaque(&ir.blocks[index]) {
             continue;
@@ -27,7 +27,7 @@ fn dce_flow_unchecked(ir: &mut FunctionIr) {
             };
             if let Stmt::Assign { dest, value, .. } = stmt {
                 let mut own = std::collections::HashSet::new();
-                velk_ir::ir::visit::collect_reads(value, &mut own);
+                vlk_ir::ir::visit::collect_reads(value, &mut own);
                 if pure && !live.contains(&dest.index) && !own.contains(&dest.index) {
                     keep[position] = false;
                     continue;
@@ -61,7 +61,7 @@ fn dce_unchecked(ir: &mut FunctionIr) {
         block.stmts.retain(|stmt| {
             !matches!(stmt, Stmt::Assign {
                 dest,
-                value: velk_ir::ir::Expr::Reg { index, width: 64 },
+                value: vlk_ir::ir::Expr::Reg { index, width: 64 },
                 ..
             } if dest.width == 64 && *index == dest.index)
         });
@@ -85,7 +85,7 @@ fn dce_unchecked(ir: &mut FunctionIr) {
     // an indirect jump reads, is kept too.
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     // How many blocks read each register.
     let mut readers: rustc_hash::FxHashMap<u16, usize> = Default::default();
     for register in reads.iter().flatten() {
@@ -117,7 +117,7 @@ fn dce_unchecked(ir: &mut FunctionIr) {
 }
 
 fn drop_dead_assignments(
-    block: &mut velk_ir::ir::Block,
+    block: &mut vlk_ir::ir::Block,
     outer_reads: &impl Fn(u16) -> bool,
     sp: u16,
 ) {
@@ -159,9 +159,9 @@ fn drop_dead_assignments(
 #[cfg(test)]
 mod tests {
     use super::{dce, dce_flow};
-    use velk_base::target::Isa;
-    use velk_ir::ir::{Expr, FunctionIr, RegRef, Stmt};
-    use velk_types::types::Convention;
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{Expr, FunctionIr, RegRef, Stmt};
+    use vlk_types::types::Convention;
 
     #[test]
     fn keeps_the_arguments_a_call_reads() {
@@ -175,7 +175,7 @@ mod tests {
                 at: None,
             },
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x100),
                 through: None,
                 convention: Convention::Aapcs64,
@@ -183,7 +183,7 @@ mod tests {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, None),
                 via: None,
                 at: None,
             },

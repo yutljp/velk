@@ -5,7 +5,7 @@
 0x103e0 48 chain dynamic,prologue
 0x10410 28 - prologue
 0x1042c 124 copy dynamic,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,11 +14,11 @@ extern uint32_t sink; /* address: 0x204d0 */
 
 uint64_t sub_10364();
 uint64_t sub_10410();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x102f0 report
 -- decompile
-/* velk pseudo-C: report @ 0x102f0 */
+/* vlk pseudo-C: report @ 0x102f0 */
 /* ref: 0x204c0 .got */
 /* ref: 0x204c4 .got */
 int32_t report(const char *a0) {
@@ -45,7 +45,7 @@ fn report @ 0x102f0 (size 116)
 
 == 0x10364 -
 -- decompile
-/* velk pseudo-C: sub_10364 @ 0x10364 */
+/* vlk pseudo-C: sub_10364 @ 0x10364 */
 /* ref: 0x204d0 .bss */
 int32_t sub_10364(uint32_t a0, uint32_t a1) {
     uintptr_t v2;
@@ -91,7 +91,7 @@ fn <unnamed> @ 0x10364 (size 80)
 
 == 0x103b4 forward
 -- decompile
-/* velk pseudo-C: forward @ 0x103b4 */
+/* vlk pseudo-C: forward @ 0x103b4 */
 /* ref: 0x204c0 .got */
 int forward(const char *a0) {
     return puts(a0);
@@ -110,7 +110,7 @@ fn forward @ 0x103b4 (size 44)
 
 == 0x103e0 chain
 -- decompile
-/* velk pseudo-C: chain @ 0x103e0 */
+/* vlk pseudo-C: chain @ 0x103e0 */
 int32_t chain(uint32_t a0) {
     return sub_10410(a0 << 1);
 }
@@ -128,7 +128,7 @@ fn chain @ 0x103e0 (size 48)
 
 == 0x10410 -
 -- decompile
-/* velk pseudo-C: sub_10410 @ 0x10410 */
+/* vlk pseudo-C: sub_10410 @ 0x10410 */
 /* ref: 0x204d0 .bss */
 int32_t sub_10410(uint32_t a0) {
     sink = a0;
@@ -148,7 +148,7 @@ fn <unnamed> @ 0x10410 (size 28)
 
 == 0x1042c copy
 -- decompile
-/* velk pseudo-C: copy @ 0x1042c */
+/* vlk pseudo-C: copy @ 0x1042c */
 /* ref: 0x204c4 .got */
 /* ref: 0x204cc .got */
 int32_t copy(void *a0, const char *a1) {

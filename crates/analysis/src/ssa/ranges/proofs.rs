@@ -1,6 +1,6 @@
 //! Soundness of the known-bits and range domain: every value a fact allows
 //! stays allowed by what the transfer functions compute from it, measured
-//! against the operations' own semantics in `velk_ir::ir::semantics`.
+//! against the operations' own semantics in `vlk_ir::ir::semantics`.
 //!
 //! Products, unsigned and signed quotients and high products are not proved
 //! here: their 64-bit multipliers and dividers kept CBMC from finishing in 30
@@ -8,7 +8,7 @@
 //! `every_operation_keeps_the_values_it_can_produce` checks them instead.
 
 use super::*;
-use velk_ir::ir::semantics::{holds, scalar};
+use vlk_ir::ir::semantics::{holds, scalar};
 
 /// Any fact `Fact::new` can build.
 fn any_fact() -> Fact {

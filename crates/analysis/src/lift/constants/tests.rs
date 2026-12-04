@@ -2,11 +2,11 @@ use std::collections::HashSet;
 
 use super::{Facts, Known, Rules, apply, entries, value};
 use crate::lift::calls::bare;
-use velk_arch::arch::mips32::{FP, GP, SP};
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
-use velk_loader::loader::Image;
-use velk_types::types::CallKind;
+use vlk_arch::arch::mips32::{FP, GP, SP};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, RegRef, Stmt};
+use vlk_loader::loader::Image;
+use vlk_types::types::CallKind;
 
 const START: u64 = 0x1000;
 /// t9 and s0, as the IR numbers them.

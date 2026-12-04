@@ -25,7 +25,7 @@ def measure(binary, library):
             cache = directory / f"{index}.json"
             script = directory / "query.js"
             script.write_text(
-                f"const start = Date.now(); const b = velk.open({json.dumps(str(path))}, "
+                f"const start = Date.now(); const b = vlk.open({json.dumps(str(path))}, "
                 f"{{cache:{json.dumps(str(cache))}}}); const opened = Date.now(); "
                 f"const f = b.getFunction({json.dumps(function)}); f.decompile(); "
                 "const decompiled = Date.now(); f.xrefs(); const indexed = Date.now(); "
@@ -50,7 +50,7 @@ def measure(binary, library):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, default=Path("target/release/velk"))
+    parser.add_argument("--binary", type=Path, default=Path("target/release/vlk"))
     parser.add_argument("--library", type=Path, required=True)
     arguments = parser.parse_args()
     measure(arguments.binary, arguments.library)

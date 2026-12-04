@@ -17,13 +17,13 @@
 0x201450 12 - unwind,prologue
 0x201460 16 - unwind,prologue
 0x201470 24 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2012b0 -
 -- decompile
-/* velk pseudo-C: sub_2012b0 @ 0x2012b0 */
+/* vlk pseudo-C: sub_2012b0 @ 0x2012b0 */
 int64_t sub_2012b0(int64_t a0) {
     return a0 / 3;
 }
@@ -40,7 +40,7 @@ fn <unnamed> @ 0x2012b0 (size 27)
 
 == 0x2012d0 -
 -- decompile
-/* velk pseudo-C: sub_2012d0 @ 0x2012d0 */
+/* vlk pseudo-C: sub_2012d0 @ 0x2012d0 */
 int64_t sub_2012d0(int64_t a0) {
     return a0 / 10;
 }
@@ -57,7 +57,7 @@ fn <unnamed> @ 0x2012d0 (size 31)
 
 == 0x2012f0 -
 -- decompile
-/* velk pseudo-C: sub_2012f0 @ 0x2012f0 */
+/* vlk pseudo-C: sub_2012f0 @ 0x2012f0 */
 uint64_t sub_2012f0(uint64_t a0) {
     return a0 / 3;
 }
@@ -74,7 +74,7 @@ fn <unnamed> @ 0x2012f0 (size 23)
 
 == 0x201310 -
 -- decompile
-/* velk pseudo-C: sub_201310 @ 0x201310 */
+/* vlk pseudo-C: sub_201310 @ 0x201310 */
 uint64_t sub_201310(uint64_t a0) {
     return a0 / 10;
 }
@@ -91,7 +91,7 @@ fn <unnamed> @ 0x201310 (size 24)
 
 == 0x201330 -
 -- decompile
-/* velk pseudo-C: sub_201330 @ 0x201330 */
+/* vlk pseudo-C: sub_201330 @ 0x201330 */
 uint32_t sub_201330(uint32_t a0) {
     return a0 / 3;
 }
@@ -108,7 +108,7 @@ fn <unnamed> @ 0x201330 (size 16)
 
 == 0x201340 -
 -- decompile
-/* velk pseudo-C: sub_201340 @ 0x201340 */
+/* vlk pseudo-C: sub_201340 @ 0x201340 */
 int32_t sub_201340(int32_t a0) {
     return a0 / 16;
 }
@@ -125,7 +125,7 @@ fn <unnamed> @ 0x201340 (size 12)
 
 == 0x201350 -
 -- decompile
-/* velk pseudo-C: sub_201350 @ 0x201350 */
+/* vlk pseudo-C: sub_201350 @ 0x201350 */
 int64_t sub_201350(int64_t a0) {
     return a0 / 16;
 }
@@ -142,7 +142,7 @@ fn <unnamed> @ 0x201350 (size 16)
 
 == 0x201360 -
 -- decompile
-/* velk pseudo-C: sub_201360 @ 0x201360 */
+/* vlk pseudo-C: sub_201360 @ 0x201360 */
 uint32_t sub_201360(uint32_t a0) {
     return a0 % 3;
 }
@@ -159,7 +159,7 @@ fn <unnamed> @ 0x201360 (size 23)
 
 == 0x201380 -
 -- decompile
-/* velk pseudo-C: sub_201380 @ 0x201380 */
+/* vlk pseudo-C: sub_201380 @ 0x201380 */
 int32_t sub_201380(int32_t a0) {
     return a0 % 3;
 }
@@ -176,7 +176,7 @@ fn <unnamed> @ 0x201380 (size 29)
 
 == 0x2013a0 -
 -- decompile
-/* velk pseudo-C: sub_2013a0 @ 0x2013a0 */
+/* vlk pseudo-C: sub_2013a0 @ 0x2013a0 */
 int32_t sub_2013a0(int32_t a0) {
     return a0 & 0x7;
 }
@@ -193,7 +193,7 @@ fn <unnamed> @ 0x2013a0 (size 6)
 
 == 0x2013b0 -
 -- decompile
-/* velk pseudo-C: sub_2013b0 @ 0x2013b0 */
+/* vlk pseudo-C: sub_2013b0 @ 0x2013b0 */
 int32_t sub_2013b0(int32_t a0) {
     return a0 % 8;
 }
@@ -210,7 +210,7 @@ fn <unnamed> @ 0x2013b0 (size 16)
 
 == 0x2013c0 -
 -- decompile
-/* velk pseudo-C: sub_2013c0 @ 0x2013c0 */
+/* vlk pseudo-C: sub_2013c0 @ 0x2013c0 */
 int64_t sub_2013c0(int64_t a0) {
     return a0 % 16;
 }
@@ -227,7 +227,7 @@ fn <unnamed> @ 0x2013c0 (size 22)
 
 == 0x2013e0 -
 -- decompile
-/* velk pseudo-C: sub_2013e0 @ 0x2013e0 */
+/* vlk pseudo-C: sub_2013e0 @ 0x2013e0 */
 int64_t sub_2013e0(int64_t a0) {
     return a0 / 16;
 }
@@ -244,7 +244,7 @@ fn <unnamed> @ 0x2013e0 (size 16)
 
 == 0x2013f0 -
 -- decompile
-/* velk pseudo-C: sub_2013f0 @ 0x2013f0 */
+/* vlk pseudo-C: sub_2013f0 @ 0x2013f0 */
 int64_t sub_2013f0(int64_t a0) {
     return a0 % 10;
 }
@@ -261,7 +261,7 @@ fn <unnamed> @ 0x2013f0 (size 44)
 
 == 0x201420 -
 -- decompile
-/* velk pseudo-C: sub_201420 @ 0x201420 */
+/* vlk pseudo-C: sub_201420 @ 0x201420 */
 uint64_t sub_201420(uint64_t a0) {
     return a0 - ((uint64_t)(((unsigned __int128)a0 * 0xcccccccccccccccd) >> 64) >> 2 & 0xfffffffffffffffe) * 5;
 }
@@ -278,7 +278,7 @@ fn <unnamed> @ 0x201420 (size 35)
 
 == 0x201450 -
 -- decompile
-/* velk pseudo-C: sub_201450 @ 0x201450 */
+/* vlk pseudo-C: sub_201450 @ 0x201450 */
 int32_t sub_201450(int32_t a0) {
     return a0 / 64;
 }
@@ -295,7 +295,7 @@ fn <unnamed> @ 0x201450 (size 12)
 
 == 0x201460 -
 -- decompile
-/* velk pseudo-C: sub_201460 @ 0x201460 */
+/* vlk pseudo-C: sub_201460 @ 0x201460 */
 int64_t sub_201460(int64_t a0) {
     return a0 / 64;
 }
@@ -312,7 +312,7 @@ fn <unnamed> @ 0x201460 (size 16)
 
 == 0x201470 -
 -- decompile
-/* velk pseudo-C: sub_201470 @ 0x201470 */
+/* vlk pseudo-C: sub_201470 @ 0x201470 */
 int32_t sub_201470(int32_t a0) {
     return a0 / 10;
 }

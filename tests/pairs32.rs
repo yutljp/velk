@@ -3,7 +3,7 @@ mod common;
 use std::fmt::Write as _;
 use std::process::Command;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 const TARGETS: [(&str, &str); 3] = [
     ("i386-linux-gnu", ""),
@@ -156,7 +156,7 @@ fn check_word_pairs(debug: bool) {
                         || printed.contains("long long"),
                     "{printed}"
                 );
-                assert!(!printed.contains("velk_entry_stack_pointer"), "{printed}");
+                assert!(!printed.contains("vlk_entry_stack_pointer"), "{printed}");
                 code.push_str(&printed);
             }
             code.push_str("int main(void) {\n");
@@ -216,7 +216,7 @@ fn check_word_pairs(debug: bool) {
                 }
             }
             code.push_str("if (signed_div64(INT64_MIN, -1) != INT64_MIN || signed_mod64(INT64_MIN, -1) != 0) return 6;\nreturn 0;\n}\n");
-            let names = velk::render::callee_names(binary.program());
+            let names = vlk::render::callee_names(binary.program());
             for function in [
                 "signed_div64",
                 "signed_mod64",
@@ -240,7 +240,7 @@ fn check_word_pairs(debug: bool) {
                 );
             }
             let source = scratch.join(format!("{tag}.c"));
-            std::fs::write(&source, velk::render::combine(&code)).expect("write printed C");
+            std::fs::write(&source, vlk::render::combine(&code)).expect("write printed C");
             for optimization in ["-O0", "-O2"] {
                 let executable = scratch.join(format!("{tag}{optimization}"));
                 let output = common::compiler::run(
@@ -396,7 +396,7 @@ fn arm_carry_flags_and_vfp_stack_saves_match_printed_c() {
             }
             assert!(!printed.contains("unsupported"), "{mode}: {printed}");
             assert!(
-                !printed.contains("velk_entry_stack_pointer"),
+                !printed.contains("vlk_entry_stack_pointer"),
                 "{mode}: {printed}"
             );
             code.push_str(&printed);
@@ -453,7 +453,7 @@ fn arm_carry_flags_and_vfp_stack_saves_match_printed_c() {
             &source,
             format!(
                 "#include <stdint.h>\n#include <stdbool.h>\n{}",
-                velk::render::combine(&code)
+                vlk::render::combine(&code)
             ),
         )
         .unwrap();
@@ -634,7 +634,7 @@ fn word_runtime_calls_and_indexed_frames_compile_and_run() {
                 let printed = binary.decompile(address, None, None).unwrap();
                 assert!(!printed.contains("unsupported"), "{tag}: {printed}");
                 assert!(
-                    !printed.contains("velk_entry_stack_pointer"),
+                    !printed.contains("vlk_entry_stack_pointer"),
                     "{tag}: {printed}"
                 );
                 if matches!(function, "indexed_frame" | "advancing_buffers")
@@ -685,7 +685,7 @@ fn word_runtime_calls_and_indexed_frames_compile_and_run() {
                 .unwrap();
             }
             code.push_str("if (divide_unsigned(42, 3) != 14 || divide_signed(-42, 3) != -14) return 2; if (remainder_unsigned(42, 5) != 2 || remainder_signed(-42, 5) != -2 || scalar_words(1, 2, 3, 4) != 4) return 3; return 0; }\n");
-            let names = velk::render::callee_names(binary.program());
+            let names = vlk::render::callee_names(binary.program());
             for function in [
                 "indexed_frame",
                 "divide_signed",
@@ -710,7 +710,7 @@ fn word_runtime_calls_and_indexed_frames_compile_and_run() {
                 &source,
                 format!(
                     "#include <stdint.h>\n#include <stdbool.h>\n{}",
-                    velk::render::combine(&code)
+                    vlk::render::combine(&code)
                 ),
             )
             .unwrap();
@@ -764,7 +764,7 @@ fn aligned_i386_frame_addresses_use_local_storage() {
         let address = binary.find(function).unwrap().addr;
         printed.push_str(&binary.decompile(address, None, None).unwrap());
     }
-    assert!(!printed.contains("velk_entry_stack_pointer"), "{printed}");
+    assert!(!printed.contains("vlk_entry_stack_pointer"), "{printed}");
     let source = scratch.join("check.c");
     std::fs::write(&source, format!("#include <stdint.h>\n#include <stdbool.h>\n{printed}\nint main(void) {{ for (unsigned n = 0; n < 16; ++n) {{ if (aligned_frame(n) != 42) return 1; }} return frame_distance() != 3; }}\n")).unwrap();
     let executable = scratch.join("check");

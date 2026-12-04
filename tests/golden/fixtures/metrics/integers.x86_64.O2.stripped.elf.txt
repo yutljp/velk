@@ -9,13 +9,13 @@
 0x201290 13 - unwind,prologue
 0x2012a0 11 - unwind,prologue
 0x2012b0 10 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201210 -
 -- decompile
-/* velk pseudo-C: sub_201210 @ 0x201210 */
+/* vlk pseudo-C: sub_201210 @ 0x201210 */
 int32_t sub_201210(uint32_t a0, uint32_t a1) {
     return a1 + a0;
 }
@@ -32,7 +32,7 @@ fn <unnamed> @ 0x201210 (size 4)
 
 == 0x201220 -
 -- decompile
-/* velk pseudo-C: sub_201220 @ 0x201220 */
+/* vlk pseudo-C: sub_201220 @ 0x201220 */
 int32_t sub_201220(uint32_t a0, uint32_t a1) {
     return a0 * a1;
 }
@@ -49,7 +49,7 @@ fn <unnamed> @ 0x201220 (size 6)
 
 == 0x201230 -
 -- decompile
-/* velk pseudo-C: sub_201230 @ 0x201230 */
+/* vlk pseudo-C: sub_201230 @ 0x201230 */
 int64_t sub_201230(int32_t a0, uint32_t a1) {
     return (int64_t)a0 - a1;
 }
@@ -66,7 +66,7 @@ fn <unnamed> @ 0x201230 (size 9)
 
 == 0x201240 -
 -- decompile
-/* velk pseudo-C: sub_201240 @ 0x201240 */
+/* vlk pseudo-C: sub_201240 @ 0x201240 */
 uint8_t sub_201240(int32_t a0, int32_t a1, int32_t a2) {
     return (a0 <= a2) & (a0 >= a1);
 }
@@ -83,7 +83,7 @@ fn <unnamed> @ 0x201240 (size 13)
 
 == 0x201250 -
 -- decompile
-/* velk pseudo-C: sub_201250 @ 0x201250 */
+/* vlk pseudo-C: sub_201250 @ 0x201250 */
 uint32_t sub_201250(uint32_t a0, int32_t a1) {
     uint8_t t1 = a1 & 0x1f;
     return a0 << t1 | a0 >> (32 - t1 & 0x1f);
@@ -102,7 +102,7 @@ fn <unnamed> @ 0x201250 (size 7)
 
 == 0x201260 -
 -- decompile
-/* velk pseudo-C: sub_201260 @ 0x201260 */
+/* vlk pseudo-C: sub_201260 @ 0x201260 */
 int32_t sub_201260(uint32_t a0) {
     int32_t v2;
 
@@ -138,7 +138,7 @@ fn <unnamed> @ 0x201260 (size 28)
 
 == 0x201280 -
 -- decompile
-/* velk pseudo-C: sub_201280 @ 0x201280 */
+/* vlk pseudo-C: sub_201280 @ 0x201280 */
 uint32_t sub_201280(uint32_t a0) {
     return a0 << 24 | (a0 >> 8 & 0xff) << 16 | (a0 >> 16 & 0xff) << 8 | a0 >> 24;
 }
@@ -155,7 +155,7 @@ fn <unnamed> @ 0x201280 (size 5)
 
 == 0x201290 -
 -- decompile
-/* velk pseudo-C: sub_201290 @ 0x201290 */
+/* vlk pseudo-C: sub_201290 @ 0x201290 */
 int32_t sub_201290(int32_t a0, int32_t a1, int32_t a2) {
     int32_t v1 = (a0 < a1 ? a0 : a1);
     return (v1 >= a2 ? a2 : v1);
@@ -174,7 +174,7 @@ fn <unnamed> @ 0x201290 (size 13)
 
 == 0x2012a0 -
 -- decompile
-/* velk pseudo-C: sub_2012a0 @ 0x2012a0 */
+/* vlk pseudo-C: sub_2012a0 @ 0x2012a0 */
 int64_t sub_2012a0(int64_t a0) {
     return ((int64_t)-(uint64_t)a0 < 0 ? a0 : (int64_t)-(uint64_t)a0);
 }
@@ -191,7 +191,7 @@ fn <unnamed> @ 0x2012a0 (size 11)
 
 == 0x2012b0 -
 -- decompile
-/* velk pseudo-C: sub_2012b0 @ 0x2012b0 */
+/* vlk pseudo-C: sub_2012b0 @ 0x2012b0 */
 int64_t sub_2012b0(int64_t a0, int64_t a1) {
     return ((unsigned __int128)(uint64_t)a1 * (uint64_t)a0) >> 64;
 }

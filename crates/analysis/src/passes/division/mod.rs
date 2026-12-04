@@ -22,12 +22,12 @@ use crate::passes::division::select::signed_select_chain;
 use crate::passes::division::select::signed_select_mod_chain;
 use crate::passes::division::widened::magic_product;
 use crate::passes::division::widened::widened_signed_site;
-use velk_arch::arch;
-use velk_ir::ir::visit::assignment;
-use velk_ir::ir::visit::assignment_at;
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_arch::arch;
+use vlk_ir::ir::visit::assignment;
+use vlk_ir::ir::visit::assignment_at;
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 /// Rewrites division and remainder by a constant (multiply by a magic number,
 /// then shift) back to `x / d` and `x % d` when the constants prove the result
@@ -100,12 +100,12 @@ fn reaches_return(ir: &FunctionIr, reg: u16) -> bool {
             })
 }
 
-fn statement_register_dest_or_zero(block: &velk_ir::ir::Block, index: usize) -> u16 {
+fn statement_register_dest_or_zero(block: &vlk_ir::ir::Block, index: usize) -> u16 {
     assignment_at(&block.stmts, index).map_or(0, |(dest, _)| dest.index)
 }
 
 fn magic_block(
-    block: &mut velk_ir::ir::Block,
+    block: &mut vlk_ir::ir::Block,
     domains: &mut std::collections::HashSet<(u16, bool)>,
     narrowed: &mut Vec<(u16, bool)>,
     wide_signed: &mut std::collections::HashSet<u16>,
@@ -172,7 +172,7 @@ fn magic_block(
             // register's upper half holds.
             let dividend = match (domain_bits, &leaf) {
                 (32, Expr::Reg { index, .. }) => Expr::bin(
-                    velk_ir::ir::BinOp::And,
+                    vlk_ir::ir::BinOp::And,
                     Expr::reg(*index, 64),
                     Expr::Const(0xffff_ffff),
                 ),
@@ -347,7 +347,7 @@ fn magic_block(
         let high_part_product = matches!(
             value,
             Expr::Bin {
-                op: velk_ir::ir::BinOp::MulHigh | velk_ir::ir::BinOp::MulHighS,
+                op: vlk_ir::ir::BinOp::MulHigh | vlk_ir::ir::BinOp::MulHighS,
                 ..
             }
         );
@@ -579,7 +579,7 @@ fn operand_index(operand: &Expr) -> Option<u16> {
     }
 }
 
-fn shift_dest_of(block: &velk_ir::ir::Block, index: usize) -> Option<u16> {
+fn shift_dest_of(block: &vlk_ir::ir::Block, index: usize) -> Option<u16> {
     block.stmts.get(index).and_then(statement_register_dest)
 }
 
@@ -595,7 +595,7 @@ pub(crate) fn leaf_domain(expr: &Expr) -> Option<u64> {
         Expr::Reg { width, .. } if *width == 32 || *width == 64 => Some(u64::from(*width)),
         Expr::SignExtend { width: 4, value } => leaf_domain(value),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => {
@@ -611,7 +611,7 @@ pub(crate) fn leaf_domain(expr: &Expr) -> Option<u64> {
 
 pub(crate) fn shift_of(value: &Expr) -> Option<(u16, u64)> {
     let Expr::Bin {
-        op: velk_ir::ir::BinOp::Shr,
+        op: vlk_ir::ir::BinOp::Shr,
         lhs,
         rhs,
     } = value
@@ -635,7 +635,7 @@ pub(crate) fn unwrap_leaf(expr: &Expr) -> Option<u16> {
         Expr::Reg { index, .. } => Some(*index),
         Expr::SignExtend { width: 4, value } => unwrap_leaf(value),
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => {
@@ -655,7 +655,7 @@ pub(crate) fn unwrap_leaf(expr: &Expr) -> Option<u16> {
 pub(crate) fn strip_and_mask(expr: &Expr) -> &Expr {
     match expr {
         Expr::Bin {
-            op: velk_ir::ir::BinOp::And,
+            op: vlk_ir::ir::BinOp::And,
             lhs,
             rhs,
         } => {
@@ -706,7 +706,7 @@ pub(crate) fn dividend_parameter(statements: &[Stmt], chain_start: usize, leaf: 
                 _ => None,
             },
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 lhs,
                 ..
             } => match lhs.as_ref() {
@@ -743,7 +743,7 @@ pub(crate) fn chain_dividend_domain(statements: &[Stmt], chain_start: usize, lea
         return match value {
             Expr::SignExtend { width, .. } => u64::from(*width) * 8,
             Expr::Bin {
-                op: velk_ir::ir::BinOp::And,
+                op: vlk_ir::ir::BinOp::And,
                 rhs,
                 ..
             } if matches!(rhs.as_ref(), Expr::Const(0xffff_ffff)) => 32,
@@ -755,7 +755,7 @@ pub(crate) fn chain_dividend_domain(statements: &[Stmt], chain_start: usize, lea
 
 pub(crate) fn division(dividend: Expr, divisor: u64) -> Expr {
     Expr::Bin {
-        op: velk_ir::ir::BinOp::DivS,
+        op: vlk_ir::ir::BinOp::DivS,
         lhs: Box::new(dividend),
         rhs: Box::new(Expr::Const(divisor)),
     }
@@ -763,7 +763,7 @@ pub(crate) fn division(dividend: Expr, divisor: u64) -> Expr {
 
 fn division_unsigned(dividend: Expr, divisor: u64) -> Expr {
     Expr::Bin {
-        op: velk_ir::ir::BinOp::DivU,
+        op: vlk_ir::ir::BinOp::DivU,
         lhs: Box::new(dividend),
         rhs: Box::new(Expr::Const(divisor)),
     }
@@ -772,9 +772,9 @@ fn division_unsigned(dividend: Expr, divisor: u64) -> Expr {
 pub(crate) fn remainder(dividend: Expr, divisor: u64, unsigned: bool) -> Expr {
     Expr::Bin {
         op: if unsigned {
-            velk_ir::ir::BinOp::ModU
+            vlk_ir::ir::BinOp::ModU
         } else {
-            velk_ir::ir::BinOp::ModS
+            vlk_ir::ir::BinOp::ModS
         },
         lhs: Box::new(dividend),
         rhs: Box::new(Expr::Const(divisor)),
@@ -809,8 +809,8 @@ fn dropped_dest_safe(statements: &[Stmt], start: usize, end: usize, position: us
 #[cfg(test)]
 mod tests {
     use crate::analysis::analyze;
-    use velk_base::target::Isa;
-    use velk_loader::loader::{Function, Image};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::{Function, Image};
 
     fn analyzed(isa: Isa, code: Vec<u8>) -> String {
         let function = Function {
@@ -822,7 +822,7 @@ mod tests {
             library: None,
             sources: Vec::new(),
         };
-        let program = velk_program::program::Program::new(Image::from_code(isa, 0, code));
+        let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
         analyze(&program, &function, None)
             .expect("the code lifts")
             .ir
@@ -871,7 +871,7 @@ mod tests {
             library: None,
             sources: Vec::new(),
         };
-        let program = velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+        let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
         analyze(&program, &function, None)
             .expect("the code lifts")
             .ir

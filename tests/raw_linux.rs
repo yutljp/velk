@@ -7,9 +7,9 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::emulation;
-use velk::service::Binary;
-use velk::symbolic;
+use vlk::emulation;
+use vlk::service::Binary;
+use vlk::symbolic;
 
 fn fixtures() -> &'static Path {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
@@ -182,7 +182,7 @@ fn raw_assembly_discovers_call_only_helper_and_explores_stdin() {
     assert!(report.found, "{} {:?}", report.reason, report.diagnostics);
     let inputs = report.inputs.expect("found input");
     assert_eq!(inputs.stdin, b"swordfish");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--explore", "main", "--json", "--symbolic-options"])
         .arg(setup.to_string())
         .arg("--find")
@@ -193,9 +193,9 @@ fn raw_assembly_discovers_call_only_helper_and_explores_stdin() {
     assert!(output.status.success(), "{output:?}");
     let cli: Value = serde_json::from_slice(&output.stdout).expect("exploration JSON");
     assert_eq!(cli["inputs"]["stdin"], json!(b"swordfish"));
-    let engine = velk::script::Engine::new().expect("JavaScript engine starts");
+    let engine = vlk::script::Engine::new().expect("JavaScript engine starts");
     let outcome = engine.run(
-        &format!("velk.open({}).explore('main', {setup})", json!(path)),
+        &format!("vlk.open({}).explore('main', {setup})", json!(path)),
         None,
     );
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -203,7 +203,7 @@ fn raw_assembly_discovers_call_only_helper_and_explores_stdin() {
         serde_json::from_str::<Value>(&outcome.output).expect("JavaScript exploration JSON"),
         cli
     );
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -211,7 +211,7 @@ fn raw_assembly_discovers_call_only_helper_and_explores_stdin() {
         .expect("exploration MCP starts");
     let output = common::mcp_request(
         child,
-        &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_explore","arguments":{"path":path,"start":"main","options":setup}}}),
+        &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_explore","arguments":{"path":path,"start":"main","options":setup}}}),
     );
     let response: Value = serde_json::from_slice(&output.stdout).expect("exploration MCP JSON");
     assert_eq!(response["result"]["isError"], false, "{response}");
@@ -248,12 +248,12 @@ fn raw_assembly_discovers_call_only_helper_and_explores_stdin() {
 #[test]
 fn raw_syscall_interfaces_capture_the_same_output() {
     use std::process::Stdio;
-    let engine = velk::script::Engine::new().expect("JavaScript engine starts");
+    let engine = vlk::script::Engine::new().expect("JavaScript engine starts");
     for arch in ["x86_64", "i386", "aarch64"] {
         let path = fixtures().join(format!("{arch}.elf"));
         for start in ["io_entry", "terminate", "terminate_group"] {
             let options = json!({"stdin": {"text": "abcd"}});
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["--emulate", "--json"])
                 .arg(&path)
                 .arg(start)
@@ -265,7 +265,7 @@ fn raw_syscall_interfaces_capture_the_same_output() {
             let cli: Value = serde_json::from_slice(&output.stdout).expect("CLI JSON");
             assert_eq!(cli["stdout"], if start == "io_entry" { "abcd" } else { "" });
             let script = format!(
-                "velk.open({}).getFunction('{start}').emulate({options})",
+                "vlk.open({}).getFunction('{start}').emulate({options})",
                 json!(path)
             );
             let result = engine.run(&script, None);
@@ -274,13 +274,13 @@ fn raw_syscall_interfaces_capture_the_same_output() {
                 serde_json::from_str::<Value>(&result.output).expect("JavaScript JSON"),
                 cli
             );
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
                 .spawn()
                 .expect("MCP starts");
-            let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_emulate","arguments":{"path":path,"start":start,"options":options}}});
+            let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_emulate","arguments":{"path":path,"start":start,"options":options}}});
             let output = common::mcp_request(child, &request);
             let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
             assert_eq!(response["result"]["isError"], false, "{response}");

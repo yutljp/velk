@@ -3,16 +3,16 @@
 0x20180 52 array_sum symtab
 0x201b4 32 bump symtab
 0x201d4 32 banner_first symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t banner; /* address: 0x30200 */
 extern uint32_t g_counter; /* address: 0x30220 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20160 point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x20160 */
+/* vlk pseudo-C: point_dot @ 0x20160 */
 int32_t point_dot(uint32_t a0, uint32_t a1) {
     return *(uint32_t *)(a1 + 4) * *(uint32_t *)(a0 + 4) + *(uint32_t *)(a1) * *(uint32_t *)(a0);
 }
@@ -29,7 +29,7 @@ fn point_dot @ 0x20160 (size 32)
 
 == 0x20180 array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x20180 */
+/* vlk pseudo-C: array_sum @ 0x20180 */
 int32_t array_sum(uint32_t a0, int32_t a1) {
     if (a1 <= 0) {
         return 0;
@@ -68,7 +68,7 @@ fn array_sum @ 0x20180 (size 52)
 
 == 0x201b4 bump
 -- decompile
-/* velk pseudo-C: bump @ 0x201b4 */
+/* vlk pseudo-C: bump @ 0x201b4 */
 /* ref: 0x30220 .bss */
 int32_t bump(void) {
     int32_t v1 = g_counter + 1;
@@ -90,18 +90,18 @@ fn bump @ 0x201b4 (size 32)
 
 == 0x201d4 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0x201d4 */
-/* ref: 0x30200 -> 0x10148 "velk ladder" */
+/* vlk pseudo-C: banner_first @ 0x201d4 */
+/* ref: 0x30200 -> 0x10148 "test ladder" */
 int32_t banner_first(void) {
     return *(int8_t *)(banner);
 }
 -- signature
 int32_t ()
 -- references
-0x30200 -> 0x10148 "velk ladder"
+0x30200 -> 0x10148 "test ladder"
 -- ir
 fn banner_first @ 0x201d4 (size 32)
   blk0 @ 0x201d4:
     ret (load8(load32(#0x30200))s & #0xffffffff)
 -- card
-{"addr":"0x201d4","approxTokens":144,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["velk_ladder"],"nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x201d4","approxTokens":144,"blocks":1,"hardReasons":[],"name":"banner_first","nameHints":["test_ladder"],"nameSources":["symtab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"strings":["test ladder"],"unsupported":0}

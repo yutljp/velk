@@ -1,9 +1,9 @@
 use super::fold_conditions;
 use crate::render::structure::{Node, lower};
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Outcome};
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
-use velk_types::types::{CType, Param, Precision, Registers};
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Outcome};
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
+use vlk_types::types::{CType, Param, Precision, Registers};
 
 const REGISTERS: [u16; 6] = [7, 6, 2, 1, 8, 9];
 const COUNTER: u64 = 0x1000;
@@ -56,15 +56,15 @@ fn increment(amount: u64) -> Node {
 
 fn call(target: u64) -> Node {
     Node::Stmt(Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(target),
         through: None,
-        convention: velk_types::types::Convention::SysV,
+        convention: vlk_types::types::Convention::SysV,
         args: Some(vec![reg(0), reg(1)]),
         floats_named: true,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(
-            velk_types::types::Convention::SysV,
+        outputs: vlk_ir::ir::fallback_call_outputs(
+            vlk_types::types::Convention::SysV,
             Some(Registers(0)),
         ),
         clobbers: Some(Registers(0)),
@@ -164,7 +164,7 @@ fn reads(expr: &Expr, out: &mut Vec<u16>) {
     match expr {
         Expr::Reg { index, .. } => out.push(*index),
         _ => {
-            for child in velk_ir::ir::visit::children(expr) {
+            for child in vlk_ir::ir::visit::children(expr) {
                 reads(child, out);
             }
         }
@@ -888,7 +888,7 @@ fn real_optimized_fixtures_use_logical_operators_without_a_goto_requirement() {
             ("control", "short_circuit", short_guard),
         ] {
             let path = root.join(format!("{fixture}.{architecture}.O2.debug.elf"));
-            let mut binary = velk::service::Binary::open(&path).unwrap();
+            let mut binary = vlk::service::Binary::open(&path).unwrap();
             let address = binary.find(function).unwrap().addr;
             let code = binary.decompile(address, None, None).unwrap();
             assert!(

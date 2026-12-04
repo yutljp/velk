@@ -3,16 +3,16 @@
 0x2018c 96 count_down symtab,dwarf
 0x201ec 132 sum_skip_odd symtab,dwarf
 0x20270 128 find_first symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdbool.h>
 #include <stdint.h>
 
 extern uint32_t sink; /* address: 0x302f0 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2011c sum_while
 -- decompile
-/* velk pseudo-C: sum_while @ 0x2011c */
+/* vlk pseudo-C: sum_while @ 0x2011c */
 /* ref: 0x302f0 .bss */
 int sum_while(int n) {
     uint32_t result; /* [sp-10] */
@@ -51,7 +51,7 @@ fn sum_while @ 0x2011c (size 112)
 
 == 0x2018c count_down
 -- decompile
-/* velk pseudo-C: count_down @ 0x2018c */
+/* vlk pseudo-C: count_down @ 0x2018c */
 /* ref: 0x302f0 .bss */
 int count_down(int n) {
     int32_t local_0; /* [sp-c] */
@@ -90,7 +90,7 @@ fn count_down @ 0x2018c (size 96)
 
 == 0x201ec sum_skip_odd
 -- decompile
-/* velk pseudo-C: sum_skip_odd @ 0x201ec */
+/* vlk pseudo-C: sum_skip_odd @ 0x201ec */
 /* ref: 0x302f0 .bss */
 int sum_skip_odd(int n) {
     uint32_t result; /* [sp-10] */
@@ -139,7 +139,7 @@ fn sum_skip_odd @ 0x201ec (size 132)
 
 == 0x20270 find_first
 -- decompile
-/* velk pseudo-C: find_first @ 0x20270 */
+/* vlk pseudo-C: find_first @ 0x20270 */
 int find_first(int *p, int n, int v) {
     int32_t i; /* [sp-1c] */
 

@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use super::{Values, add, assignments, byte, evaluate, narrow, subtract};
 use crate::render::{Ctx, InlineFunction, Node, render_expr};
-use velk_ir::ir::{Cond, Expr, Stmt};
+use vlk_ir::ir::{Cond, Expr, Stmt};
 
 #[derive(Clone)]
 struct Test {
@@ -35,7 +35,7 @@ struct Path {
 
 fn used(value: &Expr, state: &mut State) {
     let mut reads = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(value, &mut reads);
+    vlk_ir::ir::visit::collect_reads(value, &mut reads);
     for read in reads {
         if !state.written.contains(&read) {
             state.required.insert(read);
@@ -97,7 +97,7 @@ fn execute(
             els,
             ..
         } => {
-            let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             used(lhs, &mut state);
             used(rhs, &mut state);
             let Some(lhs) = evaluate(lhs, &state.values, &mut state.reads) else {
@@ -386,7 +386,7 @@ impl Case<'_> {
             return None;
         }
         if let (Some(a), Some(b)) = (self.input(lhs), self.input(rhs)) {
-            return Some(velk_ir::ir::semantics::holds(cond, a, b, 64));
+            return Some(vlk_ir::ir::semantics::holds(cond, a, b, 64));
         }
         if let Some((count, remaining_value)) = self.bound {
             let i = if self.entry {
@@ -420,7 +420,7 @@ impl Case<'_> {
                     Cond::Eq | Cond::Ne | Cond::Cc | Cond::Cs | Cond::Hi | Cond::Ls
                 )
             {
-                return Some(velk_ir::ir::semantics::holds(cond, a, b, 64));
+                return Some(vlk_ir::ir::semantics::holds(cond, a, b, 64));
             }
         }
         let Some(a) = self.constant(lhs) else {
@@ -429,7 +429,7 @@ impl Case<'_> {
         let Some(b) = self.constant(rhs) else {
             return None;
         };
-        Some(velk_ir::ir::semantics::holds(cond, a, b, 64))
+        Some(vlk_ir::ir::semantics::holds(cond, a, b, 64))
     }
 
     fn constant(&self, value: &Expr) -> Option<u64> {
@@ -498,7 +498,7 @@ impl Model<'_> {
                     Self::Compare { bits, .. } => *bits,
                     Self::Find { .. } => 64,
                 };
-                let mask = velk_ir::ir::semantics::mask(bits);
+                let mask = vlk_ir::ir::semantics::mask(bits);
                 actual & mask == expected & mask
             }
         }

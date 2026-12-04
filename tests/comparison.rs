@@ -7,9 +7,9 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use serde_json::{Value, json};
-use velk::compare;
-use velk::project::{self, Annotation, Target};
-use velk::service::Binary;
+use vlk::compare;
+use vlk::project::{self, Annotation, Target};
+use vlk::service::Binary;
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
@@ -336,7 +336,7 @@ fn cli_transfer() {
     let custom_second = fixture.directory.join("destination.json");
     fs::rename(&first_project, &custom_first).expect("comparison fixture must be valid");
     fs::rename(&second_project, &custom_second).expect("comparison fixture must be valid");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--compare")
         .arg(&fixture.first)
         .arg(&fixture.second)
@@ -363,8 +363,8 @@ fn cli_transfer() {
 fn javascript_transfer() {
     let fixture = Fixture::new("aarch64", true);
     fixture.seed();
-    let engine = velk::script::Engine::new().expect("comparison fixture must be valid");
-    let outcome = engine.run(&format!("const a=velk.open({:?}); const b=velk.open({:?}); b.functions(); const r=a.compare(b, {{carryAnnotations:true}}); if (!b.functions().some(f=>f.name==='read_carried')) throw Error('stale function list'); r", fixture.first, fixture.second), None);
+    let engine = vlk::script::Engine::new().expect("comparison fixture must be valid");
+    let outcome = engine.run(&format!("const a=vlk.open({:?}); const b=vlk.open({:?}); b.functions(); const r=a.compare(b, {{carryAnnotations:true}}); if (!b.functions().some(f=>f.name==='read_carried')) throw Error('stale function list'); r", fixture.first, fixture.second), None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
     fixture.validate_transfer(
         &serde_json::from_str::<Value>(&outcome.output).expect("comparison fixture must be valid"),
@@ -375,14 +375,14 @@ fn javascript_transfer() {
 fn mcp_transfer() {
     let fixture = Fixture::new("x86_64", true);
     fixture.seed();
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("comparison fixture must be valid");
-    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_run_script","arguments":{"code":format!("velk.open({:?}).compare(velk.open({:?}), {{carryAnnotations:true}})",fixture.first, fixture.second),"max_output_chars":20000,"timeout_ms":120000}}});
+    let request = json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_run_script","arguments":{"code":format!("vlk.open({:?}).compare(vlk.open({:?}), {{carryAnnotations:true}})",fixture.first, fixture.second),"max_output_chars":20000,"timeout_ms":120000}}});
     let output = common::mcp_request(child, &request);
     assert!(output.status.success());
     let response: Value =
@@ -566,7 +566,7 @@ fn transferred_names_and_scalar_types_compile_and_preserve_results() {
     let global_code = second
         .decompile(read, None, None)
         .expect("comparison fixture must be valid");
-    let code = velk::render::combine(&format!("{stable_code}\n{global_code}"));
+    let code = vlk::render::combine(&format!("{stable_code}\n{global_code}"));
     let original = fixture.directory.join("original.o");
     let source = common::root().join("tests/comparison/fixtures/second.c");
     let output = common::compiler::run(

@@ -1,19 +1,19 @@
 use super::stack_locals;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, Convention, Param, StackParam};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, Convention, Param, StackParam};
 
 #[test]
 fn spilled_pointer_evidence_requires_the_native_width() {
     for isa in [Isa::X86_64, Isa::AArch64, Isa::I386, Isa::Arm32] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         let ir = FunctionIr::single_block(
             isa,
             vec![Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
-                convention: Convention::of(isa, velk_base::target::Format::Elf, false),
+                convention: Convention::of(isa, vlk_base::target::Format::Elf, false),
                 args: Some(vec![Expr::Load {
                     addr: Box::new(Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8))),
                     width: 8,
@@ -34,7 +34,7 @@ fn spilled_pointer_evidence_requires_the_native_width() {
         let (types, _, _) = super::slot_types(&ir, sp, &[Some(0)], &Default::default(), &symbols);
         assert_eq!(
             types.contains_key(&-8),
-            velk_arch::arch::pointer_bytes(isa) == 8
+            vlk_arch::arch::pointer_bytes(isa) == 8
         );
     }
 }
@@ -43,7 +43,7 @@ fn spilled_pointer_evidence_requires_the_native_width() {
 fn pointer_parameters_retype_spilled_words_without_integer_uses() {
     for integer_use in [false, true] {
         let isa = Isa::X86_64;
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         let slot = Expr::bin(BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8));
         let mut stmts = vec![
             Stmt::Store {
@@ -53,7 +53,7 @@ fn pointer_parameters_retype_spilled_words_without_integer_uses() {
                 at: None,
             },
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::GoAmd64,
@@ -204,7 +204,7 @@ fn legacy_stack_binding_rejects_a_dynamic_sp_origin() {
         Some(Expr::bin(BinOp::Sub, Expr::reg(31, 64), Expr::reg(0, 64))),
         1,
     );
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
     let locals = stack_locals(&ir, &frames, &Default::default(), &Default::default());
     assert!(locals.slots.is_empty(), "{:?}", locals.slots);
     assert!(locals.parts.is_empty(), "{:?}", locals.parts);
@@ -217,7 +217,7 @@ fn legacy_stack_binding_rejects_different_constant_sp_origins() {
         Some(Expr::bin(BinOp::Add, Expr::reg(31, 64), Expr::Const(16))),
         3,
     );
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
     let locals = stack_locals(&ir, &frames, &Default::default(), &Default::default());
     assert!(locals.slots.is_empty(), "{:?}", locals.slots);
     assert!(locals.parts.is_empty(), "{:?}", locals.parts);
@@ -227,7 +227,7 @@ fn legacy_stack_binding_rejects_different_constant_sp_origins() {
 #[test]
 fn legacy_stack_binding_keeps_a_stable_sp_origin() {
     let ir = scalar_stack_binding(None, 1);
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
     let locals = stack_locals(&ir, &frames, &Default::default(), &Default::default());
     assert_eq!(locals.slots.len(), 1);
     assert!(
@@ -328,7 +328,7 @@ fn address_value_binding(dynamic: FrameBase, indexed: bool) -> super::Locals {
         value: address,
         at: None,
     };
-    let frames = velk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
+    let frames = vlk_analysis::passes::frame_slots::block_entry_frame_offsets(&ir, 31);
     stack_locals(&ir, &frames, &Default::default(), &Default::default())
 }
 
@@ -374,7 +374,7 @@ fn invariant_unknown_entry() -> FunctionIr {
         target: Expr::reg(0, 64),
         at: None,
     };
-    ir.blocks.push(velk_ir::ir::Block {
+    ir.blocks.push(vlk_ir::ir::Block {
         start: 8,
         stmts: vec![Stmt::Ret {
             value: Expr::Load {
@@ -388,16 +388,16 @@ fn invariant_unknown_entry() -> FunctionIr {
     ir
 }
 
-fn binding_call(clobbers: Option<velk_types::types::Registers>) -> Stmt {
+fn binding_call(clobbers: Option<vlk_types::types::Registers>) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,
         args: Some(Vec::new()),
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::Aapcs64, clobbers),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::Aapcs64, clobbers),
         clobbers,
         via: None,
         at: None,

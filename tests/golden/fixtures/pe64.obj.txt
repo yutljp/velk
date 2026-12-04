@@ -9,15 +9,15 @@
 0x70 16 reg_div symtab
 0x80 16 reg_mod symtab
 0x90 30 entry symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint64_t kMsg; /* address: 0xb0 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 reg_add
 -- decompile
-/* velk pseudo-C: reg_add @ 0x0 */
+/* vlk pseudo-C: reg_add @ 0x0 */
 int32_t reg_add(uint32_t a0, uint32_t a1) {
     return a0 + a1;
 }
@@ -34,7 +34,7 @@ fn reg_add @ 0x0 (size 16)
 
 == 0x10 reg_mul
 -- decompile
-/* velk pseudo-C: reg_mul @ 0x10 */
+/* vlk pseudo-C: reg_mul @ 0x10 */
 int32_t reg_mul(uint32_t a0, uint32_t a1) {
     return a0 * a1;
 }
@@ -51,7 +51,7 @@ fn reg_mul @ 0x10 (size 16)
 
 == 0x20 reg_sign
 -- decompile
-/* velk pseudo-C: reg_sign @ 0x20 */
+/* vlk pseudo-C: reg_sign @ 0x20 */
 int32_t reg_sign(int32_t a0, int32_t a1) {
     return (int16_t)a1 + (int8_t)a0;
 }
@@ -68,7 +68,7 @@ fn reg_sign @ 0x20 (size 16)
 
 == 0x30 reg_max
 -- decompile
-/* velk pseudo-C: reg_max @ 0x30 */
+/* vlk pseudo-C: reg_max @ 0x30 */
 int32_t reg_max(int32_t a0, int32_t a1) {
     return (a0 > a1 ? a0 : a1);
 }
@@ -85,7 +85,7 @@ fn reg_max @ 0x30 (size 16)
 
 == 0x40 reg_negative
 -- decompile
-/* velk pseudo-C: reg_negative @ 0x40 */
+/* vlk pseudo-C: reg_negative @ 0x40 */
 int32_t reg_negative(int32_t a0) {
     return (uint32_t)a0 >> 31;
 }
@@ -102,7 +102,7 @@ fn reg_negative @ 0x40 (size 16)
 
 == 0x50 reg_abs
 -- decompile
-/* velk pseudo-C: reg_abs @ 0x50 */
+/* vlk pseudo-C: reg_abs @ 0x50 */
 int32_t reg_abs(int32_t a0) {
     return ((int32_t)-(uint32_t)a0 < 0 ? a0 : -(uint32_t)a0);
 }
@@ -119,7 +119,7 @@ fn reg_abs @ 0x50 (size 16)
 
 == 0x60 msg_first
 -- decompile
-/* velk pseudo-C: msg_first @ 0x60 */
+/* vlk pseudo-C: msg_first @ 0x60 */
 int32_t msg_first(void) {
     return *(int8_t *)(kMsg + 0x1);
 }
@@ -136,7 +136,7 @@ fn msg_first @ 0x60 (size 16)
 
 == 0x70 reg_div
 -- decompile
-/* velk pseudo-C: reg_div @ 0x70 */
+/* vlk pseudo-C: reg_div @ 0x70 */
 int32_t reg_div(int32_t a0, int32_t a1) {
     return (int64_t)a0 / a1;
 }
@@ -153,7 +153,7 @@ fn reg_div @ 0x70 (size 16)
 
 == 0x80 reg_mod
 -- decompile
-/* velk pseudo-C: reg_mod @ 0x80 */
+/* vlk pseudo-C: reg_mod @ 0x80 */
 int32_t reg_mod(int32_t a0, int32_t a1) {
     return (int64_t)a0 % a1;
 }
@@ -170,7 +170,7 @@ fn reg_mod @ 0x80 (size 16)
 
 == 0x90 entry
 -- decompile
-/* velk pseudo-C: entry @ 0x90 */
+/* vlk pseudo-C: entry @ 0x90 */
 int64_t entry(void) {
     int64_t local_0; /* [sp-8] */
 

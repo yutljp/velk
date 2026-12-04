@@ -3,10 +3,10 @@
 use std::collections::HashSet;
 
 use std::collections::HashMap;
-use velk_base::error::LiftError;
-use velk_ir::ir::{Block, Expr};
-use velk_loader::loader::{Function, Image, Summary};
-use velk_program::program::Program;
+use vlk_base::error::LiftError;
+use vlk_ir::ir::{Block, Expr};
+use vlk_loader::loader::{Function, Image, Summary};
+use vlk_program::program::Program;
 
 pub fn blocks(program: &Program, function: &Function) -> Result<Vec<Block>, LiftError> {
     let image = &program.image;
@@ -67,7 +67,7 @@ pub fn resolve(expr: &Expr, values: &std::collections::HashMap<u16, Expr>) -> Ex
         return expr.clone();
     }
     let mut resolved = expr.clone();
-    for child in velk_ir::ir::visit::children_mut(&mut resolved) {
+    for child in vlk_ir::ir::visit::children_mut(&mut resolved) {
         *child = resolve(child, values);
     }
     if let Expr::Bin { op, lhs, rhs } = resolved {
@@ -76,18 +76,18 @@ pub fn resolve(expr: &Expr, values: &std::collections::HashMap<u16, Expr>) -> Ex
     resolved
 }
 
-pub fn advance(stmt: &velk_ir::ir::Stmt, values: &mut HashMap<u16, Expr>) {
+pub fn advance(stmt: &vlk_ir::ir::Stmt, values: &mut HashMap<u16, Expr>) {
     let assigned = match stmt {
-        velk_ir::ir::Stmt::Assign { dest, value, .. } if dest.width >= 32 => {
+        vlk_ir::ir::Stmt::Assign { dest, value, .. } if dest.width >= 32 => {
             let mut value = resolve(value, values);
             if dest.width == 32 {
-                value = Expr::bin(velk_ir::ir::BinOp::And, value, Expr::Const(u32::MAX as u64));
+                value = Expr::bin(vlk_ir::ir::BinOp::And, value, Expr::Const(u32::MAX as u64));
             }
             Some((dest.index, value))
         }
         _ => None,
     };
-    for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+    for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
         values.remove(&register);
     }
     // Propagating a load could invent another read, or reuse stale memory.
@@ -116,14 +116,14 @@ pub fn constants(blocks: &[Block], image: &Image) -> Vec<HashMap<u16, Expr>> {
         }
         if matches!(
             blocks[at].stmts.last(),
-            Some(velk_ir::ir::Stmt::Call {
-                kind: velk_types::types::CallKind::Tail,
+            Some(vlk_ir::ir::Stmt::Call {
+                kind: vlk_types::types::CallKind::Tail,
                 ..
             })
         ) {
             continue;
         }
-        for next in velk_ir::ir::cfg::block_successors(blocks, at) {
+        for next in vlk_ir::ir::cfg::block_successors(blocks, at) {
             let merged = match &entry[next] {
                 None => values.clone(),
                 Some(old) => old

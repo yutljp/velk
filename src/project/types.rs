@@ -12,8 +12,8 @@ pub(super) fn identifier(name: &str) -> bool {
         && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
         && !crate::types::reserved_identifier(name)
         && !name.starts_with('_')
-        && !name.starts_with("velk_")
-        && !name.starts_with("VELK_")
+        && !name.starts_with("vlk_")
+        && !name.starts_with("VLK_")
         && !matches!(
             name,
             "va_arg" | "va_start" | "va_end" | "va_copy" | "va_list"

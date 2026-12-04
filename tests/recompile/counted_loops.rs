@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{RegRef, VARIABLE_BASE};
+use vlk::ir::{RegRef, VARIABLE_BASE};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {

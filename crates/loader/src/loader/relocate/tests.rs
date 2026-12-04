@@ -52,7 +52,7 @@ fn a_call_relocation_encodes_the_displacement() {
 /// after a RISC-V relocation of `r_type` to `value`.
 fn riscv_patched(bytes: &mut [u8], pc: u64, value: u64, r_type: elf::RelocationType) -> i64 {
     super::patch_riscv(bytes, 0, pc, value, r_type, &HashMap::new());
-    velk_analysis::lift::riscv64::decode::decode(bytes)
+    vlk_analysis::lift::riscv64::decode::decode(bytes)
         .unwrap()
         .imm
 }
@@ -99,7 +99,7 @@ fn riscv_branches_and_jumps_encode_the_displacement() {
 
 #[test]
 fn riscv_address_pairs_reach_the_target() {
-    let decode = velk_analysis::lift::riscv64::decode::decode;
+    let decode = vlk_analysis::lift::riscv64::decode::decode;
     for displacement in [
         -0x12345i64,
         -0x801,

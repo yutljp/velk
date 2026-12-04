@@ -1,6 +1,6 @@
 use super::*;
-use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-use velk::types::Registers;
+use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk::types::Registers;
 
 #[test]
 fn call_results_stay_before_memory_and_conditional_reads() {
@@ -35,7 +35,7 @@ fn call_results_stay_before_memory_and_conditional_reads() {
             vec![
                 Stmt::Call {
                     abi: None,
-                    kind: velk::types::CallKind::Invoke,
+                    kind: vlk::types::CallKind::Invoke,
                     target: Some(0x1000),
                     through: None,
                     convention: Convention::SysV,
@@ -55,12 +55,12 @@ fn call_results_stay_before_memory_and_conditional_reads() {
                 Stmt::Ret { value, at: None },
             ],
         );
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             functions: [(0x1000, "helper".into())].into(),
             function_returns: [(0x1000, CType::U64)].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         assert!(code.contains(" = helper();"), "{code}");
         assert!(
             !code
@@ -208,7 +208,7 @@ fn printed_single_use_call_arithmetic_keeps_width_and_effects() {
                 vec![
                     Stmt::Call {
                         abi: None,
-                        kind: velk::types::CallKind::Invoke,
+                        kind: vlk::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention: Convention::SysV,
@@ -228,12 +228,12 @@ fn printed_single_use_call_arithmetic_keeps_width_and_effects() {
                     Stmt::Ret { value, at: None },
                 ],
             );
-            let symbols = velk::render::Symbols {
+            let symbols = vlk::render::Symbols {
                 functions: [(0x1000, "helper".into())].into(),
                 function_returns: [(0x1000, CType::U64)].into(),
                 ..Default::default()
             };
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             assert!(!code.contains(" v1;"), "{code}");
             assert!(
                 code.contains("return ") && code.contains("helper(x)"),
@@ -323,7 +323,7 @@ fn printed_frame_reads_stay_before_stores_that_change_their_bytes() {
         ],
     );
     let original = ir.clone();
-    velk::passes::copies::copy_propagate_guarded(&mut ir);
+    vlk::passes::copies::copy_propagate_guarded(&mut ir);
     let mut candidate = printed_candidate(
         ir,
         [0, 1, 2, 0x4c40ecca, u32::MAX]

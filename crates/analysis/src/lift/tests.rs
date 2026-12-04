@@ -1,16 +1,16 @@
 use std::collections::HashSet;
 
 use super::lift;
-use velk_base::target::Isa;
-use velk_eval::eval;
-use velk_ir::ir::visit::expr_width;
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_loader::loader::{Function, Image};
+use vlk_base::target::Isa;
+use vlk_eval::eval;
+use vlk_ir::ir::visit::expr_width;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_loader::loader::{Function, Image};
 
 #[test]
 fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
     use std::collections::HashMap;
-    use velk_ir::ir::Block;
+    use vlk_ir::ir::Block;
     let blocks = vec![
         Block {
             start: 0,
@@ -24,7 +24,7 @@ fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
         Block {
             start: 8,
             stmts: vec![Stmt::BrifFlags {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 target: 0,
                 at: None,
             }],
@@ -32,7 +32,7 @@ fn flag_predecessors_keep_repeated_edges_and_entry_backedges() {
         Block {
             start: 16,
             stmts: vec![Stmt::BrifFlags {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 target: 0,
                 at: None,
             }],
@@ -92,7 +92,7 @@ fn returns(isa: Isa, code: Vec<u8>, registers: &[(u16, u64)]) -> u64 {
 
 fn returns_with(isa: Isa, code: Vec<u8>, registers: &[(u16, u64)], memory: &[(u64, u64)]) -> u64 {
     let len = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(isa, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
     let mut ir = FunctionIr::single_block(isa, Vec::new());
     ir.blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
     let setup = eval::Setup {
@@ -343,7 +343,7 @@ fn memory_after(
     memory: &[(u64, u64)],
 ) -> std::collections::BTreeMap<u64, u8> {
     let len = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
     let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());
     ir.blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
     let setup = eval::Setup {
@@ -422,7 +422,7 @@ fn string_instructions_cover_widths_directions_counts_and_comparisons() {
                         code.push(opcode + u8::from(size != 1));
                         // Return the remaining count.
                         code.extend([0x48, 0x89, 0xc8, 0xc3]);
-                        let program = velk_program::program::Program::new(Image::from_code(
+                        let program = vlk_program::program::Program::new(Image::from_code(
                             Isa::X86_64,
                             0,
                             code.clone(),
@@ -468,9 +468,9 @@ fn string_instructions_cover_widths_directions_counts_and_comparisons() {
 fn string_sources_add_segment_bases_without_changing_pointer_offsets() {
     for segment in [0x64, 0x65] {
         let base = if segment == 0x64 {
-            velk_arch::arch::x86::FS_BASE
+            vlk_arch::arch::x86::FS_BASE
         } else {
-            velk_arch::arch::x86::GS_BASE
+            vlk_arch::arch::x86::GS_BASE
         };
         let moved = memory_after(
             vec![segment, 0xf3, 0xa4, 0x48, 0x89, 0x37, 0xc3],
@@ -504,7 +504,7 @@ fn repeated_comparisons_leave_the_last_flags_and_keep_flags_for_zero_count() {
                     let code = vec![
                         0xfc, 0x39, 0xc0, repeat, opcode, 0x0f, 0x94, 0xc0, 0x0f, 0xb6, 0xc0, 0xc3,
                     ];
-                    let program = velk_program::program::Program::new(Image::from_code(
+                    let program = vlk_program::program::Program::new(Image::from_code(
                         Isa::X86_64,
                         0,
                         code.clone(),
@@ -547,7 +547,7 @@ fn flags_of_different_kinds_do_not_carry_into_a_join() {
     // test edi, edi; je +2; cmp edi, esi; setl al; ret
     let code = vec![0x85, 0xff, 0x74, 0x02, 0x39, 0xf7, 0x0f, 0x9c, 0xc0, 0xc3];
     let len = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
     let blocks = lift(&program, 0, len, &HashSet::new()).expect("lifts");
     assert!(
         blocks
@@ -596,7 +596,7 @@ fn an_unsigned_test_after_sub_compares_the_operands() {
 #[test]
 fn a_call_through_a_register_keeps_its_target() {
     // call rax; ret
-    let program = velk_program::program::Program::new(Image::from_code(
+    let program = vlk_program::program::Program::new(Image::from_code(
         Isa::X86_64,
         0,
         vec![0xff, 0xd0, 0xc3],
@@ -911,7 +911,7 @@ fn pop_reads_the_slot_push_wrote() {
 #[test]
 fn a_branch_target_after_padding_starts_a_block() {
     // jmp 3; nop; ret
-    let program = velk_program::program::Program::new(Image::from_code(
+    let program = vlk_program::program::Program::new(Image::from_code(
         Isa::X86_64,
         0,
         vec![0xeb, 0x01, 0x90, 0xc3],
@@ -924,7 +924,7 @@ fn a_branch_target_after_padding_starts_a_block() {
 fn a_store_of_the_zero_register_is_kept() {
     // str wzr, [sp, #8]; ret
     let code = words(&[0xb9000bff, 0xd65f03c0]);
-    let program = velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
     let blocks = lift(&program, 0, 8, &HashSet::new()).expect("lifts");
     assert!(
         matches!(
@@ -944,7 +944,7 @@ fn a_store_of_the_zero_register_is_kept() {
 fn a_cbnz_target_starts_a_block() {
     // mov x8, xzr; loop: ldrb w9, [x0, x8]; add x8, x8, #1; cbnz w9, loop; ret
     let code = words(&[0xaa1f03e8, 0x38686809, 0x91000508, 0x35ffffc9, 0xd65f03c0]);
-    let program = velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
     let blocks = lift(&program, 0, 20, &HashSet::new()).expect("lifts");
     assert!(blocks.iter().any(|block| block.start == 4), "{blocks:?}");
 }
@@ -953,7 +953,7 @@ fn a_cbnz_target_starts_a_block() {
 fn cbz_on_a_w_register_tests_the_low_half() {
     // cbz w0, #8; ret; ret
     let code = words(&[0x34000040, 0xd65f03c0, 0xd65f03c0]);
-    let program = velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, code));
     let blocks = lift(&program, 0, 12, &HashSet::new()).expect("lifts");
     let Some(Stmt::Brif { lhs, .. }) = blocks[0].stmts.last() else {
         panic!("a conditional branch: {:?}", blocks[0]);
@@ -963,12 +963,12 @@ fn cbz_on_a_w_register_tests_the_low_half() {
 
 #[test]
 fn shared_lifts_use_the_normalized_extra_target_set() {
-    let program = velk_program::program::Program::new(Image::from_code(
+    let program = vlk_program::program::Program::new(Image::from_code(
         Isa::X86_64,
         0,
         vec![0x89, 0xf8, 0x01, 0xf0, 0xc3],
     ));
-    let summaries = |_| velk_loader::loader::Summary::default();
+    let summaries = |_| vlk_loader::loader::Summary::default();
     let plain = super::lift_shared(&program, 0, 5, &summaries).expect("plain lift");
     let empty = super::lift_shared_with_targets(&program, 0, 5, &HashSet::new(), &summaries)
         .expect("empty targets");
@@ -992,7 +992,7 @@ fn shared_lifts_use_the_normalized_extra_target_set() {
 
 #[test]
 fn shared_target_lifts_recheck_callees_outside_the_cache_lock() {
-    let program = velk_program::program::Program::new(Image::from_code(
+    let program = vlk_program::program::Program::new(Image::from_code(
         Isa::X86_64,
         0,
         vec![0xe8, 0x1b, 0, 0, 0, 0xc3],
@@ -1002,13 +1002,13 @@ fn shared_target_lifts_recheck_callees_outside_the_cache_lock() {
             !program.lifts.locked(),
             "summary requested outside cache lock"
         );
-        velk_loader::loader::Summary::default()
+        vlk_loader::loader::Summary::default()
     };
     let targets = HashSet::from([5]);
     let first = super::lift_shared_with_targets(&program, 0, 6, &targets, &summaries)
         .expect("returning callee");
     let changed = super::lift_shared_with_targets(&program, 0, 6, &targets, &|_| {
-        velk_loader::loader::Summary {
+        vlk_loader::loader::Summary {
             noreturn: true,
             ..Default::default()
         }
@@ -1030,9 +1030,9 @@ fn shared_target_lifts_recheck_callees_outside_the_cache_lock() {
 fn forgetting_summarized_lifts_keeps_the_one_without_summaries() {
     let code = vec![0xe8, 0x1b, 0, 0, 0, 0xc3];
     let size = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
-    let unknown = |_| velk_loader::loader::Summary::default();
-    let summaries = |_| velk_loader::loader::Summary {
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+    let unknown = |_| vlk_loader::loader::Summary::default();
+    let summaries = |_| vlk_loader::loader::Summary {
         arity: Some(2),
         ..Default::default()
     };
@@ -1054,8 +1054,8 @@ fn forgetting_summarized_lifts_keeps_the_one_without_summaries() {
 fn forgetting_a_function_drops_the_lift_without_summaries_too() {
     let code = vec![0xe8, 0x1b, 0, 0, 0, 0xc3];
     let size = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
-    let unknown = |_| velk_loader::loader::Summary::default();
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+    let unknown = |_| vlk_loader::loader::Summary::default();
     let plain = super::lift_shared(&program, 0, size, &unknown).unwrap();
     program.lifts.forget(0, size + 1, &HashSet::new());
     let kept = super::lift_shared(&program, 0, size, &unknown).unwrap();
@@ -1081,11 +1081,11 @@ fn caller_analysis_retains_the_lift_without_callee_summaries() {
         ),
     ] {
         let size = code.len() as u64;
-        let program = velk_program::program::Program::new(Image::from_code(isa, 0, code));
-        let unknown = |_| velk_loader::loader::Summary::default();
+        let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
+        let unknown = |_| vlk_loader::loader::Summary::default();
         let first = super::lift_shared(&program, 0, size, &unknown).unwrap();
         for arity in 0..5 {
-            let summaries = |_| velk_loader::loader::Summary {
+            let summaries = |_| vlk_loader::loader::Summary {
                 arity: Some(arity),
                 ..Default::default()
             };
@@ -1097,18 +1097,18 @@ fn caller_analysis_retains_the_lift_without_callee_summaries() {
         }
         let again = super::lift_shared(&program, 0, size, &unknown).unwrap();
         assert!(std::sync::Arc::ptr_eq(&first, &again), "{isa}");
-        assert!(program.lifts.most_kept() <= velk_program::program::KEPT_LIFTS);
+        assert!(program.lifts.most_kept() <= vlk_program::program::KEPT_LIFTS);
     }
 }
 
 /// The kind and arguments of the first call lifted from `bytes`.
 fn first_call(
     bytes: Vec<u8>,
-    format: velk_base::target::Format,
-    summary: velk_loader::loader::Summary,
-) -> (velk_types::types::CallKind, Option<Vec<Expr>>) {
+    format: vlk_base::target::Format,
+    summary: vlk_loader::loader::Summary,
+) -> (vlk_types::types::CallKind, Option<Vec<Expr>>) {
     let len = bytes.len() as u64;
-    let mut program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, bytes));
+    let mut program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, bytes));
     program.image.format = format;
     program.image.functions.insert(
         32,
@@ -1135,20 +1135,20 @@ fn first_call(
 
 #[test]
 fn x86_calls_jumps_and_syscalls_keep_their_kind() {
-    use velk_types::types::CallKind;
+    use vlk_types::types::CallKind;
     for (bytes, expected) in [
         (vec![0xe8, 0x1b, 0, 0, 0, 0xc3], CallKind::Invoke),
         (vec![0xe9, 0x1b, 0, 0, 0], CallKind::Tail),
         (vec![0x0f, 0x05, 0xc3], CallKind::Syscall),
     ] {
-        let (kind, _) = first_call(bytes, velk_base::target::Format::Elf, Default::default());
+        let (kind, _) = first_call(bytes, vlk_base::target::Format::Elf, Default::default());
         assert_eq!(kind, expected);
     }
 }
 
 #[test]
 fn unused_integer_positions_do_not_clear_floating_inputs() {
-    let summary = velk_loader::loader::Summary {
+    let summary = vlk_loader::loader::Summary {
         arity: Some(1),
         floats: Some(2),
         inputs: Some(Default::default()),
@@ -1156,7 +1156,7 @@ fn unused_integer_positions_do_not_clear_floating_inputs() {
     };
     let (_, args) = first_call(
         vec![0xe8, 0x1b, 0, 0, 0, 0xc3],
-        velk_base::target::Format::Elf,
+        vlk_base::target::Format::Elf,
         summary,
     );
     assert_eq!(
@@ -1174,11 +1174,11 @@ fn tail_call_stack_arguments_are_read_past_the_return_address() {
     // A jump pushes nothing: the callee's first stack argument lies
     // where it lay on this function's entry.
     for (format, count, invoke_offset, tail_offset) in [
-        (velk_base::target::Format::Elf, 6, 0, 8),
-        (velk_base::target::Format::Pe, 4, 32, 40),
+        (vlk_base::target::Format::Elf, 6, 0, 8),
+        (vlk_base::target::Format::Pe, 4, 32, 40),
     ] {
         for (opcode, expected) in [(0xe8, invoke_offset), (0xe9, tail_offset)] {
-            let summary = velk_loader::loader::Summary {
+            let summary = vlk_loader::loader::Summary {
                 arity: Some(count),
                 stack: 1,
                 ..Default::default()
@@ -1188,7 +1188,7 @@ fn tail_call_stack_arguments_are_read_past_the_return_address() {
             assert_eq!(args.len(), count + 1);
             let wanted = Expr::Load {
                 addr: Box::new(Expr::bin(
-                    velk_ir::ir::BinOp::Add,
+                    vlk_ir::ir::BinOp::Add,
                     Expr::reg(4, 64),
                     Expr::Const(expected),
                 )),

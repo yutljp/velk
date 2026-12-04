@@ -10,7 +10,7 @@
 0xa6 20 sum9 symtab,unwind
 0xba 36 call_sum9 symtab,unwind
 0xde 62 sum_varargs symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t is_even();
@@ -19,11 +19,11 @@ uint64_t square();
 uint64_t sum9();
 uint64_t twice();
 void square();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 twice
 -- decompile
-/* velk pseudo-C: twice @ 0x0 */
+/* vlk pseudo-C: twice @ 0x0 */
 int32_t twice(int32_t a0) {
     return (uint64_t)a0 << 1;
 }
@@ -40,7 +40,7 @@ fn twice @ 0x0 (size 6)
 
 == 0x6 square
 -- decompile
-/* velk pseudo-C: square @ 0x6 */
+/* vlk pseudo-C: square @ 0x6 */
 int32_t square(int32_t a0) {
     return (uint32_t)a0 * a0;
 }
@@ -57,7 +57,7 @@ fn square @ 0x6 (size 6)
 
 == 0xc pick_op
 -- decompile
-/* velk pseudo-C: pick_op @ 0xc */
+/* vlk pseudo-C: pick_op @ 0xc */
 int32_t pick_op(int64_t a0) {
     if (a0 == 0) {
         return 0;
@@ -81,7 +81,7 @@ fn pick_op @ 0xc (size 22)
 
 == 0x22 apply_table
 -- decompile
-/* velk pseudo-C: apply_table @ 0x22 */
+/* vlk pseudo-C: apply_table @ 0x22 */
 int32_t apply_table(uint64_t a0, int64_t a1) {
     uint32_t v1 = (uint64_t)(((unsigned __int128)(a0 << 32) * 0xaaaaaaab00000000) >> 64) >> 33;
     uint32_t v7 = a0 - v1 - (v1 << 1);
@@ -115,7 +115,7 @@ fn apply_table @ 0x22 (size 56)
 
 == 0x5a apply_pointer
 -- decompile
-/* velk pseudo-C: apply_pointer @ 0x5a */
+/* vlk pseudo-C: apply_pointer @ 0x5a */
 int32_t apply_pointer(void *a0, int64_t a1) {
     int32_t v3 = ((uint64_t (*)())a0)(a1);
     return (uint32_t)v3 + 1;
@@ -134,7 +134,7 @@ fn apply_pointer @ 0x5a (size 18)
 
 == 0x6c factorial
 -- decompile
-/* velk pseudo-C: factorial @ 0x6c */
+/* vlk pseudo-C: factorial @ 0x6c */
 int32_t factorial(int64_t a0) {
     uint64_t v4;
 
@@ -175,7 +175,7 @@ fn factorial @ 0x6c (size 28)
 
 == 0x88 is_odd
 -- decompile
-/* velk pseudo-C: is_odd @ 0x88 */
+/* vlk pseudo-C: is_odd @ 0x88 */
 int32_t is_odd(int64_t a0) {
     if (a0 == 0) {
         return 0;
@@ -200,7 +200,7 @@ fn is_odd @ 0x88 (size 14)
 
 == 0x96 is_even
 -- decompile
-/* velk pseudo-C: is_even @ 0x96 */
+/* vlk pseudo-C: is_even @ 0x96 */
 int32_t is_even(int64_t a0) {
     if (a0 == 0) {
         return 1;
@@ -225,7 +225,7 @@ fn is_even @ 0x96 (size 16)
 
 == 0xa6 sum9
 -- decompile
-/* velk pseudo-C: sum9 @ 0xa6 */
+/* vlk pseudo-C: sum9 @ 0xa6 */
 int64_t sum9(uint64_t a0, uint64_t a1, uint64_t a2, uint64_t a3, uint64_t a4, uint64_t a5, uint64_t a6, uint64_t a7, int64_t a8) {
     return a0 + a1 + (a2 + a3) + (a4 + a5 + a6) + a7 + a8;
 }
@@ -242,7 +242,7 @@ fn sum9 @ 0xa6 (size 20)
 
 == 0xba call_sum9
 -- decompile
-/* velk pseudo-C: call_sum9 @ 0xba */
+/* vlk pseudo-C: call_sum9 @ 0xba */
 int64_t call_sum9(int64_t a0) {
     return sum9(a0, 1, 2, 3, 4, 5, square, 7, 8);
 }
@@ -260,7 +260,7 @@ fn call_sum9 @ 0xba (size 36)
 
 == 0xde sum_varargs
 -- decompile
-/* velk pseudo-C: sum_varargs @ 0xde */
+/* vlk pseudo-C: sum_varargs @ 0xde */
 int32_t sum_varargs(int64_t a0, int64_t a1, int64_t a2, int64_t a3, int64_t a4, int64_t a5, int64_t a6, int64_t a7) {
     _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t f_10; int64_t f_18; int64_t f_20; int64_t f_28; int64_t f_30; } local_0; /* [sp-38] */
     int64_t *local_1; /* [sp-48] */

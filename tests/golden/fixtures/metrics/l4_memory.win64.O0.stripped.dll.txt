@@ -3,18 +3,18 @@
 0x180001040 77 - unwind,prologue
 0x180001090 16 - prologue
 0x1800010a0 12 - prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
 
 extern uint32_t g_180003008; /* address: 0x180003008 */
 extern uint64_t g_180003000; /* address: 0x180003000 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 int32_t sub_180001000(struct S1 *a0, struct S1 *a1) {
     return a0->f_0 * a1->f_0 + a0->f_4 * a1->f_4;
 }
@@ -31,7 +31,7 @@ fn <unnamed> @ 0x180001000 (size 50)
 
 == 0x180001040 -
 -- decompile
-/* velk pseudo-C: sub_180001040 @ 0x180001040 */
+/* vlk pseudo-C: sub_180001040 @ 0x180001040 */
 int32_t sub_180001040(uint32_t *a0, int32_t a1) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
@@ -64,7 +64,7 @@ fn <unnamed> @ 0x180001040 (size 77)
 
 == 0x180001090 -
 -- decompile
-/* velk pseudo-C: sub_180001090 @ 0x180001090 */
+/* vlk pseudo-C: sub_180001090 @ 0x180001090 */
 /* ref: 0x180003008 .data */
 int32_t sub_180001090(void) {
     int32_t v1 = g_180003008 + 1;
@@ -86,18 +86,18 @@ fn <unnamed> @ 0x180001090 (size 16)
 
 == 0x1800010a0 -
 -- decompile
-/* velk pseudo-C: sub_1800010a0 @ 0x1800010a0 */
-/* ref: 0x180003000 -> 0x180002000 "velk ladder" */
+/* vlk pseudo-C: sub_1800010a0 @ 0x1800010a0 */
+/* ref: 0x180003000 -> 0x180002000 "test ladder" */
 int32_t sub_1800010a0(void) {
     return *(int8_t *)(g_180003000);
 }
 -- signature
 int32_t ()
 -- references
-0x180003000 -> 0x180002000 "velk ladder"
+0x180003000 -> 0x180002000 "test ladder"
 -- ir
 fn <unnamed> @ 0x1800010a0 (size 12)
   blk0 @ 0x1800010a0:
     ret (sext8(load8(load64(#0x180003000))) & #0xffffffff)
 -- card
-{"addr":"0x1800010a0","approxTokens":114,"blocks":1,"hardReasons":[],"name":null,"nameHints":["velk_ladder"],"nameSources":["prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"sizeEstimated":true,"strings":["velk ladder"],"unsupported":0}
+{"addr":"0x1800010a0","approxTokens":114,"blocks":1,"hardReasons":[],"name":null,"nameHints":["test_ladder"],"nameSources":["prologue"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":12,"sizeEstimated":true,"strings":["test ladder"],"unsupported":0}

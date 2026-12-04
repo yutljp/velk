@@ -9,10 +9,10 @@ the printed code does not keep each call's instruction address. Comments do not 
 instructions, calls or data.
 
 ```sh
-velk --strings app.elf --contains sample
-velk -D app.elf case_xor
-velk --strings app.elf --no-string-decoding
-velk -D app.elf case_xor --no-string-decoding
+vlk --strings app.elf --contains sample
+vlk -D app.elf case_xor
+vlk --strings app.elf --no-string-decoding
+vlk -D app.elf case_xor --no-string-decoding
 ```
 
 The strings result keeps file-backed literals in `strings`. `decodedStrings` contains the
@@ -26,25 +26,25 @@ process. `--contains` filters results by their decoded text.
 string or integer fields, when a tokenizing, integer-conversion or formatted-scan function also
 receives a pointer into the buffer. Each has the same provenance fields, the consuming functions
 in `evidence`, and `fields`; JSON object paths are flattened with dots, and arrays use indexed
-paths. `velk::string_decoding::configurations` extracts these fields for other analyses,
+paths. `vlk::string_decoding::configurations` extracts these fields for other analyses,
 including [indicator extraction](IOCS.md).
 
 ```js
-const b = velk.open("app.elf");
+const b = vlk.open("app.elf");
 b.strings({contains: "sample"}).decodedStrings;
 ```
 
 ```js
-const b = velk.open("app.elf");
+const b = vlk.open("app.elf");
 b.strings({decode: false}).decodedStrings;
 ```
 
 ```js
-const b = velk.open("app.elf");
+const b = vlk.open("app.elf");
 b.getFunction("case_xor").decompile({decodeStrings: false});
 ```
 
-MCP clients use these JavaScript operations through `velk_run_script`, and `velk_read_api`
+MCP clients use these JavaScript operations through `vlk_run_script`, and `vlk_read_api`
 describes their fields and options.
 
 ## Acceptance and bounds

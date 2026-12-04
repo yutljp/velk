@@ -1,34 +1,34 @@
 use std::sync::OnceLock;
 
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{Expr, FunctionIr, RegRef, Stmt};
-use velk_loader::loader::dwarf::calls::CallIndex;
-use velk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
-use velk_types::types::calls::{CallAbi, CallFallback, CallInput, CallInputPiece, CallTransport};
-use velk_types::types::{CallKind, Convention, Precision};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Expr, FunctionIr, RegRef, Stmt};
+use vlk_loader::loader::dwarf::calls::CallIndex;
+use vlk_types::types::abi::{LayoutField, LayoutKind, TypeLayout};
+use vlk_types::types::calls::{CallAbi, CallFallback, CallInput, CallInputPiece, CallTransport};
+use vlk_types::types::{CallKind, Convention, Precision};
 
-fn physical_outputs(outputs: &[velk_ir::ir::CallOutput]) -> bool {
+fn physical_outputs(outputs: &[vlk_ir::ir::CallOutput]) -> bool {
     !outputs.iter().enumerate().any(|(at, output)| {
         output.dest.index != output.register
             || output.dest.width != 64
-            || !velk_arch::arch::machine_registers().contains(&output.register)
+            || !vlk_arch::arch::machine_registers().contains(&output.register)
             || outputs[..at].iter().any(|before| {
                 before.register == output.register || before.dest.index == output.dest.index
             })
     })
 }
 
-fn attach_outputs(image: &Image, blocks: &mut [velk_ir::ir::Block]) {
+fn attach_outputs(image: &Image, blocks: &mut [vlk_ir::ir::Block]) {
     if image.go {
         return;
     }
-    let Ok(profile) = velk_types::types::abi::profile(image.isa, image.format) else {
+    let Ok(profile) = vlk_types::types::abi::profile(image.isa, image.format) else {
         return;
     };
     let convention = crate::analysis::abi::convention(profile);
     for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
-        let velk_ir::ir::Stmt::Call {
+        let vlk_ir::ir::Stmt::Call {
             target: Some(address),
             through: None,
             convention: called,
@@ -62,9 +62,9 @@ fn attach_outputs(image: &Image, blocks: &mut [velk_ir::ir::Block]) {
         };
         for register in registers {
             if !outputs.iter().any(|output| output.register == register) {
-                outputs.push(velk_ir::ir::CallOutput {
+                outputs.push(vlk_ir::ir::CallOutput {
                     register,
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: register,
                         width: 64,
                     },
@@ -74,16 +74,16 @@ fn attach_outputs(image: &Image, blocks: &mut [velk_ir::ir::Block]) {
     }
 }
 
-fn attach_inputs(image: &Image, blocks: &mut [velk_ir::ir::Block]) {
+fn attach_inputs(image: &Image, blocks: &mut [vlk_ir::ir::Block]) {
     if image.go {
         return;
     }
-    let Ok(profile) = velk_types::types::abi::profile(image.isa, image.format) else {
+    let Ok(profile) = vlk_types::types::abi::profile(image.isa, image.format) else {
         return;
     };
     let expected = crate::analysis::abi::convention(profile);
     for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
-        let velk_ir::ir::Stmt::Call {
+        let vlk_ir::ir::Stmt::Call {
             target: Some(target),
             through: None,
             kind,
@@ -121,7 +121,7 @@ fn attach_inputs(image: &Image, blocks: &mut [velk_ir::ir::Block]) {
             *kind,
             image.isa,
             *convention,
-            velk_arch::arch::stack_pointer(image.isa),
+            vlk_arch::arch::stack_pointer(image.isa),
             fallback,
         ) else {
             continue;
@@ -145,20 +145,20 @@ fn attach_inputs(image: &Image, blocks: &mut [velk_ir::ir::Block]) {
 fn input_binding(
     declaration: Arc<CallDeclaration>,
     target: u64,
-    kind: velk_types::types::CallKind,
-    isa: velk_base::target::Isa,
-    convention: velk_types::types::Convention,
+    kind: vlk_types::types::CallKind,
+    isa: vlk_base::target::Isa,
+    convention: vlk_types::types::Convention,
     sp: u16,
     fallback: CallFallback,
 ) -> Result<CallAbi, AbiIssue> {
-    use velk_types::types::{AbiLocation, Passing};
+    use vlk_types::types::{AbiLocation, Passing};
     let binding = declaration.signature.abi.as_ref().map_err(|issue| *issue)?;
     if crate::analysis::abi::convention(binding.profile) != convention
         || declaration.signature.variadic
         || binding.arguments.len() != declaration.signature.params.len()
-        || !velk_arch::arch::machine_registers().contains(&sp)
-        || sp != velk_arch::arch::stack_pointer(isa)
-        || kind == velk_types::types::CallKind::Syscall
+        || !vlk_arch::arch::machine_registers().contains(&sp)
+        || sp != vlk_arch::arch::stack_pointer(isa)
+        || kind == vlk_types::types::CallKind::Syscall
         || kind.push_bytes(isa, convention).is_none()
     {
         return Err(AbiIssue::UnknownLayout);
@@ -177,7 +177,7 @@ fn input_binding(
         }
         Ok(match location {
             AbiLocation::Register(register) => {
-                if !velk_arch::arch::machine_registers().contains(&register)
+                if !vlk_arch::arch::machine_registers().contains(&register)
                     || !registers.insert(register)
                 {
                     return Err(AbiIssue::UnknownLayout);
@@ -297,24 +297,23 @@ fn input_binding(
     })
 }
 
-fn result_registers(value: &velk_types::types::ValueAbi) -> Option<Vec<u16>> {
+fn result_registers(value: &vlk_types::types::ValueAbi) -> Option<Vec<u16>> {
     value.validate().ok()?;
     let candidates = match &value.passing {
-        velk_types::types::Passing::Direct(pieces) => pieces
+        vlk_types::types::Passing::Direct(pieces) => pieces
             .iter()
             .map(|piece| match piece.location {
-                velk_types::types::AbiLocation::Register(register) => Some(register),
-                velk_types::types::AbiLocation::Stack(_) => None,
+                vlk_types::types::AbiLocation::Register(register) => Some(register),
+                vlk_types::types::AbiLocation::Stack(_) => None,
             })
             .collect::<Option<Vec<_>>>()?,
-        velk_types::types::Passing::Indirect {
+        vlk_types::types::Passing::Indirect {
             returned_pointer, ..
         } => returned_pointer.iter().copied().collect(),
     };
     let mut registers = Vec::new();
     for register in candidates {
-        if !velk_arch::arch::machine_registers().contains(&register)
-            || registers.contains(&register)
+        if !vlk_arch::arch::machine_registers().contains(&register) || registers.contains(&register)
         {
             return None;
         }
@@ -324,10 +323,10 @@ fn result_registers(value: &velk_types::types::ValueAbi) -> Option<Vec<u16>> {
 }
 
 fn declaration_for(profile: AbiProfile, count: usize) -> Arc<CallDeclaration> {
-    let layout = velk_types::types::abi::TypeLayout {
+    let layout = vlk_types::types::abi::TypeLayout {
         size: 8,
         alignment: Some(8),
-        kind: velk_types::types::abi::LayoutKind::Integer,
+        kind: vlk_types::types::abi::LayoutKind::Integer,
         trivial: true,
     };
     Arc::new(CallDeclaration {
@@ -372,7 +371,7 @@ fn printable_signatures_require_whole_scalars_in_argument_order() {
         signature.params[0].1 = CType::pointer_to(CType::Void);
         assert!(printable(&signature, convention));
         let abi = signature.abi.as_mut().unwrap();
-        let velk_types::types::Passing::Direct(pieces) = &mut abi.arguments[0].passing else {
+        let vlk_types::types::Passing::Direct(pieces) = &mut abi.arguments[0].passing else {
             panic!("direct scalar");
         };
         pieces[0].bytes = 4;
@@ -382,8 +381,7 @@ fn printable_signatures_require_whole_scalars_in_argument_order() {
 
 #[test]
 fn a_shared_prototype_requires_every_call_to_fit() {
-    let program =
-        velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
     let cell = Arc::new(OnceLock::new());
     cell.set(Ok(Some(declaration_for(AbiProfile::Aapcs64, 1))))
         .unwrap();
@@ -419,8 +417,7 @@ fn a_shared_prototype_requires_every_call_to_fit() {
 
 #[test]
 fn a_declared_32_bit_result_requires_a_proven_32_bit_machine_result() {
-    let program =
-        velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
     let mut declaration = declaration_for(AbiProfile::Aapcs64, 1);
     let signature = &mut Arc::get_mut(&mut declaration).unwrap().signature;
     signature.ret = CType::I32;
@@ -428,7 +425,7 @@ fn a_declared_32_bit_result_requires_a_proven_32_bit_machine_result() {
     result.size = 4;
     result.alignment = 4;
     result.defined_bits = vec![(0, 32)];
-    if let velk_types::types::Passing::Direct(pieces) = &mut result.passing {
+    if let vlk_types::types::Passing::Direct(pieces) = &mut result.passing {
         pieces[0].bytes = 4;
     }
     let cell = Arc::new(OnceLock::new());
@@ -485,7 +482,7 @@ fn scalar_bindings_preserve_abi_stack_coordinates() {
         (AbiProfile::Win64, Isa::X86_64, Convention::Win64, 4, 40),
         (AbiProfile::Aapcs64, Isa::AArch64, Convention::Aapcs64, 8, 0),
     ] {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for kind in [CallKind::Invoke, CallKind::Tail] {
             let fallback = CallFallback::Implicit {
                 floats_named: false,
@@ -548,19 +545,19 @@ fn bindings_refuse_syscalls_wrong_isa_and_wrong_stack_pointer() {
             CallKind::Syscall,
             Isa::X86_64,
             Convention::SysV,
-            velk_arch::arch::stack_pointer(Isa::X86_64),
+            vlk_arch::arch::stack_pointer(Isa::X86_64),
         ),
         (
             CallKind::Invoke,
             Isa::AArch64,
             Convention::SysV,
-            velk_arch::arch::stack_pointer(Isa::AArch64),
+            vlk_arch::arch::stack_pointer(Isa::AArch64),
         ),
         (
             CallKind::Invoke,
             Isa::X86_64,
             Convention::Win64,
-            velk_arch::arch::stack_pointer(Isa::X86_64),
+            vlk_arch::arch::stack_pointer(Isa::X86_64),
         ),
         (CallKind::Invoke, Isa::X86_64, Convention::SysV, 0),
     ] {
@@ -608,9 +605,9 @@ fn declared_reads_survive_copy_folding_and_ssa_demand() {
 
 #[test]
 fn deferred_call_memory_keeps_frame_store() {
-    let sp = velk_arch::arch::stack_pointer(Isa::AArch64);
+    let sp = vlk_arch::arch::stack_pointer(Isa::AArch64);
     let store = Stmt::Store {
-        addr: Expr::bin(velk_ir::ir::BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8)),
+        addr: Expr::bin(vlk_ir::ir::BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8)),
         value: Expr::Const(123),
         width: 8,
         at: None,
@@ -634,7 +631,7 @@ fn deferred_call_memory_keeps_frame_store() {
 fn fixture_declarations_are_cached() {
     let path = std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
         .join("tests/fixtures/metrics/integers.aarch64.O0.debug.elf");
-    let binary = velk::service::Binary::open(&path).unwrap();
+    let binary = vlk::service::Binary::open(&path).unwrap();
     let image = binary.image();
     let mut count = 0;
     for function in image.functions.values() {
@@ -679,10 +676,10 @@ fn attachment_skips_unknown_callee_without_changing_call() {
 
 mod declarations {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_loader::loader::dwarf::FunctionTypes;
-    use velk_types::types::CType;
-    use velk_types::types::calls::{CallType, TypeGraph};
+    use vlk_base::target::Isa;
+    use vlk_loader::loader::dwarf::FunctionTypes;
+    use vlk_types::types::CType;
+    use vlk_types::types::calls::{CallType, TypeGraph};
 
     fn source(unit: u64, die: usize) -> TypeSource {
         TypeSource { unit, die }
@@ -1193,7 +1190,7 @@ mod declarations {
         expected: &CType,
         profile: AbiProfile,
     ) {
-        use velk_types::types::Precision;
+        use vlk_types::types::Precision;
         let node = &graph.types[&id];
         assert!(node.complete && !node.pointer);
         assert_eq!(node.spelling.as_ref(), Some(expected));
@@ -1300,7 +1297,7 @@ mod declarations {
         signature: &DeclaredSignature,
         profile: AbiProfile,
     ) -> Vec<u16> {
-        use velk_types::types::{AbiLocation, AbiPiece, Passing, RegisterClass};
+        use vlk_types::types::{AbiLocation, AbiPiece, Passing, RegisterClass};
         let x86 = profile == AbiProfile::SysV;
         let integers: &[u16] = if x86 {
             &[7, 6, 2, 1, 8, 9]
@@ -1478,16 +1475,16 @@ mod declarations {
                             );
                         }
                         let convention = crate::analysis::abi::convention(profile);
-                        let mut blocks = vec![velk_ir::ir::Block {
+                        let mut blocks = vec![vlk_ir::ir::Block {
                             start: 0,
-                            stmts: vec![velk_ir::ir::Stmt::Call {
-                                kind: velk_types::types::CallKind::Invoke,
+                            stmts: vec![vlk_ir::ir::Stmt::Call {
+                                kind: vlk_types::types::CallKind::Invoke,
                                 target: Some(address),
                                 through: None,
                                 convention,
                                 args: Some(Vec::new()),
                                 floats_named: true,
-                                outputs: velk_ir::ir::fallback_call_outputs(convention, None),
+                                outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
                                 clobbers: None,
                                 via: None,
                                 abi: None,
@@ -1519,17 +1516,17 @@ mod declarations {
                     assert!(!found.signature.variadic);
                     let expected_registers =
                         assert_fixture_call_binding(name, &found.signature, profile);
-                    let mut blocks = vec![velk_ir::ir::Block {
+                    let mut blocks = vec![vlk_ir::ir::Block {
                         start: 0,
-                        stmts: vec![velk_ir::ir::Stmt::Call {
-                            kind: velk_types::types::CallKind::Invoke,
+                        stmts: vec![vlk_ir::ir::Stmt::Call {
+                            kind: vlk_types::types::CallKind::Invoke,
                             target: Some(address),
                             through: None,
                             convention: crate::analysis::abi::convention(profile),
                             args: Some(Vec::new()),
                             floats_named: true,
                             outputs: Vec::new(),
-                            clobbers: Some(velk_types::types::Registers(0)),
+                            clobbers: Some(vlk_types::types::Registers(0)),
                             via: None,
                             abi: None,
                             at: None,
@@ -1693,9 +1690,9 @@ mod declarations {
 
 mod input_tests {
     use super::*;
-    use velk_base::target::{Format, Isa};
-    use velk_ir::ir::{Block, Expr, FunctionIr, Stmt};
-    use velk_types::types::{AbiLocation, AbiPiece, Convention, Passing, SignatureAbi, ValueAbi};
+    use vlk_base::target::{Format, Isa};
+    use vlk_ir::ir::{Block, Expr, FunctionIr, Stmt};
+    use vlk_types::types::{AbiLocation, AbiPiece, Convention, Passing, SignatureAbi, ValueAbi};
 
     fn record(binding: SignatureAbi) -> Arc<CallDeclaration> {
         Arc::new(CallDeclaration {
@@ -1751,13 +1748,13 @@ mod input_tests {
     fn call(profile: AbiProfile, args: Option<Vec<Expr>>) -> Stmt {
         let convention = crate::analysis::abi::convention(profile);
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention,
             args,
             floats_named: true,
-            outputs: velk_ir::ir::fallback_call_outputs(convention, None),
+            outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
             clobbers: None,
             via: None,
             abi: None,
@@ -1793,11 +1790,11 @@ mod input_tests {
         input_binding(
             record(signature),
             0x1000,
-            velk_types::types::CallKind::Invoke,
+            vlk_types::types::CallKind::Invoke,
             if profile == AbiProfile::Aapcs64 {
-                velk_base::target::Isa::AArch64
+                vlk_base::target::Isa::AArch64
             } else {
-                velk_base::target::Isa::X86_64
+                vlk_base::target::Isa::X86_64
             },
             convention,
             sp,
@@ -2087,8 +2084,8 @@ mod input_tests {
         let value = input_binding(
             record(signature),
             0x1000,
-            velk_types::types::CallKind::Invoke,
-            velk_base::target::Isa::X86_64,
+            vlk_types::types::CallKind::Invoke,
+            vlk_base::target::Isa::X86_64,
             Convention::SysV,
             4,
             CallFallback::Implicit {
@@ -2185,9 +2182,9 @@ mod input_tests {
             }];
             let mut attached = ir.clone();
             attached.blocks[0].stmts[0] = after;
-            let setup = velk_eval::eval::Setup {
+            let setup = vlk_eval::eval::Setup {
                 seed: 1,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -2196,8 +2193,8 @@ mod input_tests {
                 step_limit: 100,
             };
             assert_eq!(
-                velk_eval::eval::run(&ir, &setup),
-                velk_eval::eval::run(&attached, &setup)
+                vlk_eval::eval::run(&ir, &setup),
+                vlk_eval::eval::run(&attached, &setup)
             );
             let mut blocks = attached.blocks.clone();
             let first = match &blocks[0].stmts[0] {
@@ -2222,15 +2219,15 @@ mod input_tests {
             } else {
                 Isa::X86_64
             };
-            let sp = velk_arch::arch::stack_pointer(isa);
+            let sp = vlk_arch::arch::stack_pointer(isa);
             let argument = convention.arguments()[0];
             let adjustment = |delta: i64| Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: sp,
                     width: 64,
                 },
                 value: Expr::bin(
-                    velk_ir::ir::BinOp::Add,
+                    vlk_ir::ir::BinOp::Add,
                     Expr::reg(sp, 64),
                     Expr::Const(delta as u64),
                 ),
@@ -2241,13 +2238,13 @@ mod input_tests {
                 vec![
                     adjustment(-32),
                     Stmt::Store {
-                        addr: Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(sp, 64), Expr::Const(8)),
+                        addr: Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(sp, 64), Expr::Const(8)),
                         value: Expr::reg(argument, 64),
                         width: 8,
                         at: None,
                     },
                     Stmt::Call {
-                        kind: velk_types::types::CallKind::Invoke,
+                        kind: vlk_types::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -2292,10 +2289,10 @@ mod input_tests {
             let abi = Arc::new(bind(profile, &[integer()], None));
             assert!(!abi.deferred_memory);
             let convention = crate::analysis::abi::convention(profile);
-            let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
-            let fp = velk_arch::arch::frame_pointer(Isa::X86_64);
+            let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
+            let fp = vlk_arch::arch::frame_pointer(Isa::X86_64);
             let assignment = |index, value| Stmt::Assign {
-                dest: velk_ir::ir::RegRef { index, width: 64 },
+                dest: vlk_ir::ir::RegRef { index, width: 64 },
                 value,
                 at: None,
             };
@@ -2304,7 +2301,7 @@ mod input_tests {
                 vec![
                     assignment(
                         sp,
-                        Expr::bin(velk_ir::ir::BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8)),
+                        Expr::bin(vlk_ir::ir::BinOp::Sub, Expr::reg(sp, 64), Expr::Const(8)),
                     ),
                     Stmt::Store {
                         addr: Expr::reg(sp, 64),
@@ -2314,7 +2311,7 @@ mod input_tests {
                     },
                     assignment(fp, Expr::reg(sp, 64)),
                     Stmt::Call {
-                        kind: velk_types::types::CallKind::Invoke,
+                        kind: vlk_types::types::CallKind::Invoke,
                         target: Some(0x1000),
                         through: None,
                         convention,
@@ -2336,7 +2333,7 @@ mod input_tests {
                     ),
                     assignment(
                         sp,
-                        Expr::bin(velk_ir::ir::BinOp::Add, Expr::reg(sp, 64), Expr::Const(8)),
+                        Expr::bin(vlk_ir::ir::BinOp::Add, Expr::reg(sp, 64), Expr::Const(8)),
                     ),
                     Stmt::Ret {
                         value: Expr::Const(0),
@@ -2365,7 +2362,7 @@ mod input_tests {
             start: 0,
             stmts: vec![
                 Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: 31,
                         width: 64,
                     },
@@ -2474,8 +2471,8 @@ mod input_tests {
             let signature = crate::analysis::abi::allocate(profile, &layouts, None).unwrap();
             let image = seeded_image(signature);
             for kind in [
-                velk_types::types::CallKind::Invoke,
-                velk_types::types::CallKind::Tail,
+                vlk_types::types::CallKind::Invoke,
+                vlk_types::types::CallKind::Tail,
             ] {
                 let mut stmt = call(profile, None);
                 let Stmt::Call { kind: actual, .. } = &mut stmt else {
@@ -2488,7 +2485,7 @@ mod input_tests {
                 assert!(
                     matches!(binding.arguments.last(), Some(CallInput::Direct(pieces))
                     if matches!(&pieces[..], [CallInputPiece { source: CallTransport::Stack { offset, bytes: 8 }, .. }]
-                        if *offset == if kind == velk_types::types::CallKind::Tail { expected } else { expected - 8 }))
+                        if *offset == if kind == vlk_types::types::CallKind::Tail { expected } else { expected - 8 }))
                 );
                 assert!(matches!(stmt, Stmt::Call { args: None, .. }));
             }
@@ -2499,9 +2496,9 @@ mod input_tests {
     fn passive_bindings_refuse_syscall_kind_and_architecture_mismatch() {
         let signature = crate::analysis::abi::allocate(AbiProfile::SysV, &[], None).unwrap();
         for (kind, isa, sp) in [
-            (velk_types::types::CallKind::Syscall, Isa::X86_64, 4),
-            (velk_types::types::CallKind::Invoke, Isa::AArch64, 31),
-            (velk_types::types::CallKind::Invoke, Isa::X86_64, 31),
+            (vlk_types::types::CallKind::Syscall, Isa::X86_64, 4),
+            (vlk_types::types::CallKind::Invoke, Isa::AArch64, 31),
+            (vlk_types::types::CallKind::Invoke, Isa::X86_64, 31),
         ] {
             assert!(matches!(
                 input_binding(
@@ -2523,9 +2520,9 @@ mod input_tests {
 
 mod output_tests {
     use super::*;
-    use velk_base::target::{Format, Isa};
-    use velk_ir::ir::{BinOp, Block, CallOutput, Expr, FunctionIr, RegRef, Stmt};
-    use velk_types::types::{
+    use vlk_base::target::{Format, Isa};
+    use vlk_ir::ir::{BinOp, Block, CallOutput, Expr, FunctionIr, RegRef, Stmt};
+    use vlk_types::types::{
         AbiLocation, AbiPiece, Convention, Passing, RegisterClass, Registers, SignatureAbi,
         ValueAbi,
     };
@@ -2595,13 +2592,13 @@ mod output_tests {
 
     fn call(convention: Convention, clobbers: Option<Registers>) -> Stmt {
         Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention,
             args: Some(Vec::new()),
             floats_named: true,
-            outputs: velk_ir::ir::fallback_call_outputs(convention, clobbers),
+            outputs: vlk_ir::ir::fallback_call_outputs(convention, clobbers),
             clobbers,
             via: None,
 
@@ -2655,8 +2652,8 @@ mod output_tests {
                     }])
                 };
                 *floats_named = false;
-                *via = Some(Box::new(velk_ir::ir::Via {
-                    table: velk_ir::ir::Table::Pointer,
+                *via = Some(Box::new(vlk_ir::ir::Via {
+                    table: vlk_ir::ir::Table::Pointer,
                     slot: 0x5000,
                     candidates: vec![0x1000],
                 }));
@@ -2690,7 +2687,7 @@ mod output_tests {
             after.preserved_output_sources(),
             vec![(0, 32), (1, 34), (2, 36), (3, 38)]
         );
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(&after);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(&after);
         for register in [32, 34, 36, 38] {
             assert!(writes.contains(&register));
             assert!(reads.contains(&register));
@@ -2801,7 +2798,7 @@ mod output_tests {
             let mut before = call(Convention::Aapcs64, None);
             if let Stmt::Call { outputs, .. } = &mut before {
                 match mode {
-                    0 => outputs[0].dest.index = velk_ir::ir::VARIABLE_BASE,
+                    0 => outputs[0].dest.index = vlk_ir::ir::VARIABLE_BASE,
                     1 => {
                         let duplicate = outputs[0];
                         outputs.push(duplicate);
@@ -2812,8 +2809,8 @@ mod output_tests {
                     }
                     3 => outputs[0].dest.width = 32,
                     _ => {
-                        outputs[0].register = velk_ir::ir::TEMP_BASE;
-                        outputs[0].dest.index = velk_ir::ir::TEMP_BASE;
+                        outputs[0].register = vlk_ir::ir::TEMP_BASE;
+                        outputs[0].dest.index = vlk_ir::ir::TEMP_BASE;
                     }
                 }
             }
@@ -2852,7 +2849,7 @@ mod output_tests {
                         pieces[1].class = None;
                     }
                     1 => pieces[1].location = AbiLocation::Register(36),
-                    2 => pieces[1].location = AbiLocation::Register(velk_ir::ir::TEMP_BASE),
+                    2 => pieces[1].location = AbiLocation::Register(vlk_ir::ir::TEMP_BASE),
                     _ => value.defined_bits = vec![(0, 129)],
                 }
             }
@@ -2896,7 +2893,7 @@ mod output_tests {
         let mut split = defined.clone();
         crate::ssa::split_variables(
             &mut split,
-            &velk_arch::arch::machine_registers().collect::<Vec<_>>(),
+            &vlk_arch::arch::machine_registers().collect::<Vec<_>>(),
         );
         let mut forwarded = split.clone();
         crate::ssa::take_results_directly(&mut forwarded);
@@ -2907,7 +2904,7 @@ mod output_tests {
     #[test]
     fn supplemented_hfa_result_registers_survive_destructive_analysis_against_a_complete_reference()
     {
-        use velk_eval::eval::{self, Setup};
+        use vlk_eval::eval::{self, Setup};
         let registers = [32, 34, 36, 38];
         let image = image(
             AbiProfile::Aapcs64,
@@ -2970,7 +2967,7 @@ mod output_tests {
 
     #[test]
     fn supplemented_preserved_result_keeps_the_pre_call_value_through_ssa() {
-        use velk_eval::eval::{self, Setup};
+        use vlk_eval::eval::{self, Setup};
         let image = image(
             AbiProfile::Aapcs64,
             Ok(Some(binding(AbiProfile::Aapcs64, Some(&hfa())))),
@@ -3065,8 +3062,8 @@ fn structure(fields: Vec<TypeLayout>) -> TypeLayout {
 mod read {
     use super::*;
     use std::path::Path;
-    use velk_loader::loader::dwarf::calls::call_unit;
-    use velk_loader::loader::dwarf::testing::{
+    use vlk_loader::loader::dwarf::calls::call_unit;
+    use vlk_loader::loader::dwarf::testing::{
         abbreviations, function, image, information, patch, reference,
     };
 

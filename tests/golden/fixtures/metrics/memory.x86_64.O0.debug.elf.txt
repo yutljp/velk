@@ -7,15 +7,15 @@
 0x2013d0 29 pointer_distance symtab,dwarf,unwind
 0x2013f0 34 read_volatile symtab,dwarf,unwind
 0x201420 44 swap_ints symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern int grid[]; /* address: 0x202450 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201280 copy_bytes
 -- decompile
-/* velk pseudo-C: copy_bytes @ 0x201280 */
+/* vlk pseudo-C: copy_bytes @ 0x201280 */
 void copy_bytes(unsigned char *dst, unsigned char *src, unsigned long n) {
     unsigned long i; /* [sp-28] */
 
@@ -47,7 +47,7 @@ fn copy_bytes @ 0x201280 (size 79)
 
 == 0x2012d0 fill_bytes
 -- decompile
-/* velk pseudo-C: fill_bytes @ 0x2012d0 */
+/* vlk pseudo-C: fill_bytes @ 0x2012d0 */
 void fill_bytes(unsigned char *dst, unsigned char value, unsigned long n) {
     unsigned long i; /* [sp-28] */
 
@@ -79,7 +79,7 @@ fn fill_bytes @ 0x2012d0 (size 73)
 
 == 0x201320 string_length
 -- decompile
-/* velk pseudo-C: string_length @ 0x201320 */
+/* vlk pseudo-C: string_length @ 0x201320 */
 unsigned long string_length(char *s) {
     unsigned long n; /* [sp-18] */
 
@@ -108,7 +108,7 @@ fn string_length @ 0x201320 (size 57)
 
 == 0x201360 grid_get
 -- decompile
-/* velk pseudo-C: grid_get @ 0x201360 */
+/* vlk pseudo-C: grid_get @ 0x201360 */
 /* ref: 0x202450 .bss */
 int grid_get(int row, int col) {
     return grid[(row & 0x3) * 8 + (col & 0x7)];
@@ -126,7 +126,7 @@ fn grid_get @ 0x201360 (size 47)
 
 == 0x201390 grid_set
 -- decompile
-/* velk pseudo-C: grid_set @ 0x201390 */
+/* vlk pseudo-C: grid_set @ 0x201390 */
 /* ref: 0x202450 .bss */
 void grid_set(int row, int col, int value) {
     grid[(row & 0x3) * 8 + (col & 0x7)] = value;
@@ -145,7 +145,7 @@ fn grid_set @ 0x201390 (size 53)
 
 == 0x2013d0 pointer_distance
 -- decompile
-/* velk pseudo-C: pointer_distance @ 0x2013d0 */
+/* vlk pseudo-C: pointer_distance @ 0x2013d0 */
 long pointer_distance(int *begin, int *end) {
     return (int64_t)((uintptr_t)end - (uintptr_t)begin) >> 2;
 }
@@ -162,7 +162,7 @@ fn pointer_distance @ 0x2013d0 (size 29)
 
 == 0x2013f0 read_volatile
 -- decompile
-/* velk pseudo-C: read_volatile @ 0x2013f0 */
+/* vlk pseudo-C: read_volatile @ 0x2013f0 */
 int read_volatile(int *p) {
     uint32_t a; /* [sp-14] */
     uint32_t b; /* [sp-18] */
@@ -186,7 +186,7 @@ fn read_volatile @ 0x2013f0 (size 34)
 
 == 0x201420 swap_ints
 -- decompile
-/* velk pseudo-C: swap_ints @ 0x201420 */
+/* vlk pseudo-C: swap_ints @ 0x201420 */
 void swap_ints(int *a, int *b) {
     uint32_t t; /* [sp-1c] */
 

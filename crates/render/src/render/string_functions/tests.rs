@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, FunctionIr, RegRef};
-use velk_types::types::{CType, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, FunctionIr, RegRef};
+use vlk_types::types::{CType, Param};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -31,12 +31,12 @@ fn repeated_value_expansion_stops_before_exhausting_memory() {
     let nodes = vec![Node::Stmt(assign(0, value)); 64];
     let mut values = Values::from([(0, Expr::Const(0)), (1, Expr::reg(1, 64))]);
     assert!(!assignments(&nodes, &mut values, &mut Vec::new()));
-    assert!(velk_analysis::passes::copies::expr_size(&values[&0]) <= 128);
+    assert!(vlk_analysis::passes::copies::expr_size(&values[&0]) <= 128);
 }
 
 #[test]
 fn affine_states_and_unsigned_byte_classes_have_symbolic_proofs() {
-    use velk_smt::smt::{Proofs, raw_bin};
+    use vlk_smt::smt::{Proofs, raw_bin};
 
     assert!(Proofs::available(), "string effect proofs require z3");
     let mut proofs = Proofs::default();
@@ -99,8 +99,8 @@ fn affine_states_and_unsigned_byte_classes_have_symbolic_proofs() {
             Cond::Gt,
             Cond::Ge,
         ] {
-            let expected = velk_ir::ir::semantics::holds(cond, pair[0], pair[1], 32);
-            let predicate = velk_smt::smt::condition(cond, a, b, 32);
+            let expected = vlk_ir::ir::semantics::holds(cond, pair[0], pair[1], 32);
+            let predicate = vlk_smt::smt::condition(cond, a, b, 32);
             proofs.predicate(
                 format!("byte class/{pair:?}/{cond:?}"),
                 "true",
@@ -118,7 +118,7 @@ fn affine_states_and_unsigned_byte_classes_have_symbolic_proofs() {
 
 #[test]
 fn finite_compiler_comparisons_have_symbolic_memory_proofs() {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     assert!(Proofs::available(), "finite string comparisons require z3");
     let mut proofs = Proofs::default();
@@ -129,7 +129,7 @@ fn finite_compiler_comparisons_have_symbolic_memory_proofs() {
                     .join(format!(
                         "tests/data/string_functions/{architecture}.{compiler}.O{level}.debug.elf"
                     ));
-                let mut binary = velk::service::Binary::open(&path).unwrap();
+                let mut binary = vlk::service::Binary::open(&path).unwrap();
                 for (name, terminated) in [("short_compare", false), ("short_string_compare", true)]
                 {
                     let addr = binary.find_address(name).unwrap();

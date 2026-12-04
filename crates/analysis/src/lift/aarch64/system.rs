@@ -4,7 +4,7 @@ use super::{
     Expr, Instruction, Lifter, Operand, RegRef, Stmt, Write, a64, destination, memory,
     register_width,
 };
-use velk_ir::ir::MachineInstruction;
+use vlk_ir::ir::MachineInstruction;
 
 pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
     use a64::Opcode as O;
@@ -74,7 +74,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         _ => return false,
     };
     let output = RegRef {
-        index: velk_ir::ir::TEMP_BASE + 0x50,
+        index: vlk_ir::ir::TEMP_BASE + 0x50,
         width: 64,
     };
     lifter.out.preserve(Write::Memory);

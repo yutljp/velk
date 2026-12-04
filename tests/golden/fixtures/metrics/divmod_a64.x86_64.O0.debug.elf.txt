@@ -24,13 +24,13 @@
 0x2016f0 27 lmod3 symtab,dwarf,unwind
 0x201710 24 ldiv3 symtab,dwarf,unwind
 0x201730 24 ldiv10 symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201460 udiv3
 -- decompile
-/* velk pseudo-C: udiv3 @ 0x201460 */
+/* vlk pseudo-C: udiv3 @ 0x201460 */
 unsigned int udiv3(unsigned int x) {
     return x / 3;
 }
@@ -47,7 +47,7 @@ fn udiv3 @ 0x201460 (size 21)
 
 == 0x201480 udiv10
 -- decompile
-/* velk pseudo-C: udiv10 @ 0x201480 */
+/* vlk pseudo-C: udiv10 @ 0x201480 */
 unsigned int udiv10(unsigned int x) {
     return x / 10;
 }
@@ -64,7 +64,7 @@ fn udiv10 @ 0x201480 (size 21)
 
 == 0x2014a0 udiv64
 -- decompile
-/* velk pseudo-C: udiv64 @ 0x2014a0 */
+/* vlk pseudo-C: udiv64 @ 0x2014a0 */
 unsigned int udiv64(unsigned int x) {
     return x >> 6;
 }
@@ -81,7 +81,7 @@ fn udiv64 @ 0x2014a0 (size 15)
 
 == 0x2014b0 hdiv3
 -- decompile
-/* velk pseudo-C: hdiv3 @ 0x2014b0 */
+/* vlk pseudo-C: hdiv3 @ 0x2014b0 */
 unsigned long long hdiv3(unsigned long long x) {
     return x / 3;
 }
@@ -98,7 +98,7 @@ fn hdiv3 @ 0x2014b0 (size 24)
 
 == 0x2014d0 hdiv10
 -- decompile
-/* velk pseudo-C: hdiv10 @ 0x2014d0 */
+/* vlk pseudo-C: hdiv10 @ 0x2014d0 */
 unsigned long long hdiv10(unsigned long long x) {
     return x / 10;
 }
@@ -115,7 +115,7 @@ fn hdiv10 @ 0x2014d0 (size 24)
 
 == 0x2014f0 sdiv3
 -- decompile
-/* velk pseudo-C: sdiv3 @ 0x2014f0 */
+/* vlk pseudo-C: sdiv3 @ 0x2014f0 */
 int sdiv3(int x) {
     return x / 3;
 }
@@ -132,7 +132,7 @@ fn sdiv3 @ 0x2014f0 (size 20)
 
 == 0x201510 sdiv10
 -- decompile
-/* velk pseudo-C: sdiv10 @ 0x201510 */
+/* vlk pseudo-C: sdiv10 @ 0x201510 */
 int sdiv10(int x) {
     return x / 10;
 }
@@ -149,7 +149,7 @@ fn sdiv10 @ 0x201510 (size 20)
 
 == 0x201530 sdiv16
 -- decompile
-/* velk pseudo-C: sdiv16 @ 0x201530 */
+/* vlk pseudo-C: sdiv16 @ 0x201530 */
 int sdiv16(int x) {
     return x / 16;
 }
@@ -166,7 +166,7 @@ fn sdiv16 @ 0x201530 (size 20)
 
 == 0x201550 ldiv16
 -- decompile
-/* velk pseudo-C: ldiv16 @ 0x201550 */
+/* vlk pseudo-C: ldiv16 @ 0x201550 */
 long long ldiv16(long long x) {
     return x / 16;
 }
@@ -183,7 +183,7 @@ fn ldiv16 @ 0x201550 (size 24)
 
 == 0x201570 smod3
 -- decompile
-/* velk pseudo-C: smod3 @ 0x201570 */
+/* vlk pseudo-C: smod3 @ 0x201570 */
 int smod3(int x) {
     return x % 3;
 }
@@ -200,7 +200,7 @@ fn smod3 @ 0x201570 (size 22)
 
 == 0x201590 umod3
 -- decompile
-/* velk pseudo-C: umod3 @ 0x201590 */
+/* vlk pseudo-C: umod3 @ 0x201590 */
 unsigned int umod3(unsigned int x) {
     return x % 3;
 }
@@ -217,7 +217,7 @@ fn umod3 @ 0x201590 (size 23)
 
 == 0x2015b0 umod10
 -- decompile
-/* velk pseudo-C: umod10 @ 0x2015b0 */
+/* vlk pseudo-C: umod10 @ 0x2015b0 */
 unsigned int umod10(unsigned int x) {
     return x % 10;
 }
@@ -234,7 +234,7 @@ fn umod10 @ 0x2015b0 (size 23)
 
 == 0x2015d0 smod10
 -- decompile
-/* velk pseudo-C: smod10 @ 0x2015d0 */
+/* vlk pseudo-C: smod10 @ 0x2015d0 */
 int smod10(int x) {
     return x % 10;
 }
@@ -251,7 +251,7 @@ fn smod10 @ 0x2015d0 (size 22)
 
 == 0x2015f0 lmod10
 -- decompile
-/* velk pseudo-C: lmod10 @ 0x2015f0 */
+/* vlk pseudo-C: lmod10 @ 0x2015f0 */
 long long lmod10(long long x) {
     return x % 10;
 }
@@ -268,7 +268,7 @@ fn lmod10 @ 0x2015f0 (size 27)
 
 == 0x201610 umod10b
 -- decompile
-/* velk pseudo-C: umod10b @ 0x201610 */
+/* vlk pseudo-C: umod10b @ 0x201610 */
 unsigned long long umod10b(unsigned long long x) {
     return x % 10;
 }
@@ -285,7 +285,7 @@ fn umod10b @ 0x201610 (size 27)
 
 == 0x201630 lmod16
 -- decompile
-/* velk pseudo-C: lmod16 @ 0x201630 */
+/* vlk pseudo-C: lmod16 @ 0x201630 */
 long long lmod16(long long x) {
     return x % 16;
 }
@@ -302,7 +302,7 @@ fn lmod16 @ 0x201630 (size 27)
 
 == 0x201650 smod4
 -- decompile
-/* velk pseudo-C: smod4 @ 0x201650 */
+/* vlk pseudo-C: smod4 @ 0x201650 */
 int smod4(int x) {
     return x % 4;
 }
@@ -319,7 +319,7 @@ fn smod4 @ 0x201650 (size 22)
 
 == 0x201670 negate
 -- decompile
-/* velk pseudo-C: negate @ 0x201670 */
+/* vlk pseudo-C: negate @ 0x201670 */
 int negate(int x) {
     return -(uint32_t)x;
 }
@@ -336,7 +336,7 @@ fn negate @ 0x201670 (size 14)
 
 == 0x201680 is_neg
 -- decompile
-/* velk pseudo-C: is_neg @ 0x201680 */
+/* vlk pseudo-C: is_neg @ 0x201680 */
 int is_neg(int x) {
     return x < 0;
 }
@@ -353,7 +353,7 @@ fn is_neg @ 0x201680 (size 21)
 
 == 0x2016a0 is_zero
 -- decompile
-/* velk pseudo-C: is_zero @ 0x2016a0 */
+/* vlk pseudo-C: is_zero @ 0x2016a0 */
 int is_zero(int x) {
     return x == 0;
 }
@@ -370,7 +370,7 @@ fn is_zero @ 0x2016a0 (size 21)
 
 == 0x2016c0 is_pos
 -- decompile
-/* velk pseudo-C: is_pos @ 0x2016c0 */
+/* vlk pseudo-C: is_pos @ 0x2016c0 */
 int is_pos(int x) {
     return x > 0;
 }
@@ -387,7 +387,7 @@ fn is_pos @ 0x2016c0 (size 21)
 
 == 0x2016e0 lnegate
 -- decompile
-/* velk pseudo-C: lnegate @ 0x2016e0 */
+/* vlk pseudo-C: lnegate @ 0x2016e0 */
 long lnegate(long x) {
     return -(uint64_t)x;
 }
@@ -404,7 +404,7 @@ fn lnegate @ 0x2016e0 (size 16)
 
 == 0x2016f0 lmod3
 -- decompile
-/* velk pseudo-C: lmod3 @ 0x2016f0 */
+/* vlk pseudo-C: lmod3 @ 0x2016f0 */
 long long lmod3(long long x) {
     return x % 3;
 }
@@ -421,7 +421,7 @@ fn lmod3 @ 0x2016f0 (size 27)
 
 == 0x201710 ldiv3
 -- decompile
-/* velk pseudo-C: ldiv3 @ 0x201710 */
+/* vlk pseudo-C: ldiv3 @ 0x201710 */
 long long ldiv3(long long x) {
     return x / 3;
 }
@@ -438,7 +438,7 @@ fn ldiv3 @ 0x201710 (size 24)
 
 == 0x201730 ldiv10
 -- decompile
-/* velk pseudo-C: ldiv10 @ 0x201730 */
+/* vlk pseudo-C: ldiv10 @ 0x201730 */
 long long ldiv10(long long x) {
     return x / 10;
 }

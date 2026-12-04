@@ -3,16 +3,16 @@
 use std::collections::{BTreeMap, HashMap};
 
 use super::{Origins, base_register, origin, transfer};
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 pub(super) fn ranges(ir: &FunctionIr, entries: &[Option<Origins>], sp: u16) -> Vec<(i64, i64)> {
     if ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         matches!(
             stmt,
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
-                    | velk_ir::ir::MachineInstruction::ArmExclusive { .. }
-                    | velk_ir::ir::MachineInstruction::ArmCacheZero,
+                instruction: vlk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
+                    | vlk_ir::ir::MachineInstruction::ArmExclusive { .. }
+                    | vlk_ir::ir::MachineInstruction::ArmCacheZero,
                 ..
             }
         )
@@ -21,7 +21,7 @@ pub(super) fn ranges(ir: &FunctionIr, entries: &[Option<Origins>], sp: u16) -> V
     }
     let mut definitions: HashMap<u16, usize> = HashMap::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *definitions.entry(register).or_default() += 1;
         }
     }
@@ -34,7 +34,7 @@ pub(super) fn ranges(ir: &FunctionIr, entries: &[Option<Origins>], sp: u16) -> V
         };
         for stmt in &block.stmts {
             if let Stmt::Assign { dest, value, .. } = stmt
-                && dest.index >= velk_ir::ir::VARIABLE_BASE
+                && dest.index >= vlk_ir::ir::VARIABLE_BASE
                 && definitions
                     .get(&dest.index)
                     .is_some_and(|count| *count == 1)
@@ -54,7 +54,7 @@ pub(super) fn ranges(ir: &FunctionIr, entries: &[Option<Origins>], sp: u16) -> V
                 touches.push((addr, *width));
             }
             if let Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Atomic { width, .. },
+                instruction: vlk_ir::ir::MachineInstruction::Atomic { width, .. },
                 inputs,
                 ..
             } = stmt
@@ -135,7 +135,7 @@ fn loads<'a>(expr: &'a Expr, touches: &mut Vec<(&'a Expr, u8)>) {
     if let Expr::Load { addr, width, .. } = expr {
         touches.push((addr, *width));
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         loads(child, touches);
     }
 }
@@ -143,13 +143,13 @@ fn loads<'a>(expr: &'a Expr, touches: &mut Vec<(&'a Expr, u8)>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_ir::ir::{BinOp, RegRef, VARIABLE_BASE};
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{BinOp, RegRef, VARIABLE_BASE};
 
     #[test]
     fn overlapping_widths_and_reassigned_addresses_do_not_make_objects() {
         for isa in [Isa::X86_64, Isa::AArch64] {
-            let sp = velk_arch::arch::stack_pointer(isa);
+            let sp = vlk_arch::arch::stack_pointer(isa);
             let at = |register, offset| {
                 Expr::bin(BinOp::Add, Expr::reg(register, 64), Expr::Const(offset))
             };
@@ -190,7 +190,7 @@ mod tests {
                 } else {
                     stmts.push(Stmt::Machine {
                         at: None,
-                        instruction: velk_ir::ir::MachineInstruction::ArmLoadAcquire { width: 8 },
+                        instruction: vlk_ir::ir::MachineInstruction::ArmLoadAcquire { width: 8 },
                         inputs: vec![at(VARIABLE_BASE, 4)],
                         outputs: vec![RegRef {
                             index: VARIABLE_BASE + 1,

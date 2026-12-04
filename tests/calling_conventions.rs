@@ -3,7 +3,7 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 #[test]
 fn stored_function_addresses_recompile_across_architectures() {
@@ -78,7 +78,7 @@ int table(int x) {
             }
             code.push_str(&binary.decompile(address, None, None).unwrap());
         }
-        code = velk::render::combine(&code);
+        code = vlk::render::combine(&code);
         code.push_str(
             r#"
 int main(void) {
@@ -210,7 +210,7 @@ guarded:
         );
         code.push_str(&binary.decompile(address, None, None).unwrap());
     }
-    code = velk::render::combine(&code);
+    code = vlk::render::combine(&code);
     code.push_str(
         r#"
 int main(void) {

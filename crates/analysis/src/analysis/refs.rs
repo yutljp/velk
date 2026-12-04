@@ -1,8 +1,8 @@
 //! Data-reference recovery: string literals and code/data targets.
 
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
 
 const MAX_STRING: u64 = 96;
 
@@ -16,7 +16,7 @@ pub struct Reference {
     pub text: Option<String>,
     pub pointer: Option<u64>,
     /// Matching Windows header GUID identifiers and their exact bytes.
-    pub guid: Option<velk_prototypes::prototypes::LibraryGuid>,
+    pub guid: Option<vlk_prototypes::prototypes::LibraryGuid>,
 }
 
 impl Reference {
@@ -130,7 +130,7 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
         let Some(section) = image.section_at(addr) else {
             continue;
         };
-        let guid = velk_prototypes::prototypes::guid_at(image, addr);
+        let guid = vlk_prototypes::prototypes::guid_at(image, addr);
         let mut text = if guid.is_none() {
             string_at(image, addr, /* line_endings */ false)
         } else {
@@ -145,7 +145,7 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
             && let Some(bytes) = image.read_vaddr(
                 addr,
                 if image.byte_order() == Some(object::Endianness::Big) {
-                    u64::from(velk_arch::arch::pointer_bytes(image.isa))
+                    u64::from(vlk_arch::arch::pointer_bytes(image.isa))
                 } else {
                     8
                 },
@@ -190,10 +190,10 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
             .and_then(|target| image.functions.get(&target))
             .and_then(|function| function.name.as_deref())
             .or_else(|| match through {
-                Some(through) => velk_prototypes::prototypes::import_name(image, through),
+                Some(through) => vlk_prototypes::prototypes::import_name(image, through),
                 None => None,
             })
-            .and_then(|name| velk_prototypes::prototypes::for_image(name, image));
+            .and_then(|name| vlk_prototypes::prototypes::for_image(name, image));
         // A parameter the prototype declares a C string ends at its zero byte,
         // whatever argument follows it.
         let c_string = |position: usize| {
@@ -233,7 +233,7 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
             if !read_only {
                 continue;
             }
-            if velk_prototypes::prototypes::guid_at(image, *addr).is_some() {
+            if vlk_prototypes::prototypes::guid_at(image, *addr).is_some() {
                 continue;
             }
             if let Some(text) = string_at(image, *addr, /* line_endings */ c_string(position)) {
@@ -263,7 +263,7 @@ pub fn collect(ir: &FunctionIr, program: &Program) -> Vec<Reference> {
         let Stmt::Ret {
             value:
                 Expr::Apply {
-                    op: velk_ir::ir::Operation::Results,
+                    op: vlk_ir::ir::Operation::Results,
                     args,
                 },
             ..
@@ -300,7 +300,7 @@ fn note_sized_string(references: &mut Vec<Reference>, image: &Image, addr: u64, 
             section,
             text: Some(text),
             pointer: None,
-            guid: velk_prototypes::prototypes::guid_at(image, addr),
+            guid: vlk_prototypes::prototypes::guid_at(image, addr),
         }),
     }
 }

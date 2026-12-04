@@ -16,7 +16,7 @@ pub(crate) fn integer_name(register: u8) -> &'static str {
 }
 
 pub(crate) fn float_name(register: u8) -> &'static str {
-    velk_arch::arch::riscv64::FLOAT_NAMES[usize::from(register & 31)]
+    vlk_arch::arch::riscv64::FLOAT_NAMES[usize::from(register & 31)]
 }
 
 fn hex(value: i64) -> String {

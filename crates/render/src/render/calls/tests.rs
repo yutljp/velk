@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use velk_base::target::Isa;
-use velk_ir::ir::{Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, Convention, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, Convention, Param};
 
 #[test]
 fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
@@ -16,7 +16,7 @@ fn void_call_outputs_keep_identity_values_and_define_other_destinations() {
                 {
                     *outputs = vec![output(0, dest, width)];
                     if preserved {
-                        *clobbers = Some(velk_types::types::Registers(0));
+                        *clobbers = Some(vlk_types::types::Registers(0));
                     }
                 }
                 let ir = FunctionIr::single_block(
@@ -75,14 +75,14 @@ fn shared_snapshot_declaration_uses_only_final_blocks() {
 
 fn call(target: u64, args: Vec<Expr>) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(target),
         through: None,
         convention: Convention::SysV,
         args: Some(args),
         floats_named: true,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::SysV, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SysV, None),
         clobbers: None,
         via: None,
         at: None,
@@ -122,8 +122,8 @@ fn rendered(second: Expr) -> String {
             ty: CType::pointer_to(CType::I64),
         },
     ];
-    velk_analysis::ssa::split_variables(&mut ir, Convention::SysV.results());
-    velk_analysis::ssa::take_results_directly(&mut ir);
+    vlk_analysis::ssa::split_variables(&mut ir, Convention::SysV.results());
+    vlk_analysis::ssa::take_results_directly(&mut ir);
     crate::render::render(&ir, &[], &crate::render::Symbols::default(), &[])
 }
 
@@ -148,8 +148,8 @@ fn a_result_stays_named_beside_a_read_of_memory() {
     assert!(text.contains("v1 = sub_1000(a0);"), "{text}");
 }
 
-fn output(register: u16, dest: u16, width: u8) -> velk_ir::ir::CallOutput {
-    velk_ir::ir::CallOutput {
+fn output(register: u16, dest: u16, width: u8) -> vlk_ir::ir::CallOutput {
+    vlk_ir::ir::CallOutput {
         register,
         dest: RegRef { index: dest, width },
     }
@@ -168,7 +168,7 @@ fn reordered_outputs_keep_the_primary_and_narrow_secondary_destinations() {
             call,
             Stmt::Ret {
                 value: Expr::bin(
-                    velk_ir::ir::BinOp::Add,
+                    vlk_ir::ir::BinOp::Add,
                     Expr::reg(first, 64),
                     Expr::reg(second, 64),
                 ),
@@ -188,9 +188,9 @@ fn reordered_outputs_keep_the_primary_and_narrow_secondary_destinations() {
     assert!(!text.contains("return sub_1000()"), "{text}");
     let body = crate::render::Prelude::default().extract(&text);
     assert_eq!(body.matches("sub_1000()").count(), 1, "{text}");
-    let setup = velk_eval::eval::Setup {
+    let setup = vlk_eval::eval::Setup {
         seed: 1,
-        convention: velk_eval::eval::Convention {
+        convention: vlk_eval::eval::Convention {
             arguments: &[],
             clobbered: &[],
         },
@@ -198,11 +198,10 @@ fn reordered_outputs_keep_the_primary_and_narrow_secondary_destinations() {
         memory: &[],
         step_limit: 100,
     };
-    let state = velk_eval::eval::registers_after(&ir, &setup).expect("call must return");
+    let state = vlk_eval::eval::registers_after(&ir, &setup).expect("call must return");
     let mut wide = ir;
     wide.blocks[0].stmts[0].call_outputs_mut()[0].dest.width = 64;
-    let wide_state =
-        velk_eval::eval::registers_after(&wide, &setup).expect("wide call must return");
+    let wide_state = vlk_eval::eval::registers_after(&wide, &setup).expect("wide call must return");
     assert!(wide_state[&second] > u64::from(u32::MAX));
     assert_eq!(state[&second], wide_state[&second] & u64::from(u32::MAX));
     assert_eq!(state[&first], wide_state[&first]);
@@ -216,14 +215,14 @@ fn preserved_output_swaps_snapshot_every_source_before_destination_writes() {
     } = &mut call
     {
         *outputs = vec![output(7, 6, 64), output(6, 7, 64)];
-        *clobbers = Some(velk_types::types::Registers(0));
+        *clobbers = Some(vlk_types::types::Registers(0));
     }
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             call,
             Stmt::Ret {
-                value: Expr::bin(velk_ir::ir::BinOp::Sub, Expr::reg(7, 64), Expr::reg(6, 64)),
+                value: Expr::bin(vlk_ir::ir::BinOp::Sub, Expr::reg(7, 64), Expr::reg(6, 64)),
                 at: None,
             },
         ],
@@ -236,11 +235,11 @@ fn preserved_output_swaps_snapshot_every_source_before_destination_writes() {
             ty: CType::U64,
         })
         .collect();
-    let outcome = velk_eval::eval::run(
+    let outcome = vlk_eval::eval::run(
         &ir,
-        &velk_eval::eval::Setup {
+        &vlk_eval::eval::Setup {
             seed: 1,
-            convention: velk_eval::eval::Convention {
+            convention: vlk_eval::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -251,9 +250,9 @@ fn preserved_output_swaps_snapshot_every_source_before_destination_writes() {
     );
     assert_eq!(
         outcome,
-        velk_eval::eval::Outcome::Return {
+        vlk_eval::eval::Outcome::Return {
             value: 0x17u64.wrapping_sub(0x31),
-            calls: vec![velk_eval::eval::Call {
+            calls: vec![vlk_eval::eval::Call {
                 target: Some(0x1000),
                 arguments: vec![0x31, 0x17]
             }],
@@ -285,7 +284,7 @@ fn known_float_returns_use_the_recorded_output_register_without_guessing_from_na
     if let Stmt::Call { outputs, .. } = &mut call {
         *outputs = vec![
             output(0, integer, 64),
-            output(velk_arch::arch::x86::XMM0, float, 64),
+            output(vlk_arch::arch::x86::XMM0, float, 64),
         ];
     }
     let mut ir = FunctionIr::single_block(
@@ -332,7 +331,7 @@ fn a_callee_known_to_return_a_float_gives_the_call_its_value() {
     let float = VARIABLE_BASE;
     let mut call = call(0x1000, vec![]);
     if let Stmt::Call { outputs, .. } = &mut call {
-        *outputs = vec![output(velk_arch::arch::x86::XMM0, float, 64)];
+        *outputs = vec![output(vlk_arch::arch::x86::XMM0, float, 64)];
     }
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -364,7 +363,7 @@ fn a_callee_known_to_return_a_float_gives_the_call_its_value() {
 #[test]
 fn trailing_arguments_the_caller_left_unset_are_not_passed() {
     let unset = || Expr::Apply {
-        op: velk_ir::ir::Operation::Undefined,
+        op: vlk_ir::ir::Operation::Undefined,
         args: Vec::new(),
     };
     let render = |args: Vec<Expr>| {
@@ -395,7 +394,7 @@ fn preserved_physical_sources_do_not_capture_another_parameters_name() {
     } = &mut call
     {
         *outputs = vec![output(2, VARIABLE_BASE, 64)];
-        *clobbers = Some(velk_types::types::Registers(0));
+        *clobbers = Some(vlk_types::types::Registers(0));
     }
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
@@ -441,9 +440,9 @@ fn narrow_call_outputs_keep_truncation_when_returned_as_u64() {
     let (narrow, wide) = (make(32), make(64));
     let mut observed_high = false;
     for seed in 0..4 {
-        let setup = velk_eval::eval::Setup {
+        let setup = vlk_eval::eval::Setup {
             seed,
-            convention: velk_eval::eval::Convention {
+            convention: vlk_eval::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -451,16 +450,16 @@ fn narrow_call_outputs_keep_truncation_when_returned_as_u64() {
             memory: &[],
             step_limit: 100,
         };
-        let velk_eval::eval::Outcome::Return {
+        let vlk_eval::eval::Outcome::Return {
             value: narrow_value,
             ..
-        } = velk_eval::eval::run(&narrow, &setup)
+        } = vlk_eval::eval::run(&narrow, &setup)
         else {
             panic!("narrow call must return");
         };
-        let velk_eval::eval::Outcome::Return {
+        let vlk_eval::eval::Outcome::Return {
             value: wide_value, ..
-        } = velk_eval::eval::run(&wide, &setup)
+        } = vlk_eval::eval::run(&wide, &setup)
         else {
             panic!("wide call must return");
         };
@@ -515,11 +514,11 @@ fn full_width_self_copies_disappear_but_narrow_copies_keep_their_effect() {
         ty: CType::U64,
     }];
     ir.ret_type = CType::U64;
-    let result = velk_eval::eval::run(
+    let result = vlk_eval::eval::run(
         &ir,
-        &velk_eval::eval::Setup {
+        &vlk_eval::eval::Setup {
             seed: 1,
-            convention: velk_eval::eval::Convention {
+            convention: vlk_eval::eval::Convention {
                 arguments: &[],
                 clobbered: &[],
             },
@@ -530,7 +529,7 @@ fn full_width_self_copies_disappear_but_narrow_copies_keep_their_effect() {
     );
     assert_eq!(
         result,
-        velk_eval::eval::Outcome::Return {
+        vlk_eval::eval::Outcome::Return {
             value: 5,
             calls: vec![],
             memory: Default::default()
@@ -618,8 +617,8 @@ fn fresh_physical_destinations_use_reserved_names_when_parameters_collide() {
     let mut call = call(0x1000, vec![Expr::reg(7, 64)]);
     if let Stmt::Call { outputs, .. } = &mut call {
         *outputs = vec![output(
-            velk_arch::arch::x86::XMM0,
-            velk_arch::arch::x86::XMM0,
+            vlk_arch::arch::x86::XMM0,
+            vlk_arch::arch::x86::XMM0,
             64,
         )];
     }
@@ -628,7 +627,7 @@ fn fresh_physical_destinations_use_reserved_names_when_parameters_collide() {
         vec![
             call,
             Stmt::Ret {
-                value: Expr::reg(velk_arch::arch::x86::XMM0, 64),
+                value: Expr::reg(vlk_arch::arch::x86::XMM0, 64),
                 at: None,
             },
         ],
@@ -713,9 +712,9 @@ fn projected_call_returns_keep_low_bits_and_natural_signed_return_widths() {
         };
         let mut signs = [false; 2];
         for seed in 0..64 {
-            let setup = velk_eval::eval::Setup {
+            let setup = vlk_eval::eval::Setup {
                 seed,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -723,12 +722,12 @@ fn projected_call_returns_keep_low_bits_and_natural_signed_return_widths() {
                 memory: &[],
                 step_limit: 100,
             };
-            let velk_eval::eval::Outcome::Return { value, .. } = velk_eval::eval::run(&ir, &setup)
+            let vlk_eval::eval::Outcome::Return { value, .. } = vlk_eval::eval::run(&ir, &setup)
             else {
                 panic!("projected call must return");
             };
-            let velk_eval::eval::Outcome::Return { value: raw, .. } =
-                velk_eval::eval::run(&wide, &setup)
+            let vlk_eval::eval::Outcome::Return { value: raw, .. } =
+                vlk_eval::eval::run(&wide, &setup)
             else {
                 panic!("wide call must return");
             };

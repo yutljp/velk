@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, RegRef};
-use velk_types::types::Param;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, RegRef};
+use vlk_types::types::Param;
 
 fn redundant_copy_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     let Some(renamed) = redundant_copy_renames(ir) else {
@@ -44,7 +44,7 @@ fn diamond() -> FunctionIr {
                 at: None,
             },
             Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(6, 64),
                 rhs: Expr::Const(0),
                 target: 2,

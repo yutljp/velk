@@ -4,7 +4,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use super::{CType, FunctionIr, declaration, unused_signature, variables};
 use crate::render::symbols::FunctionSymbols;
-use velk_types::types::sanitize;
+use vlk_types::types::sanitize;
 
 pub(super) struct Input<'a> {
     pub(super) ir: &'a FunctionIr,
@@ -112,9 +112,9 @@ pub(super) fn callees(input: &Input<'_>) -> String {
             declared_callees.insert(callee.clone(), format!("#include <{header}>\n"));
             continue;
         }
-        let Some(prototype) = velk_prototypes::prototypes::of(
+        let Some(prototype) = vlk_prototypes::prototypes::of(
             callee,
-            symbols.target_format == Some(velk_base::target::Format::MachO),
+            symbols.target_format == Some(vlk_base::target::Format::MachO),
         ) else {
             continue;
         };
@@ -179,7 +179,7 @@ pub(super) fn callees(input: &Input<'_>) -> String {
                 } else {
                     &types.ret
                 };
-                let parameters = if types.params.iter().any(velk_types::types::promoted_parameter) {
+                let parameters = if types.params.iter().any(vlk_types::types::promoted_parameter) {
                     unused_signature(&types.params, &mut std::collections::HashSet::<String>::new())
                 } else {
                     String::new()

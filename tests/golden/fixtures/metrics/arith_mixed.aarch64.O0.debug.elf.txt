@@ -3,13 +3,13 @@
 0x2101c8 96 helper symtab,dwarf,unwind
 0x210228 36 pair_sum symtab,dwarf,unwind
 0x21024c 100 sum_arr symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21019c sum3
 -- decompile
-/* velk pseudo-C: sum3 @ 0x21019c */
+/* vlk pseudo-C: sum3 @ 0x21019c */
 int sum3(int a, int b, int c) {
     return (uint32_t)a + b + c;
 }
@@ -26,7 +26,7 @@ fn sum3 @ 0x21019c (size 44)
 
 == 0x2101c8 helper
 -- decompile
-/* velk pseudo-C: helper @ 0x2101c8 */
+/* vlk pseudo-C: helper @ 0x2101c8 */
 int helper(int x) {
     int32_t result = 0;
     for (int32_t i = 0; i < x; i = (uint32_t)i + 1) {
@@ -61,7 +61,7 @@ fn helper @ 0x2101c8 (size 96)
 
 == 0x210228 pair_sum
 -- decompile
-/* velk pseudo-C: pair_sum @ 0x210228 */
+/* vlk pseudo-C: pair_sum @ 0x210228 */
 struct pair { __attribute__((aligned(4))) int a; int b; };
 int pair_sum(struct pair *p) {
     return (uint32_t)p->a + p->b;
@@ -79,7 +79,7 @@ fn pair_sum @ 0x210228 (size 36)
 
 == 0x21024c sum_arr
 -- decompile
-/* velk pseudo-C: sum_arr @ 0x21024c */
+/* vlk pseudo-C: sum_arr @ 0x21024c */
 int sum_arr(int *p, int n) {
     uint32_t total; /* [sp-10] */
     int i; /* [sp-14] */

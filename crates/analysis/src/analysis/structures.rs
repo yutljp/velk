@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::{CType, Structure};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::{CType, Structure};
 
 mod pointers;
 
@@ -21,7 +21,7 @@ pub(super) struct MemoryAccess {
 /// body indexes otherwise or moves points into an array of scalars, and
 /// keeps its scalar type.
 pub(crate) fn recover(ir: &mut FunctionIr) {
-    let function = velk_types::types::structure_prefix(ir.name.as_deref(), ir.addr);
+    let function = vlk_types::types::structure_prefix(ir.name.as_deref(), ir.addr);
     let mut structures = parameter_structures(ir, &function);
     variable_structures(ir, &function, &mut structures);
     ir.structures.extend(structures);
@@ -117,7 +117,7 @@ fn stepped_variables(ir: &FunctionIr) -> HashSet<u16> {
                 return None;
             };
             let mut reads = HashSet::new();
-            velk_ir::ir::visit::collect_reads(value, &mut reads);
+            vlk_ir::ir::visit::collect_reads(value, &mut reads);
             (reads.contains(&dest.index) && !matches!(value, Expr::Reg { .. } | Expr::Load { .. }))
                 .then_some(dest.index)
         })
@@ -131,10 +131,10 @@ fn pointer_variables(ir: &FunctionIr, touches: &[MemoryAccess]) -> Vec<u16> {
         .iter()
         .flat_map(|touch| {
             let mut reads = HashSet::new();
-            velk_ir::ir::visit::collect_reads(&touch.addr, &mut reads);
+            vlk_ir::ir::visit::collect_reads(&touch.addr, &mut reads);
             reads
                 .into_iter()
-                .filter(|base| *base >= velk_ir::ir::VARIABLE_BASE)
+                .filter(|base| *base >= vlk_ir::ir::VARIABLE_BASE)
         })
         .collect();
     loop {
@@ -146,7 +146,7 @@ fn pointer_variables(ir: &FunctionIr, touches: &[MemoryAccess]) -> Vec<u16> {
                 ..
             } = stmt
                 && dest.width == 64
-                && *index >= velk_ir::ir::VARIABLE_BASE
+                && *index >= vlk_ir::ir::VARIABLE_BASE
                 && variables.contains(&dest.index)
                 && !variables.contains(index)
             {
@@ -322,9 +322,9 @@ fn adjusted_layout(
         matches!(
             stmt,
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
-                    | velk_ir::ir::MachineInstruction::ArmExclusive { .. }
-                    | velk_ir::ir::MachineInstruction::ArmCacheZero,
+                instruction: vlk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
+                    | vlk_ir::ir::MachineInstruction::ArmExclusive { .. }
+                    | vlk_ir::ir::MachineInstruction::ArmCacheZero,
                 ..
             }
         )
@@ -375,7 +375,7 @@ fn copies(ir: &FunctionIr, base: u16) -> Vec<u16> {
             } if dest.width == 64 => Some(*index),
             _ => None,
         };
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             definitions.entry(register).or_default().push(source);
         }
     }
@@ -409,7 +409,7 @@ fn only_offset(ir: &FunctionIr, register: u16) -> bool {
                 rhs,
             } => whole(lhs, register, true) && whole(rhs, register, true),
             Expr::Load { addr, .. } => whole(addr, register, true),
-            other => velk_ir::ir::visit::children(other)
+            other => vlk_ir::ir::visit::children(other)
                 .into_iter()
                 .all(|child| whole(child, register, false)),
         }
@@ -433,7 +433,7 @@ pub(super) fn memory_accesses(ir: &FunctionIr) -> Vec<MemoryAccess> {
             });
         }
         if let Stmt::Machine {
-            instruction: velk_ir::ir::MachineInstruction::Atomic { width, .. },
+            instruction: vlk_ir::ir::MachineInstruction::Atomic { width, .. },
             inputs,
             ..
         } = stmt
@@ -508,7 +508,7 @@ fn layout_aliases(
         match expr {
             Expr::Reg { index, .. } => aliases.contains(index),
             Expr::Load { .. } => false,
-            other => velk_ir::ir::visit::children(other)
+            other => vlk_ir::ir::visit::children(other)
                 .into_iter()
                 .any(|child| uses_address(child, aliases)),
         }
@@ -518,7 +518,7 @@ fn layout_aliases(
     for touch in touches {
         if !uses_address(&touch.addr, aliases) {
             let mut reads = HashSet::new();
-            velk_ir::ir::visit::collect_reads(&touch.addr, &mut reads);
+            vlk_ir::ir::visit::collect_reads(&touch.addr, &mut reads);
             indirect |= aliases.iter().any(|base| reads.contains(base));
             continue;
         }
@@ -559,7 +559,7 @@ fn layout_aliases(
     let Some(settled) = settle(&fields) else {
         return None;
     };
-    if velk_types::types::unions::cells(&settled).len() < minimum {
+    if vlk_types::types::unions::cells(&settled).len() < minimum {
         return None;
     }
     Some(settled)
@@ -595,7 +595,7 @@ fn settle(fields: &BTreeMap<(u64, u8), bool>) -> Option<Vec<(u64, CType)>> {
         else {
             return None;
         };
-        if group.len() > 1 && velk_types::types::unions::cell(&relative).is_none() {
+        if group.len() > 1 && vlk_types::types::unions::cell(&relative).is_none() {
             return None;
         }
         for ((offset, width), _) in group {
@@ -883,7 +883,7 @@ fn holders(ir: &FunctionIr, param: u16, direct: bool) -> PointerSources<'_> {
                 .or_default()
                 .push((dest.width == 64).then_some(value)),
             other => {
-                for register in velk_ir::ir::visit::statement_registers(other).0 {
+                for register in vlk_ir::ir::visit::statement_registers(other).0 {
                     values.entry(register).or_default().push(None);
                 }
             }
@@ -901,12 +901,12 @@ fn holders(ir: &FunctionIr, param: u16, direct: bool) -> PointerSources<'_> {
         matches!(
             stmt,
             Stmt::Machine {
-                instruction: velk_ir::ir::MachineInstruction::Atomic { .. },
+                instruction: vlk_ir::ir::MachineInstruction::Atomic { .. },
                 ..
             }
         )
     }) {
-        let sp = velk_arch::arch::stack_pointer(ir.isa);
+        let sp = vlk_arch::arch::stack_pointer(ir.isa);
         if !crate::passes::memory::fixed_private_frame(ir, sp) {
             holders.slots.clear();
         } else {
@@ -989,7 +989,7 @@ impl PointerSources<'_> {
     /// Whether `value` adds something to a holder of the parameter.
     fn adds_to(&self, value: &Expr) -> bool {
         let mut terms = Vec::new();
-        velk_ir::ir::visit::sum_terms(value, false, &mut terms);
+        vlk_ir::ir::visit::sum_terms(value, false, &mut terms);
         terms
             .iter()
             .any(|(term, negative)| !negative && self.base(term).is_some())
@@ -999,7 +999,7 @@ impl PointerSources<'_> {
     /// constant, or `None` for any other address.
     fn split(&self, addr: &Expr) -> Option<AddressParts> {
         let mut terms = Vec::new();
-        velk_ir::ir::visit::sum_terms(addr, false, &mut terms);
+        vlk_ir::ir::visit::sum_terms(addr, false, &mut terms);
         let mut base = None;
         let mut scales = Vec::new();
         let mut constant: i64 = 0;
@@ -1044,7 +1044,7 @@ impl PointerSources<'_> {
         }
         match expr {
             Expr::Load { .. } => false,
-            other => velk_ir::ir::visit::children(other)
+            other => vlk_ir::ir::visit::children(other)
                 .into_iter()
                 .any(|child| self.exposes(child)),
         }
@@ -1055,12 +1055,12 @@ impl PointerSources<'_> {
 /// add that holds a scaled index, `i << n`, `i * k` or `i + i * k`, set
 /// once where `i` reads as it does at the address, and drops the registers
 /// no longer read: the blocks so changed, if any address is.
-fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<velk_ir::ir::Block>> {
+fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<vlk_ir::ir::Block>> {
     let holders = holders(ir, param, direct);
     let mut writes: HashMap<u16, usize> = HashMap::new();
     let mut assigns: HashMap<u16, usize> = HashMap::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+        for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
             *writes.entry(register).or_default() += 1;
         }
         if let Stmt::Assign { dest, .. } = stmt {
@@ -1072,7 +1072,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<velk_
     for (at, block) in ir.blocks.iter().enumerate() {
         for (position, stmt) in block.stmts.iter().enumerate() {
             if let Stmt::Assign { dest, value, .. } = stmt
-                && dest.index >= velk_ir::ir::VARIABLE_BASE
+                && dest.index >= vlk_ir::ir::VARIABLE_BASE
                 && writes.get(&dest.index) == Some(&1)
                 && let Some((index, scale)) = index_scale(value)
             {
@@ -1089,11 +1089,11 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<velk_
     // when it reads no memory and only registers set at most once.
     let same = |index: &Expr, (block, position): (usize, usize), (at, used): (usize, usize)| {
         let mut reads = HashSet::new();
-        velk_ir::ir::visit::collect_reads(index, &mut reads);
-        let memory = velk_ir::ir::visit::reads_memory(index);
+        vlk_ir::ir::visit::collect_reads(index, &mut reads);
+        let memory = vlk_ir::ir::visit::reads_memory(index);
         if at == block && used > position {
             return blocks[at].stmts[position + 1..used].iter().all(|stmt| {
-                velk_ir::ir::visit::statement_registers(stmt)
+                vlk_ir::ir::visit::statement_registers(stmt)
                     .0
                     .iter()
                     .all(|register| !reads.contains(register))
@@ -1135,7 +1135,7 @@ fn inline_indexes(ir: &FunctionIr, param: u16, direct: bool) -> Option<Vec<velk_
     let read: HashSet<u16> = changed
         .iter()
         .flat_map(|block| &block.stmts)
-        .flat_map(velk_ir::ir::visit::statement_reads)
+        .flat_map(vlk_ir::ir::visit::statement_reads)
         .collect();
     let unread: HashSet<(usize, usize)> = indexes
         .iter()
@@ -1199,7 +1199,7 @@ fn rewrite(
         }
     ) && holders.adds_to(expr);
     if !sum {
-        return velk_ir::ir::visit::children_mut(expr)
+        return vlk_ir::ir::visit::children_mut(expr)
             .into_iter()
             .fold(false, |changed, child| {
                 rewrite(child, holders, lookup) | changed
@@ -1328,7 +1328,7 @@ fn loads(expr: &Expr, out: &mut Vec<MemoryAccess>) {
             signed: Some(*signed),
         });
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         loads(child, out);
     }
 }

@@ -57,8 +57,8 @@
 4	l4_memory_a64.o	array_sum	has	++v1;
 4	l4_memory_a64.o	array_sum	has	uint32_t *v1 = a0;
 4	l4_memory_a64.o	bump	has	return a0;
-4	arm64_linked.elf	pick	has	"velk-aarch64-string"
-4	pe64.exe	msg_first	has	"velk-ref-string"
+4	arm64_linked.elf	pick	has	"test-aarch64-string"
+4	pe64.exe	msg_first	has	"test-ref-string"
 
 # ---- L5 switch tables: jump tables become switch ----
 5	arm64_jumptable.elf	d7	has_any	switch (a0)|> 4)

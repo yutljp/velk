@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use velk_ir::ir::{Block, Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Block, Expr, FunctionIr, Stmt};
 
 /// Whether the function at an address returns only 32-bit values.
 pub type NarrowReturn<'a> = &'a dyn Fn(u64) -> bool;
@@ -11,7 +11,7 @@ pub type NarrowReturn<'a> = &'a dyn Fn(u64) -> bool;
 /// in 32 bits is width 0, as wide as whatever else the register holds;
 /// anything else writes all 64 bits.
 fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap<u16, Vec<u8>> {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
 
     let mut writes: HashMap<u16, Vec<u8>> = HashMap::new();
     for block in blocks {
@@ -32,7 +32,7 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap
                 Stmt::Call { target, .. } => {
                     let narrow = !stmt.has_declared_call() && target.is_some_and(narrow_return);
                     let returned = stmt.primary_call_output().map(|output| output.dest.index);
-                    for written in velk_ir::ir::visit::statement_registers(stmt).0 {
+                    for written in vlk_ir::ir::visit::statement_registers(stmt).0 {
                         let width = if narrow && Some(written) == returned {
                             32
                         } else {
@@ -42,7 +42,7 @@ fn register_writes(blocks: &[Block], narrow_return: NarrowReturn<'_>) -> HashMap
                     }
                 }
                 _ => {
-                    for written in velk_ir::ir::visit::statement_registers(stmt).0 {
+                    for written in vlk_ir::ir::visit::statement_registers(stmt).0 {
                         writes.entry(written).or_default().push(64);
                     }
                 }
@@ -88,7 +88,7 @@ pub fn specialize_widths(
     narrow_return: NarrowReturn<'_>,
 ) -> std::collections::HashSet<u16> {
     use std::collections::HashSet;
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
 
     let writes = register_writes(&ir.blocks, narrow_return);
 
@@ -187,7 +187,7 @@ pub fn specialize_widths(
             map_stmt(stmt, &mut |expr| {
                 rewrite_read_masks(expr, &registers_used_only_at_32_bits)
             });
-            for dest in velk_ir::ir::visit::statement_destinations_mut(stmt) {
+            for dest in vlk_ir::ir::visit::statement_destinations_mut(stmt) {
                 if registers_used_only_at_32_bits.contains(&dest.index) {
                     dest.width = 32;
                 }
@@ -212,7 +212,7 @@ pub fn specialize_widths(
 /// Whether `value` always is the sign extension of its low 32 bits, given
 /// the variables in `words` are.
 fn extended_word(value: &Expr, words: &std::collections::HashSet<u16>) -> bool {
-    use velk_ir::ir::{BinOp, Operation};
+    use vlk_ir::ir::{BinOp, Operation};
     match value {
         Expr::SignExtend { width, .. } => *width <= 4,
         Expr::Const(value) => *value as i64 == i64::from(*value as i32),
@@ -239,7 +239,7 @@ fn extended_word(value: &Expr, words: &std::collections::HashSet<u16>) -> bool {
 /// bits do not depend on: under sums, products, bitwise operations and the
 /// shifted operand of a left shift.
 fn low_word(value: Expr) -> Expr {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     match value {
         Expr::SignExtend { value, width: 4 } => low_word(*value),
         Expr::Bin { op, lhs, rhs }
@@ -283,7 +283,7 @@ fn low_word(value: Expr) -> Expr {
 /// The operand of a comparison of sign-extended words, as a 32-bit value:
 /// comparing the words gives what comparing their extensions gives.
 fn compared_word(value: &Expr) -> Option<Expr> {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     match value {
         Expr::SignExtend { value, width: 4 } => Some(match value.as_ref() {
             Expr::Reg { width: 32, .. } => (**value).clone(),
@@ -300,8 +300,8 @@ fn compared_word(value: &Expr) -> Option<Expr> {
     }
 }
 
-fn compare_words(cond: velk_ir::ir::Cond, lhs: &mut Expr, rhs: &mut Expr) {
-    use velk_ir::ir::Cond;
+fn compare_words(cond: vlk_ir::ir::Cond, lhs: &mut Expr, rhs: &mut Expr) {
+    use vlk_ir::ir::Cond;
     if !matches!(
         cond,
         Cond::Eq
@@ -395,7 +395,7 @@ pub fn narrow_extended_words(ir: &mut FunctionIr) -> std::collections::HashSet<u
     let mut words: HashSet<u16> = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
         match stmt {
-            Stmt::Assign { dest, .. } if dest.width == 64 && velk_ir::ir::is_temp(dest.index) => {
+            Stmt::Assign { dest, .. } if dest.width == 64 && vlk_ir::ir::is_temp(dest.index) => {
                 words.insert(dest.index);
             }
             Stmt::Assign { dest, .. } => {
@@ -407,12 +407,12 @@ pub fn narrow_extended_words(ir: &mut FunctionIr) -> std::collections::HashSet<u
             | Stmt::BrIndirect { .. }
             | Stmt::Switch { .. } => {}
             Stmt::Call { .. } => {
-                excluded.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+                excluded.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
             }
             other => {
-                excluded.extend(velk_ir::ir::visit::statement_registers(other).0);
+                excluded.extend(vlk_ir::ir::visit::statement_registers(other).0);
                 for value in other.operands() {
-                    velk_ir::ir::visit::expr_reads(value, &mut excluded);
+                    vlk_ir::ir::visit::expr_reads(value, &mut excluded);
                 }
             }
         }
@@ -463,7 +463,7 @@ fn rewrite_read_masks(
     expr: &Expr,
     registers_used_only_at_32_bits: &std::collections::HashSet<u16>,
 ) -> Expr {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
 
     if let Expr::Bin {
         op: BinOp::And,

@@ -84,8 +84,8 @@ impl Convention {
     }
 
     #[must_use]
-    pub fn of(isa: velk_base::target::Isa, format: velk_base::target::Format, go: bool) -> Self {
-        use velk_base::target::{Format, Isa};
+    pub fn of(isa: vlk_base::target::Isa, format: vlk_base::target::Format, go: bool) -> Self {
+        use vlk_base::target::{Format, Isa};
         match isa {
             Isa::AArch64 if go => Self::GoArm64,
             Isa::AArch64 => Self::Aapcs64,
@@ -460,8 +460,8 @@ impl CallKind {
     /// Bytes the transfer pushes before the callee runs; None when the kind
     /// does not go with the ISA and convention.
     #[must_use]
-    pub fn push_bytes(self, isa: velk_base::target::Isa, convention: Convention) -> Option<i64> {
-        use velk_base::target::Isa;
+    pub fn push_bytes(self, isa: vlk_base::target::Isa, convention: Convention) -> Option<i64> {
+        use vlk_base::target::Isa;
         let syscall = match (isa, convention) {
             (Isa::AArch64, Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64)
             | (Isa::Arm32, Convention::Aapcs32)
@@ -502,7 +502,7 @@ impl CallKind {
     #[must_use]
     pub fn stack_offset(
         self,
-        isa: velk_base::target::Isa,
+        isa: vlk_base::target::Isa,
         convention: Convention,
         callee_offset: i64,
     ) -> Option<i64> {
@@ -519,7 +519,7 @@ impl CallKind {
 #[cfg(test)]
 mod tests {
     use super::{CallKind, Convention};
-    use velk_base::target::Isa;
+    use vlk_base::target::Isa;
 
     #[test]
     fn call_stack_coordinates_distinguish_invoke_tail_and_syscall() {

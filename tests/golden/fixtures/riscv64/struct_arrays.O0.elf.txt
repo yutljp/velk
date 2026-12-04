@@ -2,15 +2,15 @@
 0x111ec 38 item_weight symtab,dwarf,unwind
 0x11212 60 cell_set symtab,dwarf,unwind
 0x1124e 82 item_last_key symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint8_t gap_0x0[0x8]; int32_t f_8; int16_t f_c; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x111ec item_weight
 -- decompile
-/* velk pseudo-C: item_weight @ 0x111ec */
+/* vlk pseudo-C: item_weight @ 0x111ec */
 int item_weight(struct item *items, int i) {
     struct S1 *v1 = (struct S1 *)(((uint64_t)i << 4) + (uint8_t *)items);
     return (uint32_t)v1->f_c * v1->f_8;
@@ -29,7 +29,7 @@ fn item_weight @ 0x111ec (size 38)
 
 == 0x11212 cell_set
 -- decompile
-/* velk pseudo-C: cell_set @ 0x11212 */
+/* vlk pseudo-C: cell_set @ 0x11212 */
 void cell_set(struct cell *cells, long i, int v) {
     *(uint32_t *)((uint8_t *)cells + (int64_t)((uint64_t)i * 0xc)) = v;
     *(uint32_t *)((uint8_t *)cells + (int64_t)((uint64_t)i * 0xc) + 0x8) = (uint32_t)v + 1;
@@ -52,7 +52,7 @@ fn cell_set @ 0x11212 (size 60)
 
 == 0x1124e item_last_key
 -- decompile
-/* velk pseudo-C: item_last_key @ 0x1124e */
+/* vlk pseudo-C: item_last_key @ 0x1124e */
 long item_last_key(struct item *items, int n) {
     int64_t result; /* [sp-28] */
     int32_t i; /* [sp-2c] */

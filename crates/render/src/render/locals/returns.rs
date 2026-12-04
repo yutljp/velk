@@ -1,13 +1,13 @@
 use std::collections::BTreeMap;
 
 use crate::render::structure::Node;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::CType;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::CType;
 
 pub(in crate::render) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>) {
     fold_register_returns(ir, nodes);
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
-    if !velk_analysis::passes::memory::fixed_private_frame(ir, sp) {
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
+    if !vlk_analysis::passes::memory::fixed_private_frame(ir, sp) {
         return;
     }
     let bits = ir.ret_type.integer().map(|(bits, _)| bits).or_else(|| {
@@ -32,7 +32,7 @@ fn fold_register_returns(ir: &FunctionIr, nodes: &mut Vec<Node>) {
     {
         return;
     }
-    let types = velk_analysis::analysis::variables::types(ir);
+    let types = vlk_analysis::analysis::variables::types(ir);
     fold_copies(ir, nodes, bits, &types);
 }
 
@@ -52,7 +52,7 @@ fn fold_copies(ir: &FunctionIr, nodes: &mut Vec<Node>, bits: u32, types: &BTreeM
         let Node::Stmt(Stmt::Assign { dest, value, .. }) = &nodes[index] else {
             continue;
         };
-        if dest.index < velk_ir::ir::VARIABLE_BASE
+        if dest.index < vlk_ir::ir::VARIABLE_BASE
             || u32::from(dest.width) < bits
             || !matches!(value, Expr::Reg { .. } | Expr::Const(_))
             || types.get(&dest.index).is_some_and(|ty| {
@@ -111,8 +111,8 @@ fn replace_returns(nodes: &mut [Node], register: u16, bits: u32, value: &Expr) -
                             lhs,
                             rhs,
                         } if matches!(rhs.as_ref(), Expr::Const(mask)
-                                if mask & velk_ir::ir::semantics::mask(bits)
-                                    == velk_ir::ir::semantics::mask(bits)) =>
+                                if mask & vlk_ir::ir::semantics::mask(bits)
+                                    == vlk_ir::ir::semantics::mask(bits)) =>
                         {
                             lhs
                         }
@@ -127,7 +127,7 @@ fn replace_returns(nodes: &mut [Node], register: u16, bits: u32, value: &Expr) -
                     replaced = true;
                 } else {
                     let mut reads = rustc_hash::FxHashSet::default();
-                    velk_ir::ir::visit::expr_reads(returned, &mut reads);
+                    vlk_ir::ir::visit::expr_reads(returned, &mut reads);
                     if reads.contains(&register) {
                         return None;
                     }
@@ -141,8 +141,8 @@ fn replace_returns(nodes: &mut [Node], register: u16, bits: u32, value: &Expr) -
                 ..
             } => {
                 let mut reads = rustc_hash::FxHashSet::default();
-                velk_ir::ir::visit::expr_reads(lhs, &mut reads);
-                velk_ir::ir::visit::expr_reads(rhs, &mut reads);
+                vlk_ir::ir::visit::expr_reads(lhs, &mut reads);
+                vlk_ir::ir::visit::expr_reads(rhs, &mut reads);
                 if reads.contains(&register) {
                     return None;
                 }
@@ -203,7 +203,7 @@ fn walk(nodes: &mut Vec<Node>, sp: u16, bits: u32) {
             && loaded == width
             && matches!(width, 1 | 2 | 4 | 8)
             && u32::from(*width) * 8 == bits
-            && velk_analysis::passes::memory::private_address(addr, *width, sp)
+            && vlk_analysis::passes::memory::private_address(addr, *width, sp)
         {
             // The return type performs the same truncation as the private store.
             nodes[index + 1] = Node::Stmt(Stmt::Ret {

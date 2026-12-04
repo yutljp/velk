@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, HashSet};
 
-use velk_base::target::{Format, Isa};
-use velk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
-use velk_types::types::Convention;
+use vlk_base::target::{Format, Isa};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, Stmt};
+use vlk_types::types::Convention;
 
 use super::Symbols;
 
@@ -182,7 +182,7 @@ impl State {
             {
                 let shift = (offset - start) * 8;
                 return Some(Expr::Const(
-                    (value >> shift) & velk_ir::ir::semantics::mask(u32::from(width) * 8),
+                    (value >> shift) & vlk_ir::ir::semantics::mask(u32::from(width) * 8),
                 ));
             }
         }
@@ -256,7 +256,7 @@ impl State {
                     return None;
                 };
                 match value {
-                    Expr::Const(value) => Some(Expr::Const(velk_ir::ir::semantics::sign_extend(
+                    Expr::Const(value) => Some(Expr::Const(vlk_ir::ir::semantics::sign_extend(
                         value,
                         u32::from(*width) * 8,
                     ) as u64)),
@@ -284,7 +284,7 @@ impl State {
                         signed: *signed,
                     });
                     if *signed && let Expr::Const(value) = value {
-                        return Some(Expr::Const(velk_ir::ir::semantics::sign_extend(
+                        return Some(Expr::Const(vlk_ir::ir::semantics::sign_extend(
                             value,
                             u32::from(*width) * 8,
                         ) as u64));
@@ -346,10 +346,10 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     }
     let mut candidate = ir.clone();
     candidate.variadic = true;
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let mut used = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         used.extend(writes);
         used.extend(reads);
     }
@@ -357,12 +357,12 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
         return None;
     }
     let Some(register) =
-        (velk_ir::ir::VARIABLE_BASE..velk_ir::ir::VALUE_BASE).find(|index| !used.contains(index))
+        (vlk_ir::ir::VARIABLE_BASE..vlk_ir::ir::VALUE_BASE).find(|index| !used.contains(index))
     else {
         return None;
     };
     propagate_frame_addresses(ir, &mut candidate, layout, sp);
-    let saves = velk_analysis::analysis::variadic::register_saves(&candidate);
+    let saves = vlk_analysis::analysis::variadic::register_saves(&candidate);
     if !matches!(layout, Layout::Apple) && saves.is_none() {
         return None;
     }
@@ -371,7 +371,7 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     } else {
         1
     };
-    let predecessors = velk_ir::ir::cfg::predecessor_counts(&candidate);
+    let predecessors = vlk_ir::ir::cfg::predecessor_counts(&candidate);
     if predecessors
         .get(&candidate.blocks[0].start)
         .copied()
@@ -382,10 +382,10 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
     }
     if init_blocks == 3
         && ({
-            let mut edges = velk_ir::ir::cfg::successors(&candidate, 0);
+            let mut edges = vlk_ir::ir::cfg::successors(&candidate, 0);
             edges.sort_unstable();
             edges != vec![1, 2]
-        } || velk_ir::ir::cfg::successors(&candidate, 1) != vec![2]
+        } || vlk_ir::ir::cfg::successors(&candidate, 1) != vec![2]
             || predecessors.get(&candidate.blocks[1].start) != Some(&1)
             || predecessors.get(&candidate.blocks[2].start) != Some(&2))
     {
@@ -435,14 +435,14 @@ pub(super) fn prepare(ir: &mut FunctionIr, symbols: &Symbols) -> Option<Plan> {
             if count == 0 {
                 continue;
             }
-            velk_analysis::analysis::variadic::drop_register_saves(&mut rewritten);
+            vlk_analysis::analysis::variadic::drop_register_saves(&mut rewritten);
             for block in rewritten.blocks.iter_mut().take(init_blocks) {
                 block.stmts.retain(|stmt| !matches!(stmt, Stmt::Store { addr, width, .. }
                 if slot(addr, sp).is_some_and(|offset| list.fields().iter().any(|(field, size)|
                     offset >= *field && offset.checked_add(i64::from(*width)).is_some_and(|end| end <= field + i64::from(*size))
                 ) || (matches!(layout, Layout::SysV | Layout::Aapcs64) && *width == 8 && offset == list.gp_offset()))));
             }
-            velk_analysis::passes::dce::dce_flow(&mut rewritten);
+            vlk_analysis::passes::dce::dce_flow(&mut rewritten);
             let saved_ranges: Vec<_> = saves
                 .as_ref()
                 .into_iter()
@@ -533,7 +533,7 @@ fn recoverable_shape(ir: &FunctionIr, symbols: &Symbols) -> bool {
                     || ir
                         .name
                         .as_ref()
-                        .is_some_and(|function| velk_types::types::sanitize(function) == *name)
+                        .is_some_and(|function| vlk_types::types::sanitize(function) == *name)
             })
     {
         return false;
@@ -562,7 +562,7 @@ fn recoverable_shape(ir: &FunctionIr, symbols: &Symbols) -> bool {
                 Stmt::Ret {
                     value:
                         Expr::Apply {
-                            op: velk_ir::ir::Operation::Results,
+                            op: vlk_ir::ir::Operation::Results,
                             ..
                         },
                     ..
@@ -609,7 +609,7 @@ fn propagate_frame_addresses(ir: &FunctionIr, candidate: &mut FunctionIr, layout
                     .iter()
                     .flat_map(|block| &block.stmts)
                     .filter(|stmt| {
-                        velk_ir::ir::visit::statement_registers(stmt)
+                        vlk_ir::ir::visit::statement_registers(stmt)
                             .0
                             .contains(&dest.index)
                     })
@@ -624,7 +624,7 @@ fn propagate_frame_addresses(ir: &FunctionIr, candidate: &mut FunctionIr, layout
                     .any(|(b, contents)| {
                         contents.stmts.iter().enumerate().any(|(p, stmt)| {
                             (b < block || p < position)
-                                && velk_ir::ir::visit::statement_reads(stmt).contains(&dest.index)
+                                && vlk_ir::ir::visit::statement_reads(stmt).contains(&dest.index)
                         })
                     })
                 {
@@ -639,7 +639,7 @@ fn propagate_frame_addresses(ir: &FunctionIr, candidate: &mut FunctionIr, layout
         .iter_mut()
         .flat_map(|block| &mut block.stmts)
     {
-        velk_ir::ir::visit::replace_reads(stmt, &aliases);
+        vlk_ir::ir::visit::replace_reads(stmt, &aliases);
         for expr in stmt.operands_mut() {
             normalize_frame(expr, sp);
         }
@@ -718,7 +718,7 @@ fn list_names(ir: &FunctionIr, symbols: &Symbols, used: &HashSet<u16>) -> (Strin
     reserved.extend(ir.params.iter().map(|param| param.name.clone()));
     reserved.extend(ir.debug_locals.iter().map(|local| local.name.clone()));
     for index in used {
-        reserved.insert(velk_ir::ir::reg_name(ir.isa, *index, 64));
+        reserved.insert(vlk_ir::ir::reg_name(ir.isa, *index, 64));
     }
     let name = super::vacant_name("varargs", &mut reserved);
     let result = super::vacant_name("variadic_result", &mut reserved);
@@ -729,7 +729,7 @@ fn valid_initial(ir: &FunctionIr, initial: &State, list: &List) -> bool {
     if matches!(list.layout, Layout::Apple) {
         return true;
     }
-    let Some(saves) = velk_analysis::analysis::variadic::register_saves(ir) else {
+    let Some(saves) = vlk_analysis::analysis::variadic::register_saves(ir) else {
         return false;
     };
     let saved = |register| {
@@ -806,7 +806,7 @@ fn mentions_list(expr: &Expr, list: &List) -> bool {
     {
         return true;
     }
-    velk_ir::ir::visit::children(expr)
+    vlk_ir::ir::visit::children(expr)
         .into_iter()
         .any(|expr| mentions_list(expr, list))
 }
@@ -938,11 +938,11 @@ fn trace(ir: &FunctionIr, list: &List, start: usize, offset: i64, register: u16)
                 } => {
                     let bits = match stmt {
                         Stmt::Brif { lhs, rhs, .. } => {
-                            velk_ir::ir::semantics::operand_width(lhs, rhs)
+                            vlk_ir::ir::semantics::operand_width(lhs, rhs)
                         }
                         _ => 64,
                     };
-                    if velk_ir::ir::semantics::holds(cond, lhs, rhs, bits) {
+                    if vlk_ir::ir::semantics::holds(cond, lhs, rhs, bits) {
                         next = ir.blocks.iter().position(|block| block.start == target);
                     }
                     break;
@@ -1020,7 +1020,7 @@ impl Access {
                 } else {
                     stmt
                 };
-                if velk_ir::ir::visit::statement_reads(stmt)
+                if vlk_ir::ir::visit::statement_reads(stmt)
                     .iter()
                     .any(|index| self.registers.contains(index))
                 {
@@ -1054,7 +1054,7 @@ fn entered_from_outside(
     stop: usize,
     removed: &HashSet<usize>,
 ) -> bool {
-    let predecessors = velk_ir::ir::cfg::predecessor_counts(ir);
+    let predecessors = vlk_ir::ir::cfg::predecessor_counts(ir);
     let removed_and_stop = removed.iter().copied().chain(std::iter::once(stop));
     for block in removed_and_stop {
         if block == start {
@@ -1064,7 +1064,7 @@ fn entered_from_outside(
             .iter()
             .copied()
             .chain(std::iter::once(start))
-            .filter(|pred| velk_ir::ir::cfg::successors(ir, *pred).contains(&block))
+            .filter(|pred| vlk_ir::ir::cfg::successors(ir, *pred).contains(&block))
             .count();
         if predecessors
             .get(&ir.blocks[block].start)
@@ -1183,13 +1183,13 @@ fn reads_slots(expr: &Expr, sp: u16, writes: &HashSet<(i64, u8)>) -> bool {
     {
         return true;
     }
-    velk_ir::ir::visit::children(expr)
+    vlk_ir::ir::visit::children(expr)
         .into_iter()
         .any(|expr| reads_slots(expr, sp, writes))
 }
 
 fn recover_apple(ir: &mut FunctionIr, list: &List, block: usize, register: u16) -> bool {
-    let types = velk_analysis::analysis::variables::types(ir);
+    let types = vlk_analysis::analysis::variables::types(ir);
     for position in 0..ir.blocks[block].stmts.len().saturating_sub(2) {
         let stmts = &ir.blocks[block].stmts[position..position + 3];
         let [
@@ -1234,7 +1234,7 @@ fn recover_apple(ir: &mut FunctionIr, list: &List, block: usize, register: u16) 
         if ir.blocks.iter().enumerate().any(|(b, contents)| {
             contents.stmts.iter().enumerate().any(|(p, stmt)| {
                 !(b == block && (position..position + 3).contains(&p))
-                    && velk_ir::ir::visit::statement_reads(stmt).contains(&cursor.index)
+                    && vlk_ir::ir::visit::statement_reads(stmt).contains(&cursor.index)
             })
         }) {
             continue;
@@ -1257,7 +1257,7 @@ fn recover_apple(ir: &mut FunctionIr, list: &List, block: usize, register: u16) 
 }
 
 fn normalize_frame(expr: &mut Expr, sp: u16) {
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         normalize_frame(child, sp);
     }
     if let Some(offset) = slot(expr, sp) {
@@ -1276,7 +1276,7 @@ fn references_ranges(expr: &Expr, sp: u16, ranges: &[(i64, u8)]) -> bool {
     {
         return true;
     }
-    velk_ir::ir::visit::children(expr)
+    vlk_ir::ir::visit::children(expr)
         .into_iter()
         .any(|expr| references_ranges(expr, sp, ranges))
 }
@@ -1307,7 +1307,7 @@ fn drop_unused_addresses(ir: &mut FunctionIr, sp: u16, saved: &[(i64, u8)]) {
             false
         });
     }
-    if slots.is_empty() || velk_analysis::passes::memory::frame_address_escapes(&omitted, sp) {
+    if slots.is_empty() || vlk_analysis::passes::memory::frame_address_escapes(&omitted, sp) {
         return;
     }
     let ranges: Vec<_> = slots.iter().copied().collect();

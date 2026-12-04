@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, OpAccess, Register};
 
-use velk_loader::loader::{Image, NameSource};
-use velk_types::types::Convention;
+use vlk_loader::loader::{Image, NameSource};
+use vlk_types::types::Convention;
 
 pub(super) fn properties(image: &Image, addr: u64) -> (Convention, Option<u16>) {
     let Some(function) = image.functions.get(&addr) else {
@@ -13,7 +13,7 @@ pub(super) fn properties(image: &Image, addr: u64) -> (Convention, Option<u16>) 
         && let Some(properties) = function
             .name
             .as_deref()
-            .and_then(|name| velk_prototypes::prototypes::i386_import(image, name))
+            .and_then(|name| vlk_prototypes::prototypes::i386_import(image, name))
     {
         return (properties.0, Some(properties.1));
     }

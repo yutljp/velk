@@ -2,14 +2,14 @@ use super::{
     BinOp, Expr, Instruction, Lifter, Operand, RegRef, SizeCode, Stmt, Write, a64, destination,
     lift_alu, memory, relative_target,
 };
-use velk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
+use vlk_ir::ir::{AtomicOp, MachineInstruction, Ordering};
 
 /// A retry loop containing only a load, pure update, exclusive store and
 /// retry has the same observable memory effect as one atomic update.
 /// Other exclusive sequences retain their monitor operations.
 pub(in crate::lift) fn recover_atomic_loops(
-    image: &velk_loader::loader::Image,
-    blocks: &mut [velk_ir::ir::Block],
+    image: &vlk_loader::loader::Image,
+    blocks: &mut [vlk_ir::ir::Block],
 ) {
     use a64::Opcode as O;
     let starts: std::collections::HashSet<_> = blocks.iter().map(|block| block.start).collect();
@@ -105,8 +105,8 @@ pub(in crate::lift) fn recover_atomic_loops(
         };
         let changed = [old.index, new.index, status.index];
         let mut reads = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(&mem.address, &mut reads);
-        velk_ir::ir::visit::collect_reads(&argument, &mut reads);
+        vlk_ir::ir::visit::collect_reads(&mem.address, &mut reads);
+        vlk_ir::ir::visit::collect_reads(&argument, &mut reads);
         if changed.iter().any(|reg| reads.contains(reg)) {
             continue;
         }
@@ -118,7 +118,7 @@ pub(in crate::lift) fn recover_atomic_loops(
             (true, true) => Ordering::AcqRel,
         };
         let output = RegRef {
-            index: velk_ir::ir::TEMP_BASE + 0x60,
+            index: vlk_ir::ir::TEMP_BASE + 0x60,
             width: width * 8,
         };
         lifter.out.stmts.push(Stmt::Machine {
@@ -223,7 +223,7 @@ pub(super) fn lift(lifter: &mut Lifter, ins: &Instruction) -> bool {
         inputs.push(source);
     }
     let output = RegRef {
-        index: velk_ir::ir::TEMP_BASE + 0x60,
+        index: vlk_ir::ir::TEMP_BASE + 0x60,
         width: width * 8,
     };
     lifter.out.preserve(Write::Memory);

@@ -6,10 +6,10 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
-use velk::eval;
-use velk::ir::Stmt;
-use velk::service::Binary;
-use velk::types::{CType, Param};
+use vlk::eval;
+use vlk::ir::Stmt;
+use vlk::service::Binary;
+use vlk::types::{CType, Param};
 
 fn fixtures() -> &'static std::path::Path {
     static OUT: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
@@ -60,7 +60,7 @@ fn condition_joins() {
                     .unwrap()
                     .clone();
                 let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
-                ir.blocks = velk::lift::lift(
+                ir.blocks = vlk::lift::lift(
                     binary.program(),
                     function.addr,
                     function.size.unwrap(),
@@ -90,8 +90,8 @@ fn condition_joins() {
                         ty: CType::U64,
                     })
                     .collect();
-                velk::passes::optimize(&mut ir, false);
-                printed.push_str(&velk::render::render(&ir, &[], &Default::default(), &[]));
+                vlk::passes::optimize(&mut ir, false);
+                printed.push_str(&vlk::render::render(&ir, &[], &Default::default(), &[]));
                 let mask = u64::MAX >> (64 - width);
                 let sign = 1u64 << (width - 1);
                 for a in [0, 1, sign - 1, sign, mask] {
@@ -167,7 +167,7 @@ fn condition_joins() {
             }
         }
     }
-    let code = velk::render::combine(&format!(
+    let code = vlk::render::combine(&format!(
         "#include <stdint.h>\n{printed}\nint main(void) {{ {checks} return 0; }}"
     ));
     std::fs::write(out.join("check.c"), code).unwrap();
@@ -210,7 +210,7 @@ fn internal_pc_targets() {
             8
         };
         let expected = function.addr + function.size.unwrap() - target_bytes - 4;
-        let raw = velk::lift::lift(
+        let raw = vlk::lift::lift(
             binary.program(),
             function.addr,
             function.size.unwrap(),
@@ -252,7 +252,7 @@ fn internal_pc_targets() {
         );
         let code = binary.decompile(function.addr, None, None).unwrap();
         assert!(!code.contains("unsupported:"), "{code}");
-        let source = velk::render::combine(&format!(
+        let source = vlk::render::combine(&format!(
             "#include <stdint.h>\n{code}\nint main(void) {{ return pc_internal_{name}() != {expected}u; }}"
         ));
         let source_path = out.join(format!("internal-{name}.c"));
@@ -311,7 +311,7 @@ fn pc_load_modes() {
     let arm = binary.find("pc_load_arm").unwrap().clone();
     let thumb_target = binary.find("pc_load_thumb").unwrap().addr + 4;
     let mut exchange = binary.analysis(arm.addr, None).unwrap().ir.clone();
-    exchange.blocks = velk::lift::lift(
+    exchange.blocks = vlk::lift::lift(
         binary.program(),
         arm.addr,
         thumb_target + 4 - arm.addr,
@@ -343,7 +343,7 @@ fn pc_load_modes() {
         let target = function.addr + 4;
         let mut ir = binary.analysis(function.addr, None).unwrap().ir.clone();
         let size = if mode == "arm" { 12 } else { 8 };
-        ir.blocks = velk::lift::lift(
+        ir.blocks = vlk::lift::lift(
             binary.program(),
             function.addr,
             size,
@@ -416,7 +416,7 @@ fn pc_load_modes() {
 }
 
 fn check_interfaces(path: &std::path::Path, name: &str) {
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-D")
         .arg(path)
         .arg(name)
@@ -425,19 +425,19 @@ fn check_interfaces(path: &std::path::Path, name: &str) {
     assert!(output.status.success());
     let cli = String::from_utf8(output.stdout).expect("the fixture interface succeeds");
     assert!(!cli.contains("unsupported:"), "{cli}");
-    let script = format!("velk.open({path:?}).getFunction({name:?}).decompile()");
-    let result = velk::script::Engine::new()
+    let script = format!("vlk.open({path:?}).getFunction({name:?}).decompile()");
+    let result = vlk::script::Engine::new()
         .expect("the fixture interface succeeds")
         .run(&script, None);
     assert!(result.error.is_none(), "{:?}", result.error);
     assert_eq!(result.output.trim(), cli.trim());
-    let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .expect("the fixture interface succeeds");
-    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":script}}});
+    let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":script}}});
     let output = common::mcp_request(child, &request);
     assert!(output.status.success());
     let response: Value =

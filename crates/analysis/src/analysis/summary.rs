@@ -12,10 +12,10 @@ use std::sync::{Arc, OnceLock};
 
 use super::{UNKNOWN_SIZE, signature};
 use crate::lift::{call_summary, lift_shared};
-use velk_ir::ir::{Block, Stmt};
-use velk_loader::loader::{Image, NameSource, Summary};
-use velk_program::program::Program;
-use velk_types::types::Registers;
+use vlk_ir::ir::{Block, Stmt};
+use vlk_loader::loader::{Image, NameSource, Summary};
+use vlk_program::program::Program;
+use vlk_types::types::Registers;
 
 /// Library functions that never return, known by name because their code
 /// lies in another module.
@@ -132,7 +132,7 @@ pub fn summary(program: &Program, addr: u64) -> Summary {
 /// reach that has none.
 fn summarize(program: &Program, roots: &[u64], cache: &mut HashMap<u64, Summary>, bodies: Bodies) {
     let image = &program.image;
-    let known_runtime = image.go && image.isa == velk_base::target::Isa::X86_64;
+    let known_runtime = image.go && image.isa == vlk_base::target::Isa::X86_64;
     let mut runtime = HashMap::new();
     let (edges, recursive) = call_graph(program, roots, cache, &mut runtime, known_runtime, bodies);
     let parts = strongly_connected_components(roots, &edges);
@@ -143,7 +143,7 @@ fn summarize(program: &Program, roots: &[u64], cache: &mut HashMap<u64, Summary>
 
 /// Known Go runtime functions need no body analysis when their effects are known.
 fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
-    if !image.go || image.isa != velk_base::target::Isa::X86_64 {
+    if !image.go || image.isa != vlk_base::target::Isa::X86_64 {
         return None;
     }
     let Some(function) = image.functions.get(&addr) else {
@@ -154,7 +154,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     };
     let convention = crate::lift::convention_of(image, addr);
     let (arity, floats, noreturn, narrow_return, stack) = if name == "runtime.morestack_noctxt" {
-        let stack = if convention == velk_types::types::Convention::GoAbi0 {
+        let stack = if convention == vlk_types::types::Convention::GoAbi0 {
             let Some(arg_size) = image
                 .go_argument_sizes
                 .get()
@@ -181,7 +181,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
         match name {
             "runtime.panicdivide" => (Some(0), Some(0), true, false, 0),
             _ if runtime_noreturn(name) => {
-                let Some(prototype) = velk_prototypes::prototypes::runtime(name) else {
+                let Some(prototype) = vlk_prototypes::prototypes::runtime(name) else {
                     return None;
                 };
                 (
@@ -193,7 +193,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
                 )
             }
             _ if name.starts_with("runtime.") => {
-                let Some(prototype) = velk_prototypes::prototypes::runtime(name) else {
+                let Some(prototype) = vlk_prototypes::prototypes::runtime(name) else {
                     return None;
                 };
                 (
@@ -216,7 +216,7 @@ fn known_runtime_summary(image: &Image, addr: u64) -> Option<Summary> {
     }
     let clobbers = if name == "runtime.morestack_noctxt" {
         let mut clobbers = Registers::default();
-        clobbers.insert(velk_arch::arch::x86::RDX);
+        clobbers.insert(vlk_arch::arch::x86::RDX);
         clobbers
     } else if noreturn {
         Registers::default()
@@ -249,9 +249,9 @@ pub fn needs_parameter_analysis(program: &Program, addr: u64) -> bool {
     if summary.promoted_parameters != Some(false) || summary.floats.is_some_and(|count| count > 0) {
         return true;
     }
-    velk_loader::loader::dwarf::has_promoted_parameters(image, addr)
+    vlk_loader::loader::dwarf::has_promoted_parameters(image, addr)
         || matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
-            if declaration.signature.params.iter().any(|(_, ty)| velk_types::types::promoted_parameter(ty)))
+            if declaration.signature.params.iter().any(|(_, ty)| vlk_types::types::promoted_parameter(ty)))
 }
 
 /// What `prepare` does with the bodies it lifted without callee summaries.
@@ -269,14 +269,14 @@ pub fn prepare(
     program: &Program,
     deadline: Option<std::time::Instant>,
     bodies: Bodies,
-) -> velk_base::error::Result<()> {
+) -> vlk_base::error::Result<()> {
     let image = &program.image;
     // Functions that do not reach each other settle on different threads
     // only when they are summarized together.
     const TOGETHER: usize = 512;
     let functions: Vec<u64> = image.functions.keys().copied().collect();
     for chunk in functions.chunks(TOGETHER) {
-        if let Err(error) = velk_base::deadline::passed(deadline) {
+        if let Err(error) = vlk_base::deadline::passed(deadline) {
             return Err(error);
         }
         let mut cache = program.summaries.write().expect("summaries lock");
@@ -296,7 +296,7 @@ pub fn prepare(
             summarize(program, &roots, &mut cache, bodies);
         }
     }
-    velk_base::deadline::passed(deadline)
+    vlk_base::deadline::passed(deadline)
 }
 
 /// What a call into the middle of a function, as Go's into its code that
@@ -321,7 +321,7 @@ fn summary_for_interior_entry(program: &Program, addr: u64) -> Summary {
         clobbers: super::clobbers::clobbers(
             &blocks,
             crate::lift::convention_of(image, function.addr),
-            velk_arch::arch::stack_pointer(image.isa),
+            vlk_arch::arch::stack_pointer(image.isa),
         ),
         ..Summary::default()
     }
@@ -400,12 +400,12 @@ fn call_graph(
     bodies: Bodies,
 ) -> (HashMap<u64, Vec<u64>>, HashSet<u64>) {
     let image = &program.image;
-    velk_base::timing::scope!("summary::call_graph");
+    vlk_base::timing::scope!("summary::call_graph");
     let mut edges = HashMap::new();
     let mut recursive = HashSet::new();
     let mut round = roots.to_vec();
     while !round.is_empty() {
-        let found = velk_base::parallel::map(&round, |addr| {
+        let found = vlk_base::parallel::map(&round, |addr| {
             let found = callees(program, *addr);
             // A function that calls another is lifted again once its
             // callees are summarized, so only the body of one that calls
@@ -538,7 +538,7 @@ fn settle_parts(
     bodies: Bodies,
 ) -> HashMap<u64, Summary> {
     let image = &program.image;
-    velk_base::timing::scope!("summary::settle_parts");
+    vlk_base::timing::scope!("summary::settle_parts");
     let part_of: HashMap<u64, usize> = parts
         .iter()
         .enumerate()
@@ -592,7 +592,7 @@ fn settle_parts(
     let pool = if parts.len() <= 1 {
         None
     } else {
-        velk_base::parallel::pool()
+        vlk_base::parallel::pool()
     };
     match pool {
         Some(pool) if pool.current_num_threads() > 1 => {
@@ -717,14 +717,14 @@ fn settle(
                     .or_else(|| outside(target))
                     .unwrap_or_default();
                 if !image.go
-                    && image.isa != velk_base::target::Isa::AArch64
+                    && image.isa != vlk_base::target::Isa::AArch64
                     && let Some(known) = clobbers.get(&target)
                 {
                     summary.clobbers = *known;
                 }
                 summary
             };
-            velk_base::parallel::map(&pending, |addr| {
+            vlk_base::parallel::map(&pending, |addr| {
                 compute(
                     program,
                     *addr,
@@ -799,12 +799,12 @@ fn settle_clobbers(
     let bodies: HashMap<u64, Option<Vec<Block>>> = part
         .iter()
         .copied()
-        .zip(velk_base::parallel::map(part, |addr| {
+        .zip(vlk_base::parallel::map(part, |addr| {
             own_body(program, *addr, &lookup)
         }))
         .collect();
     let convention = |addr: u64| crate::lift::convention_of(image, addr);
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     let mut current: HashMap<u64, Option<Registers>> = part
         .iter()
         .map(|addr| (*addr, Some(Registers::default())))
@@ -821,7 +821,7 @@ fn settle_clobbers(
         }
         let found = {
             let known = |target: u64| current.get(&target).copied();
-            velk_base::parallel::map(&pending, |addr| {
+            vlk_base::parallel::map(&pending, |addr| {
                 bodies[addr].as_ref().and_then(|blocks| {
                     super::clobbers::clobbers_knowing(blocks, convention(*addr), sp, &known)
                 })
@@ -879,7 +879,7 @@ fn without_stack_growth(image: &Image, blocks: &[Block]) -> Vec<Block> {
 /// The registers the function at `addr`, lifted as `blocks`, changes.
 fn clobbers_of(image: &Image, addr: u64, blocks: &[Block]) -> Option<Registers> {
     let convention = crate::lift::convention_of(image, addr);
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     if !image.go {
         return super::clobbers::clobbers(blocks, convention, sp);
     }
@@ -941,28 +941,28 @@ pub(crate) fn import(image: &Image, name: &str) -> Summary {
 fn named(image: &Image, name: &str, imported: bool) -> Summary {
     let unprefixed = name
         .strip_prefix('_')
-        .filter(|_| image.format == velk_base::target::Format::MachO)
+        .filter(|_| image.format == vlk_base::target::Format::MachO)
         .unwrap_or(name);
     let noreturn = NORETURN_IMPORTS.contains(&unprefixed) || runtime_noreturn(unprefixed);
     let prototype = imported
-        .then(|| velk_prototypes::prototypes::for_image(name, image))
+        .then(|| vlk_prototypes::prototypes::for_image(name, image))
         .flatten();
     Summary {
-        arity: prototype.map(velk_prototypes::prototypes::Prototype::fixed),
+        arity: prototype.map(vlk_prototypes::prototypes::Prototype::fixed),
         promoted_parameters: None,
         // A variadic function may read floating-point arguments its format
         // string asks for.
         floats: prototype
             .filter(|prototype| !prototype.variadic)
-            .map(velk_prototypes::prototypes::Prototype::floats),
+            .map(vlk_prototypes::prototypes::Prototype::floats),
         inputs: None,
-        pointers: prototype.map_or(0, velk_prototypes::prototypes::Prototype::pointers),
+        pointers: prototype.map_or(0, vlk_prototypes::prototypes::Prototype::pointers),
         noreturn,
         stack: 0,
         stack_widths: [0; 16],
         stack_results: [(0, 0); 9],
         indirect_result: false,
-        narrow_return: prototype.is_some_and(velk_prototypes::prototypes::Prototype::narrow_return),
+        narrow_return: prototype.is_some_and(vlk_prototypes::prototypes::Prototype::narrow_return),
         float_return: prototype
             .and_then(|prototype| prototype.ret.precision())
             .map_or(0, |precision| precision.bits() / 8),
@@ -990,38 +990,38 @@ type LandingPads = Vec<(u64, Vec<(u64, u64)>)>;
 /// the register is no parameter it returns unchanged.
 fn recover_signature(
     program: &Program,
-    function: &velk_loader::loader::Function,
+    function: &vlk_loader::loader::Function,
     blocks: &[Block],
     landing_pads: &[(u64, Vec<(u64, u64)>)],
 ) -> signature::Signature {
     let image = &program.image;
     let returns_nothing = matches!(
         crate::lift::convention_of(image, function.addr),
-        velk_types::types::Convention::Aapcs64
-            | velk_types::types::Convention::Lp64
-            | velk_types::types::Convention::GoArm64
+        vlk_types::types::Convention::Aapcs64
+            | vlk_types::types::Convention::Lp64
+            | vlk_types::types::Convention::GoArm64
     ) && !blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-        velk_ir::ir::visit::statement_registers(stmt)
+        vlk_ir::ir::visit::statement_registers(stmt)
             .0
-            .contains(&velk_arch::arch::RETURN)
+            .contains(&vlk_arch::arch::RETURN)
     }) && super::results::ignored_by_callers(program, function.addr);
     if !returns_nothing {
         return signature::recover_for(image, function, blocks, landing_pads);
     }
     let mut blocks = blocks.to_vec();
-    super::lifted::set_returns(&mut blocks, &velk_ir::ir::Expr::Const(0));
+    super::lifted::set_returns(&mut blocks, &vlk_ir::ir::Expr::Const(0));
     signature::recover_for(image, function, &blocks, landing_pads)
 }
 
 /// How many of `registers` pass arguments to a function of `signature`.
 fn argument_count(
     signature: &signature::Signature,
-    convention: velk_types::types::Convention,
+    convention: vlk_types::types::Convention,
     registers: &[u16],
 ) -> usize {
     // Under o32 a float argument takes the place of general registers,
     // so the registers a call reads run up to the last one named.
-    if convention == velk_types::types::Convention::O32 {
+    if convention == vlk_types::types::Convention::O32 {
         return registers
             .iter()
             .rposition(|register| {
@@ -1075,14 +1075,14 @@ fn compute(
     let count = |registers: &[u16]| argument_count(&signature, convention, registers);
     let declared_no_arguments = matches!(
         convention,
-        velk_types::types::Convention::Aapcs64 | velk_types::types::Convention::Lp64
+        vlk_types::types::Convention::Aapcs64 | vlk_types::types::Convention::Lp64
     ) && count(convention.arguments()) == 1
-        && signature.params[0].index == velk_arch::arch::RETURN
+        && signature.params[0].index == vlk_arch::arch::RETURN
         && matches!(super::calls::declaration(image, addr), Ok(Some(declaration))
-            if declaration.signature.ret == velk_types::types::CType::Void
+            if declaration.signature.ret == vlk_types::types::CType::Void
                 && declaration.signature.params.is_empty()
                 && !declaration.signature.variadic);
-    let wide_return = velk_arch::arch::pointer_bytes(image.isa) == 4
+    let wide_return = vlk_arch::arch::pointer_bytes(image.isa) == 4
         && crate::lift::pairs32::types(program, addr)
             .is_some_and(|(_, ret)| crate::lift::pairs32::wide(&ret));
     let runtime = super::go_types::runtime(image, addr);
@@ -1096,15 +1096,15 @@ fn compute(
         .and_then(|sizes| sizes.get(&addr))
         .map_or(usize::MAX, |&bytes| bytes as usize)
         // Its function data may list each register that passes one.
-        .min(velk_loader::loader::go::argument_registers(image, addr).unwrap_or(usize::MAX));
+        .min(vlk_loader::loader::go::argument_registers(image, addr).unwrap_or(usize::MAX));
     let summary = Summary {
         promoted_parameters: (!image.go).then(|| {
-            signature.params.iter().any(|param| velk_types::types::promoted_parameter(&param.ty))
+            signature.params.iter().any(|param| vlk_types::types::promoted_parameter(&param.ty))
                 || signature.stack_widths.iter().any(|width| *width < 4)
                 // Optimization can expose a parameter passed unchanged to a prototype.
                 || blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
-                    velk_prototypes::prototypes::called(image, stmt).is_some_and(|prototype| {
-                        prototype.params.iter().any(velk_types::types::promoted_parameter)
+                    vlk_prototypes::prototypes::called(image, stmt).is_some_and(|prototype| {
+                        prototype.params.iter().any(vlk_types::types::promoted_parameter)
                     })
                 })
         }),
@@ -1172,7 +1172,7 @@ fn compute(
                         summaries(target).narrow_return
                     })
             },
-            velk_prototypes::prototypes::Prototype::narrow_return,
+            vlk_prototypes::prototypes::Prototype::narrow_return,
         ),
         // What the debug information declares, or else what the body
         // leaves in the float return register on every path.
@@ -1225,7 +1225,7 @@ fn can_return(blocks: &[Block]) -> bool {
             }
             Some(Stmt::Trap { .. }) => {}
             last => {
-                let next = velk_ir::ir::cfg::block_successors(blocks, index);
+                let next = vlk_ir::ir::cfg::block_successors(blocks, index);
                 // Code that runs off the end of what was lifted may go anywhere.
                 let terminated = matches!(
                     last,

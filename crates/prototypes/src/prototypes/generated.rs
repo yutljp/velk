@@ -16,10 +16,10 @@ use serde::Deserialize;
 use serde_json::value::RawValue;
 
 use super::Prototype;
-use velk_base::target::{Format, Isa};
-use velk_ir::ir::FunctionIr;
-use velk_loader::loader::Image;
-use velk_types::types::{AbiProfile, CType, Definition, Member};
+use vlk_base::target::{Format, Isa};
+use vlk_ir::ir::FunctionIr;
+use vlk_loader::loader::Image;
+use vlk_types::types::{AbiProfile, CType, Definition, Member};
 
 #[derive(Deserialize)]
 struct Source<'a> {
@@ -189,10 +189,10 @@ pub(super) fn record(name: &str, image: &Image) -> Option<super::LibraryRecord> 
                     variadic,
                 } => {
                     let convention = match convention {
-                        velk_types::types::Convention::Stdcall => "stdcall",
-                        velk_types::types::Convention::Fastcall => "fastcall",
-                        velk_types::types::Convention::Thiscall => "thiscall",
-                        velk_types::types::Convention::Win64 => "win64",
+                        vlk_types::types::Convention::Stdcall => "stdcall",
+                        vlk_types::types::Convention::Fastcall => "fastcall",
+                        vlk_types::types::Convention::Thiscall => "thiscall",
+                        vlk_types::types::Convention::Win64 => "win64",
                         _ => "c",
                     };
                     Some(super::LibraryFunction {
@@ -511,7 +511,7 @@ pub fn library_functions(image: &Image, dll: &str) -> Vec<&'static str> {
         .collect()
 }
 
-pub fn i386_import(image: &Image, name: &str) -> Option<(velk_types::types::Convention, u16)> {
+pub fn i386_import(image: &Image, name: &str) -> Option<(vlk_types::types::Convention, u16)> {
     if image.isa != Isa::I386 {
         return None;
     }
@@ -525,11 +525,11 @@ pub fn i386_import(image: &Image, name: &str) -> Option<(velk_types::types::Conv
         return None;
     };
     let convention = match target.conventions.get(name).copied() {
-        Some("c") => velk_types::types::Convention::Cdecl,
-        Some("stdcall") => velk_types::types::Convention::Stdcall,
+        Some("c") => vlk_types::types::Convention::Cdecl,
+        Some("stdcall") => vlk_types::types::Convention::Stdcall,
         _ => return None,
     };
-    if convention == velk_types::types::Convention::Cdecl {
+    if convention == vlk_types::types::Convention::Cdecl {
         return Some((convention, 0));
     }
     let mut bytes = 0u16;

@@ -5,7 +5,7 @@
 0x1000005e4 8 _main symtab,dynamic,entry,function-starts
 0x1000005ec 12 _getgrgid_r plt
 0x1000005f8 12 _wcslen plt
-/* velk prelude */
+/* vlk prelude */
 #include <stddef.h>
 #include <stdint.h>
 
@@ -19,11 +19,11 @@ struct group {
 
 size_t (wcslen)(const int *);
 struct group; int (getgrgid_r)(unsigned int, struct group *, char *, size_t, struct group **);
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x100000568 _library_group
 -- decompile
-/* velk pseudo-C: _library_group @ 0x100000568 */
+/* vlk pseudo-C: _library_group @ 0x100000568 */
 int32_t library_group(struct group *__resultbuf) {
     getgrgid_r(7, __resultbuf, 0x0, 0, 0x0);
     return __resultbuf->gr_gid;
@@ -43,7 +43,7 @@ fn _library_group @ 0x100000568 (size 56)
 
 == 0x1000005a0 _library_wide_length
 -- decompile
-/* velk pseudo-C: _library_wide_length @ 0x1000005a0 */
+/* vlk pseudo-C: _library_wide_length @ 0x1000005a0 */
 size_t library_wide_length(const int *__s) {
     return wcslen(__s);
 }
@@ -61,7 +61,7 @@ fn _library_wide_length @ 0x1000005a0 (size 4)
 
 == 0x1000005a4 _library_group_at
 -- decompile
-/* velk pseudo-C: _library_group_at @ 0x1000005a4 */
+/* vlk pseudo-C: _library_group_at @ 0x1000005a4 */
 int32_t library_group_at(struct group *__resultbuf, int64_t a1) {
     getgrgid_r(7, __resultbuf, 0x0, 0, 0x0);
     return __resultbuf[a1].gr_gid;
@@ -82,7 +82,7 @@ fn _library_group_at @ 0x1000005a4 (size 64)
 
 == 0x1000005e4 _main
 -- decompile
-/* velk pseudo-C: _main @ 0x1000005e4 */
+/* vlk pseudo-C: _main @ 0x1000005e4 */
 int main(void) {
     return 0;
 }

@@ -1,8 +1,8 @@
 use super::{DIRECTION, Lifter, stack_adjust};
 use crate::lift::flags::Flags;
 use iced_x86::Mnemonic;
-use velk_arch::arch::x86::{RAX, RDX, RSP};
-use velk_ir::ir::{BinOp, Cond, Expr, MachineInstruction, RegRef, Stmt, TEMP_BASE};
+use vlk_arch::arch::x86::{RAX, RDX, RSP};
+use vlk_ir::ir::{BinOp, Cond, Expr, MachineInstruction, RegRef, Stmt, TEMP_BASE};
 
 const OUTPUT: u16 = TEMP_BASE + 0x50;
 

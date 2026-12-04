@@ -1,7 +1,7 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, RegRef};
-use velk_types::types::{Access, Convention, Param, Structure};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, RegRef};
+use vlk_types::types::{Access, Convention, Param, Structure};
 
 const FIRST: u16 = VARIABLE_BASE;
 const SECOND: u16 = VARIABLE_BASE + 1;
@@ -62,7 +62,7 @@ fn pointers() -> FunctionIr {
 
 fn call(args: Option<Vec<Expr>>) -> Stmt {
     Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::Aapcs64,
@@ -77,11 +77,11 @@ fn call(args: Option<Vec<Expr>>) -> Stmt {
 }
 
 fn assert_separate(mut ir: FunctionIr) {
-    let before = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+    let before = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
     let origins = ir.variable_registers.clone();
     reuse_pointers(&mut ir);
     assert_eq!(
-        velk_render::render::render(&ir, &[], &Default::default(), &[]),
+        vlk_render::render::render(&ir, &[], &Default::default(), &[]),
         before
     );
     assert!(
@@ -109,7 +109,7 @@ fn disjoint_pointers_share_structuring_names_and_print_separately() {
     // A recovered array type applies equally to both lifetimes.
     ir.structures[0].elements.push(FIRST);
     reuse_pointers(&mut ir);
-    let text = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+    let text = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
     assert!(text.contains("uint64_t *v2 ="), "{text}");
     assert_eq!(ir.variable_registers.len(), 1);
     assert!(!ir.value_types.contains_key(&SECOND));
@@ -119,7 +119,7 @@ fn disjoint_pointers_share_structuring_names_and_print_separately() {
 
     let mut scalar = pointers();
     reuse_pointers(&mut scalar);
-    let text = velk_render::render::render(&scalar, &[], &Default::default(), &[]);
+    let text = vlk_render::render::render(&scalar, &[], &Default::default(), &[]);
     assert!(text.contains("uint64_t *v1 ="), "{text}");
     assert!(text.contains("uint64_t *v2 ="), "{text}");
     assert!(text.contains("++v2;"), "{text}");
@@ -232,7 +232,7 @@ fn call_arguments_results_and_implicit_reads_stay_separate() {
     let mut ir = pointers();
     let mut result = call(Some(Vec::new()));
     if let Stmt::Call { outputs, .. } = &mut result {
-        outputs.push(velk_ir::ir::CallOutput {
+        outputs.push(vlk_ir::ir::CallOutput {
             register: 9,
             dest: RegRef {
                 index: SECOND,
@@ -249,7 +249,7 @@ fn exception_edges_and_unknown_control_flow_prevent_reuse() {
     for pad in [0x20, 0x100] {
         let mut ir = pointers();
         ir.blocks[0].stmts.insert(2, call(Some(Vec::new())));
-        ir.blocks.push(velk_ir::ir::Block {
+        ir.blocks.push(vlk_ir::ir::Block {
             start: 0x20,
             stmts: vec![
                 store(FIRST, 8),

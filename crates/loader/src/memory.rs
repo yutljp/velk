@@ -7,9 +7,9 @@ use std::time::Instant;
 use serde_json::{Value, json};
 
 use crate::loader::{Image, Section};
-use velk_base::deadline::passed;
-use velk_base::error::{Error, Result};
-use velk_base::target::Isa;
+use vlk_base::deadline::passed;
+use vlk_base::error::{Error, Result};
+use vlk_base::target::Isa;
 
 pub(crate) fn error(message: impl Into<String>) -> Error {
     Error::Memory(message.into())
@@ -32,7 +32,7 @@ pub(crate) fn pointer_width(image: &Image) -> Result<u64> {
     if image.isa == Isa::Unsupported {
         return Err(error("image pointer width is unknown"));
     }
-    Ok(u64::from(velk_arch::arch::pointer_bytes(image.isa)))
+    Ok(u64::from(vlk_arch::arch::pointer_bytes(image.isa)))
 }
 
 pub fn section_bytes<'image>(image: &'image Image, section: &Section) -> Option<&'image [u8]> {
@@ -190,7 +190,7 @@ fn pattern(image: &Image, text: &str, options: &Search) -> Result<Vec<Option<u8>
                 return Err(error("integer search requires width 1, 2, 4 or 8 (bytes)"));
             };
             let value = if let Some(magnitude) = text.strip_prefix('-') {
-                let Some(magnitude) = velk_base::addr::parse(magnitude) else {
+                let Some(magnitude) = vlk_base::addr::parse(magnitude) else {
                     return Err(error(
                         "integer search requires a decimal or 0x-prefixed integer",
                     ));
@@ -202,7 +202,7 @@ fn pattern(image: &Image, text: &str, options: &Search) -> Result<Vec<Option<u8>
                 }
                 0u64.wrapping_sub(magnitude)
             } else {
-                let Some(value) = velk_base::addr::parse(text) else {
+                let Some(value) = vlk_base::addr::parse(text) else {
                     return Err(error(
                         "integer search requires a decimal or 0x-prefixed integer",
                     ));
@@ -259,7 +259,7 @@ pub fn search(
         .enumerate()
     {
         if let Some(text) = text {
-            let Some(address) = velk_base::addr::parse(text) else {
+            let Some(address) = vlk_base::addr::parse(text) else {
                 return Err(Error::BadAddress(text.clone()));
             };
             bounds[index] = address;
@@ -346,7 +346,7 @@ pub fn search(
                         "search exceeds 65536 matches; narrow the address range or pattern",
                     ));
                 }
-                matches.push(json!({"addr": velk_base::addr::format(address), "section": section.name, "function": containing_function(image, address).map(velk_base::addr::format)}));
+                matches.push(json!({"addr": vlk_base::addr::format(address), "section": section.name, "function": containing_function(image, address).map(vlk_base::addr::format)}));
             }
         }
     }

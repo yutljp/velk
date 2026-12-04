@@ -61,7 +61,7 @@ pub(super) fn decode(bytes: &mut [u8], filter: u8, target: u8) -> Result<(), Dec
 
 #[cfg(test)]
 mod tests {
-    use velk_smt::smt::Proofs;
+    use vlk_smt::smt::Proofs;
 
     #[test]
     fn smt_modular_branch_targets_round_trip() {

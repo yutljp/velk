@@ -1,8 +1,8 @@
 use super::{copy_propagate, copy_propagate_guarded, inline_local_copies, truncated};
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Outcome};
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, Convention, Param, Precision};
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Outcome};
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, Convention, Param, Precision};
 
 fn run(ir: &FunctionIr, address: u64, word: u64) -> Outcome {
     let registers = [(7, 0x3000_0000_2000)];
@@ -497,7 +497,7 @@ fn a_further_result_in_a_parameter_register_stays_in_its_variable() {
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::GoAmd64,
@@ -505,7 +505,7 @@ fn a_further_result_in_a_parameter_register_stays_in_its_variable() {
                 floats_named: false,
                 abi: None,
                 clobbers: None,
-                outputs: velk_ir::ir::fallback_call_outputs(Convention::GoAmd64, None),
+                outputs: vlk_ir::ir::fallback_call_outputs(Convention::GoAmd64, None),
                 via: None,
                 at: None,
             },
@@ -697,7 +697,7 @@ fn copies_keep_a_precise_calls_preserved_output_source() {
                 at: None,
             },
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::Aapcs64,
@@ -705,7 +705,7 @@ fn copies_keep_a_precise_calls_preserved_output_source() {
                 floats_named: true,
                 abi: None,
                 clobbers: Some(Default::default()),
-                outputs: vec![velk_ir::ir::CallOutput {
+                outputs: vec![vlk_ir::ir::CallOutput {
                     register: 1,
                     dest: RegRef {
                         index: VARIABLE_BASE,
@@ -749,7 +749,7 @@ fn copies_keep_a_precise_calls_preserved_output_source() {
 fn declared_inputs_keep_their_load_producer_and_fallback_arguments() {
     for arguments in [Vec::new(), vec![Expr::reg(7, 64)]] {
         let call = Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: Some(0x1000),
             through: None,
             convention: Convention::SysV,
@@ -800,7 +800,7 @@ fn declared_inputs_keep_their_load_producer_and_fallback_arguments() {
 #[test]
 fn declared_reads_refuse_substitution_but_unattached_calls_allow_it() {
     let mut call = Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention: Convention::SysV,

@@ -2,12 +2,12 @@
 
 use std::collections::{HashMap, HashSet};
 
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Cond, Expr, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_program::program::pairs32::Declaration;
-use velk_types::types::CType;
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Cond, Expr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_program::program::pairs32::Declaration;
+use vlk_types::types::CType;
 
 pub(super) fn types(program: &Program, address: u64) -> Option<(Vec<CType>, CType)> {
     let Some(Declaration { params, ret }) = declaration(program, address, 2) else {
@@ -22,7 +22,7 @@ pub(crate) fn parameters(program: &Program, address: u64) -> Option<Vec<CType>> 
 
 pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<Declaration> {
     let image = &program.image;
-    if velk_arch::arch::pointer_bytes(image.isa) != 4 || image.go {
+    if vlk_arch::arch::pointer_bytes(image.isa) != 4 || image.go {
         return None;
     }
     let Some(function) = image.functions.get(&address) else {
@@ -30,7 +30,7 @@ pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<
     };
     if function
         .sources
-        .contains(&velk_loader::loader::NameSource::Plt)
+        .contains(&vlk_loader::loader::NameSource::Plt)
     {
         return None;
     }
@@ -38,15 +38,15 @@ pub(super) fn declaration(program: &Program, address: u64, depth: u8) -> Option<
         return None;
     };
     // An incomplete or unsupported declaration does not authorize a different scalar ABI.
-    if velk_loader::loader::dwarf::function_types(image, address).is_some() {
+    if vlk_loader::loader::dwarf::function_types(image, address).is_some() {
         return None;
     }
     if size > 0x20000
         || !matches!(
             crate::lift::convention_of(image, address),
-            velk_types::types::Convention::Cdecl
-                | velk_types::types::Convention::Aapcs32
-                | velk_types::types::Convention::O32
+            vlk_types::types::Convention::Cdecl
+                | vlk_types::types::Convention::Aapcs32
+                | vlk_types::types::Convention::O32
         )
     {
         return None;
@@ -153,7 +153,7 @@ struct State {
 }
 
 impl State {
-    fn invalidate_call_registers(&mut self, convention: velk_types::types::Convention) {
+    fn invalidate_call_registers(&mut self, convention: vlk_types::types::Convention) {
         for register in convention.clobbered() {
             self.registers.remove(register);
         }
@@ -301,10 +301,10 @@ impl Evidence {
                 if self.isa == Isa::Mips32
                     && matches!(
                         cond,
-                        velk_ir::ir::Cond::Cc
-                            | velk_ir::ir::Cond::Cs
-                            | velk_ir::ir::Cond::Hi
-                            | velk_ir::ir::Cond::Ls
+                        vlk_ir::ir::Cond::Cc
+                            | vlk_ir::ir::Cond::Cs
+                            | vlk_ir::ir::Cond::Hi
+                            | vlk_ir::ir::Cond::Ls
                     )
                     && matches!(
                         (then.as_ref(), els.as_ref()),
@@ -645,7 +645,7 @@ impl Evidence {
 fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declaration> {
     let image = &program.image;
     let Ok(blocks) = crate::lift::lift_unpaired(program, address, size, &HashSet::new(), &|_| {
-        velk_loader::loader::Summary::default()
+        vlk_loader::loader::Summary::default()
     }) else {
         return None;
     };
@@ -674,7 +674,7 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
     };
     let mut entry = State::default();
     entry.registers.insert(
-        velk_arch::arch::stack_pointer(image.isa),
+        vlk_arch::arch::stack_pointer(image.isa),
         Value {
             frame: Some(0),
             known: true,
@@ -711,10 +711,10 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
             match stmt {
                 Stmt::Assign { dest, value, .. } => {
                     let expression =
-                        velk_ir::ir::visit::substitute_values(value.clone(), &state.expressions);
+                        vlk_ir::ir::visit::substitute_values(value.clone(), &state.expressions);
                     state.expressions.retain(|(register, expression)| {
                         *register != dest.index
-                            && velk_ir::ir::visit::count_register(expression, dest.index) == 0
+                            && vlk_ir::ir::visit::count_register(expression, dest.index) == 0
                     });
                     let mut pending = vec![&expression];
                     let mut count = 0;
@@ -723,19 +723,19 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
                         if count > 64 {
                             break;
                         }
-                        pending.extend(velk_ir::ir::visit::children(expr));
+                        pending.extend(vlk_ir::ir::visit::children(expr));
                     }
                     if count <= 64
-                        && velk_ir::ir::visit::count_register(&expression, dest.index) == 0
+                        && vlk_ir::ir::visit::count_register(&expression, dest.index) == 0
                     {
                         state.expressions.push((dest.index, expression));
                     }
                     conditions.retain(|condition| {
-                        velk_ir::ir::visit::count_register(&condition.lhs, dest.index) == 0
-                            && velk_ir::ir::visit::count_register(&condition.rhs, dest.index) == 0
+                        vlk_ir::ir::visit::count_register(&condition.lhs, dest.index) == 0
+                            && vlk_ir::ir::visit::count_register(&condition.rhs, dest.index) == 0
                     });
                     let mut value = evidence.eval(value, &state);
-                    if dest.index == velk_ir::ir::EXCHANGE && value.boolean {
+                    if dest.index == vlk_ir::ir::EXCHANGE && value.boolean {
                         value.carry = true;
                     }
                     state.registers.insert(dest.index, value);
@@ -846,7 +846,7 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
                 _ => {}
             }
         }
-        for next in velk_ir::ir::cfg::block_successors(&blocks, index) {
+        for next in vlk_ir::ir::cfg::block_successors(&blocks, index) {
             let mut next_conditions = conditions.clone();
             if let Some(Stmt::Brif {
                 cond,
@@ -860,8 +860,8 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
                     .is_none_or(|block| block.start != *target)
             {
                 let taken = blocks[next].start == *target;
-                let lhs = velk_ir::ir::visit::substitute_values(lhs.clone(), &state.expressions);
-                let rhs = velk_ir::ir::visit::substitute_values(rhs.clone(), &state.expressions);
+                let lhs = vlk_ir::ir::visit::substitute_values(lhs.clone(), &state.expressions);
+                let rhs = vlk_ir::ir::visit::substitute_values(rhs.clone(), &state.expressions);
                 let contradicts = conditions.iter().any(|condition| {
                     condition.lhs == lhs
                         && condition.rhs == rhs
@@ -933,7 +933,7 @@ fn infer(program: &Program, address: u64, size: u64, depth: u8) -> Option<Declar
             image.isa,
             crate::lift::convention_of(image, address),
             false,
-            &|stmt| velk_prototypes::prototypes::called(image, stmt),
+            &|stmt| vlk_prototypes::prototypes::called(image, stmt),
         );
         let registers = if image.isa == Isa::I386 {
             0

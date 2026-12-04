@@ -1,11 +1,11 @@
 use super::{cse, safe_to_speculate};
-use velk_base::target::Isa;
-use velk_eval::eval::{self, Outcome, Setup};
-use velk_ir::ir::{
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, Outcome, Setup};
+use vlk_ir::ir::{
     BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Rounding, Stmt, TEMP_BASE,
     VARIABLE_BASE,
 };
-use velk_types::types::{CType, Param, Precision};
+use vlk_types::types::{CType, Param, Precision};
 
 const ANSWER: u64 = 0xfedc_ba98_7654_3210;
 
@@ -316,20 +316,20 @@ fn temporary_slots_exclude_all_fixed_roles_and_actual_register_uses() {
         start: 1,
         stmts: vec![assign(TEMP_BASE + 4, Expr::Const(0))],
     });
-    let pool = velk_ir::ir::visit::unused_temporaries(&ir);
+    let pool = vlk_ir::ir::visit::unused_temporaries(&ir);
     assert!(pool.windows(2).all(|pair| pair[0] < pair[1]));
     assert!(
         pool.iter()
             .all(|index| (TEMP_BASE..VARIABLE_BASE).contains(index))
     );
-    for register in velk_ir::ir::FLAG_OPERANDS
+    for register in vlk_ir::ir::FLAG_OPERANDS
         .into_iter()
-        .chain(velk_ir::ir::FLAG_CARRIED)
+        .chain(vlk_ir::ir::FLAG_CARRIED)
         .chain([
-            velk_ir::ir::EXCHANGE,
-            velk_ir::ir::SWITCH_INDEX,
-            velk_ir::ir::EXCEPTION,
-            velk_ir::ir::SELECTOR,
+            vlk_ir::ir::EXCHANGE,
+            vlk_ir::ir::SWITCH_INDEX,
+            vlk_ir::ir::EXCEPTION,
+            vlk_ir::ir::SELECTOR,
         ])
         .chain(TEMP_BASE..TEMP_BASE + 5)
     {
@@ -364,14 +364,14 @@ fn cse_skips_fixed_slots_when_one_statement_needs_many_bindings() {
         })
         .collect();
     assert_eq!(generated.len(), 70);
-    for reserved in velk_ir::ir::FLAG_OPERANDS
+    for reserved in vlk_ir::ir::FLAG_OPERANDS
         .into_iter()
-        .chain(velk_ir::ir::FLAG_CARRIED)
+        .chain(vlk_ir::ir::FLAG_CARRIED)
         .chain([
-            velk_ir::ir::EXCHANGE,
-            velk_ir::ir::SWITCH_INDEX,
-            velk_ir::ir::EXCEPTION,
-            velk_ir::ir::SELECTOR,
+            vlk_ir::ir::EXCHANGE,
+            vlk_ir::ir::SWITCH_INDEX,
+            vlk_ir::ir::EXCEPTION,
+            vlk_ir::ir::SELECTOR,
         ])
     {
         assert!(!generated.contains(&reserved));
@@ -752,8 +752,8 @@ fn cse_keeps_proven_narrow_bindings_at_their_operand_width() {
 
 #[test]
 fn temporary_slots_exclude_function_annotations_and_call_registers() {
-    use velk_ir::ir::CallOutput;
-    use velk_types::types::{Access, CallKind, Convention, Structure};
+    use vlk_ir::ir::CallOutput;
+    use vlk_types::types::{Access, CallKind, Convention, Structure};
     let temporary_register = |offset| TEMP_BASE + offset;
     let mut ir = FunctionIr::single_block(Isa::X86_64, vec![]);
     ir.params.push(Param {
@@ -795,7 +795,7 @@ fn temporary_slots_exclude_function_annotations_and_call_registers() {
         via: None,
         at: None,
     });
-    let pool = velk_ir::ir::visit::unused_temporaries(&ir);
+    let pool = vlk_ir::ir::visit::unused_temporaries(&ir);
     for register in TEMP_BASE..temporary_register(12) {
         assert!(!pool.contains(&register), "named index: {register}");
     }

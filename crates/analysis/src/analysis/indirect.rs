@@ -9,10 +9,10 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use velk_ir::ir::{BinOp, Block, Expr, Stmt, Table, Via};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_types::types::Convention;
+use vlk_ir::ir::{BinOp, Block, Expr, Stmt, Table, Via};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_types::types::Convention;
 
 /// Where an unknown value comes from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -138,7 +138,7 @@ struct Tracker<'a> {
 
 impl Tracker<'_> {
     fn pointer_value(&self, value: Value) -> Value {
-        if velk_arch::arch::pointer_bytes(self.program.image.isa) != 4 {
+        if vlk_arch::arch::pointer_bytes(self.program.image.isa) != 4 {
             return value;
         }
         match value {
@@ -180,7 +180,7 @@ impl Tracker<'_> {
     /// `stored_width` bytes at `stored`.
     fn may_alias(&self, stored: Value, stored_width: u8, addr: Value, width: u8) -> bool {
         let overlap = |a: u64, b: u64| {
-            let distance = if velk_arch::arch::pointer_bytes(self.program.image.isa) == 4 {
+            let distance = if vlk_arch::arch::pointer_bytes(self.program.image.isa) == 4 {
                 i64::from((a as u32).wrapping_sub(b as u32) as i32)
             } else {
                 a.wrapping_sub(b) as i64
@@ -201,10 +201,10 @@ impl Tracker<'_> {
         match (value, width) {
             (value, 64) => value,
             (Value::Const(value, _), width) => {
-                Value::Const(value & velk_ir::ir::semantics::mask(u32::from(width)), None)
+                Value::Const(value & vlk_ir::ir::semantics::mask(u32::from(width)), None)
             }
             (value @ Value::Sym(..), 32)
-                if velk_arch::arch::pointer_bytes(self.program.image.isa) == 4 =>
+                if vlk_arch::arch::pointer_bytes(self.program.image.isa) == 4 =>
             {
                 self.pointer_value(value)
             }
@@ -229,7 +229,7 @@ impl Tracker<'_> {
                     }
                     (BinOp::And, value, Value::Const(0xffff_ffff, _))
                     | (BinOp::And, Value::Const(0xffff_ffff, _), value)
-                        if velk_arch::arch::pointer_bytes(self.program.image.isa) == 4 =>
+                        if vlk_arch::arch::pointer_bytes(self.program.image.isa) == 4 =>
                     {
                         self.pointer_value(value)
                     }
@@ -248,14 +248,14 @@ impl Tracker<'_> {
                 rhs,
                 then,
                 els,
-            } if self.program.image.isa == velk_base::target::Isa::Arm32 => {
+            } if self.program.image.isa == vlk_base::target::Isa::Arm32 => {
                 match (
                     self.eval(state, lhs, site, loads),
                     self.eval(state, rhs, site, loads),
                 ) {
                     (Value::Const(a, _), Value::Const(b, _)) => {
-                        let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
-                        let value = if velk_ir::ir::semantics::holds(*cond, a, b, bits) {
+                        let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
+                        let value = if vlk_ir::ir::semantics::holds(*cond, a, b, bits) {
                             then
                         } else {
                             els
@@ -284,7 +284,7 @@ impl Tracker<'_> {
                 let name = Base::Def(site.0, site.1, *loads);
                 *loads += 1;
                 self.loads.borrow_mut().insert(name, addr);
-                if *width == velk_arch::arch::pointer_bytes(self.program.image.isa) {
+                if *width == vlk_arch::arch::pointer_bytes(self.program.image.isa) {
                     if let Value::Const(slot, _) = addr
                         && self.program.image.imports.contains_key(&slot)
                         && self
@@ -341,11 +341,11 @@ impl Tracker<'_> {
             } => {
                 if matches!(
                     instruction,
-                    velk_ir::ir::MachineInstruction::Atomic { .. }
-                        | velk_ir::ir::MachineInstruction::ArmBarrier { .. }
-                        | velk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
-                        | velk_ir::ir::MachineInstruction::ArmExclusive { .. }
-                        | velk_ir::ir::MachineInstruction::ArmCacheZero
+                    vlk_ir::ir::MachineInstruction::Atomic { .. }
+                        | vlk_ir::ir::MachineInstruction::ArmBarrier { .. }
+                        | vlk_ir::ir::MachineInstruction::ArmLoadAcquire { .. }
+                        | vlk_ir::ir::MachineInstruction::ArmExclusive { .. }
+                        | vlk_ir::ir::MachineInstruction::ArmCacheZero
                 ) {
                     state.memory.clear();
                 }
@@ -413,7 +413,7 @@ impl Tracker<'_> {
                         let value = match (value, output.dest.width) {
                             (value, 64) => value,
                             (Value::Const(value, _), width) => Value::Const(
-                                value & velk_ir::ir::semantics::mask(u32::from(width)),
+                                value & vlk_ir::ir::semantics::mask(u32::from(width)),
                                 None,
                             ),
                             _ => Value::Unknown,
@@ -422,7 +422,7 @@ impl Tracker<'_> {
                     })
                     .collect();
                 self.forget(state, None);
-                for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                     state.regs.insert(register, Value::Unknown);
                 }
                 state.regs.extend(outputs);
@@ -498,7 +498,7 @@ impl Tracker<'_> {
 }
 
 fn successors(blocks: &[Block], pads: &[(u64, Vec<(u64, u64)>)], index: usize) -> Vec<usize> {
-    let mut out = velk_ir::ir::cfg::block_successors(blocks, index);
+    let mut out = vlk_ir::ir::cfg::block_successors(blocks, index);
     let start = blocks[index].start;
     let end = blocks.get(index + 1).map_or(u64::MAX, |next| next.start);
     for (pad, sites) in pads {
@@ -520,7 +520,7 @@ pub(crate) fn constant_branch_targets(blocks: &[Block], program: &Program) -> Ha
     let image = &program.image;
     let tracker = Tracker {
         program,
-        sp: velk_arch::arch::stack_pointer(image.isa),
+        sp: vlk_arch::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: false,
         returns: None,
@@ -551,7 +551,7 @@ fn read_only_word(image: &Image, addr: u64) -> Option<u64> {
         return None;
     };
     if !section.read_only {
-        if image.isa == velk_base::target::Isa::Arm32
+        if image.isa == vlk_base::target::Isa::Arm32
             && let Some(Expr::Const(value)) =
                 crate::lift::arm32_literal(image, &Expr::Const(addr), 4, false)
         {
@@ -560,7 +560,7 @@ fn read_only_word(image: &Image, addr: u64) -> Option<u64> {
         return None;
     }
     match image.read_pointer(addr) {
-        Some(velk_loader::loader::Pointer::Address(address)) => Some(address),
+        Some(vlk_loader::loader::Pointer::Address(address)) => Some(address),
         _ => None,
     }
 }
@@ -702,7 +702,7 @@ fn find_installed_table(program: &Program, addr: u64) -> Option<u64> {
     let first = *value;
     let tracker = Tracker {
         program,
-        sp: velk_arch::arch::stack_pointer(image.isa),
+        sp: vlk_arch::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: false,
         returns: None,
@@ -803,7 +803,7 @@ fn returned_from(
     }
     let tracker = Tracker {
         program,
-        sp: velk_arch::arch::stack_pointer(image.isa),
+        sp: vlk_arch::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: false,
         returns: None,
@@ -901,14 +901,14 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
         matches!(stmt, Stmt::Call { target: None, through: Some(through), convention, .. }
             if !stmt.has_declared_call()
                 && !matches!(convention, Convention::SyscallI386 | Convention::SyscallX86 | Convention::SyscallArm | Convention::SyscallRiscv | Convention::SyscallMips)
-                && velk_prototypes::prototypes::import_name(image, through).is_none())
+                && vlk_prototypes::prototypes::import_name(image, through).is_none())
     };
     if !blocks.iter().flat_map(|block| &block.stmts).any(indirect) {
         return;
     }
     let tracker = Tracker {
         program,
-        sp: velk_arch::arch::stack_pointer(image.isa),
+        sp: vlk_arch::arch::stack_pointer(image.isa),
         loads: Default::default(),
         constructors: !vtables(program).is_empty(),
         returns: (pads.is_empty() && closed_normal_flow(blocks, Edges::Any)).then(Default::default),
@@ -917,7 +917,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
         None
     } else {
         blocks.first().and_then(|block| {
-            velk_loader::loader::dwarf::virtual_calls::function_types(image, block.start)
+            vlk_loader::loader::dwarf::virtual_calls::function_types(image, block.start)
         })
     };
     let entry = tracker.solve(blocks, pads);
@@ -956,8 +956,8 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
         match decision {
             Decision::Direct(target, found) => {
                 let mut call = crate::lift::call(kind, image, &summaries, Some(target));
-                if image.isa == velk_base::target::Isa::Mips32
-                    && kind == velk_types::types::CallKind::Invoke
+                if image.isa == vlk_base::target::Isa::Mips32
+                    && kind == vlk_types::types::CallKind::Invoke
                 {
                     crate::lift::mips32::count_from_block_format(
                         image,
@@ -971,7 +971,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
                 }
                 stmts[position] = call;
                 // A tail call's results go to this function's caller.
-                if kind == velk_types::types::CallKind::Invoke {
+                if kind == vlk_types::types::CallKind::Invoke {
                     let results = crate::lift::stack_results(image, &summaries, target);
                     stmts.splice(position + 1..position + 1, results);
                     // What follows a call that does not return is not run.
@@ -985,7 +985,7 @@ pub(crate) fn resolve(blocks: &mut [Block], pads: &[(u64, Vec<(u64, u64)>)], pro
             Decision::Import(slot) => {
                 let imported = Expr::Load {
                     addr: Box::new(Expr::Const(slot)),
-                    width: velk_arch::arch::pointer_bytes(image.isa),
+                    width: vlk_arch::arch::pointer_bytes(image.isa),
                     signed: false,
                 };
                 stmts[position] = crate::lift::call_through(kind, image, imported);
@@ -1034,18 +1034,18 @@ fn common_arity(program: &Program, candidates: &[u64]) -> Option<usize> {
 /// block's code after it writes the register again or returns.
 fn remove_call_target_assignments(stmts: &mut Vec<Stmt>, mut position: usize, through: &Expr) {
     let mut pending = HashSet::new();
-    velk_ir::ir::visit::collect_reads(through, &mut pending);
+    vlk_ir::ir::visit::collect_reads(through, &mut pending);
     while let Some(register) = pending.iter().next().copied() {
         pending.remove(&register);
         let overwritten = match stmts[position + 1..]
             .iter()
-            .map(velk_ir::ir::visit::statement_registers)
+            .map(vlk_ir::ir::visit::statement_registers)
             .find(|(writes, reads)| writes.contains(&register) || reads.contains(&register))
         {
             Some((_, reads)) => !reads.contains(&register),
             None => matches!(stmts.last(), Some(Stmt::Ret { .. } | Stmt::Trap { .. })),
         };
-        if !velk_ir::ir::visit::statement_registers(&stmts[position])
+        if !vlk_ir::ir::visit::statement_registers(&stmts[position])
             .0
             .contains(&register)
             && !overwritten
@@ -1053,7 +1053,7 @@ fn remove_call_target_assignments(stmts: &mut Vec<Stmt>, mut position: usize, th
             continue;
         }
         let Some(at) = stmts[..position].iter().rposition(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
+            vlk_ir::ir::visit::statement_registers(stmt)
                 .0
                 .contains(&register)
         }) else {
@@ -1063,14 +1063,14 @@ fn remove_call_target_assignments(stmts: &mut Vec<Stmt>, mut position: usize, th
             continue;
         };
         let read_later = stmts[at + 1..=position].iter().any(|stmt| {
-            velk_ir::ir::visit::statement_registers(stmt)
+            vlk_ir::ir::visit::statement_registers(stmt)
                 .1
                 .contains(&register)
         });
         if read_later {
             continue;
         }
-        velk_ir::ir::visit::collect_reads(value, &mut pending);
+        vlk_ir::ir::visit::collect_reads(value, &mut pending);
         stmts.remove(at);
         position -= 1;
     }
@@ -1081,7 +1081,7 @@ fn decide(
     state: &State,
     through: &Expr,
     site: (u32, u32),
-    types: Option<&velk_loader::loader::dwarf::FunctionTypes>,
+    types: Option<&vlk_loader::loader::dwarf::FunctionTypes>,
 ) -> Option<Decision> {
     let program = tracker.program;
     let image = &program.image;
@@ -1112,7 +1112,7 @@ fn decide(
                 && types.ret.as_ref().is_some_and(|ty| {
                     ty.is_pointer()
                         || ty.integer().is_some_and(|(bits, _)| bits <= 64)
-                        || *ty == velk_types::types::CType::Void
+                        || *ty == vlk_types::types::CType::Void
                 })
                 && types.params.iter().all(|(_, ty)| {
                     ty.as_ref().is_some_and(|ty| {
@@ -1129,7 +1129,7 @@ fn decide(
                 && image.classes().iter().any(|class| class.name == name)
             {
                 let targets =
-                    velk_loader::loader::classes::virtual_targets(image.classes(), name, slot);
+                    vlk_loader::loader::classes::virtual_targets(image.classes(), name, slot);
                 candidates.retain(|candidate| targets.contains(candidate));
                 typed = true;
             }

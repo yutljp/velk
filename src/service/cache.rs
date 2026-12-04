@@ -17,7 +17,7 @@ const FORMAT: u32 = 4;
 const MAX_SIZE: u64 = 256 << 20;
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
-/// Persistent cache selection. Omission uses `VELK_CACHE` or the binary sidecar.
+/// Persistent cache selection. Omission uses `VLK_CACHE` or the binary sidecar.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Location {
@@ -221,7 +221,7 @@ impl Cache {
             return None;
         };
         let selection = options.cache.clone().or_else(|| {
-            std::env::var_os("VELK_CACHE").map(|value| {
+            std::env::var_os("VLK_CACHE").map(|value| {
                 if value == "off" {
                     Location::Enabled(false)
                 } else {
@@ -234,7 +234,7 @@ impl Cache {
             Some(Location::Path(path)) => path,
             _ => {
                 let mut name = binary.as_os_str().to_owned();
-                name.push(".velk-cache");
+                name.push(".vlk-cache");
                 name.into()
             }
         };
@@ -302,7 +302,7 @@ impl Cache {
         };
         if envelope.format != FORMAT
             || envelope.version != env!("CARGO_PKG_VERSION")
-            || envelope.build != env!("VELK_ANALYSIS_BUILD")
+            || envelope.build != env!("VLK_ANALYSIS_BUILD")
             || envelope.key != self.key
             || digest(envelope.payload.as_bytes()) != envelope.checksum
         {
@@ -387,7 +387,7 @@ impl Cache {
         let envelope = Envelope {
             format: FORMAT,
             version: env!("CARGO_PKG_VERSION").to_owned(),
-            build: env!("VELK_ANALYSIS_BUILD").to_owned(),
+            build: env!("VLK_ANALYSIS_BUILD").to_owned(),
             key: self.key.clone(),
             checksum: checksum.clone(),
             payload,

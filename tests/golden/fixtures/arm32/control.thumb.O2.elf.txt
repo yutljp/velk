@@ -6,17 +6,17 @@
 0x2031c 44 short_circuit symtab,dwarf
 0x20348 136 skip_negatives symtab,dwarf
 0x203d0 146 find_pair symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdbool.h>
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; uint32_t f_8; };
 struct S2 { uint8_t gap_0x0[0x4]; uint32_t f_4; uint32_t f_8; uint32_t f_c; uint32_t f_10; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20118 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x20118 */
+/* vlk pseudo-C: matrix_trace @ 0x20118 */
 int matrix_trace(int *m, int n) {
     uint32_t v1;
     uint32_t v11;
@@ -527,7 +527,7 @@ fn matrix_trace @ 0x20118 (size 418)
 
 == 0x202bc cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x202bc */
+/* vlk pseudo-C: cleanup_on_error @ 0x202bc */
 int cleanup_on_error(int a, int b, int *out) {
     int32_t v3 = -1;
     if (a >= 0) {
@@ -565,7 +565,7 @@ fn cleanup_on_error @ 0x202bc (size 26)
 
 == 0x202d8 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x202d8 */
+/* vlk pseudo-C: fallthrough @ 0x202d8 */
 int fallthrough(int x) {
     uintptr_t v4;
 
@@ -617,7 +617,7 @@ fn fallthrough @ 0x202d8 (size 20)
 
 == 0x202ec sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x202ec */
+/* vlk pseudo-C: sparse @ 0x202ec */
 int sparse(int x) {
     int32_t v1 = x;
     int32_t v2 = 1000;
@@ -715,7 +715,7 @@ fn sparse @ 0x202ec (size 46)
 
 == 0x2031c short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x2031c */
+/* vlk pseudo-C: short_circuit @ 0x2031c */
 int short_circuit(int *p, int n) {
     uintptr_t v1;
 
@@ -779,7 +779,7 @@ fn short_circuit @ 0x2031c (size 44)
 
 == 0x20348 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x20348 */
+/* vlk pseudo-C: skip_negatives @ 0x20348 */
 int skip_negatives(int *p, int n) {
     uintptr_t v7;
     uintptr_t v19;
@@ -909,7 +909,7 @@ fn skip_negatives @ 0x20348 (size 136)
 
 == 0x203d0 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x203d0 */
+/* vlk pseudo-C: find_pair @ 0x203d0 */
 int find_pair(int *p, int n, int target) {
     int32_t v6;
 

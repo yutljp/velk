@@ -3,9 +3,9 @@ pub(super) mod roles;
 use crate::render::expr::Ctx;
 use crate::render::expr::render_expr;
 use crate::render::globals::View;
-use velk_ir::ir::visit::sum_terms;
-use velk_ir::ir::{BinOp, Expr};
-use velk_types::types::{CType, Precision};
+use vlk_ir::ir::visit::sum_terms;
+use vlk_ir::ir::{BinOp, Expr};
+use vlk_types::types::{CType, Precision};
 
 /// `*(T *)(base + i * sizeof T)` indexes the table at `base`.
 pub(crate) fn array_access(addr: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<String> {
@@ -337,7 +337,7 @@ fn member_access_anew(addr: &Expr, width: u8, ctx: &Ctx<'_>) -> Option<Place> {
     if let Some(member) = object_access(addr, width, ctx) {
         return Some(member);
     }
-    if crate::render::locals::offset_local(addr, velk_arch::arch::stack_pointer(ctx.isa)).is_some()
+    if crate::render::locals::offset_local(addr, vlk_arch::arch::stack_pointer(ctx.isa)).is_some()
         && let Some(address) = ctx
             .local_parts
             .get(&render_expr(addr, ctx))
@@ -422,7 +422,7 @@ fn field_of<'c>(
     offset: i64,
     width: u64,
     ctx: &'c Ctx<'_>,
-) -> Option<&'c velk_types::types::Member> {
+) -> Option<&'c vlk_types::types::Member> {
     let key = (structure.to_owned(), offset);
     if let Some(member) = ctx.members.get(&key)
         && member.width == width

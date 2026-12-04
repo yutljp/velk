@@ -32,11 +32,11 @@ value gets no GUID annotation. Printed data addresses retain existing names;
 otherwise recognized values receive a header name. These names declare byte
 arrays with the original address recorded in a comment.
 
-The same data is available through JavaScript, CLI scripts (`velk -r script.js`),
-and the MCP `velk_run_script` tool:
+The same data is available through JavaScript, CLI scripts (`vlk -r script.js`),
+and the MCP `vlk_run_script` tool:
 
 ```js
-const b = velk.open("tests/fixtures/com_x86_64.dll");
+const b = vlk.open("tests/fixtures/com_x86_64.dll");
 ({
   vtable: b.libraryType("struct IUnknownVtbl"),
   code: b.getFunction("com_read").decompile(),

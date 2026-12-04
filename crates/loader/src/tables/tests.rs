@@ -1,5 +1,5 @@
 use super::*;
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 #[test]
 fn complete_signatures_match_in_both_orders_and_reject_corruption() {

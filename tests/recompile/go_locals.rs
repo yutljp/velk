@@ -1,6 +1,6 @@
 use super::*;
-use velk::ir::{CallOutput, RegRef, VARIABLE_BASE};
-use velk::types::CallKind;
+use vlk::ir::{CallOutput, RegRef, VARIABLE_BASE};
+use vlk::types::CallKind;
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -77,18 +77,18 @@ fn copies_across_branches_preserve_snapshots_and_remove_redundant_names() {
             stmts: tail,
         });
         ir.value_types = [(source, CType::U64), (saved, CType::U64)].into();
-        let symbols = velk::render::Symbols {
+        let symbols = vlk::render::Symbols {
             variable_names: [((ir.addr, saved), "snapshot".into())].into(),
             ..Default::default()
         };
-        let code = velk::render::render(&ir, &[], &symbols, &[]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[]);
         if !overwrite {
             assert!(!code.contains("snapshot"), "{code}");
         }
         combined.push_str(&code);
     }
     syntax::run_printed(
-        &velk::render::combine(&combined),
+        &vlk::render::combine(&combined),
         "",
         "for (uint64_t i = 0; i < 100; ++i) { uint64_t x = i * UINT64_C(0xfedcba987654321); for (uint64_t flag = 0; flag < 2; ++flag) { uint64_t value = x ^ 123; if (fold_copy(x, flag) != value + value || keep_snapshot(x, flag) != value + value + 1) return 1; } } return 0;",
     );
@@ -165,16 +165,16 @@ fn incoming_go_parameter_spills_reuse_parameters() {
     ir.convention = Convention::GoAmd64;
     ir.stack_spills = Some((8, 24));
     ir.value_types.insert(result, CType::U64);
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "go_result".into())].into(),
         function_returns: [(0x1000, CType::U64)].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(!code.contains("[sp"), "{code}");
     assert!(code.contains("second"), "{code}");
     assert!(!code.contains("rsp"), "{code}");
-    assert!(!code.contains("velk_entry_stack_pointer"), "{code}");
+    assert!(!code.contains("vlk_entry_stack_pointer"), "{code}");
     let helpers = "uint64_t go_result(uint64_t x) { return x + 17; }";
     syntax::run_printed(
         &code,
@@ -183,7 +183,7 @@ fn incoming_go_parameter_spills_reuse_parameters() {
     );
     ir.name = Some("saved_go_pointer".into());
     ir.params[1].ty = CType::pointer_to(CType::int(1, false));
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(!code.contains("[sp"), "{code}");
     syntax::run_printed(
         &code,
@@ -226,7 +226,7 @@ fn copy_chains_keep_values_from_before_source_overwrites() {
         (second, CType::U64),
     ]
     .into();
-    let code = velk::render::render(&ir, &[], &Default::default(), &[]);
+    let code = vlk::render::render(&ir, &[], &Default::default(), &[]);
     assert!(code.contains("return "), "{code}");
     syntax::run_printed(
         &code,

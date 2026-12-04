@@ -1,13 +1,13 @@
 # metrics/tail_indirect.aarch64.O0.debug.elf: elf aarch64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x21017c 48 via_ptr symtab,dwarf,unwind
 0x2101ac 32 after_ptr symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x21017c via_ptr
 -- decompile
-/* velk pseudo-C: via_ptr @ 0x21017c */
+/* vlk pseudo-C: via_ptr @ 0x21017c */
 int via_ptr(void *f, int x) {
     return ((uint64_t (*)())f)((uint32_t)x + 1);
 }
@@ -25,7 +25,7 @@ fn via_ptr @ 0x21017c (size 48)
 
 == 0x2101ac after_ptr
 -- decompile
-/* velk pseudo-C: after_ptr @ 0x2101ac */
+/* vlk pseudo-C: after_ptr @ 0x2101ac */
 int after_ptr(int x) {
     return (uint32_t)x + 5;
 }

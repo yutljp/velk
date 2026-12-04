@@ -15,10 +15,10 @@ pub(super) fn stream_index(operation: Operation) -> Option<usize> {
     }
 }
 
-pub(super) fn valid_buffering_mode(mode: u32, format: velk_base::target::Format) -> bool {
+pub(super) fn valid_buffering_mode(mode: u32, format: vlk_base::target::Format) -> bool {
     if matches!(
         format,
-        velk_base::target::Format::Pe | velk_base::target::Format::Coff
+        vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
     ) {
         matches!(mode, 0 | 4 | 64)
     } else {
@@ -30,10 +30,10 @@ pub(super) fn complete_elements(bytes: u64, size: u64) -> u64 {
     bytes.checked_div(size).unwrap_or(0)
 }
 
-pub(super) fn default_buffering_mode(format: velk_base::target::Format) -> u32 {
+pub(super) fn default_buffering_mode(format: vlk_base::target::Format) -> u32 {
     if matches!(
         format,
-        velk_base::target::Format::Pe | velk_base::target::Format::Coff
+        vlk_base::target::Format::Pe | vlk_base::target::Format::Coff
     ) {
         4
     } else {
@@ -72,8 +72,8 @@ pub(super) fn file_write_result(operation: Operation, written: bool, count: u64)
 
 const LIMIT: usize = crate::emulation::HEAP_SIZE as usize;
 
-pub(super) fn read_only_open_flags(isa: velk_base::target::Isa, flags: u32) -> bool {
-    let large_file = if isa == velk_base::target::Isa::Arm32 {
+pub(super) fn read_only_open_flags(isa: vlk_base::target::Isa, flags: u32) -> bool {
+    let large_file = if isa == vlk_base::target::Isa::Arm32 {
         1 << 17
     } else {
         1 << 15
@@ -215,7 +215,7 @@ impl<T: Clone> Files<T> {
         token: u64,
         standard: bool,
         mode: u32,
-        format: velk_base::target::Format,
+        format: vlk_base::target::Format,
     ) -> Result<u64, String> {
         if !standard && let Err(error) = self.stream(token) {
             return Err(error);
@@ -389,7 +389,7 @@ mod tests {
     }
     #[test]
     fn buffering_modes_follow_target_constants() {
-        use velk_base::target::Format;
+        use vlk_base::target::Format;
         for format in [Format::Elf, Format::MachO] {
             assert_eq!(default_buffering_mode(format), 2);
             for mode in 0..=2 {
@@ -440,7 +440,7 @@ mod tests {
 
     #[test]
     fn smt_complete_elements() {
-        use velk_smt::smt;
+        use vlk_smt::smt;
         if !smt::Proofs::available() {
             return;
         }

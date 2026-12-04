@@ -1,7 +1,7 @@
 use super::share;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, CallOutput, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::{CType, CallKind, Convention, Param};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, CallOutput, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::{CType, CallKind, Convention, Param};
 
 fn put(register: u16, offset: u64, width: u8) -> Stmt {
     Stmt::Store {
@@ -49,7 +49,7 @@ fn call(target: u64, arg: Expr) -> Stmt {
 }
 
 fn render(ir: &FunctionIr) -> String {
-    velk_render::render::render(ir, &[], &Default::default(), &[])
+    vlk_render::render::render(ir, &[], &Default::default(), &[])
 }
 
 #[test]
@@ -217,7 +217,7 @@ fn shared_printed_layout_compiles_and_preserves_byte_offsets() {
     first.blocks[0].stmts.pop();
     let mut source =
         String::from("#include <stdint.h>\n#include <stddef.h>\n#include <string.h>\n");
-    source.push_str(&velk_render::render::combine(&format!(
+    source.push_str(&vlk_render::render::combine(&format!(
         "{}{}",
         render(&first),
         render(&second)
@@ -231,13 +231,13 @@ fn shared_printed_layout_compiles_and_preserves_byte_offsets() {
     let mut independent = function(3, &[(0, 8), (8, 8)]);
     share(&mut [&mut independent], &[]);
     assert_eq!(first.structures[0].name, independent.structures[0].name);
-    source = velk_render::render::combine(&format!("{source}{}", render(&independent)));
+    source = vlk_render::render::combine(&format!("{source}{}", render(&independent)));
     source.push_str("\n_Static_assert(offsetof(struct S1_7, f_10) == 16, \"offset\");\nint main(void) {\nstruct S1_7 value; memset(&value, 0xa5, sizeof(value)); f1(&value); f2(&value);\nuint8_t expected[sizeof(value)]; memset(expected, 0xa5, sizeof(expected));\nuint32_t a=1, b=9, d=25; uint64_t c=17;\nmemcpy(expected, &a, 4); memcpy(expected+8, &b, 4); memcpy(expected+16, &c, 8); memcpy(expected+24, &d, 4);\nreturn memcmp(&value, expected, sizeof(value)) != 0; }\n");
     let source = source.replace(
         "struct S1_7",
         &format!("struct {}", first.structures[0].name),
     );
-    compile_and_run(&source, &["-std=c11", "-Werror"], "velk-shared-structures");
+    compile_and_run(&source, &["-std=c11", "-Werror"], "vlk-shared-structures");
 }
 
 #[test]
@@ -447,7 +447,7 @@ fn shared_array_fields_compile_and_match_byte_stores_on_many_elements() {
     first.blocks[0].stmts.pop();
     let mut source =
         String::from("#include <stdint.h>\n#include <stddef.h>\n#include <string.h>\n");
-    source.push_str(&velk_render::render::combine(&format!(
+    source.push_str(&vlk_render::render::combine(&format!(
         "{}{}",
         render(&first),
         render(&second)
@@ -466,7 +466,7 @@ fn shared_array_fields_compile_and_match_byte_stores_on_many_elements() {
     compile_and_run(
         &source,
         &["-std=c11", "-O2", "-Werror"],
-        "velk-shared-arrays",
+        "vlk-shared-arrays",
     );
 }
 
@@ -486,7 +486,7 @@ fn two_single_indexed_fields_establish_a_shared_array() {
 
 #[test]
 fn smt_shared_array_scales_preserve_addresses() {
-    use velk_smt::smt::{Proofs, raw_bin};
+    use vlk_smt::smt::{Proofs, raw_bin};
 
     if !Proofs::available() {
         return;
@@ -557,7 +557,7 @@ fn partial_array_layouts_follow_x86_64_and_aarch64_argument_registers() {
             }
             for stmt in ir.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
                 for value in stmt.operands_mut() {
-                    velk_ir::ir::visit::rename_registers(value, &renamed);
+                    vlk_ir::ir::visit::rename_registers(value, &renamed);
                 }
                 if let Stmt::Call {
                     convention: current,
@@ -613,7 +613,7 @@ fn adding_fields_keeps_the_tag_and_combined_declarations_are_distinct() {
     assert_eq!(partial.structures[0].name, "S1");
     assert_eq!(partial.structures[0].name, first.structures[0].name);
     assert_eq!(first.structures[0].name, last.structures[0].name);
-    let code = velk_render::render::combine(&format!("{}{}", render(&partial), render(&last)));
+    let code = vlk_render::render::combine(&format!("{}{}", render(&partial), render(&last)));
     assert!(
         code.contains(&format!("struct {} {{", partial.structures[0].name)),
         "{code}"
@@ -636,7 +636,7 @@ fn numbering_follows_addresses_and_skips_declared_tags() {
     assert_eq!(render(&second), render(&reversed_second));
     for name in ["struct S1", "union S1"] {
         let mut declared = function(3, &[(0, 4), (8, 4)]);
-        declared.definitions.push(velk_types::types::Definition {
+        declared.definitions.push(vlk_types::types::Definition {
             name: name.into(),
             members: vec!["int value;".into()],
             fields: vec!["value".into()],
@@ -797,7 +797,7 @@ fn shared_loaded_pointer_fields_compile_and_preserve_memory() {
         compile_and_run(
             &source,
             &["-std=c11", "-O2", "-Werror"],
-            "velk-loaded-fields",
+            "vlk-loaded-fields",
         );
     }
 }
@@ -843,7 +843,7 @@ fn a_stored_pointer_carries_its_layout_to_a_field_load() {
     compile_and_run(
         &source,
         &["-std=c11", "-O2", "-Werror"],
-        "velk-stored-fields",
+        "vlk-stored-fields",
     );
 }
 
@@ -889,12 +889,12 @@ fn field_loads_through_a_whole_pointer_copy_share_their_layout() {
 fn distinct_recovered_layouts_with_the_same_tag_compile_together() {
     for tag in ["parse_s1", "parse_a0", "Socket_s1"] {
         let first = format!(
-            "/* velk prelude */\nstruct {tag} {{ uint32_t f_0; }};\n/* end velk prelude */\nuint32_t first(void) {{ struct {tag} value = {{7}}; return value.f_0; }}\n"
+            "/* vlk prelude */\nstruct {tag} {{ uint32_t f_0; }};\n/* end vlk prelude */\nuint32_t first(void) {{ struct {tag} value = {{7}}; return value.f_0; }}\n"
         );
         let second = format!(
-            "/* velk prelude */\nstruct {tag} {{ uint64_t f_8; }};\n/* end velk prelude */\nuint64_t second(void) {{ struct {tag} value = {{11}}; return value.f_8; }}\n"
+            "/* vlk prelude */\nstruct {tag} {{ uint64_t f_8; }};\n/* end vlk prelude */\nuint64_t second(void) {{ struct {tag} value = {{11}}; return value.f_8; }}\n"
         );
-        let code = velk_render::render::combine(&format!("{first}{second}"));
+        let code = vlk_render::render::combine(&format!("{first}{second}"));
         assert_eq!(
             code.matches(&format!("struct {tag} {{")).count(),
             1,
@@ -906,7 +906,7 @@ fn distinct_recovered_layouts_with_the_same_tag_compile_together() {
         compile_and_run(
             &source,
             &["-std=c11", "-O2", "-Werror"],
-            "velk-structure-tags",
+            "vlk-structure-tags",
         );
     }
 }

@@ -1,5 +1,5 @@
 use super::expr::{Ctx, render_expr};
-use velk_ir::ir::{Expr, MachineInstruction, RegRef};
+use vlk_ir::ir::{Expr, MachineInstruction, RegRef};
 
 fn expected_in_output(inputs: &[Expr], outputs: &[RegRef], width: u8, ctx: &Ctx<'_>) -> bool {
     let [result] = outputs else {
@@ -8,7 +8,7 @@ fn expected_in_output(inputs: &[Expr], outputs: &[RegRef], width: u8, ctx: &Ctx<
     let Some(declared) = ctx.declared.get(&result.index) else {
         return false;
     };
-    if !velk_ir::ir::is_temp(result.index)
+    if !vlk_ir::ir::is_temp(result.index)
         || result.width != width.saturating_mul(8)
         || !declared.integer
         || declared.signed
@@ -18,7 +18,7 @@ fn expected_in_output(inputs: &[Expr], outputs: &[RegRef], width: u8, ctx: &Ctx<
     }
     let mut reads = std::collections::HashSet::new();
     for input in inputs {
-        velk_ir::ir::visit::collect_reads(input, &mut reads);
+        vlk_ir::ir::visit::collect_reads(input, &mut reads);
     }
     !reads.contains(&result.index)
 }
@@ -282,12 +282,12 @@ fn render_inner(
 }
 
 pub(super) fn in_condition(
-    stmt: &velk_ir::ir::Stmt,
+    stmt: &vlk_ir::ir::Stmt,
     next: &super::Node,
     depth: usize,
     ctx: &Ctx<'_>,
 ) -> Option<String> {
-    use velk_ir::ir::{AtomicOp, Cond, MachineInstruction, Stmt};
+    use vlk_ir::ir::{AtomicOp, Cond, MachineInstruction, Stmt};
     let Stmt::Machine {
         instruction: instruction @ MachineInstruction::Atomic { op, width, .. },
         inputs,
@@ -300,7 +300,7 @@ pub(super) fn in_condition(
     let [result] = outputs.as_slice() else {
         return None;
     };
-    if !velk_ir::ir::is_temp(result.index) {
+    if !vlk_ir::ir::is_temp(result.index) {
         return None;
     }
     let super::Node::If {
@@ -414,7 +414,7 @@ fn render_atomic(
     };
     let input = |index| render_expr(&inputs[index], ctx);
     let output = |index: usize| ctx.register(outputs[index].index, outputs[index].width);
-    use velk_ir::ir::{AtomicOp, Ordering};
+    use vlk_ir::ir::{AtomicOp, Ordering};
     let ty = match width {
         1 => "uint8_t",
         2 => "uint16_t",
@@ -424,7 +424,7 @@ fn render_atomic(
     };
     let ptr = if super::expr::print(&inputs[0], ctx, 64).is_pointer()
         && crate::render::naming::pointer_target(&inputs[0], ctx)
-            == Some(velk_types::types::CType::int(width, false))
+            == Some(vlk_types::types::CType::int(width, false))
     {
         input(0)
     } else if let Some(member) = crate::render::naming::member_access(&inputs[0], width, ctx)
@@ -433,7 +433,7 @@ fn render_atomic(
             .integer()
             .is_some_and(|(bits, _)| bits == u32::from(width) * 8)
     {
-        if member.ty == velk_types::types::CType::int(width, false) {
+        if member.ty == vlk_types::types::CType::int(width, false) {
             format!("&{}", member.text)
         } else {
             format!("({ty} *)&{}", member.text)

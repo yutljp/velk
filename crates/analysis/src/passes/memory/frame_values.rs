@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::passes::frame_slots::{block_entry_frame_offsets, frame_slot};
-use velk_ir::ir::{Expr, FunctionIr, Stmt};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt};
 
 type Values = Vec<(i64, u8, Expr)>;
 
@@ -11,7 +11,7 @@ pub(super) fn forward(ir: &mut FunctionIr) {
 }
 
 pub(super) fn promote(ir: &mut FunctionIr) {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if ir
         .blocks
         .iter()
@@ -66,19 +66,19 @@ struct FrameAccesses {
 }
 
 fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     if ir.blocks.is_empty() || super::frame_address_escapes(ir, sp) {
         return None;
     }
-    let reached = velk_ir::ir::cfg::reached(ir);
+    let reached = vlk_ir::ir::cfg::reached(ir);
     let frames = block_entry_frame_offsets(ir, sp);
-    let counts = velk_ir::ir::cfg::predecessor_counts(ir);
+    let counts = vlk_ir::ir::cfg::predecessor_counts(ir);
     let mut incoming = vec![Vec::new(); ir.blocks.len()];
     let mut positions = vec![Vec::new(); ir.blocks.len()];
     let mut accesses = Vec::new();
     for (index, block) in ir.blocks.iter().enumerate() {
         let edges =
-            velk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads);
+            vlk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads);
         if edges.unknown_normal || edges.unknown_exceptional || !edges.exceptional.is_empty() {
             return None;
         }
@@ -116,7 +116,7 @@ fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
             continue;
         }
         let edges =
-            velk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads);
+            vlk_ir::ir::cfg::block_successors_with_exceptions(&ir.blocks, index, &ir.landing_pads);
         let Some(mut frame) = frames[index] else {
             return None;
         };
@@ -143,10 +143,7 @@ fn validated_accesses(ir: &FunctionIr) -> Option<FrameAccesses> {
                     accesses.push((offset, end, width));
                 }
             }
-            if velk_ir::ir::visit::statement_registers(stmt)
-                .0
-                .contains(&sp)
-            {
+            if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) {
                 let Stmt::Assign { dest, value, .. } = stmt else {
                     return None;
                 };
@@ -286,7 +283,7 @@ fn forward_or_promote_frame_values(
             let comparison = match stmt {
                 Stmt::Brif { cond, lhs, rhs, .. } => Some((
                     *cond,
-                    velk_ir::ir::semantics::operand_width(lhs, rhs),
+                    vlk_ir::ir::semantics::operand_width(lhs, rhs),
                     lhs.clone(),
                     rhs.clone(),
                 )),
@@ -315,7 +312,7 @@ fn promote_slots(
     slots: &HashSet<(i64, u8)>,
     call_frames: &[Vec<Option<i64>>],
 ) -> bool {
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     // Unknown writes may reach the frame through an address we cannot resolve.
     if ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
         let mut loads = Vec::new();
@@ -332,12 +329,12 @@ fn promote_slots(
     }
     let mut used = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+        let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
         used.extend(writes);
         used.extend(reads);
     }
     let mut free =
-        (velk_ir::ir::TEMP_BASE..velk_ir::ir::VARIABLE_BASE).filter(|index| !used.contains(index));
+        (vlk_ir::ir::TEMP_BASE..vlk_ir::ir::VARIABLE_BASE).filter(|index| !used.contains(index));
     let mut selected = Vec::new();
     let mut ordered: Vec<_> = slots.iter().copied().collect();
     ordered.sort_unstable();
@@ -458,7 +455,7 @@ fn promote_slots(
                 })
             {
                 *stmt = Stmt::Assign {
-                    dest: velk_ir::ir::RegRef {
+                    dest: vlk_ir::ir::RegRef {
                         index: *register,
                         width: width.saturating_mul(8),
                     },
@@ -476,7 +473,7 @@ fn promote_slots(
             {
                 ir.value_types.insert(
                     *variable,
-                    velk_types::types::CType::Int {
+                    vlk_types::types::CType::Int {
                         bytes: *width,
                         signed: false,
                     },
@@ -488,7 +485,7 @@ fn promote_slots(
 }
 
 fn call_preserves_slot(ir: &FunctionIr, stmt: &Stmt, frame: i64, offset: i64, sp: u16) -> bool {
-    use velk_types::types::{CallKind, Convention};
+    use vlk_types::types::{CallKind, Convention};
     let Stmt::Call {
         kind,
         convention,
@@ -555,12 +552,12 @@ fn forward_value(expr: &mut Expr, pending: &[(u8, Expr, Expr)]) {
     let original = matches!(
         expr,
         Expr::Bin {
-            op: velk_ir::ir::BinOp::Sar | velk_ir::ir::BinOp::DivS | velk_ir::ir::BinOp::ModS,
+            op: vlk_ir::ir::BinOp::Sar | vlk_ir::ir::BinOp::DivS | vlk_ir::ir::BinOp::ModS,
             ..
         } | Expr::Select { .. }
     )
     .then(|| expr.clone());
-    for child in velk_ir::ir::visit::children_mut(expr) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
         forward_value(child, pending);
     }
     let Some(original) = original else { return };
@@ -573,8 +570,8 @@ fn forward_value(expr: &mut Expr, pending: &[(u8, Expr, Expr)]) {
                 ..
             },
         ) => {
-            velk_ir::ir::semantics::operand_width(lhs, rhs)
-                == velk_ir::ir::semantics::operand_width(after_lhs, after_rhs)
+            vlk_ir::ir::semantics::operand_width(lhs, rhs)
+                == vlk_ir::ir::semantics::operand_width(after_lhs, after_rhs)
         }
         (
             Expr::Select { cond, lhs, rhs, .. },
@@ -585,7 +582,7 @@ fn forward_value(expr: &mut Expr, pending: &[(u8, Expr, Expr)]) {
             },
         ) => crate::passes::copies::comparison_preserved(
             *cond,
-            velk_ir::ir::semantics::operand_width(lhs, rhs),
+            vlk_ir::ir::semantics::operand_width(lhs, rhs),
             after_lhs,
             after_rhs,
         ),
@@ -599,7 +596,7 @@ fn forward_value(expr: &mut Expr, pending: &[(u8, Expr, Expr)]) {
 pub(super) fn full_frame_register(expr: &Expr, sp: u16) -> bool {
     match expr {
         Expr::Reg { index, width } if *index == sp => *width == 64,
-        _ => velk_ir::ir::visit::children(expr)
+        _ => vlk_ir::ir::visit::children(expr)
             .into_iter()
             .all(|child| full_frame_register(child, sp)),
     }
@@ -617,9 +614,9 @@ fn transfer(stmt: &Stmt, frame: i64, sp: u16, slots: &HashSet<(i64, u8)>, values
         return;
     };
     let mut reads = HashSet::new();
-    velk_ir::ir::visit::collect_reads(value, &mut reads);
+    vlk_ir::ir::visit::collect_reads(value, &mut reads);
     if slots.contains(&(offset, *width))
-        && !velk_ir::ir::visit::reads_memory(value)
+        && !vlk_ir::ir::visit::reads_memory(value)
         && !reads.contains(&sp)
     {
         values.push((offset, *width, value.clone()));
@@ -631,8 +628,8 @@ fn invalidate(stmt: &Stmt, frame: i64, sp: u16, values: &mut Values) {
     match stmt {
         Stmt::Machine {
             instruction:
-                velk_ir::ir::MachineInstruction::ArmCacheZero
-                | velk_ir::ir::MachineInstruction::ArmExclusive { .. },
+                vlk_ir::ir::MachineInstruction::ArmCacheZero
+                | vlk_ir::ir::MachineInstruction::ArmExclusive { .. },
             ..
         } => values.clear(),
         Stmt::Call { .. } | Stmt::Unsupported { .. } => values.clear(),
@@ -651,10 +648,10 @@ fn invalidate(stmt: &Stmt, frame: i64, sp: u16, values: &mut Values) {
                         .is_some_and(|end| end <= 0)
                 });
             }
-            let writes = velk_ir::ir::visit::statement_registers(stmt).0;
+            let writes = vlk_ir::ir::visit::statement_registers(stmt).0;
             values.retain(|(_, _, value)| {
                 let mut reads = HashSet::new();
-                velk_ir::ir::visit::collect_reads(value, &mut reads);
+                vlk_ir::ir::visit::collect_reads(value, &mut reads);
                 writes.iter().all(|register| !reads.contains(register))
             });
         }

@@ -7,8 +7,8 @@ use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
-use velk::symbolic;
+use vlk::service::Binary;
+use vlk::symbolic;
 
 use super::matrix::Interfaces;
 use crate::common;
@@ -209,7 +209,7 @@ fn explored_inputs_replay_natively() {
         eprintln!("SKIP C++ exploration: z3 unavailable");
         return;
     }
-    let engine = velk::script::Engine::new().expect("JavaScript engine");
+    let engine = vlk::script::Engine::new().expect("JavaScript engine");
     for path in fixtures() {
         let binary = Binary::open(path).expect("C++ binary");
         let mut cases = vec![
@@ -240,7 +240,7 @@ fn explored_inputs_replay_natively() {
                 inputs.stdin
             );
             assert_eq!(replay.stdout, inputs.stdout);
-            let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--explore")
                 .arg(function)
                 .args([
@@ -258,7 +258,7 @@ fn explored_inputs_replay_natively() {
             replay_json(path, function, &cli);
             let script = engine.run(
                 &format!(
-                    "velk.open({}).explore({}, {})",
+                    "vlk.open({}).explore({}, {})",
                     json!(path),
                     json!(function),
                     options
@@ -268,7 +268,7 @@ fn explored_inputs_replay_natively() {
             assert!(script.error.is_none(), "{:?}", script.error);
             let script: Value = serde_json::from_str(&script.output).expect("JavaScript report");
             replay_json(path, function, &script);
-            let child = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let child = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--mcp")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -276,7 +276,7 @@ fn explored_inputs_replay_natively() {
                 .expect("MCP server");
             let output = common::mcp_request(
                 child,
-                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"velk_explore","arguments":{"path":path,"start":function,"options":options}}}),
+                &json!({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"vlk_explore","arguments":{"path":path,"start":function,"options":options}}}),
             );
             let response: Value = serde_json::from_slice(&output.stdout).expect("MCP JSON");
             assert_eq!(response["result"]["isError"], false, "{response}");

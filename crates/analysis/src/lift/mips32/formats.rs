@@ -1,14 +1,14 @@
 //! The arguments of a variadic call, counted from its format string.
 
-use velk_ir::ir::{Expr, Stmt};
-use velk_types::types::Convention;
+use vlk_ir::ir::{Expr, Stmt};
+use vlk_types::types::Convention;
 
 use crate::lift::{Summaries, arguments};
 
 /// Gives a call to a function that names `named` arguments and takes
 /// further ones as many as the format at `address` asks for.
 pub(super) fn count_from_format(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     made: &mut Stmt,
     named: usize,
     address: Option<u32>,
@@ -37,7 +37,7 @@ pub(super) fn count_from_format(
 /// format asks for, where the statements before it in the block set the
 /// format's address whole.
 pub(crate) fn count_from_block_format(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     summaries: Summaries<'_>,
     before: &[Stmt],
     made: &mut Stmt,
@@ -61,7 +61,7 @@ pub(crate) fn count_from_block_format(
 /// Gives a direct call the arguments its format asks for, where `held`
 /// gives the address the format's register holds at the call.
 pub(in crate::lift) fn count_format(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     summaries: Summaries<'_>,
     made: &mut Stmt,
     held: impl Fn(u16) -> Option<u64>,
@@ -93,7 +93,7 @@ fn left_in(stmts: &[Stmt], register: u16) -> Option<u32> {
             ..
         } if dest.index == register => u32::try_from(*value).ok(),
         other
-            if velk_ir::ir::visit::statement_registers(other)
+            if vlk_ir::ir::visit::statement_registers(other)
                 .0
                 .contains(&register) =>
         {
@@ -116,10 +116,10 @@ const COPIED: usize = 24;
 /// with no way in is removed. `kept` names the blocks reached in ways the
 /// statements do not show.
 pub(in crate::lift) fn split_shared_calls(
-    image: &velk_loader::loader::Image,
+    image: &vlk_loader::loader::Image,
     summaries: Summaries<'_>,
     kept: &std::collections::HashSet<u64>,
-    blocks: &mut Vec<velk_ir::ir::Block>,
+    blocks: &mut Vec<vlk_ir::ir::Block>,
 ) {
     let mut index = 1;
     while index < blocks.len() {
@@ -152,7 +152,7 @@ pub(in crate::lift) fn split_shared_calls(
         let Some((at, register)) = call.filter(|(at, register)| {
             ends && shared.stmts.len() <= COPIED
                 && !shared.stmts[..*at].iter().any(|stmt| {
-                    velk_ir::ir::visit::statement_registers(stmt)
+                    vlk_ir::ir::visit::statement_registers(stmt)
                         .0
                         .contains(register)
                 })
@@ -161,7 +161,7 @@ pub(in crate::lift) fn split_shared_calls(
             continue;
         };
         let start = shared.start;
-        let jumps_here = |block: &velk_ir::ir::Block| matches!(block.stmts.last(), Some(Stmt::Br { target: Some(target), .. }) if *target == start);
+        let jumps_here = |block: &vlk_ir::ir::Block| matches!(block.stmts.last(), Some(Stmt::Br { target: Some(target), .. }) if *target == start);
         // The blocks that set a format and jump here, with the format.
         let setting: Vec<(usize, u32)> = blocks
             .iter()
@@ -222,10 +222,10 @@ mod tests {
     use std::collections::HashSet;
 
     use super::split_shared_calls;
-    use velk_base::target::Isa;
-    use velk_ir::ir::{Block, Cond, Expr, RegRef, Stmt};
-    use velk_loader::loader::{Image, Summary};
-    use velk_types::types::{CallKind, Convention};
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::{Block, Cond, Expr, RegRef, Stmt};
+    use vlk_loader::loader::{Image, Summary};
+    use vlk_types::types::{CallKind, Convention};
 
     const START: u64 = 0x1000;
     const CALLEE: u64 = 0x2000;
@@ -262,7 +262,7 @@ mod tests {
 
     fn returns() -> Stmt {
         Stmt::Ret {
-            value: Expr::reg(velk_arch::arch::RETURN, 32),
+            value: Expr::reg(vlk_arch::arch::RETURN, 32),
             at: None,
         }
     }

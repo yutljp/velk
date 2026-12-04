@@ -4,12 +4,12 @@ use std::collections::HashSet;
 
 use crate::render::expr::Ctx;
 use crate::render::structure::Node;
-use velk_ir::ir::visit;
-use velk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
-use velk_types::types::CType;
+use vlk_ir::ir::visit;
+use vlk_ir::ir::{BinOp, Expr, FunctionIr, RegRef, Stmt, VARIABLE_BASE};
+use vlk_types::types::CType;
 
 pub(in crate::render) fn fold(ir: &FunctionIr, nodes: &mut Vec<Node>, ctx: &Ctx<'_>) -> bool {
-    if ir.blocks.iter().any(velk_ir::ir::cfg::opaque)
+    if ir.blocks.iter().any(vlk_ir::ir::cfg::opaque)
         || ir
             .params
             .iter()
@@ -65,7 +65,7 @@ fn walk(nodes: &mut Vec<Node>, ctx: &Ctx<'_>, once: &HashSet<u16>) -> bool {
             || !supported_width
             || !plain_register(dest.index, ctx)
             || !once.contains(&dest.index)
-            || velk_analysis::passes::copies::expr_size(value) > 8
+            || vlk_analysis::passes::copies::expr_size(value) > 8
         {
             index += 1;
             continue;
@@ -90,13 +90,13 @@ fn walk(nodes: &mut Vec<Node>, ctx: &Ctx<'_>, once: &HashSet<u16>) -> bool {
         } else {
             (same_type_copy(dest.index, value, ctx)
                 || unsigned_register(dest.index, ctx) && unsigned_value(value, ctx))
-                && velk_analysis::passes::read_once::substitute(&mut consumer, *dest, value)
+                && vlk_analysis::passes::read_once::substitute(&mut consumer, *dest, value)
         };
         if !replaced
             || consumer
                 .operands()
                 .into_iter()
-                .any(|value| velk_analysis::passes::copies::expr_size(value) > 16)
+                .any(|value| vlk_analysis::passes::copies::expr_size(value) > 16)
         {
             index += 1;
             continue;
@@ -123,8 +123,8 @@ fn load_into_store(stmt: &mut Stmt, dest: RegRef, load: &Expr, ctx: &Ctx<'_>) ->
         || !matches!(width, 1 | 2 | 4 | 8)
         || (!lossless && u32::from(dest.width.min(*read)) < u32::from(*width) * 8)
         || !ctx.declared.get(index).is_some_and(|ty| ty.integer)
-        || velk_ir::ir::visit::reads_memory(addr)
-        || velk_ir::ir::visit::faults(addr)
+        || vlk_ir::ir::visit::reads_memory(addr)
+        || vlk_ir::ir::visit::faults(addr)
     {
         return false;
     }

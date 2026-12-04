@@ -13,7 +13,7 @@ pub fn function_types(image: &Image, address: u64) -> Option<FunctionTypes> {
     if types.abi_profile.is_ok() {
         return Some(types);
     }
-    let Ok(profile) = velk_types::types::abi::profile(image.isa, image.format) else {
+    let Ok(profile) = vlk_types::types::abi::profile(image.isa, image.format) else {
         return None;
     };
     let Ok(dwarf) = Dwarf::load(|id| -> Result<EndianSlice<'_, RunTimeEndian>, ()> {

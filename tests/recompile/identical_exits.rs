@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::RegRef;
+use vlk::ir::RegRef;
 
 #[test]
 fn printed_terminal_guards_keep_error_payloads_and_short_circuit_reads() {
@@ -119,7 +119,7 @@ fn printed_terminal_guards_keep_error_payloads_and_short_circuit_reads() {
 #[test]
 fn printed_identical_exits_preserve_constants_and_store_order() {
     let arguments = Convention::SysV.arguments();
-    let variable = velk::ir::VARIABLE_BASE;
+    let variable = vlk::ir::VARIABLE_BASE;
     let pointer = Expr::reg(arguments[0], 64);
     let input = Expr::reg(arguments[1], 64);
     let load = Expr::Load {
@@ -254,7 +254,7 @@ fn printed_identical_exits_preserve_constants_and_store_order() {
 #[test]
 fn shared_width_errors_preserve_cursor_and_truncation() {
     let arguments = Convention::SysV.arguments();
-    let variable = velk::ir::VARIABLE_BASE;
+    let variable = vlk::ir::VARIABLE_BASE;
     let pointer = Expr::reg(arguments[0], 64);
     let width = Expr::reg(arguments[1], 64);
     let length = Expr::reg(arguments[2], 64);
@@ -369,7 +369,7 @@ fn shared_width_errors_preserve_cursor_and_truncation() {
 #[test]
 fn shared_prefix_preserves_branch_input() {
     let argument = Convention::SysV.arguments()[0];
-    let variable = velk::ir::VARIABLE_BASE;
+    let variable = vlk::ir::VARIABLE_BASE;
     for destination in [variable, argument] {
         let mut ir = synthetic_ir(
             "shared_prefix",
@@ -431,7 +431,7 @@ fn shared_prefix_preserves_branch_input() {
 #[test]
 fn shared_decoder_errors_preserve_all_switch_exits_and_cursor() {
     let arguments = Convention::SysV.arguments();
-    let error = velk::ir::VARIABLE_BASE;
+    let error = vlk::ir::VARIABLE_BASE;
     let detail = error + 1;
     let pointer = Expr::reg(arguments[0], 64);
     let mut ir = synthetic_ir(

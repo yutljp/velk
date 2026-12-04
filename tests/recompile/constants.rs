@@ -140,7 +140,7 @@ fn writable_printable_bytes_keep_their_storage() {
         .0;
     let mut analysis = binary.analysis(address, None).unwrap().clone();
     analysis.ir.name = Some("printed_update".into());
-    let code = velk::render::render(&analysis.ir, &analysis.references, &Default::default(), &[]);
+    let code = vlk::render::render(&analysis.ir, &analysis.references, &Default::default(), &[]);
     assert!(!code.contains("\"hhhhhhhh\""), "{code}");
     let mut code = code;
     for offset in (0..128).rev() {
@@ -290,7 +290,7 @@ fn printed_partial_writes_drop_unobserved_constant_upper_bits() {
         CType::U64,
         vec![
             Stmt::Assign {
-                dest: velk::ir::RegRef {
+                dest: vlk::ir::RegRef {
                     index: 40,
                     width: 64,
                 },
@@ -311,7 +311,7 @@ fn printed_partial_writes_drop_unobserved_constant_upper_bits() {
         ],
     );
     let original = ir.clone();
-    velk::ssa::narrow_partial_writes(&mut ir);
+    vlk::ssa::narrow_partial_writes(&mut ir);
     let mut candidate = printed_candidate(
         ir,
         [0, 1, 255, 256, 65535, u64::MAX]

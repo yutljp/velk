@@ -5,7 +5,7 @@ use iced_x86::{Decoder, DecoderOptions, FlowControl, InstructionInfoFactory, Mne
 use yaxpeax_arm::armv8::a64;
 
 use super::{Body, ConstantRead, DirectCall, MAX_BYTES, MIN_BYTES, MIN_NAMED_BYTES};
-use velk_base::target::Isa;
+use vlk_base::target::Isa;
 
 mod arm32;
 
@@ -97,7 +97,7 @@ fn x86(
 ) -> Result<(), &'static str> {
     let end = addr + bytes.len() as u64;
     let mut decoder = Decoder::with_ip(
-        velk_arch::arch::x86::bits(isa),
+        vlk_arch::arch::x86::bits(isa),
         bytes,
         addr,
         DecoderOptions::NONE,

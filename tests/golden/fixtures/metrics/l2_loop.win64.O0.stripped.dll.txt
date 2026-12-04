@@ -3,15 +3,15 @@
 0x180001050 51 - unwind,prologue
 0x180001090 94 - unwind,prologue
 0x1800010f0 97 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 extern uint32_t g_180003000; /* address: 0x180003000 */
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x180001000 -
 -- decompile
-/* velk pseudo-C: sub_180001000 @ 0x180001000 */
+/* vlk pseudo-C: sub_180001000 @ 0x180001000 */
 /* ref: 0x180003000 .data */
 int32_t sub_180001000(int32_t a0) {
     uint32_t result; /* [sp-8] */
@@ -48,7 +48,7 @@ fn <unnamed> @ 0x180001000 (size 80)
 
 == 0x180001050 -
 -- decompile
-/* velk pseudo-C: sub_180001050 @ 0x180001050 */
+/* vlk pseudo-C: sub_180001050 @ 0x180001050 */
 /* ref: 0x180003000 .data */
 int32_t sub_180001050(int32_t a0) {
     int32_t local_0; /* [sp-4] */
@@ -84,7 +84,7 @@ fn <unnamed> @ 0x180001050 (size 51)
 
 == 0x180001090 -
 -- decompile
-/* velk pseudo-C: sub_180001090 @ 0x180001090 */
+/* vlk pseudo-C: sub_180001090 @ 0x180001090 */
 /* ref: 0x180003000 .data */
 int32_t sub_180001090(int32_t a0) {
     uint32_t result; /* [sp-8] */
@@ -128,7 +128,7 @@ fn <unnamed> @ 0x180001090 (size 94)
 
 == 0x1800010f0 -
 -- decompile
-/* velk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
+/* vlk pseudo-C: sub_1800010f0 @ 0x1800010f0 */
 int32_t sub_1800010f0(uint32_t *a0, int32_t a1, int32_t a2) {
     int32_t i; /* [sp-1c] */
 

@@ -7,14 +7,14 @@ fn a_flagless_check_bounds_the_table() {
         start: 0x1000,
         stmts: vec![
             Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+                dest: vlk_ir::ir::RegRef {
                     index: 0,
                     width: 64,
                 },
                 value: Expr::bin(
                     BinOp::And,
                     Expr::Select {
-                        cond: velk_ir::ir::Cond::Cc,
+                        cond: vlk_ir::ir::Cond::Cc,
                         lhs: Box::new(Expr::reg(3, 32)),
                         rhs: Box::new(limit),
                         then: Box::new(Expr::Const(then)),
@@ -25,7 +25,7 @@ fn a_flagless_check_bounds_the_table() {
                 at: None,
             },
             Stmt::Brif {
-                cond: velk_ir::ir::Cond::Eq,
+                cond: vlk_ir::ir::Cond::Eq,
                 lhs: Expr::reg(0, 32),
                 rhs: Expr::Const(0),
                 target: 0x2000,
@@ -49,7 +49,7 @@ fn a_flagless_check_bounds_the_table() {
 fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {
     const WORD: u64 = 0xffff_ffff;
     let assign = |register: u16, value: Expr| Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: register,
             width: 64,
         },
@@ -101,7 +101,7 @@ fn a_table_address_plus_an_index_is_held_until_a_register_of_it_is_written() {
     let kept = held(Vec::new(), Some(&table));
     let sum = kept.get(&21).expect("the sum");
     let mut read = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(sum, &mut read);
+    vlk_ir::ir::visit::collect_reads(sum, &mut read);
     assert_eq!(read, std::collections::HashSet::from([22]));
     // A write of the index ends it.
     assert!(!held(vec![assign(22, Expr::Const(1))], Some(&table)).contains_key(&21));
@@ -116,8 +116,8 @@ fn absolute32_entries_are_unsigned_and_checked() {
     let start = 0x8000_0000u64;
     let mut bytes = vec![0; 40];
     bytes[16..20].copy_from_slice(&((start + 32) as u32).to_le_bytes());
-    let program = velk_program::program::Program::new(Image::from_code(
-        velk_base::target::Isa::I386,
+    let program = vlk_program::program::Program::new(Image::from_code(
+        vlk_base::target::Isa::I386,
         start,
         bytes,
     ));
@@ -178,8 +178,8 @@ fn offsets_added_in_32_bits_reach_cases_on_either_side_of_the_table() {
     }
     // What follows the table reads as an offset far outside the code.
     bytes[20..24].copy_from_slice(&0xe59f_0430u32.to_le_bytes());
-    let program = velk_program::program::Program::new(Image::from_code(
-        velk_base::target::Isa::Arm32,
+    let program = vlk_program::program::Program::new(Image::from_code(
+        vlk_base::target::Isa::Arm32,
         start,
         bytes,
     ));
@@ -220,8 +220,8 @@ fn an_index_scaled_by_a_shift_up_and_a_shorter_shift_down_counts_entries() {
         let offset = (case as u32).wrapping_sub(table as u32);
         bytes[64 + position * 4..68 + position * 4].copy_from_slice(&offset.to_le_bytes());
     }
-    let mut program = velk_program::program::Program::new(Image::from_code(
-        velk_base::target::Isa::RiscV64,
+    let mut program = vlk_program::program::Program::new(Image::from_code(
+        vlk_base::target::Isa::RiscV64,
         start,
         bytes,
     ));
@@ -243,7 +243,7 @@ fn an_index_scaled_by_a_shift_up_and_a_shorter_shift_down_counts_entries() {
     let check = Block {
         start,
         stmts: vec![Stmt::Brif {
-            cond: velk_ir::ir::Cond::Cc,
+            cond: vlk_ir::ir::Cond::Cc,
             lhs: Expr::Const(3),
             rhs: Expr::reg(0, 64),
             target: start + 40,
@@ -277,8 +277,8 @@ fn a_byte_table_ends_at_its_first_case_and_at_a_case_inside_itself() {
     let byte_table = |entries: &[u8]| {
         let mut bytes = vec![0xff; 64];
         bytes[4..4 + entries.len()].copy_from_slice(entries);
-        let program = velk_program::program::Program::new(Image::from_code(
-            velk_base::target::Isa::Arm32,
+        let program = vlk_program::program::Program::new(Image::from_code(
+            vlk_base::target::Isa::Arm32,
             start,
             bytes,
         ));
@@ -338,7 +338,7 @@ fn bounds_checks_with_extreme_constants_do_not_overflow() {
             at: None,
         }],
     };
-    let check = |op, offset, limit| check_at(velk_ir::ir::Cond::Hi, 64, op, offset, limit);
+    let check = |op, offset, limit| check_at(vlk_ir::ir::Cond::Hi, 64, op, offset, limit);
     let counted = |block| {
         let bound = bound(&block).unwrap();
         (bound.count, bound.minimum)
@@ -349,17 +349,17 @@ fn bounds_checks_with_extreme_constants_do_not_overflow() {
     assert_eq!(case_value(i64::MAX, 2), i64::MIN + 1);
     // `x >= 6` takes the default, so six cases pass; `x > 6` passes seven.
     assert_eq!(
-        counted(check_at(velk_ir::ir::Cond::Cs, 64, BinOp::Sub, 5, 6)),
+        counted(check_at(vlk_ir::ir::Cond::Cs, 64, BinOp::Sub, 5, 6)),
         (6, 5)
     );
     assert_eq!(
-        counted(check_at(velk_ir::ir::Cond::Hi, 64, BinOp::Sub, 5, 6)),
+        counted(check_at(vlk_ir::ir::Cond::Hi, 64, BinOp::Sub, 5, 6)),
         (7, 5)
     );
     // A 32-bit check counts at its own width.
     assert_eq!(
         counted(check_at(
-            velk_ir::ir::Cond::Hi,
+            vlk_ir::ir::Cond::Hi,
             32,
             BinOp::Sub,
             5,
@@ -377,17 +377,17 @@ fn bounds_checks_with_extreme_constants_do_not_overflow() {
 #[test]
 fn direct_control_flow_does_not_scan_table_addresses() {
     for isa in [
-        velk_base::target::Isa::X86_64,
-        velk_base::target::Isa::AArch64,
-        velk_base::target::Isa::I386,
-        velk_base::target::Isa::Arm32,
+        vlk_base::target::Isa::X86_64,
+        vlk_base::target::Isa::AArch64,
+        vlk_base::target::Isa::I386,
+        vlk_base::target::Isa::Arm32,
     ] {
-        let program = velk_program::program::Program::new(Image::from_code(isa, 0, Vec::new()));
+        let program = vlk_program::program::Program::new(Image::from_code(isa, 0, Vec::new()));
         let blocks = vec![
             Block {
                 start: 0,
                 stmts: vec![Stmt::Brif {
-                    cond: velk_ir::ir::Cond::Eq,
+                    cond: vlk_ir::ir::Cond::Eq,
                     lhs: Expr::reg(0, 32),
                     rhs: Expr::Const(0),
                     target: 8,

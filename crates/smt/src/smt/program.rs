@@ -2,7 +2,7 @@
 
 use super::{Proofs, Value, condition, constant, low, memory_value};
 use std::collections::BTreeMap;
-use velk_ir::ir::{FunctionIr, Stmt};
+use vlk_ir::ir::{FunctionIr, Stmt};
 
 #[derive(Clone)]
 struct State {
@@ -79,7 +79,7 @@ fn execute(ir: &FunctionIr, block: usize, mut state: State, mut path: Vec<usize>
                     *cond,
                     &a.term,
                     &b.term,
-                    velk_ir::ir::semantics::operand_width(lhs, rhs),
+                    vlk_ir::ir::semantics::operand_width(lhs, rhs),
                 );
                 state.defined = format!("(and {} {} {})", state.defined, a.defined, b.defined);
                 let then = execute(ir, target(*address), state.clone(), path.clone());

@@ -1,6 +1,6 @@
 # Go binaries
 
-velk reads the type information the Go runtime keeps in a binary and prints names for its
+vlk reads the type information the Go runtime keeps in a binary and prints names for its
 type descriptors and interface tables. Results of Go functions are described in [function signatures](CALLS.md).
 
 ## Type descriptors

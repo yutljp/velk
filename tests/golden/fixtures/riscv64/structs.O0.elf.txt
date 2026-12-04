@@ -7,16 +7,16 @@
 0x113b8 22 word_low_byte symtab,dwarf,unwind
 0x113ce 54 flags_level symtab,dwarf,unwind
 0x11404 46 flags_set_mode symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint8_t gap_0x0[0x8]; uint64_t f_8; int16_t f_10; };
 struct S2 { uint64_t f_0; uint64_t f_8; uint64_t f_10; uint64_t f_18; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x112b4 rect_area
 -- decompile
-/* velk pseudo-C: rect_area @ 0x112b4 */
+/* vlk pseudo-C: rect_area @ 0x112b4 */
 struct point { int x; int y; };
 struct rect { struct point min; struct point max; };
 int rect_area(struct rect *r) {
@@ -36,7 +36,7 @@ fn rect_area @ 0x112b4 (size 36)
 
 == 0x112d8 record_total
 -- decompile
-/* velk pseudo-C: record_total @ 0x112d8 */
+/* vlk pseudo-C: record_total @ 0x112d8 */
 long record_total(struct record *items, int n) {
     int64_t result; /* [sp-28] */
     int32_t i; /* [sp-2c] */
@@ -78,7 +78,7 @@ fn record_total @ 0x112d8 (size 80)
 
 == 0x11328 point_add
 -- decompile
-/* velk pseudo-C: point_add @ 0x11328 */
+/* vlk pseudo-C: point_add @ 0x11328 */
 uint32_t point_add(int32_t a0, int32_t a1) {
     return (uint64_t)(int32_t)(((uint64_t)a0 >> 32) + ((uint64_t)a1 >> 32)) << 32 | (int32_t)((uint32_t)a0 + a1);
 }
@@ -95,7 +95,7 @@ fn point_add @ 0x11328 (size 58)
 
 == 0x11362 big_make
 -- decompile
-/* velk pseudo-C: big_make @ 0x11362 */
+/* vlk pseudo-C: big_make @ 0x11362 */
 /* struct: a1 +0x0:uint64_t, +0x8:uint64_t, +0x10:uint64_t, +0x18:uint64_t */
 int64_t big_make(struct S2 *a0, int64_t a1) {
     int64_t local_0; /* [sp-20] */
@@ -129,7 +129,7 @@ fn big_make @ 0x11362 (size 52)
 
 == 0x11396 big_sum
 -- decompile
-/* velk pseudo-C: big_sum @ 0x11396 */
+/* vlk pseudo-C: big_sum @ 0x11396 */
 int64_t big_sum(struct S2 *a0) {
     return a0->f_0 + a0->f_8 + a0->f_10 + a0->f_18;
 }
@@ -147,7 +147,7 @@ fn big_sum @ 0x11396 (size 34)
 
 == 0x113b8 word_low_byte
 -- decompile
-/* velk pseudo-C: word_low_byte @ 0x113b8 */
+/* vlk pseudo-C: word_low_byte @ 0x113b8 */
 int32_t word_low_byte(int32_t a0) {
     return (uint8_t)a0;
 }
@@ -165,7 +165,7 @@ fn word_low_byte @ 0x113b8 (size 22)
 
 == 0x113ce flags_level
 -- decompile
-/* velk pseudo-C: flags_level @ 0x113ce */
+/* vlk pseudo-C: flags_level @ 0x113ce */
 int32_t flags_level(int32_t a0) {
     int32_t v1 = (uint8_t)a0;
     if ((v1 & 0x1) == 0) {
@@ -202,7 +202,7 @@ fn flags_level @ 0x113ce (size 54)
 
 == 0x11404 flags_set_mode
 -- decompile
-/* velk pseudo-C: flags_set_mode @ 0x11404 */
+/* vlk pseudo-C: flags_set_mode @ 0x11404 */
 /* struct: mode +0x0:uint8_t */
 void flags_set_mode(struct flags *f, unsigned int mode) {
     *(uint8_t *)(f) = *(uint8_t *)(f) & 0xf1 | (mode & 0x7) << 1;

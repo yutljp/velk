@@ -6,8 +6,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use velk_eval::eval;
-use velk_ir::ir::FunctionIr;
+use vlk_eval::eval;
+use vlk_ir::ir::FunctionIr;
 
 const PLATFORM: &str = "linux/riscv64";
 const SYSTEM: &str = "alpine:3.20";
@@ -336,7 +336,7 @@ fn instructions_match_riscv_linux() {
         String::from_utf8_lossy(&output.stderr)
     );
     assert_eq!(output.stdout.len(), size);
-    let program = velk_program::program::Program::new(crate::lift::load(&executable).unwrap());
+    let program = vlk_program::program::Program::new(crate::lift::load(&executable).unwrap());
     let (results, remainder) = output.stdout.as_chunks::<8>();
     assert!(remainder.is_empty());
     let mut results = results.iter();
@@ -369,7 +369,7 @@ fn instructions_match_riscv_linux() {
                 let registers = [
                     (0, left),
                     (1, right),
-                    (velk_arch::arch::riscv64::SP, 0x7fff_0000),
+                    (vlk_arch::arch::riscv64::SP, 0x7fff_0000),
                 ];
                 let same = |value: u64| match kind {
                     Kind::Integer => value == expected,

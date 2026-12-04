@@ -41,7 +41,7 @@ impl Runner<'_> {
                 let found = super::physical_registers(self.program.image.isa)
                     .into_iter()
                     .find(|&index| {
-                        velk_ir::ir::reg_name(self.program.image.isa, index, 64) == *name
+                        vlk_ir::ir::reg_name(self.program.image.isa, index, 64) == *name
                     });
                 let Some(index) = found else {
                     return Err(format!("unknown full register {name}"));
@@ -49,7 +49,7 @@ impl Runner<'_> {
                 match self
                     .register_fact(index, 64)
                     .ok()
-                    .and_then(velk_analysis::ssa::ranges::Fact::singleton)
+                    .and_then(vlk_analysis::ssa::ranges::Fact::singleton)
                 {
                     Some(value) => value,
                     None => return Err(format!("undefined register {name}")),
@@ -103,7 +103,7 @@ impl Runner<'_> {
                 }
             };
             results.push(ReadResult {
-                address: velk_base::addr::format(base),
+                address: vlk_base::addr::format(base),
                 bytes,
                 value,
             });

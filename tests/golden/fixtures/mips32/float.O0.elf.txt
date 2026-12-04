@@ -4,14 +4,14 @@
 0x2029c 56 truncate_to_int symtab,dwarf
 0x202d4 72 widen symtab,dwarf
 0x2031c 156 compare_doubles symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <math.h>
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 average
 -- decompile
-/* velk pseudo-C: average @ 0x20150 */
+/* vlk pseudo-C: average @ 0x20150 */
 double average(double *values, int n) {
     uint32_t local_0; /* [sp-c] */
     double local_1; /* [sp-18] */
@@ -63,7 +63,7 @@ fn average @ 0x20150 (size 252)
 
 == 0x2024c lerp
 -- decompile
-/* velk pseudo-C: lerp @ 0x2024c */
+/* vlk pseudo-C: lerp @ 0x2024c */
 float lerp(float a, float b, uint32_t t) {
     return (b - a) * ((union { uint32_t bits; float value; }){ .bits = t }).value + a;
 }
@@ -80,7 +80,7 @@ fn lerp @ 0x2024c (size 80)
 
 == 0x2029c truncate_to_int
 -- decompile
-/* velk pseudo-C: truncate_to_int @ 0x2029c */
+/* vlk pseudo-C: truncate_to_int @ 0x2029c */
 int truncate_to_int(double x) {
     return ((isunordered(x, x) | (x <= -2147483649.0)) != 0 ? 0x7fffffff : (int32_t)x);
 }
@@ -97,7 +97,7 @@ fn truncate_to_int @ 0x2029c (size 56)
 
 == 0x202d4 widen
 -- decompile
-/* velk pseudo-C: widen @ 0x202d4 */
+/* vlk pseudo-C: widen @ 0x202d4 */
 double widen(float x) {
     return x * 2.0;
 }
@@ -114,7 +114,7 @@ fn widen @ 0x202d4 (size 72)
 
 == 0x2031c compare_doubles
 -- decompile
-/* velk pseudo-C: compare_doubles @ 0x2031c */
+/* vlk pseudo-C: compare_doubles @ 0x2031c */
 int compare_doubles(double a, double b) {
     if (a < b) {
         return -1;

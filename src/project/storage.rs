@@ -15,7 +15,7 @@ static NEXT_TEMPORARY_FILE_ID: AtomicU64 = AtomicU64::new(0);
 #[must_use]
 pub fn path(binary: &Path) -> PathBuf {
     let mut name = binary.as_os_str().to_owned();
-    name.push(".velk.json");
+    name.push(".vlk.json");
     PathBuf::from(name)
 }
 

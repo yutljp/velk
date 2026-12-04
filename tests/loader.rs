@@ -3,7 +3,7 @@
 
 mod common;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 #[test]
 fn macho_function_starts_separate_adjacent_leaf_functions() {
@@ -15,7 +15,7 @@ fn macho_function_starts_separate_adjacent_leaf_functions() {
         assert!(
             first
                 .sources
-                .contains(&velk::loader::NameSource::FunctionStarts)
+                .contains(&vlk::loader::NameSource::FunctionStarts)
         );
         assert!(binary.image().functions.contains_key(&0x10002e66c));
         let code = binary.decompile(0x10002e658, None, None).unwrap();
@@ -59,7 +59,7 @@ fn debug_members_keep_their_declared_types_and_widths() {
             let binary = Binary::open(&common::fixtures_dir().join(&fixture))
                 .unwrap_or_else(|error| panic!("{fixture}: {error}"));
             let function = binary.find("rect_area").expect("rect_area");
-            let types = velk::loader::dwarf::function_types(binary.image(), function.addr)
+            let types = vlk::loader::dwarf::function_types(binary.image(), function.addr)
                 .expect("debug types");
             for (name, offset) in [("min.x", 0), ("min.y", 4), ("max.x", 8), ("max.y", 12)] {
                 let member = types
@@ -105,8 +105,8 @@ fn nested_debug_types_leave_later_members_with_their_parent() {
         let binary = Binary::open(&common::fixtures_dir().join(&fixture))
             .unwrap_or_else(|error| panic!("{fixture}: {error}"));
         let function = binary.find("read_outer").expect("read_outer");
-        let types = velk::loader::dwarf::function_types(binary.image(), function.addr)
-            .expect("debug types");
+        let types =
+            vlk::loader::dwarf::function_types(binary.image(), function.addr).expect("debug types");
         let member = |structure: &str, name: &str| {
             types
                 .members
@@ -121,7 +121,7 @@ fn nested_debug_types_leave_later_members_with_their_parent() {
         let next = member("outer", "next");
         assert_eq!(next.offset, 8, "{fixture}");
         assert_eq!(next.width, 8, "{fixture}");
-        let velk::types::CType::Pointer(target) = &next.ty else {
+        let vlk::types::CType::Pointer(target) = &next.ty else {
             panic!("{fixture}: next is not a pointer: {:?}", next.ty);
         };
         assert_eq!(target.integer(), Some((32, true)), "{fixture}");
@@ -159,7 +159,7 @@ fn file_metadata_does_not_occupy_virtual_memory() {
         assert!(image.section_at(0).is_none(), "{fixture}");
         assert!(image.read_vaddr(0, 1).is_none(), "{fixture}");
         assert!(
-            velk::render::data_ranges(image)
+            vlk::render::data_ranges(image)
                 .iter()
                 .all(|(start, _)| *start != 0),
             "{fixture}"
@@ -183,9 +183,7 @@ fn relocated_objects_keep_their_loaded_sections_at_zero() {
             .find(|section| section.name == ".data" && section.size > 0)
             .expect("loaded data");
         assert!(data_section.loaded, "{fixture}");
-        assert!(
-            velk::render::data_ranges(image).contains(&(data_section.vaddr, data_section.size))
-        );
+        assert!(vlk::render::data_ranges(image).contains(&(data_section.vaddr, data_section.size)));
     }
 }
 
@@ -265,7 +263,7 @@ fn a_section_past_the_address_space_is_left_out() {
         let mut bytes = std::fs::read(common::fixtures_dir().join(fixture)).expect("a fixture");
         place_section(&mut bytes, b".text", 0xffff_ffff_ffff_fff0);
         let path =
-            std::env::temp_dir().join(format!("velk-placed-{}-{fixture}", std::process::id()));
+            std::env::temp_dir().join(format!("vlk-placed-{}-{fixture}", std::process::id()));
         std::fs::write(&path, &bytes).expect("a scratch file");
         if let Ok(mut binary) = Binary::open(&path) {
             let addrs: Vec<u64> = binary.image().functions.keys().copied().collect();
@@ -491,7 +489,7 @@ fn macho_stubs_name_their_imports() {
 #[test]
 fn c_symbol_prefixes_depend_on_the_binary_format() {
     let path = common::fixtures_dir().join("arm64_macho.o");
-    let mut program = velk::program::Program::new(velk::lift::load(&path).unwrap());
+    let mut program = vlk::program::Program::new(vlk::lift::load(&path).unwrap());
     let address = program
         .image
         .functions
@@ -505,12 +503,12 @@ fn c_symbol_prefixes_depend_on_the_binary_format() {
         .data_symbols
         .insert(0x20000, "_object".to_owned());
     for (format, prefix) in [
-        (velk::target::Format::MachO, ""),
-        (velk::target::Format::Elf, "_"),
-        (velk::target::Format::Pe, "_"),
+        (vlk::target::Format::MachO, ""),
+        (vlk::target::Format::Elf, "_"),
+        (vlk::target::Format::Pe, "_"),
     ] {
         program.image.format = format;
-        let symbols = velk::render::callee_names(&program);
+        let symbols = vlk::render::callee_names(&program);
         assert_eq!(symbols.functions[&address], format!("{prefix}sum3"));
         assert_eq!(symbols.import_slots[&0x10000], format!("{prefix}memcpy"));
         assert_eq!(symbols.data[&0x20000], format!("{prefix}object"));

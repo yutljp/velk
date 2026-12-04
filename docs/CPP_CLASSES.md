@@ -1,8 +1,8 @@
 # C++ classes and exception tables
 
-Use `velk --classes app.elf` to list classes described by runtime type information (RTTI).
-The result is JSON. In JavaScript, `velk.open("app.elf").classes()` returns the same array.
-The MCP tool `velk_classes` takes `path` and an optional Mach-O `arch`, and `velk_run_script`
+Use `vlk --classes app.elf` to list classes described by runtime type information (RTTI).
+The result is JSON. In JavaScript, `vlk.open("app.elf").classes()` returns the same array.
+The MCP tool `vlk_classes` takes `path` and an optional Mach-O `arch`, and `vlk_run_script`
 can filter a large class list before returning it.
 
 ## Classes
@@ -45,7 +45,7 @@ indirect call.
 For example, the linked ELF fixture prints a typed `Multiple_vtable` member:
 
 ```sh
-velk -D tests/fixtures/cpp/rtti.debug.elf dispatch_multiple
+vlk -D tests/fixtures/cpp/rtti.debug.elf dispatch_multiple
 ```
 
 ## Exception tables

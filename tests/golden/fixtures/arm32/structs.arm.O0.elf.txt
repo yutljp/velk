@@ -7,15 +7,15 @@
 0x202d4 28 word_low_byte symtab,dwarf
 0x202f0 84 flags_level symtab,dwarf
 0x20344 60 flags_set_mode symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-uint64_t velk_entry_stack_pointer(void); /* target entry stack pointer */
-/* end velk prelude */
+uint64_t vlk_entry_stack_pointer(void); /* target entry stack pointer */
+/* end vlk prelude */
 
 == 0x2011c rect_area
 -- decompile
-/* velk pseudo-C: rect_area @ 0x2011c */
+/* vlk pseudo-C: rect_area @ 0x2011c */
 int rect_area(struct rect *r) {
     return (*(uint32_t *)((uint32_t)(uintptr_t)r + 8) - *(uint32_t *)((uint32_t)(uintptr_t)r)) * (*(uint32_t *)((uint32_t)(uintptr_t)r + 12) - *(uint32_t *)((uint32_t)(uintptr_t)r + 4));
 }
@@ -32,7 +32,7 @@ fn rect_area @ 0x2011c (size 68)
 
 == 0x20160 record_total
 -- decompile
-/* velk pseudo-C: record_total @ 0x20160 */
+/* vlk pseudo-C: record_total @ 0x20160 */
 int32_t record_total(struct record *items, int n) {
     uint32_t result; /* [sp-14] */
     int32_t i; /* [sp-18] */
@@ -67,9 +67,9 @@ fn record_total @ 0x20160 (size 144)
 
 == 0x201f0 point_add
 -- decompile
-/* velk pseudo-C: point_add @ 0x201f0 */
+/* vlk pseudo-C: point_add @ 0x201f0 */
 int32_t point_add(int32_t a0, int32_t a1, int32_t a2, uint32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v2;
 
@@ -113,9 +113,9 @@ fn point_add @ 0x201f0 (size 80)
 
 == 0x20240 big_make
 -- decompile
-/* velk pseudo-C: big_make @ 0x20240 */
+/* vlk pseudo-C: big_make @ 0x20240 */
 int32_t big_make(int32_t a0, int32_t a1) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v2;
 
@@ -157,9 +157,9 @@ fn big_make @ 0x20240 (size 84)
 
 == 0x20294 big_sum
 -- decompile
-/* velk pseudo-C: big_sum @ 0x20294 */
+/* vlk pseudo-C: big_sum @ 0x20294 */
 int32_t big_sum(int32_t a0, uint32_t a1, uint32_t a2, int32_t a3) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v1;
     uint32_t v4;
 
@@ -198,9 +198,9 @@ fn big_sum @ 0x20294 (size 64)
 
 == 0x202d4 word_low_byte
 -- decompile
-/* velk pseudo-C: word_low_byte @ 0x202d4 */
+/* vlk pseudo-C: word_low_byte @ 0x202d4 */
 int32_t word_low_byte(int32_t a0) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v2;
     uint32_t v3;
 
@@ -230,9 +230,9 @@ fn word_low_byte @ 0x202d4 (size 28)
 
 == 0x202f0 flags_level
 -- decompile
-/* velk pseudo-C: flags_level @ 0x202f0 */
+/* vlk pseudo-C: flags_level @ 0x202f0 */
 int32_t flags_level(int32_t a0) {
-    uint64_t sp = velk_entry_stack_pointer();
+    uint64_t sp = vlk_entry_stack_pointer();
     uint32_t v2;
     uint32_t v3;
 
@@ -277,7 +277,7 @@ fn flags_level @ 0x202f0 (size 84)
 
 == 0x20344 flags_set_mode
 -- decompile
-/* velk pseudo-C: flags_set_mode @ 0x20344 */
+/* vlk pseudo-C: flags_set_mode @ 0x20344 */
 void flags_set_mode(struct flags *f, unsigned int mode) {
     uintptr_t v2;
 

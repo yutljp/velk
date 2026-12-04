@@ -2,7 +2,7 @@ mod common;
 
 use std::process::Command;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 /// A direct call in an object file to a function another module defines
 /// is named by the symbol its relocation gives, on each architecture whose

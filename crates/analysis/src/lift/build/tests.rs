@@ -1,7 +1,7 @@
 use super::finish_instruction;
 use crate::lift::flags::Flags;
 use crate::lift::machine::{Emitter, Machine};
-use velk_ir::ir::{Expr, Stmt};
+use vlk_ir::ir::{Expr, Stmt};
 
 /// A lifter whose every instruction is the same: what it answers of it is
 /// set by the test.

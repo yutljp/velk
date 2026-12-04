@@ -7,13 +7,13 @@
 0x60 8 opaque_bits symtab,unwind
 0x68 16 opaque_fixed symtab,unwind
 0x78 24 variable_predicate symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 original
 -- decompile
-/* velk pseudo-C: original @ 0x0 */
+/* vlk pseudo-C: original @ 0x0 */
 int32_t original(uint32_t a0) {
     return a0 + 7;
 }
@@ -30,7 +30,7 @@ fn original @ 0x0 (size 8)
 
 == 0x8 original64
 -- decompile
-/* velk pseudo-C: original64 @ 0x8 */
+/* vlk pseudo-C: original64 @ 0x8 */
 int64_t original64(uint64_t a0) {
     return a0 + 7;
 }
@@ -47,7 +47,7 @@ fn original64 @ 0x8 (size 8)
 
 == 0x10 original_fixed
 -- decompile
-/* velk pseudo-C: original_fixed @ 0x10 */
+/* vlk pseudo-C: original_fixed @ 0x10 */
 int32_t original_fixed(uint32_t a0) {
     return a0 + ((a0 & 0x1) << 1) + 7;
 }
@@ -64,7 +64,7 @@ fn original_fixed @ 0x10 (size 16)
 
 == 0x20 opaque_parity
 -- decompile
-/* velk pseudo-C: opaque_parity @ 0x20 */
+/* vlk pseudo-C: opaque_parity @ 0x20 */
 int32_t opaque_parity(uint32_t a0) {
     return ((a0 * ~a0 & 0x1) == 0 ? 7 : 0xffffffed) + a0;
 }
@@ -81,7 +81,7 @@ fn opaque_parity @ 0x20 (size 32)
 
 == 0x40 opaque_parity64
 -- decompile
-/* velk pseudo-C: opaque_parity64 @ 0x40 */
+/* vlk pseudo-C: opaque_parity64 @ 0x40 */
 int64_t opaque_parity64(uint64_t a0) {
     return ((a0 * ~a0 & 0x1) == 0 ? 7 : -19) + a0;
 }
@@ -98,7 +98,7 @@ fn opaque_parity64 @ 0x40 (size 32)
 
 == 0x60 opaque_bits
 -- decompile
-/* velk pseudo-C: opaque_bits @ 0x60 */
+/* vlk pseudo-C: opaque_bits @ 0x60 */
 int32_t opaque_bits(uint32_t a0) {
     return a0 + 7;
 }
@@ -115,7 +115,7 @@ fn opaque_bits @ 0x60 (size 8)
 
 == 0x68 opaque_fixed
 -- decompile
-/* velk pseudo-C: opaque_fixed @ 0x68 */
+/* vlk pseudo-C: opaque_fixed @ 0x68 */
 int32_t opaque_fixed(uint32_t a0) {
     return a0 + ((a0 & 0x1) << 1) + 7;
 }
@@ -132,7 +132,7 @@ fn opaque_fixed @ 0x68 (size 16)
 
 == 0x78 variable_predicate
 -- decompile
-/* velk pseudo-C: variable_predicate @ 0x78 */
+/* vlk pseudo-C: variable_predicate @ 0x78 */
 int32_t variable_predicate(uint32_t a0) {
     return ((a0 & 0x1) == 0 ? 7 : 0xffffffed) + a0;
 }

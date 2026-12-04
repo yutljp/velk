@@ -8,7 +8,7 @@ use super::{
 /// xmm register clears the bits above it. None, with nothing lifted, for
 /// any other instruction.
 pub(super) fn lift_vector(lifter: &mut Lifter, ins: &Instruction) -> Option<()> {
-    use velk_arch::arch::x86::upper;
+    use vlk_arch::arch::x86::upper;
     let clear_upper = |lifter: &mut Lifter, slot: u16| {
         lifter.assign(upper(slot), 64, Expr::constant(0));
         lifter.assign(upper(slot) + 1, 64, Expr::constant(0));
@@ -16,13 +16,13 @@ pub(super) fn lift_vector(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
     match ins.mnemonic() {
         Mnemonic::Vzeroupper => {
             for register in 0..16 {
-                clear_upper(lifter, velk_arch::arch::x86::XMM0 + 2 * register);
+                clear_upper(lifter, vlk_arch::arch::x86::XMM0 + 2 * register);
             }
             return Some(());
         }
         Mnemonic::Vzeroall => {
             for register in 0..16 {
-                let slot = velk_arch::arch::x86::XMM0 + 2 * register;
+                let slot = vlk_arch::arch::x86::XMM0 + 2 * register;
                 lifter.assign(slot, 64, Expr::constant(0));
                 lifter.assign(slot + 1, 64, Expr::constant(0));
                 clear_upper(lifter, slot);
@@ -53,8 +53,8 @@ pub(super) fn lift_vector(lifter: &mut Lifter, ins: &Instruction) -> Option<()> 
 /// The ymm register's slots, lowest quarter first.
 fn ymm(reg: Register) -> Option<[u16; 4]> {
     (reg.is_ymm() && reg.number() < 16).then(|| {
-        let low = velk_arch::arch::x86::XMM0 + 2 * reg.number() as u16;
-        let high = velk_arch::arch::x86::upper(low);
+        let low = vlk_arch::arch::x86::XMM0 + 2 * reg.number() as u16;
+        let high = vlk_arch::arch::x86::upper(low);
         [low, low + 1, high, high + 1]
     })
 }

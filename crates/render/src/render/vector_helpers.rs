@@ -1,19 +1,19 @@
 //! C definitions for integer vector operations used by printed expressions.
 
 use std::collections::BTreeMap;
-use velk_ir::ir::{Expr, FunctionIr, LaneOp, Operation};
+use vlk_ir::ir::{Expr, FunctionIr, LaneOp, Operation};
 mod aes;
 
-pub(super) const VALUE_DEFINITION: &str = "struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };\n\n";
+pub(super) const VALUE_DEFINITION: &str = "struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };\n\n";
 
 pub(super) fn definitions(ir: &FunctionIr) -> String {
     fn collect(expr: &Expr, found: &mut BTreeMap<String, String>) {
         if let Expr::Apply { op, .. } = expr
             && let Some(body) = definition(*op)
         {
-            found.insert(velk_ir::ir::operation_name(*op), body);
+            found.insert(vlk_ir::ir::operation_name(*op), body);
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             collect(child, found);
         }
     }
@@ -30,7 +30,7 @@ fn definition(op: Operation) -> Option<String> {
     if let Operation::Aes { round, high } = op {
         return Some(aes::definition(round, high));
     }
-    let name = velk_ir::ir::operation_name(op);
+    let name = vlk_ir::ir::operation_name(op);
     let (bits, body) = match op {
         Operation::Lanes(LaneOp::Add, 64) => return None,
         Operation::Lanes(lane, bits) => {
@@ -73,7 +73,7 @@ fn definition(op: Operation) -> Option<String> {
     };
     let body = body.replace("BITS", &bits.to_string());
     Some(format!(
-        "#ifndef VELK_{name}\n#define VELK_{name}\nstatic inline uint64_t {name}({parameters}) {{\n    const uint64_t mask = UINT64_MAX >> {};\n    uint64_t out = 0;\n{body}    return out;\n}}\n#endif\n\n",
+        "#ifndef VLK_{name}\n#define VLK_{name}\nstatic inline uint64_t {name}({parameters}) {{\n    const uint64_t mask = UINT64_MAX >> {};\n    uint64_t out = 0;\n{body}    return out;\n}}\n#endif\n\n",
         64 - bits
     ))
 }

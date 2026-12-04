@@ -1,12 +1,12 @@
 use super::*;
 use crate::ir::{BinOp, Cond, Operation};
 use std::collections::HashSet;
-use velk_types::types::Precision;
+use vlk_types::types::Precision;
 
 #[test]
 fn asking_about_one_register_agrees_with_the_set_of_writes() {
-    let call = |convention: velk_types::types::Convention, clobbers| Stmt::Call {
-        kind: velk_types::types::CallKind::Invoke,
+    let call = |convention: vlk_types::types::Convention, clobbers| Stmt::Call {
+        kind: vlk_types::types::CallKind::Invoke,
         target: Some(0x1000),
         through: None,
         convention,
@@ -18,12 +18,12 @@ fn asking_about_one_register_agrees_with_the_set_of_writes() {
         via: None,
         at: None,
     };
-    let mut few = velk_types::types::Registers::default();
+    let mut few = vlk_types::types::Registers::default();
     for index in [0, 3, 19, 127] {
         few.insert(index);
     }
     let renamed = {
-        let mut stmt = call(velk_types::types::Convention::Aapcs64, None);
+        let mut stmt = call(vlk_types::types::Convention::Aapcs64, None);
         if let Stmt::Call { outputs, .. } = &mut stmt {
             for output in outputs {
                 output.dest.index = crate::ir::VALUE_BASE + output.register;
@@ -32,12 +32,12 @@ fn asking_about_one_register_agrees_with_the_set_of_writes() {
         stmt
     };
     let statements = [
-        call(velk_types::types::Convention::Aapcs64, None),
-        call(velk_types::types::Convention::SysV, None),
-        call(velk_types::types::Convention::Aapcs64, Some(few)),
+        call(vlk_types::types::Convention::Aapcs64, None),
+        call(vlk_types::types::Convention::SysV, None),
+        call(vlk_types::types::Convention::Aapcs64, Some(few)),
         call(
-            velk_types::types::Convention::GoAmd64,
-            Some(velk_types::types::Registers::default()),
+            vlk_types::types::Convention::GoAmd64,
+            Some(vlk_types::types::Registers::default()),
         ),
         renamed,
         Stmt::Assign {

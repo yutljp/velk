@@ -21,10 +21,10 @@ mod x86_64;
 use std::collections::{BTreeMap, HashSet};
 
 use super::lift;
-use velk_base::target::Isa;
-use velk_eval::eval::{self, hash};
-use velk_ir::ir::{FunctionIr, Stmt};
-use velk_loader::loader::Image;
+use vlk_base::target::Isa;
+use vlk_eval::eval::{self, hash};
+use vlk_ir::ir::{FunctionIr, Stmt};
+use vlk_loader::loader::Image;
 
 /// Register values that reach the edges of the arithmetic often.
 fn value(seed: u64, key: u64) -> u64 {
@@ -101,7 +101,7 @@ fn same_float_bits(a: u64, b: u64) -> bool {
 
 fn lifted(isa: Isa, code: Vec<u8>) -> Option<FunctionIr> {
     let len = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(isa, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(isa, 0, code));
     let mut ir = FunctionIr::single_block(isa, Vec::new());
     ir.blocks = match lift(&program, 0, len, &HashSet::new()) {
         Ok(blocks) => blocks,

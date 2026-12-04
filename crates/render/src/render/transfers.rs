@@ -1,7 +1,7 @@
 use super::globals::View;
 use super::{CType, Ctx, Expr, Node, Stmt, expr, naming};
 use std::collections::{HashMap, HashSet};
-use velk_ir::ir::{BinOp, VARIABLE_BASE};
+use vlk_ir::ir::{BinOp, VARIABLE_BASE};
 
 #[cfg(test)]
 mod tests;
@@ -19,22 +19,22 @@ fn memory_function(function: &str, bytes: u64) -> super::InlineFunction {
     }
 }
 
-pub(super) fn single_use_loads(ir: &velk_ir::ir::FunctionIr) -> HashSet<(u16, Expr)> {
+pub(super) fn single_use_loads(ir: &vlk_ir::ir::FunctionIr) -> HashSet<(u16, Expr)> {
     if !ir.blocks.iter().any(|block| {
         block.stmts.windows(2).any(|pair| {
             pair.iter().all(|stmt| {
                 matches!(stmt, Stmt::Assign {
             dest, value: Expr::Load { width: 8, signed: false, .. },
             ..
-        } if dest.width == 64 && (dest.index >= VARIABLE_BASE || velk_arch::arch::vector_half(ir.isa, dest.index).is_some()))
+        } if dest.width == 64 && (dest.index >= VARIABLE_BASE || vlk_arch::arch::vector_half(ir.isa, dest.index).is_some()))
             })
         })
     }) {
         return HashSet::new();
     }
-    let live_in = velk_ir::ir::cfg::live_in(ir);
+    let live_in = vlk_ir::ir::cfg::live_in(ir);
     let mut eligible = HashMap::new();
-    let live_outs = velk_ir::ir::cfg::live_outs(ir, &live_in);
+    let live_outs = vlk_ir::ir::cfg::live_outs(ir, &live_in);
     for (block, live_out) in ir.blocks.iter().zip(live_outs) {
         let mut counts: HashMap<_, usize> =
             live_out.into_iter().map(|register| (register, 2)).collect();
@@ -46,9 +46,9 @@ pub(super) fn single_use_loads(ir: &velk_ir::ir::FunctionIr) -> HashSet<(u16, Ex
             } = stmt
                 && dest.width == 64
                 && (dest.index >= VARIABLE_BASE
-                    || velk_arch::arch::vector_half(ir.isa, dest.index).is_some())
+                    || vlk_arch::arch::vector_half(ir.isa, dest.index).is_some())
             {
-                let once = !velk_ir::ir::cfg::opaque(block) && counts.get(&dest.index) == Some(&1);
+                let once = !vlk_ir::ir::cfg::opaque(block) && counts.get(&dest.index) == Some(&1);
                 // Identical loads can occur in separate blocks. Every such
                 // definition must qualify because structured output has no
                 // original statement addresses.
@@ -57,7 +57,7 @@ pub(super) fn single_use_loads(ir: &velk_ir::ir::FunctionIr) -> HashSet<(u16, Ex
                     .and_modify(|allowed| *allowed &= once)
                     .or_insert(once);
             }
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
             for register in writes {
                 counts.remove(&register);
             }
@@ -80,7 +80,7 @@ fn is_pure_address(value: &Expr, ctx: &Ctx<'_>) -> bool {
         return false;
     }
     match value {
-        Expr::Reg { index, width: 64 } => *index != velk_arch::arch::stack_pointer(ctx.isa),
+        Expr::Reg { index, width: 64 } => *index != vlk_arch::arch::stack_pointer(ctx.isa),
         Expr::Const(value) => {
             !ctx.symbols.data.contains_key(value)
                 && !ctx.data_ranges.iter().any(|(start, size)| {
@@ -143,7 +143,7 @@ fn copy_address(value: &Expr, bytes: u64, view: View, ctx: &Ctx<'_>) -> Option<S
 
 fn address_terms(value: &Expr) -> Option<(Vec<&Expr>, i64)> {
     let mut terms = Vec::new();
-    velk_ir::ir::visit::sum_terms(value, false, &mut terms);
+    vlk_ir::ir::visit::sum_terms(value, false, &mut terms);
     let mut base = Vec::new();
     let mut offset = 0i64;
     for (term, negative) in terms {
@@ -525,7 +525,7 @@ fn ordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
             break;
         };
         let mut reads = HashSet::new();
-        velk_ir::ir::visit::collect_reads(value, &mut reads);
+        vlk_ir::ir::visit::collect_reads(value, &mut reads);
         if loads
             .iter()
             .any(|(register, _)| *register == dest.index || reads.contains(register))
@@ -567,10 +567,10 @@ fn ordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
         return None;
     }
     let mut reads = std::collections::HashSet::new();
-    velk_ir::ir::visit::collect_reads(destination, &mut reads);
+    vlk_ir::ir::visit::collect_reads(destination, &mut reads);
     let mut source_reads = HashSet::new();
     for (_, source) in &loads {
-        velk_ir::ir::visit::collect_reads(source, &mut source_reads);
+        vlk_ir::ir::visit::collect_reads(source, &mut source_reads);
     }
     reads.extend(source_reads);
     if loads.iter().any(|(register, _)| reads.contains(register)) {
@@ -765,7 +765,7 @@ fn reordered_copy(nodes: &[Node], ctx: &Ctx<'_>) -> Option<Transfer> {
         .copied()
         .chain(stores.iter().map(|(_, addr)| *addr))
     {
-        velk_ir::ir::visit::collect_reads(addr, &mut reads);
+        vlk_ir::ir::visit::collect_reads(addr, &mut reads);
     }
     if loads.iter().any(|(register, _)| reads.contains(register)) {
         return None;
@@ -817,10 +817,10 @@ fn casts_without_reordering(nodes: &[Node], ctx: &Ctx<'_>) -> Option<usize> {
     Some(casts)
 }
 
-fn eligible_load(dest: &velk_ir::ir::RegRef, value: &Expr, ctx: &Ctx<'_>) -> bool {
+fn eligible_load(dest: &vlk_ir::ir::RegRef, value: &Expr, ctx: &Ctx<'_>) -> bool {
     dest.width == 64
         && (dest.index >= VARIABLE_BASE
-            || velk_arch::arch::vector_half(ctx.isa, dest.index).is_some())
+            || vlk_arch::arch::vector_half(ctx.isa, dest.index).is_some())
         && (ctx.read_once.contains(&dest.index)
             || ctx.transfer_values.contains(&(dest.index, value.clone())))
 }

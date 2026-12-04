@@ -20,10 +20,10 @@ pub(super) fn drop_unused_structures(
 }
 
 /// A structure's definition: on one line when short, else a member a line.
-pub fn structure_definition(structure: &velk_types::types::Structure) -> String {
+pub fn structure_definition(structure: &vlk_types::types::Structure) -> String {
     let mut members = Vec::new();
     let mut end = 0;
-    for (offset, size, fields) in velk_types::types::unions::cells(&structure.fields) {
+    for (offset, size, fields) in vlk_types::types::unions::cells(&structure.fields) {
         if offset > end {
             members.push(format!("uint8_t gap_0x{end:x}[0x{:x}];", offset - end));
         }
@@ -32,7 +32,7 @@ pub fn structure_definition(structure: &velk_types::types::Structure) -> String 
             [(_, ty)] => members.push(format!("{};", declaration(ty, &name))),
             _ => members.push(format!(
                 "union {{ {} }} {name};",
-                velk_types::types::unions::members(
+                vlk_types::types::unions::members(
                     u8::try_from(size).unwrap_or(8),
                     &union_views(offset, &fields)
                 )
@@ -89,7 +89,7 @@ pub(super) fn debug_definitions(
             !code[at + name.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
         })
     };
-    let needed = |definition: &velk_types::types::Definition| {
+    let needed = |definition: &vlk_types::types::Definition| {
         named(&definition.name)
             && (definition
                 .name
@@ -102,13 +102,13 @@ pub(super) fn debug_definitions(
                     .match_indices(&format!("{} ", definition.name))
                     .any(|(at, _)| !code[at + definition.name.len() + 1..].starts_with('*')))
     };
-    let mut ordered: Vec<&velk_types::types::Definition> = Vec::new();
+    let mut ordered: Vec<&vlk_types::types::Definition> = Vec::new();
     fn place<'a>(
-        definition: &'a velk_types::types::Definition,
-        all: &'a [velk_types::types::Definition],
-        members: &[velk_types::types::Member],
+        definition: &'a vlk_types::types::Definition,
+        all: &'a [vlk_types::types::Definition],
+        members: &[vlk_types::types::Member],
         code: &str,
-        ordered: &mut Vec<&'a velk_types::types::Definition>,
+        ordered: &mut Vec<&'a vlk_types::types::Definition>,
         visited: &mut std::collections::HashSet<String>,
         depth: usize,
     ) {
@@ -126,7 +126,7 @@ pub(super) fn debug_definitions(
             {
                 continue;
             }
-            let Some(name) = velk_prototypes::prototypes::record_name(&member.ty) else {
+            let Some(name) = vlk_prototypes::prototypes::record_name(&member.ty) else {
                 continue;
             };
             if let Some(inner) = all.iter().find(|candidate| candidate.name == name) {
@@ -188,7 +188,7 @@ pub(super) fn debug_definitions(
             }
             let text = defined(&definition.name, &members);
             if definition.name.starts_with("struct go_")
-                || velk_prototypes::prototypes::is_library_record(definition)
+                || vlk_prototypes::prototypes::is_library_record(definition)
                 || code.contains("; /* address: 0x")
             {
                 super::super::prelude::section(&format!("{text}\n"))

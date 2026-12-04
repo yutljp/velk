@@ -2,48 +2,48 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::Stmt;
-use velk_loader::loader::Image;
+use vlk_ir::ir::Stmt;
+use vlk_loader::loader::Image;
 
 /// Go code on x86-64 keeps xmm15 zero: it holds zero as a function starts
 /// and after every call. It keeps the goroutine in r14 too, and reloading it
 /// from thread-local storage after a call changes nothing.
 pub(super) fn initialize_go_registers(
-    blocks: &mut [velk_ir::ir::Block],
-    isa: velk_base::target::Isa,
+    blocks: &mut [vlk_ir::ir::Block],
+    isa: vlk_base::target::Isa,
 ) {
-    if isa != velk_base::target::Isa::X86_64 {
+    if isa != vlk_base::target::Isa::X86_64 {
         return;
     }
     for block in blocks.iter_mut() {
         block.stmts.retain(|stmt| {
-            !matches!(stmt, velk_ir::ir::Stmt::Assign {
-                dest: velk_ir::ir::RegRef { index: 14, width: 64 },
-                value: velk_ir::ir::Expr::Load { addr, width: 8, .. },
+            !matches!(stmt, vlk_ir::ir::Stmt::Assign {
+                dest: vlk_ir::ir::RegRef { index: 14, width: 64 },
+                value: vlk_ir::ir::Expr::Load { addr, width: 8, .. },
                 ..
-            } if matches!(addr.as_ref(), velk_ir::ir::Expr::Bin {
-                    op: velk_ir::ir::BinOp::Add,
+            } if matches!(addr.as_ref(), vlk_ir::ir::Expr::Bin {
+                    op: vlk_ir::ir::BinOp::Add,
                     lhs,
                     rhs,
-                } if matches!(lhs.as_ref(), velk_ir::ir::Expr::Reg { index: velk_arch::arch::x86::FS_BASE, .. })
-                    && matches!(rhs.as_ref(), velk_ir::ir::Expr::Const(0xffff_ffff_ffff_fff8))))
+                } if matches!(lhs.as_ref(), vlk_ir::ir::Expr::Reg { index: vlk_arch::arch::x86::FS_BASE, .. })
+                    && matches!(rhs.as_ref(), vlk_ir::ir::Expr::Const(0xffff_ffff_ffff_fff8))))
         });
     }
     let Some(first) = blocks.first_mut() else {
         return;
     };
     for half in [
-        velk_arch::arch::x86::XMM0 + 30,
-        velk_arch::arch::x86::XMM0 + 31,
+        vlk_arch::arch::x86::XMM0 + 30,
+        vlk_arch::arch::x86::XMM0 + 31,
     ] {
         first.stmts.insert(
             0,
-            velk_ir::ir::Stmt::Assign {
-                dest: velk_ir::ir::RegRef {
+            vlk_ir::ir::Stmt::Assign {
+                dest: vlk_ir::ir::RegRef {
                     index: half,
                     width: 64,
                 },
-                value: velk_ir::ir::Expr::constant(0),
+                value: vlk_ir::ir::Expr::constant(0),
                 at: None,
             },
         );
@@ -55,7 +55,7 @@ pub(super) fn initialize_go_registers(
 /// runtime to grow the stack and starts the function again. It is no part
 /// of what the function does. The blocks that grow the stack and restart
 /// go too.
-pub(super) fn drop_stack_growth_check(blocks: &mut Vec<velk_ir::ir::Block>, image: &Image) {
+pub(super) fn drop_stack_growth_check(blocks: &mut Vec<vlk_ir::ir::Block>, image: &Image) {
     let grows = |target: u64| {
         image
             .functions
@@ -91,10 +91,10 @@ pub(super) fn drop_stack_growth_check(blocks: &mut Vec<velk_ir::ir::Block>, imag
         let Some(Stmt::Brif { lhs, rhs, .. }) = blocks[index].stmts.last() else {
             continue;
         };
-        let sp = velk_arch::arch::stack_pointer(image.isa);
+        let sp = vlk_arch::arch::stack_pointer(image.isa);
         let mut compared = std::collections::HashSet::new();
-        velk_ir::ir::visit::collect_reads(lhs, &mut compared);
-        velk_ir::ir::visit::collect_reads(rhs, &mut compared);
+        vlk_ir::ir::visit::collect_reads(lhs, &mut compared);
+        vlk_ir::ir::visit::collect_reads(rhs, &mut compared);
         compared.remove(&sp);
         let stmts = &mut blocks[index].stmts;
         let mut kept = stmts.len() - 1;
@@ -102,7 +102,7 @@ pub(super) fn drop_stack_growth_check(blocks: &mut Vec<velk_ir::ir::Block>, imag
             && let Stmt::Assign { dest, value, .. } = &stmts[kept - 1]
             && compared.contains(&dest.index)
         {
-            velk_ir::ir::visit::collect_reads(value, &mut compared);
+            vlk_ir::ir::visit::collect_reads(value, &mut compared);
             compared.remove(&sp);
             kept -= 1;
         }

@@ -7,7 +7,7 @@ use crate::lift::Decoded;
 
 /// The address the startup code at the image's entry leaves in gp: the
 /// sum of the `auipc gp` and `addi gp, gp` it begins with.
-pub(crate) fn global_pointer_at_entry(image: &velk_loader::loader::Image) -> Option<u64> {
+pub(crate) fn global_pointer_at_entry(image: &vlk_loader::loader::Image) -> Option<u64> {
     let Some(entry) = image.entry else {
         return None;
     };

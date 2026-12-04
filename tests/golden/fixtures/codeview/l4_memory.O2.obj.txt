@@ -3,16 +3,16 @@
 0x20 140 array_sum symtab,codeview
 0xb0 7 bump symtab,codeview
 0xc0 11 banner_first symtab,codeview
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
-struct velk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
+struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
 extern uint32_t g_counter; /* address: 0xd8 */
 extern uint64_t banner; /* address: 0xd0 */
 
-#ifndef VELK_add_lanes32
-#define VELK_add_lanes32
+#ifndef VLK_add_lanes32
+#define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     const uint64_t mask = UINT64_MAX >> 32;
     uint64_t out = 0;
@@ -25,11 +25,11 @@ static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
     return out;
 }
 #endif
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 point_dot
 -- decompile
-/* velk pseudo-C: point_dot @ 0x0 */
+/* vlk pseudo-C: point_dot @ 0x0 */
 struct point { __attribute__((aligned(4))) int32_t x; int32_t y; };
 int32_t point_dot(struct point *a, struct point *b) {
     return (uint32_t)b->y * a->y + (uint32_t)b->x * a->x;
@@ -47,7 +47,7 @@ fn point_dot @ 0x0 (size 18)
 
 == 0x20 array_sum
 -- decompile
-/* velk pseudo-C: array_sum @ 0x20 */
+/* vlk pseudo-C: array_sum @ 0x20 */
 int32_t array_sum(int32_t *a, int32_t n) {
     int64_t v2;
     int32_t v3;
@@ -58,9 +58,9 @@ int32_t array_sum(int32_t *a, int32_t n) {
     if ((uint32_t)n >= 8) {
         v2 = (uint32_t)n & 0x7ffffff8;
         int64_t v4 = (uint64_t)((n & 0xffffffff) >> 3) << 5;
-        struct velk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
+        struct vlk_vector vector = { .low.u64 = 0, .high.u64 = 0 };
         int64_t v7 = 0;
-        struct velk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
+        struct vlk_vector vector_2 = { .low.u64 = 0, .high.u64 = 0 };
         do {
             vector_2.low.u64 = add_lanes32(vector_2.low.u64, *(uint64_t *)(a + v7 / 4));
             vector_2.high.u64 = add_lanes32(vector_2.high.u64, *(uint64_t *)(a + (int64_t)((uint64_t)(v7 / 4) + 0x2)));
@@ -130,7 +130,7 @@ fn array_sum @ 0x20 (size 140)
 
 == 0xb0 bump
 -- decompile
-/* velk pseudo-C: bump @ 0xb0 */
+/* vlk pseudo-C: bump @ 0xb0 */
 void bump(void) {
     g_counter += 1;
 }
@@ -148,7 +148,7 @@ fn bump @ 0xb0 (size 7)
 
 == 0xc0 banner_first
 -- decompile
-/* velk pseudo-C: banner_first @ 0xc0 */
+/* vlk pseudo-C: banner_first @ 0xc0 */
 int32_t banner_first(void) {
     return *(int8_t *)(banner);
 }

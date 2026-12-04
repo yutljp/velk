@@ -6,15 +6,15 @@
 0x20360 148 short_circuit symtab,dwarf
 0x203f4 136 skip_negatives symtab,dwarf
 0x2047c 204 find_pair symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t sub_20218();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20114 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x20114 */
+/* vlk pseudo-C: matrix_trace @ 0x20114 */
 int matrix_trace(int *m, int n) {
     uint32_t local_0; /* [sp-c] */
     uint32_t result; /* [sp-14] */
@@ -76,7 +76,7 @@ fn matrix_trace @ 0x20114 (size 184)
 
 == 0x201cc cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x201cc */
+/* vlk pseudo-C: cleanup_on_error @ 0x201cc */
 int cleanup_on_error(int a, int b, int *out) {
     uint32_t local_0; /* [sp-14] */
     uint32_t result; /* [sp-18] */
@@ -121,7 +121,7 @@ fn cleanup_on_error @ 0x201cc (size 104)
 
 == 0x20234 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x20234 */
+/* vlk pseudo-C: fallthrough @ 0x20234 */
 int fallthrough(int x) {
     uint32_t result; /* [sp-10] */
 
@@ -182,7 +182,7 @@ fn fallthrough @ 0x20234 (size 144)
 
 == 0x202c4 sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x202c4 */
+/* vlk pseudo-C: sparse @ 0x202c4 */
 int sparse(int x) {
     if (x != 1) {
         if (x != 100) {
@@ -250,7 +250,7 @@ fn sparse @ 0x202c4 (size 156)
 
 == 0x20360 short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x20360 */
+/* vlk pseudo-C: short_circuit @ 0x20360 */
 int short_circuit(int *p, int n) {
     uint32_t result; /* [sp-14] */
     uint32_t local_1; /* [sp-18] */
@@ -313,7 +313,7 @@ fn short_circuit @ 0x20360 (size 148)
 
 == 0x203f4 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x203f4 */
+/* vlk pseudo-C: skip_negatives @ 0x203f4 */
 int skip_negatives(int *p, int n) {
     uint32_t local_0; /* [sp-c] */
     uint32_t result; /* [sp-14] */
@@ -362,7 +362,7 @@ fn skip_negatives @ 0x203f4 (size 136)
 
 == 0x2047c find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x2047c */
+/* vlk pseudo-C: find_pair @ 0x2047c */
 int find_pair(int *p, int n, int target) {
     uintptr_t v1;
     uint32_t local_0; /* [sp-10] */

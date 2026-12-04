@@ -1,7 +1,7 @@
 //! Integer operation semantics beyond the scalar binary operators.
 
 use super::{Value, binary, constant, field, low, signed};
-use velk_ir::ir::Operation;
+use vlk_ir::ir::Operation;
 
 pub(super) fn zero_count(a: &str, bits: u32, leading: bool) -> String {
     let mut result = constant(u64::from(bits));
@@ -119,7 +119,7 @@ pub(super) fn operation(op: Operation, args: &[Value]) -> Option<String> {
                 -(1i64 << (narrow - 1)) as u64
             };
             let maximum = if unsigned {
-                velk_ir::ir::semantics::mask(narrow)
+                vlk_ir::ir::semantics::mask(narrow)
             } else {
                 (1u64 << (narrow - 1)) - 1
             };

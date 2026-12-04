@@ -3,13 +3,13 @@
 0x30 32 - prologue
 0x50 48 - prologue
 0x80 44 - prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 -
 -- decompile
-/* velk pseudo-C: sub_0 @ 0x0 */
+/* vlk pseudo-C: sub_0 @ 0x0 */
 int32_t sub_0(int32_t a0) {
     uint32_t v4;
 
@@ -50,7 +50,7 @@ fn <unnamed> @ 0x0 (size 48)
 
 == 0x30 -
 -- decompile
-/* velk pseudo-C: sub_30 @ 0x30 */
+/* vlk pseudo-C: sub_30 @ 0x30 */
 int32_t sub_30(int32_t a0) {
     if (a0 <= 0) {
         return 0;
@@ -74,7 +74,7 @@ fn <unnamed> @ 0x30 (size 32)
 
 == 0x50 -
 -- decompile
-/* velk pseudo-C: sub_50 @ 0x50 */
+/* vlk pseudo-C: sub_50 @ 0x50 */
 int32_t sub_50(uint32_t *a0, int32_t a1) {
     int32_t v4;
     int32_t v5;
@@ -118,7 +118,7 @@ fn <unnamed> @ 0x50 (size 48)
 
 == 0x80 -
 -- decompile
-/* velk pseudo-C: sub_80 @ 0x80 */
+/* vlk pseudo-C: sub_80 @ 0x80 */
 int32_t sub_80(uint32_t *a0, int32_t a1) {
     if (a1 <= 0) {
         return 0;

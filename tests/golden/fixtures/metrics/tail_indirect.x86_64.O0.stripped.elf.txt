@@ -1,13 +1,13 @@
 # metrics/tail_indirect.x86_64.O0.stripped.elf: elf x86_64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x201180 33 - unwind,prologue
 0x2011b0 21 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201180 -
 -- decompile
-/* velk pseudo-C: sub_201180 @ 0x201180 */
+/* vlk pseudo-C: sub_201180 @ 0x201180 */
 int32_t sub_201180(void *a0, uint32_t a1) {
     return ((uint64_t (*)())a0)(a1 + 1);
 }
@@ -25,7 +25,7 @@ fn <unnamed> @ 0x201180 (size 33)
 
 == 0x2011b0 -
 -- decompile
-/* velk pseudo-C: sub_2011b0 @ 0x2011b0 */
+/* vlk pseudo-C: sub_2011b0 @ 0x2011b0 */
 int32_t sub_2011b0(uint32_t a0) {
     return a0 + 5;
 }

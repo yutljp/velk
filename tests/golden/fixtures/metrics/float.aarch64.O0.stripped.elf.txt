@@ -4,14 +4,14 @@
 0x210284 24 - unwind,prologue
 0x21029c 32 - unwind,prologue
 0x2102bc 84 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <math.h>
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x2101b4 -
 -- decompile
-/* velk pseudo-C: sub_2101b4 @ 0x2101b4 */
+/* vlk pseudo-C: sub_2101b4 @ 0x2101b4 */
 double sub_2101b4(double *a0, int32_t a1) {
     double local_0; /* [sp-18] */
     int32_t i; /* [sp-1c] */
@@ -62,7 +62,7 @@ fn <unnamed> @ 0x2101b4 (size 160)
 
 == 0x210254 -
 -- decompile
-/* velk pseudo-C: sub_210254 @ 0x210254 */
+/* vlk pseudo-C: sub_210254 @ 0x210254 */
 float sub_210254(float a0, float a1, float a2) {
     return fmaf(a1 - a0, a2, a0);
 }
@@ -79,7 +79,7 @@ fn <unnamed> @ 0x210254 (size 48)
 
 == 0x210284 -
 -- decompile
-/* velk pseudo-C: sub_210284 @ 0x210284 */
+/* vlk pseudo-C: sub_210284 @ 0x210284 */
 int32_t sub_210284(double a0) {
     return (int32_t)a0;
 }
@@ -96,7 +96,7 @@ fn <unnamed> @ 0x210284 (size 24)
 
 == 0x21029c -
 -- decompile
-/* velk pseudo-C: sub_21029c @ 0x21029c */
+/* vlk pseudo-C: sub_21029c @ 0x21029c */
 double sub_21029c(float a0) {
     return a0 * 2.0;
 }
@@ -113,7 +113,7 @@ fn <unnamed> @ 0x21029c (size 32)
 
 == 0x2102bc -
 -- decompile
-/* velk pseudo-C: sub_2102bc @ 0x2102bc */
+/* vlk pseudo-C: sub_2102bc @ 0x2102bc */
 int32_t sub_2102bc(double a0, double a1) {
     if (!(a0 < a1)) {
         return a1 < a0;

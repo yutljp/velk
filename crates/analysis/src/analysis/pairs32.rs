@@ -1,18 +1,18 @@
 //! Applying scalar declarations to word pairs after register variables are split.
 
 use crate::lift::pairs32::{self, Location};
-use velk_ir::ir::{BinOp, Expr, FunctionIr};
-use velk_loader::loader::dwarf::FunctionTypes;
-use velk_types::types::{Param, StackParam};
+use vlk_ir::ir::{BinOp, Expr, FunctionIr};
+use vlk_loader::loader::dwarf::FunctionTypes;
+use vlk_types::types::{Param, StackParam};
 
 pub(super) fn type_temporaries(ir: &mut FunctionIr) {
-    if velk_arch::arch::pointer_bytes(ir.isa) != 4 {
+    if vlk_arch::arch::pointer_bytes(ir.isa) != 4 {
         return;
     }
     for (variable, register) in &ir.variable_registers {
         if pairs32::TEMPORARIES.contains(register) {
             ir.value_types
-                .insert(*variable, velk_types::types::CType::U64);
+                .insert(*variable, vlk_types::types::CType::U64);
         }
     }
 }
@@ -25,24 +25,21 @@ pub(super) fn place_parameters(types: &FunctionTypes, ir: &mut FunctionIr) {
 }
 
 pub(super) fn place_inferred(
-    params: Vec<velk_types::types::CType>,
-    ret: velk_types::types::CType,
+    params: Vec<vlk_types::types::CType>,
+    ret: vlk_types::types::CType,
     ir: &mut FunctionIr,
 ) {
     place_inferred_parameters(params, ir);
     ir.ret_type = ret;
 }
 
-pub(super) fn place_inferred_parameters(
-    params: Vec<velk_types::types::CType>,
-    ir: &mut FunctionIr,
-) {
+pub(super) fn place_inferred_parameters(params: Vec<vlk_types::types::CType>, ir: &mut FunctionIr) {
     let named: Vec<_> = params.into_iter().map(|ty| (None, Some(ty))).collect();
     place_named_parameters(&named, ir);
 }
 
 fn place_named_parameters(
-    parameters: &[(Option<String>, Option<velk_types::types::CType>)],
+    parameters: &[(Option<String>, Option<vlk_types::types::CType>)],
     ir: &mut FunctionIr,
 ) {
     let params: Option<Vec<_>> = parameters.iter().map(|(_, ty)| ty.clone()).collect();
@@ -103,9 +100,9 @@ fn place_named_parameters(
     if let Some(entry) = ir.blocks.first_mut() {
         let mut setup = Vec::new();
         for (index, value) in reads {
-            ir.value_types.insert(index, velk_types::types::CType::U32);
-            setup.push(velk_ir::ir::Stmt::Assign {
-                dest: velk_ir::ir::RegRef { index, width: 64 },
+            ir.value_types.insert(index, vlk_types::types::CType::U32);
+            setup.push(vlk_ir::ir::Stmt::Assign {
+                dest: vlk_ir::ir::RegRef { index, width: 64 },
                 value,
                 at: None,
             });
@@ -120,7 +117,7 @@ fn place_named_parameters(
 
 fn narrow_parameter_loads(ir: &mut FunctionIr) {
     fn walk(expr: &mut Expr, params: &[StackParam], sp: u16) {
-        for child in velk_ir::ir::visit::children_mut(expr) {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
             walk(child, params, sp);
         }
         let Expr::Bin {
@@ -160,7 +157,7 @@ fn narrow_parameter_loads(ir: &mut FunctionIr) {
             signed: false,
         };
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let statements = ir.blocks.iter_mut().flat_map(|block| &mut block.stmts);
     for stmt in statements {
         for operand in stmt.operands_mut() {
@@ -172,10 +169,10 @@ fn narrow_parameter_loads(ir: &mut FunctionIr) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
-    use velk_ir::ir::Stmt;
-    use velk_smt::smt::Proofs;
-    use velk_types::types::CType;
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::Stmt;
+    use vlk_smt::smt::Proofs;
+    use vlk_types::types::CType;
 
     #[test]
     fn masked_parameter_loads_preserve_values_and_signed_contexts() {
@@ -189,7 +186,7 @@ mod tests {
                     let value = Expr::bin(
                         BinOp::And,
                         Expr::Load {
-                            addr: Box::new(Expr::reg(velk_arch::arch::stack_pointer(isa), 64)),
+                            addr: Box::new(Expr::reg(vlk_arch::arch::stack_pointer(isa), 64)),
                             width: 4,
                             signed: false,
                         },

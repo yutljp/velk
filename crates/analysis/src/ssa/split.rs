@@ -1,6 +1,6 @@
 use super::{Phi, Ssa, build, dom, explicit_reads, lower_with, named, rename_reads};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
-use velk_ir::ir::{Expr, FunctionIr, Stmt, VALUE_BASE};
+use vlk_ir::ir::{Expr, FunctionIr, Stmt, VALUE_BASE};
 
 #[derive(Clone, Copy)]
 enum UpdateScope {
@@ -50,7 +50,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
                 values.insert(*index);
             }
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::Sub,
+                op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub,
                 lhs,
                 rhs,
             } if matches!(rhs.as_ref(), Expr::Const(_)) => note_address(lhs, values),
@@ -61,7 +61,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
         if let Expr::Load { addr, .. } = expr {
             note_address(addr, values);
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             memory_addresses(child, values);
         }
     }
@@ -89,7 +89,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
             let defined = usize::from(dest.index - VALUE_BASE);
             let origin = ssa.origin[defined];
             let parameter = ssa.ir.params.iter().find(|param| param.index == origin);
-            if origin < velk_ir::ir::VARIABLE_BASE
+            if origin < vlk_ir::ir::VARIABLE_BASE
                 && (matches!(scope, UpdateScope::Locals) || parameter.is_none())
             {
                 continue;
@@ -99,42 +99,41 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
                     .ir
                     .value_types
                     .get(&origin)
-                    .is_some_and(velk_types::types::CType::is_pointer)
+                    .is_some_and(vlk_types::types::CType::is_pointer)
                 || ssa.ir.pointer_values.contains(&origin)
                 || ssa
                     .ir
                     .structures
                     .iter()
                     .any(|structure| structure.elements.contains(&origin));
-            let updated = dest.width >= velk_arch::arch::pointer_bytes(ssa.ir.isa) * 8
+            let updated = dest.width >= vlk_arch::arch::pointer_bytes(ssa.ir.isa) * 8
                 && match value {
                     Expr::Bin {
-                        op:
-                            velk_ir::ir::BinOp::And | velk_ir::ir::BinOp::Or | velk_ir::ir::BinOp::Xor,
+                        op: vlk_ir::ir::BinOp::And | vlk_ir::ir::BinOp::Or | vlk_ir::ir::BinOp::Xor,
                         ..
                     } => !pointer,
                     Expr::Bin {
-                        op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::Sub,
+                        op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub,
                         lhs,
                         rhs,
                     } if pointer => {
                         matches!((lhs.as_ref(), rhs.as_ref()), (Expr::Reg { index, width }, Expr::Const(_)) if *width == dest.width && ssa.register_of(*index) == origin)
                     }
-                    Expr::Bin { .. } if origin < velk_ir::ir::VARIABLE_BASE && !pointer => true,
+                    Expr::Bin { .. } if origin < vlk_ir::ir::VARIABLE_BASE && !pointer => true,
                     _ => false,
                 };
             for read in explicit_reads(stmt) {
                 let used = usize::from(read - VALUE_BASE);
                 if origin == ssa.origin[used] {
                     updates.push((defined, used, pointer && updated));
-                    let entry_update = origin >= velk_ir::ir::VARIABLE_BASE
+                    let entry_update = origin >= vlk_ir::ir::VARIABLE_BASE
                         || pointer
                         || matches!(
                             value,
                             Expr::Bin {
-                                op: velk_ir::ir::BinOp::And
-                                    | velk_ir::ir::BinOp::Or
-                                    | velk_ir::ir::BinOp::Xor,
+                                op: vlk_ir::ir::BinOp::And
+                                    | vlk_ir::ir::BinOp::Or
+                                    | vlk_ir::ir::BinOp::Xor,
                                 ..
                             }
                         )
@@ -183,7 +182,7 @@ fn congruence_classes(ssa: &Ssa, needed: &HashSet<u16>, scope: UpdateScope) -> V
 fn vector_values(ssa: &Ssa) -> HashSet<u16> {
     let isa = ssa.ir.isa;
     let half = |value: u16| {
-        Ssa::is_value(value) && velk_arch::arch::vector_half(isa, ssa.register_of(value)).is_some()
+        Ssa::is_value(value) && vlk_arch::arch::vector_half(isa, ssa.register_of(value)).is_some()
     };
     let mut vectors = HashSet::new();
     let mut derived: Vec<(u16, HashSet<u16>)> = Vec::new();
@@ -197,7 +196,7 @@ fn vector_values(ssa: &Ssa) -> HashSet<u16> {
                 lane_operands(value, &mut lanes, &mut float, &mut vectors, &half);
                 // Integer sums and products of halves are lane arithmetic too.
                 if let Expr::Bin {
-                    op: velk_ir::ir::BinOp::Add | velk_ir::ir::BinOp::Sub | velk_ir::ir::BinOp::Mul,
+                    op: vlk_ir::ir::BinOp::Add | vlk_ir::ir::BinOp::Sub | vlk_ir::ir::BinOp::Mul,
                     lhs,
                     rhs,
                 } = value
@@ -214,8 +213,7 @@ fn vector_values(ssa: &Ssa) -> HashSet<u16> {
                 if lanes && !float {
                     vectors.insert(dest.index);
                 }
-                let expected = match velk_arch::arch::vector_half(isa, ssa.register_of(dest.index))
-                {
+                let expected = match vlk_arch::arch::vector_half(isa, ssa.register_of(dest.index)) {
                     Some(true) => -8,
                     _ => 8,
                 };
@@ -281,7 +279,7 @@ fn lane_operands(
     vectors: &mut HashSet<u16>,
     half: &dyn Fn(u16) -> bool,
 ) {
-    use velk_ir::ir::Operation;
+    use vlk_ir::ir::Operation;
     if let Expr::Apply { op, args } = expr {
         match op {
             Operation::Lanes(..)
@@ -321,7 +319,7 @@ fn lane_operands(
             _ => {}
         }
     }
-    for child in velk_ir::ir::visit::children(expr) {
+    for child in vlk_ir::ir::visit::children(expr) {
         lane_operands(child, lanes, float, vectors, half);
     }
 }
@@ -333,7 +331,7 @@ fn address_difference(low: &Expr, high: &Expr) -> Option<i64> {
         match addr {
             Expr::Const(offset) => (None, *offset as i64),
             Expr::Bin {
-                op: velk_ir::ir::BinOp::Add,
+                op: vlk_ir::ir::BinOp::Add,
                 lhs,
                 rhs,
             } => match rhs.as_ref() {
@@ -501,7 +499,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
         let root = class[usize::from(output.dest.index - VALUE_BASE)];
         if !read.contains(&root)
             || (matches!(scope, UpdateScope::Parameters)
-                && ssa.origin[root] < velk_ir::ir::VARIABLE_BASE)
+                && ssa.origin[root] < vlk_ir::ir::VARIABLE_BASE)
         {
             kept.insert(root);
         }
@@ -514,7 +512,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
         }
         for stmt in &contents.stmts {
             let mut stmt = stmt.clone();
-            for dest in velk_ir::ir::visit::statement_destinations_mut(&mut stmt) {
+            for dest in vlk_ir::ir::visit::statement_destinations_mut(&mut stmt) {
                 kept.insert(class[usize::from(dest.index - VALUE_BASE)]);
             }
         }
@@ -573,13 +571,13 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
         .iter()
         .flat_map(|block| &block.stmts)
         .flat_map(|stmt| {
-            let (writes, reads) = velk_ir::ir::visit::statement_registers(stmt);
+            let (writes, reads) = vlk_ir::ir::visit::statement_registers(stmt);
             writes.into_iter().chain(reads)
         })
         .chain(ir.variable_registers.keys().copied())
-        .filter(|index| (velk_ir::ir::VARIABLE_BASE..VALUE_BASE).contains(index))
+        .filter(|index| (vlk_ir::ir::VARIABLE_BASE..VALUE_BASE).contains(index))
         .max()
-        .map_or(velk_ir::ir::VARIABLE_BASE, |index| index.saturating_add(1));
+        .map_or(vlk_ir::ir::VARIABLE_BASE, |index| index.saturating_add(1));
     if order.len() > usize::from(VALUE_BASE.saturating_sub(next)) {
         return;
     }
@@ -617,7 +615,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
     // variable the register holds at every call, when that is one.
     let clobbered = ir.convention.clobbered();
     for register in registers.iter().filter(|register| {
-        velk_arch::arch::machine_registers().contains(register) && !clobbered.contains(register)
+        vlk_arch::arch::machine_registers().contains(register) && !clobbered.contains(register)
     }) {
         let held: HashSet<u16> = names
             .iter()
@@ -635,7 +633,7 @@ fn split(ir: &mut FunctionIr, registers: &[u16], scope: UpdateScope) {
                 rename_reads(stmt, &mut |index| {
                     if index == *register { variable } else { index }
                 });
-                if velk_ir::ir::visit::statement_registers(stmt)
+                if vlk_ir::ir::visit::statement_registers(stmt)
                     .0
                     .contains(register)
                 {
@@ -685,7 +683,7 @@ fn held_across_calls(
                 _ => {}
             }
         }
-        for next in velk_ir::ir::cfg::block_successors(&ir.blocks, index) {
+        for next in vlk_ir::ir::cfg::block_successors(&ir.blocks, index) {
             if dominators.idom[next].is_none() && next != 0 {
                 continue;
             }
@@ -702,10 +700,10 @@ fn held_across_calls(
 #[cfg(test)]
 mod split_tests {
     use super::split_variables;
-    use velk_base::target::Isa;
-    use velk_ir::ir::VARIABLE_BASE;
-    use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
-    use velk_types::types::{CType, Param};
+    use vlk_base::target::Isa;
+    use vlk_ir::ir::VARIABLE_BASE;
+    use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, RegRef, Stmt};
+    use vlk_types::types::{CType, Param};
 
     const RSI: u16 = 6;
 
@@ -807,7 +805,7 @@ mod split_tests {
             matches!(&ir.blocks[0].stmts[2], Stmt::Assign { dest, .. } if dest.index == variable + 1)
         );
         assert_eq!(ir.variable_registers.get(&(variable + 1)), Some(&0));
-        let text = velk_render::render::render(&ir, &[], &Default::default(), &[]);
+        let text = vlk_render::render::render(&ir, &[], &Default::default(), &[]);
         assert!(text.contains("v1 = 7;"), "{text}");
         assert!(text.contains("*v2"), "{text}");
         let before = ir.render();
@@ -873,15 +871,15 @@ mod split_tests {
             stmts.push(store(Expr::reg(XMM0 + 1, 64), at(RSI, 8)));
         }
         stmts.push(Stmt::Call {
-            kind: velk_types::types::CallKind::Invoke,
+            kind: vlk_types::types::CallKind::Invoke,
             target: None,
             through: Some(Expr::reg(0, 64)),
-            convention: velk_types::types::Convention::SysV,
+            convention: vlk_types::types::Convention::SysV,
             args: None,
             floats_named: false,
             abi: None,
             clobbers: None,
-            outputs: velk_ir::ir::fallback_call_outputs(velk_types::types::Convention::SysV, None),
+            outputs: vlk_ir::ir::fallback_call_outputs(vlk_types::types::Convention::SysV, None),
             via: None,
             at: None,
         });

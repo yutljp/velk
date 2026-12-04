@@ -133,7 +133,7 @@ fn assert_indicator_data(value: &Value) {
 }
 
 fn parse_script_result(code: &str) -> Value {
-    let outcome = velk::script::Engine::new()
+    let outcome = vlk::script::Engine::new()
         .expect("create script engine")
         .run(code, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -145,7 +145,7 @@ fn elf_and_pe_match_cli_javascript_mcp_and_serve() {
     let directory = fixtures();
     for file in ["iocs.elf", "iocs.exe", "iocs.macho"] {
         let path = directory.join(file);
-        let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--iocs")
             .arg("--json")
             .arg(&path)
@@ -155,22 +155,22 @@ fn elf_and_pe_match_cli_javascript_mcp_and_serve() {
         let cli: Value = serde_json::from_slice(&cli.stdout).expect("JSON CLI output");
         assert_indicator_data(&cli);
         let javascript_result = json!({"indicators": cli.clone()});
-        let code = format!("JSON.stringify(velk.open({path:?}).iocs())");
+        let code = format!("JSON.stringify(vlk.open({path:?}).iocs())");
         let javascript = parse_script_result(&code);
         assert_eq!(javascript, javascript_result);
         let short_code =
-            format!("JSON.stringify(velk.open({path:?}).iocs().indicators.slice(0, 2))");
+            format!("JSON.stringify(vlk.open({path:?}).iocs().indicators.slice(0, 2))");
         let short_result = parse_script_result(&short_code);
         let expected_short = Value::Array(cli.as_array().unwrap()[..2].to_vec());
         assert_eq!(short_result, expected_short);
 
-        let mut mcp = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let mut mcp = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--mcp")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
             .expect("start MCP server");
-        let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"velk_run_script", "arguments":{"code":short_code}}});
+        let request = json!({"jsonrpc":"2.0", "id":1, "method":"tools/call", "params":{"name":"vlk_run_script", "arguments":{"code":short_code}}});
         writeln!(mcp.stdin.take().expect("MCP stdin"), "{request}").expect("write MCP request");
         let response = mcp.wait_with_output().expect("read MCP response");
         assert!(response.status.success(), "{response:?}");
@@ -182,7 +182,7 @@ fn elf_and_pe_match_cli_javascript_mcp_and_serve() {
             .unwrap_or_else(|error| panic!("{error}: {mcp_text:?}"));
         assert_eq!(mcp_result, short_result);
 
-        let mut serve = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let mut serve = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--serve")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -204,7 +204,7 @@ fn elf_and_pe_match_cli_javascript_mcp_and_serve() {
             short_result
         );
 
-        let text = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let text = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--iocs")
             .arg(&path)
             .output()
@@ -218,7 +218,7 @@ fn elf_and_pe_match_cli_javascript_mcp_and_serve() {
 #[test]
 fn crypto_constant_names_come_from_the_existing_detector() {
     let path = common::fixtures_dir().join("go_probe");
-    let result = parse_script_result(&format!("JSON.stringify(velk.open({path:?}).iocs())"));
+    let result = parse_script_result(&format!("JSON.stringify(vlk.open({path:?}).iocs())"));
     assert!(
         result["indicators"]
             .as_array()

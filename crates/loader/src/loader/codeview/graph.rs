@@ -2,8 +2,8 @@
 
 use super::SOURCE;
 use super::types::Types;
-use velk_types::types::calls::{CallMember, CallType, TypeGraph, TypeSource};
-use velk_types::types::{AbiIssue, CType};
+use vlk_types::types::calls::{CallMember, CallType, TypeGraph, TypeSource};
+use vlk_types::types::{AbiIssue, CType};
 
 fn source(index: u32) -> TypeSource {
     TypeSource {
@@ -96,7 +96,7 @@ pub fn read(types: &Types) -> TypeGraph {
                         references.push(source(inner));
                     }
                     if let Ok(layout) = &layout
-                        && let velk_types::types::abi::LayoutKind::Array { count, .. } = layout.kind
+                        && let vlk_types::types::abi::LayoutKind::Array { count, .. } = layout.kind
                     {
                         dimensions.push(count);
                     }

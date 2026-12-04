@@ -5,8 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use velk_eval::eval;
-use velk_ir::ir::FunctionIr;
+use vlk_eval::eval;
+use vlk_ir::ir::FunctionIr;
 
 fn compile(assembly: &Path, executable: &Path, entry: &str) {
     let build = Command::new("clang")
@@ -139,7 +139,7 @@ fn integer_instructions_match_arm_linux() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stdout.len(), size);
-        let program = velk_program::program::Program::new(crate::lift::load(&executable).unwrap());
+        let program = vlk_program::program::Program::new(crate::lift::load(&executable).unwrap());
         let mut functions = Vec::new();
         let indexed = instructions.iter().enumerate();
         for (index, instruction) in indexed {
@@ -247,7 +247,7 @@ fn vector_loads_match_arm_linux() {
             String::from_utf8_lossy(&output.stderr)
         );
         assert_eq!(output.stdout.len(), size);
-        let program = velk_program::program::Program::new(crate::lift::load(&executable).unwrap());
+        let program = vlk_program::program::Program::new(crate::lift::load(&executable).unwrap());
         for (index, (_, vector)) in cases.iter().enumerate() {
             let name = format!("case_{index}");
             let function = program
@@ -287,7 +287,7 @@ fn vector_loads_match_arm_linux() {
                         .unwrap(),
                 );
                 assert_eq!(
-                    state.get(&(velk_arch::arch::arm32::D0 + vector)).copied(),
+                    state.get(&(vlk_arch::arch::arm32::D0 + vector)).copied(),
                     Some(expected),
                     "{mode} {name} offset {offset}"
                 );
@@ -310,7 +310,7 @@ fn vector_load_printed_c_matches_arm_linux() {
         let image = scratch.join(format!("{mode}-fixture"));
         fs::write(&fixture, assembly).unwrap();
         compile(&fixture, &image, "vector_copy");
-        let mut binary = velk::service::Binary::open(&image).unwrap();
+        let mut binary = vlk::service::Binary::open(&image).unwrap();
         let address = binary.find("vector_copy").unwrap().addr;
         let code = binary.decompile(address, None, None).unwrap();
         assert!(!code.contains("unsupported"), "{code}");

@@ -75,14 +75,14 @@ fn virtual_slots_without_unambiguous_names_keep_the_indirect_call() {
             Binary::open(&common::fixtures_dir().join(format!("cpp_virtual_{arch}.elf"))).unwrap();
         let address = binary.find("any_area").unwrap().addr;
         let ir = binary.analysis(address, None).unwrap().ir.clone();
-        let original = velk::render::callee_names(binary.program());
+        let original = vlk::render::callee_names(binary.program());
         for signature in [
             None,
             Some("different() const"),
             Some("area(int) const"),
             Some("operator()() const"),
         ] {
-            let mut symbols = velk::render::callee_names(binary.program());
+            let mut symbols = vlk::render::callee_names(binary.program());
             let candidate = *symbols
                 .cpp_methods
                 .iter()
@@ -97,11 +97,11 @@ fn virtual_slots_without_unambiguous_names_keep_the_indirect_call() {
                     symbols.cpp_methods.remove(&candidate);
                 }
             }
-            let code = velk::render::render(&ir, &[], &symbols, &[]);
+            let code = vlk::render::render(&ir, &[], &symbols, &[]);
             assert!(code.contains("((uint64_t (*)())"), "{code}");
             assert!(!code.contains("_vtable {"), "{code}");
         }
-        let code = velk::render::render(&ir, &[], &original, &[]);
+        let code = vlk::render::render(&ir, &[], &original, &[]);
         assert!(code.contains("->area("), "{code}");
     }
 }
@@ -111,7 +111,7 @@ fn saved_virtual_target_is_not_reloaded_after_a_store() {
     let mut binary = Binary::open(&common::fixtures_dir().join("cpp_virtual_a64.elf")).unwrap();
     let address = binary.find("any_area").unwrap().addr;
     let mut ir = binary.analysis(address, None).unwrap().ir.clone();
-    let symbols = velk::render::callee_names(binary.program());
+    let symbols = vlk::render::callee_names(binary.program());
     let arg = Expr::reg(ir.params[0].index, 64);
     let block = &mut ir.blocks[0];
     let position = block
@@ -128,7 +128,7 @@ fn saved_virtual_target_is_not_reloaded_after_a_store() {
             at: None,
         },
     );
-    let code = velk::render::render(&ir, &[], &symbols, &[]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[]);
     assert!(code.contains("((uint64_t (*)())"), "{code}");
     let mut text = String::from(HEADER);
     text.push_str(&code);
@@ -171,7 +171,7 @@ fn constructor_vtable_stores_resolve_calls_without_symbols() {
                 let ir = &binary.analysis(address, None).unwrap().ir;
                 assert!(ir.blocks.iter().flat_map(|block| &block.stmts).any(|stmt| {
                     matches!(stmt, Stmt::Call { target: Some(found), via: Some(via), .. }
-                        if *found == target && via.table == velk::ir::Table::Vtable && via.slot == slot)
+                        if *found == target && via.table == vlk::ir::Table::Vtable && via.slot == slot)
                 }), "{arch}: {caller}");
             }
         }

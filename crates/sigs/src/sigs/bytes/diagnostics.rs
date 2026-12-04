@@ -9,7 +9,7 @@ use flate2::read::GzDecoder;
 use serde_json::json;
 
 use super::*;
-use velk_loader::loader::library::Certainty;
+use vlk_loader::loader::library::Certainty;
 
 fn fixture(name: &str) -> PathBuf {
     let compressed_bytes = fs::read(format!(
@@ -54,8 +54,8 @@ fn classify_missed_names() {
                 let stem = format!("{library}.{architecture}.{level}");
                 let path = fixture(&format!("{stem}.stripped.elf"));
                 let mut program =
-                    velk_program::program::Program::new(velk_analysis::lift::load(&path).unwrap());
-                velk_analysis::analysis::absorb_jump_table_cases(&mut program);
+                    vlk_program::program::Program::new(vlk_analysis::lift::load(&path).unwrap());
+                vlk_analysis::analysis::absorb_jump_table_cases(&mut program);
                 discover::arm32(&mut program.image, &database, None).unwrap();
                 let truth: BTreeMap<u64, Vec<String>> = serde_json::from_slice(
                     &fs::read(fixture(&format!("{stem}.truth.json"))).unwrap(),
@@ -79,7 +79,7 @@ fn classify_missed_names() {
                     let (addr, raw_names) = misses[index * misses.len() / 5];
                     let names: Vec<_> = raw_names
                         .iter()
-                        .map(|name| velk_loader::loader::demangle_name(name))
+                        .map(|name| vlk_loader::loader::demangle_name(name))
                         .collect();
                     let reason =
                         classify(&program.image, *addr, &names, &database, found.get(addr));
@@ -115,7 +115,7 @@ fn classify(
     address: u64,
     names: &[String],
     database: &Database,
-    evidence: Option<&velk_loader::loader::library::Evidence>,
+    evidence: Option<&vlk_loader::loader::library::Evidence>,
 ) -> &'static str {
     let Some(function) = image.functions.get(&address) else {
         return "function start not discovered";
@@ -156,7 +156,7 @@ fn classify(
         }
         if matches!(image.isa, Isa::X86_64 | Isa::I386) {
             let mut decoder = iced_x86::Decoder::new(
-                velk_arch::arch::x86::bits(image.isa),
+                vlk_arch::arch::x86::bits(image.isa),
                 bytes,
                 iced_x86::DecoderOptions::NONE,
             );

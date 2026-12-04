@@ -2,7 +2,7 @@
 
 use super::{Values, assignments, evaluate, subtract};
 use crate::render::{Ctx, Node};
-use velk_ir::ir::{Cond, Expr, Stmt};
+use vlk_ir::ir::{Cond, Expr, Stmt};
 
 const MAX_BYTES: usize = 32;
 
@@ -35,7 +35,7 @@ fn result(
             els,
             ..
         } => {
-            let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             if matches!(cond, Cond::Lt | Cond::Le | Cond::Gt | Cond::Ge) && bits < 32 {
                 return None;
             }
@@ -165,7 +165,7 @@ impl Case<'_> {
             }
             _ => return None,
         };
-        Some(velk_ir::ir::semantics::holds(cond, left, right, 64))
+        Some(vlk_ir::ir::semantics::holds(cond, left, right, 64))
     }
 
     fn constant(&self, value: &Expr) -> Option<u64> {
@@ -180,7 +180,7 @@ fn equivalent(
     bits: u32,
     terminated: bool,
 ) -> bool {
-    let mask = velk_ir::ir::semantics::mask(bits);
+    let mask = vlk_ir::ir::semantics::mask(bits);
     for position in 0..bytes {
         let pairs: &[[u64; 2]] = if terminated {
             &[[0, 0], [0, 1], [1, 0], [1, 2], [2, 1]]

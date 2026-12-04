@@ -7,8 +7,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use velk_eval::eval;
-use velk_ir::ir::FunctionIr;
+use vlk_eval::eval;
+use vlk_ir::ir::FunctionIr;
 
 const SYSTEM: &str = "alpine:3.20";
 
@@ -419,7 +419,7 @@ fn matches_mips_linux(big: bool) {
         return;
     };
     assert_eq!(output.len(), size);
-    let program = velk_program::program::Program::new(crate::lift::load(&executable).unwrap());
+    let program = vlk_program::program::Program::new(crate::lift::load(&executable).unwrap());
     let (results, remainder) = output.as_chunks::<4>();
     assert!(remainder.is_empty());
     let mut results = results.iter();
@@ -463,7 +463,7 @@ fn matches_mips_linux(big: bool) {
                 let registers = [
                     (2, u64::from(left)),
                     (3, u64::from(right)),
-                    (velk_arch::arch::mips32::SP, 0x7fff_0000),
+                    (vlk_arch::arch::mips32::SP, 0x7fff_0000),
                 ];
                 match eval::run(&ir, &super::setup(&registers)) {
                     eval::Outcome::Return { value, .. } if value as u32 == expected => {

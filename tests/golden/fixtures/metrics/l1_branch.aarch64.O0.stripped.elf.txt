@@ -2,13 +2,13 @@
 0x210184 76 - unwind,prologue
 0x2101d0 104 - unwind,prologue
 0x210238 72 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x210184 -
 -- decompile
-/* velk pseudo-C: sub_210184 @ 0x210184 */
+/* vlk pseudo-C: sub_210184 @ 0x210184 */
 int32_t sub_210184(int32_t a0) {
     if ((a0 & 0x80000000) == 0) {
         if (a0 != 0) {
@@ -48,7 +48,7 @@ fn <unnamed> @ 0x210184 (size 76)
 
 == 0x2101d0 -
 -- decompile
-/* velk pseudo-C: sub_2101d0 @ 0x2101d0 */
+/* vlk pseudo-C: sub_2101d0 @ 0x2101d0 */
 int32_t sub_2101d0(int32_t a0, int32_t a1, int32_t a2) {
     if (a0 >= a1) {
         if (a0 <= a2) {
@@ -88,7 +88,7 @@ fn <unnamed> @ 0x2101d0 (size 104)
 
 == 0x210238 -
 -- decompile
-/* velk pseudo-C: sub_210238 @ 0x210238 */
+/* vlk pseudo-C: sub_210238 @ 0x210238 */
 int32_t sub_210238(int32_t a0) {
     if (a0 <= 0) {
         return (a0 >= 0 ? 0 : 0xffffffff);

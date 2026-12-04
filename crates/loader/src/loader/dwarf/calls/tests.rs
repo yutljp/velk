@@ -80,7 +80,7 @@ fn generated_member_recipes_preserve_existing_field_and_gap_choices() {
 
 use super::*;
 use crate::loader::dwarf::functions;
-use velk_types::types::calls::CallMember;
+use vlk_types::types::calls::CallMember;
 
 fn dwarf<'a>(
     info: &'a [u8],
@@ -336,7 +336,7 @@ fn function_ranges_distinguish_address_and_constant_high_pc() {
         let section = object.add_section(Vec::new(), name.as_bytes().to_vec(), SectionKind::Debug);
         object.set_section_data(section, bytes, 1);
     }
-    let path = std::env::temp_dir().join(format!("velk-dwarf-high-pc-{}.o", std::process::id()));
+    let path = std::env::temp_dir().join(format!("vlk-dwarf-high-pc-{}.o", std::process::id()));
     std::fs::write(&path, object.write().unwrap()).unwrap();
     let loaded = crate::loader::load_file(&path);
     std::fs::remove_file(&path).unwrap();

@@ -133,7 +133,7 @@ pub fn arity(name: &str) -> Option<usize> {
 
 /// The Linux name of a system call number, for the calls programs make
 /// most.
-pub fn name(convention: velk_types::types::Convention, number: u64) -> Option<&'static str> {
+pub fn name(convention: vlk_types::types::Convention, number: u64) -> Option<&'static str> {
     const X86: &[(u64, &str)] = &[
         (0, "read"),
         (1, "write"),
@@ -224,15 +224,15 @@ pub fn name(convention: velk_types::types::Convention, number: u64) -> Option<&'
         (278, "getrandom"),
     ];
     let table = match convention {
-        velk_types::types::Convention::SyscallI386 => {
+        vlk_types::types::Convention::SyscallI386 => {
             &[(1, "exit"), (3, "read"), (4, "write"), (252, "exit_group")]
         }
-        velk_types::types::Convention::SyscallX86 => X86,
+        vlk_types::types::Convention::SyscallX86 => X86,
         // RISC-V Linux numbers its system calls as AArch64 Linux does.
-        velk_types::types::Convention::SyscallArm | velk_types::types::Convention::SyscallRiscv => {
+        vlk_types::types::Convention::SyscallArm | vlk_types::types::Convention::SyscallRiscv => {
             ARM
         }
-        velk_types::types::Convention::SyscallMips => mips::O32,
+        vlk_types::types::Convention::SyscallMips => mips::O32,
         _ => return None,
     };
     table

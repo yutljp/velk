@@ -7,7 +7,7 @@ fn unnamed_candidates_preserve_size_limits_and_arm_discovery() {
         assert!(!has_unnamed_candidates(&image));
         image.functions.insert(
             0x1000,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1000,
                 size: None,
                 size_estimated: false,
@@ -76,7 +76,7 @@ fn call_entries_need_independent_naming_evidence() {
         assert_eq!(matches.len(), 1);
         assert_eq!(
             matches[0].1.certainty,
-            velk_loader::loader::library::Certainty::Exact
+            vlk_loader::loader::library::Certainty::Exact
         );
 
         let mut enclosing = function.clone();
@@ -148,7 +148,7 @@ fn aarch64_big_endian_objects_do_not_use_little_endian_sets() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("leaf.o");
     std::fs::write(&path, object_bytes).unwrap();
-    let image = velk_analysis::lift::load(&path).unwrap();
+    let image = vlk_analysis::lift::load(&path).unwrap();
     assert!(image_entries(&image, None).unwrap().is_empty());
     let body = normalize(Isa::AArch64, &bytes, 0, &HashSet::new()).unwrap();
     let database = Database::new(vec![make_entry(
@@ -280,7 +280,7 @@ fn short_callees_confirm_callers_without_receiving_names() {
     for (addr, size) in [(0, 6), (6, code.len() as u64)] {
         image.functions.insert(
             addr,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr,
                 size: Some(size),
                 size_estimated: false,
@@ -300,7 +300,7 @@ fn short_callees_confirm_callers_without_receiving_names() {
             .unwrap()
             .1
             .certainty,
-        velk_loader::loader::library::Certainty::Exact
+        vlk_loader::loader::library::Certainty::Exact
     );
 }
 
@@ -338,7 +338,7 @@ fn aarch64_literal_values_must_agree_in_read_only_data() {
         bytes.extend(value.to_le_bytes());
         let mut image = Image::from_code(Isa::AArch64, 0x1000, bytes);
         image.sections[0].size = 40;
-        image.sections.push(velk_loader::loader::Section {
+        image.sections.push(vlk_loader::loader::Section {
             name: ".rodata".to_owned(),
             vaddr: 0x1040,
             size: 8,
@@ -350,7 +350,7 @@ fn aarch64_literal_values_must_agree_in_read_only_data() {
         });
         image.functions.insert(
             0x1000,
-            velk_loader::loader::Function {
+            vlk_loader::loader::Function {
                 addr: 0x1000,
                 size: Some(40),
                 size_estimated: false,
@@ -394,9 +394,9 @@ fn arm_exception_index_seeds_require_a_complete_signature() {
         let mut image = Image::from_code(Isa::Arm32, 0x1000, bytes);
         image
             .arm_modes
-            .insert(0x1000, velk_loader::loader::ArmMode::Thumb);
+            .insert(0x1000, vlk_loader::loader::ArmMode::Thumb);
         image.sections[0].size = 72;
-        image.sections.push(velk_loader::loader::Section {
+        image.sections.push(vlk_loader::loader::Section {
             name: ".ARM.exidx".to_owned(),
             vaddr: 0x1048,
             size: 8,
@@ -411,8 +411,8 @@ fn arm_exception_index_seeds_require_a_complete_signature() {
     let mut image = make_image(true, 0x7fffffd8);
     let discovered = discover::arm32(&mut image, &database, None).unwrap();
     assert_eq!(discovered, vec![0x1020]);
-    assert_eq!(image.arm_mode(0x1020), velk_loader::loader::ArmMode::Arm);
-    assert_eq!(image.arm_mode(0x1048), velk_loader::loader::ArmMode::Thumb);
+    assert_eq!(image.arm_mode(0x1020), vlk_loader::loader::ArmMode::Arm);
+    assert_eq!(image.arm_mode(0x1048), vlk_loader::loader::ArmMode::Thumb);
     for mut image in [
         make_image(false, 0x7fffffd8),
         make_image(true, 0xffff_ffd8),
@@ -670,7 +670,7 @@ fn pc_relative_reads_require_exact_read_only_constants() {
     for value in [0x12345678, 0x87654321] {
         let path = directory.join(format!("constant-{value:x}.o"));
         std::fs::write(&path, constant_object(value)).unwrap();
-        let image = velk_analysis::lift::load(&path).unwrap();
+        let image = vlk_analysis::lift::load(&path).unwrap();
         let matches = identify(&image, &database, None, MatchScope::All).unwrap();
         assert_eq!(matches.len(), usize::from(value == 0x12345678));
         let mut writable = image;
@@ -706,12 +706,12 @@ fn call_destinations_distinguish_identical_normalized_callers() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let image = velk_analysis::lift::load(&path).unwrap();
+    let image = vlk_analysis::lift::load(&path).unwrap();
     let matches = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     let caller = matches.iter().find(|(addr, _)| *addr == 40).unwrap();
     assert_eq!(
         caller.1.certainty,
-        velk_loader::loader::library::Certainty::Exact
+        vlk_loader::loader::library::Certainty::Exact
     );
     assert_eq!(caller.1.candidates[0].name, "caller");
 }
@@ -743,13 +743,12 @@ fn a_name_at_an_ambiguous_address_is_not_unique_elsewhere() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let image = velk_analysis::lift::load(&path).unwrap();
+    let image = vlk_analysis::lift::load(&path).unwrap();
     let results = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     assert!(
-        results
-            .iter()
-            .all(|(_, evidence)| evidence.certainty
-                != velk_loader::loader::library::Certainty::Exact)
+        results.iter().all(
+            |(_, evidence)| evidence.certainty != vlk_loader::loader::library::Certainty::Exact
+        )
     );
 }
 
@@ -781,12 +780,12 @@ fn provenance_excludes_sets_with_unconfirmed_destinations() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let image = velk_analysis::lift::load(&path).unwrap();
+    let image = vlk_analysis::lift::load(&path).unwrap();
     let results = identify(&image, &Database::new(entries), None, MatchScope::All).unwrap();
     let caller = results.iter().find(|(addr, _)| *addr == 40).unwrap();
     assert_eq!(
         caller.1.certainty,
-        velk_loader::loader::library::Certainty::Exact
+        vlk_loader::loader::library::Certainty::Exact
     );
     assert_eq!(caller.1.candidates.len(), 1);
     assert_eq!(caller.1.candidates[0].set, "confirmed");
@@ -809,16 +808,16 @@ fn unreachable_arm_call_bytes_do_not_create_function_starts() {
     bytes.extend_from_slice(&0xeb000005u32.to_le_bytes());
     bytes.resize(32, 0);
     bytes.extend_from_slice(&leaf);
-    let mut image = velk_loader::loader::Image::from_code(Isa::Arm32, 0, bytes);
+    let mut image = vlk_loader::loader::Image::from_code(Isa::Arm32, 0, bytes);
     image.functions.insert(
         0,
-        velk_loader::loader::Function {
+        vlk_loader::loader::Function {
             addr: 0,
             size: Some(4),
             size_estimated: false,
             name: None,
             aliases: Vec::new(),
-            sources: vec![velk_loader::loader::NameSource::Entry],
+            sources: vec![vlk_loader::loader::NameSource::Entry],
             library: None,
         },
     );
@@ -855,12 +854,12 @@ fn an_existing_symbol_at_another_address_prevents_a_duplicate_name() {
     std::fs::create_dir_all(directory).unwrap();
     let path = directory.join("calls.o");
     std::fs::write(&path, bytes).unwrap();
-    let mut image = velk_analysis::lift::load(&path).unwrap();
+    let mut image = vlk_analysis::lift::load(&path).unwrap();
     image.functions.get_mut(&0).unwrap().name = None;
     let results = identify(&image, &Database::new(entries), None, MatchScope::Unnamed).unwrap();
     assert_eq!(results.len(), 1);
     assert_eq!(
         results[0].1.certainty,
-        velk_loader::loader::library::Certainty::Unconfirmed
+        vlk_loader::loader::library::Certainty::Unconfirmed
     );
 }

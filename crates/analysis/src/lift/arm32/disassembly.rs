@@ -5,11 +5,11 @@ use yaxpeax_arm::armv7::{Instruction, Opcode, Operand, RegShiftStyle, ShiftStyle
 use super::decode::{Step, decode};
 use super::instruction_fallback;
 use crate::lift::{RawInstruction, Reference, ReferenceKind};
-use velk_loader::loader::Image;
+use vlk_loader::loader::Image;
 
 pub fn position_independent_instruction(bytes: &[u8]) -> bool {
     matches!(
-        instruction_fallback::decode(bytes, velk_loader::loader::ArmMode::Arm),
+        instruction_fallback::decode(bytes, vlk_loader::loader::ArmMode::Arm),
         Some(
             instruction_fallback::Instruction::Extend { .. }
                 | instruction_fallback::Instruction::Divide { .. }
@@ -22,7 +22,7 @@ pub fn position_independent_instruction(bytes: &[u8]) -> bool {
 }
 
 pub(super) fn unsupported_declaration(image: &Image, address: u64) -> bool {
-    let Some(types) = velk_loader::loader::dwarf::function_types(image, address) else {
+    let Some(types) = vlk_loader::loader::dwarf::function_types(image, address) else {
         return false;
     };
     !crate::analysis::abi::aapcs32_words(&types)

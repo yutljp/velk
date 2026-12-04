@@ -1,8 +1,8 @@
 //! Functions that return several values at once, as Go's do: each returns
 //! a structure with one member for every value.
 
-use velk_ir::ir::{Expr, FunctionIr, Operation, Stmt};
-use velk_types::types::CType;
+use vlk_ir::ir::{Expr, FunctionIr, Operation, Stmt};
+use vlk_types::types::CType;
 
 /// How many values the function returns in a structure: what every return
 /// of it holds, when each holds the same number and more than one. Only
@@ -36,7 +36,7 @@ pub(super) fn count(ir: &FunctionIr) -> usize {
 }
 
 pub(super) fn type_name(count: usize) -> String {
-    format!("struct velk_results{count}")
+    format!("struct vlk_results{count}")
 }
 
 fn definition(count: usize) -> String {

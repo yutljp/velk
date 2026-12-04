@@ -4,15 +4,15 @@
 0x70 35 clamp_long(long) symtab,unwind
 0xa0 14 dot_sum(Vec2 const&, Vec2 const&) symtab,unwind
 0xb0 3 increment(int&) symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint32_t f_0; uint32_t f_4; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 total_area(Shape const* const*, int)
 -- decompile
-/* velk pseudo-C: total_area(Shape const* const*, int) @ 0x0 */
+/* vlk pseudo-C: total_area(Shape const* const*, int) @ 0x0 */
 int32_t total_area(uint64_t *a0, int32_t a1) {
     if (a1 <= 0) {
         return 0;
@@ -58,7 +58,7 @@ fn total_area(Shape const* const*, int) @ 0x0 (size 69)
 
 == 0x50 clamp_int(int)
 -- decompile
-/* velk pseudo-C: clamp_int(int) @ 0x50 */
+/* vlk pseudo-C: clamp_int(int) @ 0x50 */
 int32_t clamp_int(int32_t a0) {
     int32_t v1 = (a0 < 255 ? a0 : 255);
     return (v1 > 0 ? v1 : 0);
@@ -77,7 +77,7 @@ fn clamp_int(int) @ 0x50 (size 22)
 
 == 0x70 clamp_long(long)
 -- decompile
-/* velk pseudo-C: clamp_long(long) @ 0x70 */
+/* vlk pseudo-C: clamp_long(long) @ 0x70 */
 int64_t clamp_long(int64_t a0) {
     int64_t v1 = (a0 < 1000 ? a0 : 1000);
     return (v1 >= -999 ? v1 : -1000);
@@ -96,7 +96,7 @@ fn clamp_long(long) @ 0x70 (size 35)
 
 == 0xa0 dot_sum(Vec2 const&, Vec2 const&)
 -- decompile
-/* velk pseudo-C: dot_sum(Vec2 const&, Vec2 const&) @ 0xa0 */
+/* vlk pseudo-C: dot_sum(Vec2 const&, Vec2 const&) @ 0xa0 */
 int32_t dot_sum(struct S1 *a0, struct S1 *a1) {
     return (a1->f_4 + a0->f_4) * (a1->f_0 + a0->f_0);
 }
@@ -113,7 +113,7 @@ fn dot_sum(Vec2 const&, Vec2 const&) @ 0xa0 (size 14)
 
 == 0xb0 increment(int&)
 -- decompile
-/* velk pseudo-C: increment(int&) @ 0xb0 */
+/* vlk pseudo-C: increment(int&) @ 0xb0 */
 void increment(uint32_t *a0) {
     *a0 += 1;
 }

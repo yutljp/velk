@@ -16,7 +16,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use velk_ir::ir::{BinOp, Block, Expr, Stmt};
+use vlk_ir::ir::{BinOp, Block, Expr, Stmt};
 
 use super::Application;
 
@@ -130,7 +130,7 @@ impl Frame {
             let mut ended = false;
             for (number, stmt) in blocks[position].stmts.iter().enumerate() {
                 places[position][number] = Some(place);
-                let written = velk_ir::ir::visit::statement_registers(stmt).0;
+                let written = vlk_ir::ir::visit::statement_registers(stmt).0;
                 match stmt {
                     Stmt::Assign { dest, value, .. } if dest.index == sp => {
                         let from = match based(value) {
@@ -161,7 +161,7 @@ impl Frame {
                             // address this does not follow.
                             other
                                 if other.is_some()
-                                    || velk_ir::ir::visit::statement_registers(stmt)
+                                    || vlk_ir::ir::visit::statement_registers(stmt)
                                         .1
                                         .iter()
                                         .any(|read| *read == sp || Some(*read) == fp) =>
@@ -265,7 +265,7 @@ impl Reads {
             },
             Expr::Reg { index, .. } if frame.holds(*index, at) => self.other = true,
             other => {
-                for child in velk_ir::ir::visit::children(other) {
+                for child in vlk_ir::ir::visit::children(other) {
                     self.of(child, frame, at);
                 }
             }
@@ -359,15 +359,15 @@ fn overlap(start: i64, width: u8, other: i64, other_width: u8) -> bool {
 
 /// The register a function of the convention returns through, where
 /// that is a register.
-fn link_register(convention: velk_types::types::Convention) -> Option<u16> {
-    use velk_types::types::Convention;
+fn link_register(convention: vlk_types::types::Convention) -> Option<u16> {
+    use vlk_types::types::Convention;
     match convention {
         Convention::Aapcs32 => Some(14),
         Convention::Aapcs64 | Convention::GoArm64 | Convention::GoAbi0Arm64 => {
-            Some(velk_arch::arch::aarch64::LR)
+            Some(vlk_arch::arch::aarch64::LR)
         }
-        Convention::Lp64 => Some(velk_arch::arch::riscv64::RA),
-        Convention::O32 => Some(velk_arch::arch::mips32::RA),
+        Convention::Lp64 => Some(vlk_arch::arch::riscv64::RA),
+        Convention::O32 => Some(vlk_arch::arch::mips32::RA),
         _ => None,
     }
 }
@@ -592,7 +592,7 @@ fn unread(
             if absent.contains(&(current, number)) {
                 continue;
             }
-            if velk_ir::ir::visit::statement_registers(stmt)
+            if vlk_ir::ir::visit::statement_registers(stmt)
                 .1
                 .contains(&register)
             {
@@ -641,7 +641,7 @@ fn unframed(
             if absent.contains(&at) {
                 continue;
             }
-            let (written, read) = velk_ir::ir::visit::statement_registers(stmt);
+            let (written, read) = vlk_ir::ir::visit::statement_registers(stmt);
             let uses = written.contains(&frame.sp)
                 || read.contains(&frame.sp)
                 || !reads[block][number].loads.is_empty()

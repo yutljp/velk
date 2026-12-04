@@ -1,6 +1,6 @@
 # Indicator extraction
 
-`velk --iocs FILE` lists indicators found in printable static strings and strings recovered by bounded emulation. Results are grouped by kind. Add `--json` for a JSON array with stable `kind`, `value`, `sources`, and `references` fields. Each reference contains a function and instruction or block address. Equal kind and value pairs are combined, and their source kinds and reference sites are retained.
+`vlk --iocs FILE` lists indicators found in printable static strings and strings recovered by bounded emulation. Results are grouped by kind. Add `--json` for a JSON array with stable `kind`, `value`, `sources`, and `references` fields. Each reference contains a function and instruction or block address. Equal kind and value pairs are combined, and their source kinds and reference sites are retained.
 
 The script API provides the same result through `binary.iocs()`, including scripts run with `--run`, `--mcp`, and `--serve`. Sources are `staticString`, `decodedString`, and `staticConstant`. No network requests or reputation lookups are made.
 

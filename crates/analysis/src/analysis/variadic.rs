@@ -7,8 +7,8 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
-use velk_types::types::Convention;
+use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Stmt};
+use vlk_types::types::Convention;
 
 /// Where a function saves the argument registers it does not name.
 pub struct RegisterSaves {
@@ -27,7 +27,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
     if !matches!(ir.convention, Convention::SysV | Convention::Aapcs64) || ir.blocks.is_empty() {
         return None;
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let index = |start: u64| ir.blocks.iter().position(|block| block.start == start);
     // SysV skips the floating-point saves, which come next, when al is zero.
     let guard = match ir.blocks[0].stmts.last() {
@@ -46,7 +46,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
             && matches!(
                 lhs.as_ref(),
                 Expr::Reg {
-                    index: velk_arch::arch::RETURN,
+                    index: vlk_arch::arch::RETURN,
                     ..
                 }
             )
@@ -89,7 +89,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
                 saved.push((*index, offset));
                 stores.push((block, position));
             }
-            written.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+            written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
         }
     }
     let offset_of = |register: u16| {
@@ -172,7 +172,7 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
                     .any(|register| unnamed.contains(register))
                     || stmt.operands().into_iter().any(|operand| {
                         let mut read = HashSet::new();
-                        velk_ir::ir::visit::collect_reads(operand, &mut read);
+                        vlk_ir::ir::visit::collect_reads(operand, &mut read);
                         unnamed.iter().any(|register| read.contains(register))
                     }))
         })
@@ -193,15 +193,15 @@ pub fn register_saves(ir: &FunctionIr) -> Option<RegisterSaves> {
 /// written, to the place the caller leaves for it above the frame, and
 /// takes the address of the first of those places, where its argument
 /// list begins.
-pub(crate) fn further_arguments_from(blocks: &[velk_ir::ir::Block], convention: Convention) -> u8 {
+pub(crate) fn further_arguments_from(blocks: &[vlk_ir::ir::Block], convention: Convention) -> u8 {
     if convention != Convention::O32 {
         return 0;
     }
     let Some(entry) = blocks.first() else {
         return 0;
     };
-    let sp = velk_arch::arch::mips32::SP;
-    let fp = velk_arch::arch::mips32::FP;
+    let sp = vlk_arch::arch::mips32::SP;
+    let fp = vlk_arch::arch::mips32::FP;
     let based = |addr: &Expr| match addr {
         Expr::Bin {
             op: BinOp::Add,
@@ -271,7 +271,7 @@ pub(crate) fn further_arguments_from(blocks: &[velk_ir::ir::Block], convention: 
             Stmt::Call { .. } => break,
             _ => {}
         }
-        written.extend(velk_ir::ir::visit::statement_registers(stmt).0);
+        written.extend(vlk_ir::ir::visit::statement_registers(stmt).0);
     }
     let Some(frame) = frame else {
         return 0;
@@ -281,10 +281,7 @@ pub(crate) fn further_arguments_from(blocks: &[velk_ir::ir::Block], convention: 
     // there until the stack pointer moves.
     for block in &blocks[1..] {
         for stmt in &block.stmts {
-            if velk_ir::ir::visit::statement_registers(stmt)
-                .0
-                .contains(&sp)
-            {
+            if vlk_ir::ir::visit::statement_registers(stmt).0.contains(&sp) {
                 break;
             }
             if let Stmt::Assign { value, .. } = stmt {
@@ -317,10 +314,10 @@ pub(crate) fn further_arguments_from(blocks: &[velk_ir::ir::Block], convention: 
 pub fn o32_argument_words(format: &str, named: usize) -> (usize, Vec<usize>) {
     let mut words = named;
     let mut skipped = Vec::new();
-    for ty in velk_prototypes::prototypes::all_conversion_types(format, false) {
+    for ty in vlk_prototypes::prototypes::all_conversion_types(format, false) {
         // A long is one word here; a long long and every float, which is
         // passed as a double, are two.
-        let wide = matches!(&ty, velk_types::types::CType::Named(name)
+        let wide = matches!(&ty, vlk_types::types::CType::Named(name)
             if name.contains("long long") || name.contains("double") || name.contains("float"));
         if wide {
             if words % 2 == 1 {

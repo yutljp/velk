@@ -2,23 +2,23 @@
 
 use std::collections::HashSet;
 
-use velk_ir::ir::{Block, Expr, Stmt};
-use velk_loader::loader::Image;
-use velk_program::program::Program;
-use velk_prototypes::prototypes;
-use velk_types::types::Precision;
+use vlk_ir::ir::{Block, Expr, Stmt};
+use vlk_loader::loader::Image;
+use vlk_program::program::Program;
+use vlk_prototypes::prototypes;
+use vlk_types::types::Precision;
 
 use crate::lift;
 
-pub(super) fn float_return_slot(isa: velk_base::target::Isa) -> Option<u16> {
+pub(super) fn float_return_slot(isa: vlk_base::target::Isa) -> Option<u16> {
     match isa {
-        velk_base::target::Isa::X86_64 => Some(velk_arch::arch::x86::XMM0),
-        velk_base::target::Isa::AArch64 => Some(velk_arch::arch::aarch64::V0),
-        velk_base::target::Isa::RiscV64 => Some(velk_arch::arch::riscv64::FA0),
-        velk_base::target::Isa::Mips32 => Some(velk_arch::arch::mips32::F0),
-        velk_base::target::Isa::Arm32
-        | velk_base::target::Isa::I386
-        | velk_base::target::Isa::Unsupported => None,
+        vlk_base::target::Isa::X86_64 => Some(vlk_arch::arch::x86::XMM0),
+        vlk_base::target::Isa::AArch64 => Some(vlk_arch::arch::aarch64::V0),
+        vlk_base::target::Isa::RiscV64 => Some(vlk_arch::arch::riscv64::FA0),
+        vlk_base::target::Isa::Mips32 => Some(vlk_arch::arch::mips32::F0),
+        vlk_base::target::Isa::Arm32
+        | vlk_base::target::Isa::I386
+        | vlk_base::target::Isa::Unsupported => None,
     }
 }
 
@@ -53,7 +53,7 @@ pub(super) fn float_result_of(
     callee_float: &dyn Fn(u64) -> u8,
 ) -> Option<Precision> {
     let image = &program.image;
-    let read = image.isa == velk_base::target::Isa::Mips32
+    let read = image.isa == vlk_base::target::Isa::Mips32
         && program
             .float_readers
             .get_or_init(|| float_readers(program))
@@ -76,7 +76,7 @@ pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
             continue;
         };
         let Ok(blocks) = lift::lift_with(program, function.addr, size, &HashSet::new(), &|_| {
-            velk_loader::loader::Summary::default()
+            vlk_loader::loader::Summary::default()
         }) else {
             continue;
         };
@@ -91,10 +91,10 @@ pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
                 } = stmt
                 {
                     match (kind, target) {
-                        (velk_types::types::CallKind::Invoke, Some(target)) => {
+                        (vlk_types::types::CallKind::Invoke, Some(target)) => {
                             called = Some(*target)
                         }
-                        (velk_types::types::CallKind::Tail, Some(target)) => {
+                        (vlk_types::types::CallKind::Tail, Some(target)) => {
                             forwards.push((function.addr, *target));
                             called = None;
                         }
@@ -107,7 +107,7 @@ pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
                 };
                 // A write of one half of the register keeps the other and
                 // so reads it: that is no use of what the call left.
-                if velk_ir::ir::visit::statement_registers(stmt)
+                if vlk_ir::ir::visit::statement_registers(stmt)
                     .0
                     .contains(&slot)
                 {
@@ -116,7 +116,7 @@ pub(super) fn float_readers(program: &Program) -> HashSet<u64> {
                 }
                 let mut read = HashSet::new();
                 for operand in stmt.operands() {
-                    velk_ir::ir::visit::collect_reads(operand, &mut read);
+                    vlk_ir::ir::visit::collect_reads(operand, &mut read);
                 }
                 if read.contains(&slot) {
                     readers.insert(target);
@@ -204,7 +204,7 @@ fn written_at_returns(
     entry[0] = Some(Written::default());
     // A push of the integer return register on entry, which only aligns
     // the stack: the pop that undoes it gives the register what it had.
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     let at_stack = |addr: &Expr| matches!(addr, Expr::Reg { index, .. } if *index == sp);
     let pushed = blocks[0]
         .stmts
@@ -212,7 +212,7 @@ fn written_at_returns(
         .take_while(|stmt| !matches!(stmt, Stmt::Call { .. }))
         .any(|stmt| {
             matches!(stmt, Stmt::Store { addr, value: Expr::Reg { index, .. }, width: 8, .. }
-                if *index == velk_arch::arch::RETURN && at_stack(addr))
+                if *index == vlk_arch::arch::RETURN && at_stack(addr))
         });
     let mut work = vec![0];
     let mut returns = Vec::new();
@@ -224,8 +224,8 @@ fn written_at_returns(
                     dest,
                     value: Expr::Load { addr, width: 8, .. },
                     ..
-                } if pushed && dest.index == velk_arch::arch::RETURN && at_stack(addr) => {}
-                Stmt::Assign { dest, .. } if dest.index == velk_arch::arch::RETURN => {
+                } if pushed && dest.index == vlk_arch::arch::RETURN && at_stack(addr) => {}
+                Stmt::Assign { dest, .. } if dest.index == vlk_arch::arch::RETURN => {
                     state.int = true;
                     state.float_last = false;
                 }
@@ -235,13 +235,13 @@ fn written_at_returns(
                     state.precision = written_precision(value, slot);
                 }
                 Stmt::Call { .. } => {
-                    let written = velk_ir::ir::visit::statement_registers(stmt).0;
+                    let written = vlk_ir::ir::visit::statement_registers(stmt).0;
                     if written.contains(&slot) {
                         state.float = false;
                         state.float_last = false;
                         state.precision = None;
                     }
-                    if written.contains(&velk_arch::arch::RETURN) {
+                    if written.contains(&vlk_arch::arch::RETURN) {
                         state.int = true;
                         state.float_last = false;
                     }
@@ -259,7 +259,7 @@ fn written_at_returns(
                 _ => {}
             }
         }
-        for next in velk_ir::ir::cfg::block_successors(blocks, index) {
+        for next in vlk_ir::ir::cfg::block_successors(blocks, index) {
             let merged = match entry[next] {
                 Some(old) => old.join(state),
                 None => state,
@@ -317,7 +317,7 @@ fn float_result_read(
 /// in its low half: what an operation computes or a load reads. x86 merges
 /// a single into the register's other bits, and `AArch64` clears them.
 pub(super) fn written_precision(value: &Expr, slot: u16) -> Option<Precision> {
-    use velk_ir::ir::BinOp;
+    use vlk_ir::ir::BinOp;
     match value {
         Expr::Apply { op, .. } => op.result_precision(),
         Expr::Load { width: 4, .. } => Some(Precision::Single),

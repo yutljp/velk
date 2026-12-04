@@ -75,7 +75,7 @@ def replay(directory, arch, opt, name, inputs, mode, linkage):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--bin", default="target/release/velk")
+    parser.add_argument("--bin", default="target/release/vlk")
     parser.add_argument("--directory", type=Path, default=Path("target/crackmes"))
     parser.add_argument("--variants", nargs="+", default=["elf", "dynamic", "static"])
     parser.add_argument("--cases", nargs="+")

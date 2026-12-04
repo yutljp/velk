@@ -1,14 +1,14 @@
 use crate::passes::frame::reads_outside_frame;
-use velk_ir::ir::cfg::{live_in, live_outs, opaque};
-use velk_ir::ir::visit::assignment;
-use velk_ir::ir::visit::children;
-use velk_ir::ir::visit::count_register;
-use velk_ir::ir::visit::expr_reads;
-use velk_ir::ir::visit::expr_width;
-use velk_ir::ir::visit::reads_memory;
-use velk_ir::ir::visit::statement_reads;
-use velk_ir::ir::visit::statement_registers;
-use velk_ir::ir::{Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
+use vlk_ir::ir::cfg::{live_in, live_outs, opaque};
+use vlk_ir::ir::visit::assignment;
+use vlk_ir::ir::visit::children;
+use vlk_ir::ir::visit::count_register;
+use vlk_ir::ir::visit::expr_reads;
+use vlk_ir::ir::visit::expr_width;
+use vlk_ir::ir::visit::reads_memory;
+use vlk_ir::ir::visit::statement_reads;
+use vlk_ir::ir::visit::statement_registers;
+use vlk_ir::ir::{Cond, Expr, FunctionIr, Stmt, VARIABLE_BASE};
 
 mod debug;
 pub use debug::fold_stack_locals;
@@ -30,7 +30,7 @@ fn inline_local_copies_unchecked(ir: &mut FunctionIr) {
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
     let params = parameter_registers(ir);
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let private_frame = super::memory::fixed_private_frame(ir, sp);
     for (position, block) in ir.blocks.iter_mut().enumerate() {
         let mut index = 0;
@@ -52,7 +52,7 @@ fn inline_local_copies_unchecked(ir: &mut FunctionIr) {
             // The registers the value reads must not change before the use,
             // nor the memory it loads.
             let mut sources = std::collections::HashSet::new();
-            velk_ir::ir::visit::collect_reads(&value, &mut sources);
+            vlk_ir::ir::visit::collect_reads(&value, &mut sources);
             let loads = reads_memory(&value);
             let mut reads = 0usize;
             let mut use_at = None;
@@ -137,16 +137,16 @@ fn inline_local_copies_unchecked(ir: &mut FunctionIr) {
 /// The value a register of `width` bits holds once it is assigned `value`:
 /// a narrow destination drops the high bits a sum or product may carry.
 pub(crate) fn truncated(value: &Expr, width: u8) -> Expr {
-    let mask = velk_ir::ir::semantics::mask(u32::from(width));
+    let mask = vlk_ir::ir::semantics::mask(u32::from(width));
     if width >= 64 || crate::ssa::ranges::of(value).hi <= mask {
         return value.clone();
     }
-    Expr::bin(velk_ir::ir::BinOp::And, value.clone(), Expr::Const(mask))
+    Expr::bin(vlk_ir::ir::BinOp::And, value.clone(), Expr::Const(mask))
 }
 
 pub(crate) fn comparison_preserved(cond: Cond, before: u32, lhs: &Expr, rhs: &Expr) -> bool {
-    let after = velk_ir::ir::semantics::operand_width(lhs, rhs);
-    let mask = velk_ir::ir::semantics::mask(before.min(after));
+    let after = vlk_ir::ir::semantics::operand_width(lhs, rhs);
+    let mask = vlk_ir::ir::semantics::mask(before.min(after));
     before == after
         || (matches!(cond, Cond::Eq | Cond::Ne)
             && crate::ssa::ranges::of(lhs).hi <= mask
@@ -192,7 +192,7 @@ fn substitute_ordinary(stmt: &mut Stmt, dest: u16, width: u8, value: &Expr, ok: 
             substitute_register_in_expression(stored, dest, width, value, ok);
         }
         Stmt::Brif { cond, lhs, rhs, .. } => {
-            let comparison = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let comparison = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             substitute_register_in_expression(lhs, dest, width, value, ok);
             substitute_register_in_expression(rhs, dest, width, value, ok);
             *ok &= comparison_preserved(*cond, comparison, lhs, rhs);
@@ -248,7 +248,7 @@ pub fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
         .chain(std::iter::once(&ir.ret_type))
         .any(|ty| {
             ty.is_sse_float()
-                || matches!(ty, velk_types::types::CType::Named(name) if name.split_whitespace().any(|word| word == "volatile"))
+                || matches!(ty, vlk_types::types::CType::Named(name) if name.split_whitespace().any(|word| word == "volatile"))
         })
     {
         return None;
@@ -263,7 +263,7 @@ pub fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
             if writes
                 .into_iter()
                 .chain(reads)
-                .any(|index| velk_arch::arch::vector_half(ir.isa, index).is_some())
+                .any(|index| vlk_arch::arch::vector_half(ir.isa, index).is_some())
             {
                 return None;
             }
@@ -282,7 +282,7 @@ pub fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
             return None;
         };
         if narrow_parameters.iter().any(|(index, bits)| {
-            reads.get(index).copied().unwrap_or(0) & !velk_ir::ir::semantics::mask(*bits) != 0
+            reads.get(index).copied().unwrap_or(0) & !vlk_ir::ir::semantics::mask(*bits) != 0
         }) {
             return None;
         }
@@ -292,16 +292,13 @@ pub fn integer_expression_candidate(ir: &FunctionIr) -> Option<FunctionIr> {
     if folded.debug_locals.is_empty() && fold_stack_locals(&mut folded) {
         super::read_once::fold_values_read_once(&mut folded);
     }
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     copy_propagate_with(&mut folded, Duplication::Avoid, &|index, value| {
         index >= VARIABLE_BASE
-            && matches!(
-                types.get(&index),
-                Some(velk_types::types::CType::Int { .. })
-            )
+            && matches!(types.get(&index), Some(vlk_types::types::CType::Int { .. }))
             && matches!(value, Expr::Bin { .. } | Expr::SignExtend { .. })
             && !reads_outside_frame(value, sp)
-            && !velk_ir::ir::visit::faults(value)
+            && !vlk_ir::ir::visit::faults(value)
     });
     let remaining: usize = folded.blocks.iter().map(|block| block.stmts.len()).sum();
     (remaining < statements).then_some(folded)
@@ -346,7 +343,7 @@ fn copy_propagate_with(
     let live_in = live_in(ir);
     let live_out = live_outs(ir, &live_in);
     let params = parameter_registers(ir);
-    let sp = velk_arch::arch::stack_pointer(ir.isa);
+    let sp = vlk_arch::arch::stack_pointer(ir.isa);
     let private_frame = super::memory::fixed_private_frame(ir, sp);
     for (index, block) in ir.blocks.iter_mut().enumerate() {
         if opaque(block) {
@@ -417,7 +414,7 @@ enum Duplication {
 }
 
 fn copy_propagate_block(
-    block: &mut velk_ir::ir::Block,
+    block: &mut vlk_ir::ir::Block,
     outer_reads: &std::collections::HashSet<u16>,
     params: &std::collections::HashSet<u16>,
     duplication: Duplication,
@@ -565,7 +562,7 @@ fn copy_propagate_block(
 
 fn contains_select(expr: &Expr) -> bool {
     matches!(expr, Expr::Select { .. })
-        || velk_ir::ir::visit::children(expr)
+        || vlk_ir::ir::visit::children(expr)
             .into_iter()
             .any(contains_select)
 }
@@ -611,7 +608,7 @@ fn count_register_reads(stmt: &Stmt, reg: u16) -> usize {
                 None => {
                     let mut addressing = rustc_hash::FxHashSet::default();
                     if let Some(through) = through {
-                        velk_ir::ir::visit::collect_reads(through, &mut addressing);
+                        vlk_ir::ir::visit::collect_reads(through, &mut addressing);
                     }
                     usize::from(
                         convention
@@ -687,7 +684,7 @@ pub(crate) fn substitute_register_in_expression(
     // A low-bit mask permits different expression widths, but the register
     // read still truncates before that mask.
     if let Expr::Bin {
-        op: velk_ir::ir::BinOp::And,
+        op: vlk_ir::ir::BinOp::And,
         lhs,
         rhs,
     } = expr
@@ -704,7 +701,7 @@ pub(crate) fn substitute_register_in_expression(
         {
             let kept_mask = mask;
             *expr = Expr::bin(
-                velk_ir::ir::BinOp::And,
+                vlk_ir::ir::BinOp::And,
                 truncated(template, *read),
                 Expr::constant(kept_mask),
             );
@@ -716,12 +713,12 @@ pub(crate) fn substitute_register_in_expression(
             // The operands' width decides the sign of these operations.
             let sensitive = matches!(
                 op,
-                velk_ir::ir::BinOp::Sar | velk_ir::ir::BinOp::DivS | velk_ir::ir::BinOp::ModS
+                vlk_ir::ir::BinOp::Sar | vlk_ir::ir::BinOp::DivS | vlk_ir::ir::BinOp::ModS
             );
-            let before = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let before = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             substitute_register_in_expression(lhs, dest, width, template, ok);
             substitute_register_in_expression(rhs, dest, width, template, ok);
-            if sensitive && before != velk_ir::ir::semantics::operand_width(lhs, rhs) {
+            if sensitive && before != vlk_ir::ir::semantics::operand_width(lhs, rhs) {
                 *ok = false;
             }
         }
@@ -732,7 +729,7 @@ pub(crate) fn substitute_register_in_expression(
             then,
             els,
         } => {
-            let comparison = velk_ir::ir::semantics::operand_width(lhs, rhs);
+            let comparison = vlk_ir::ir::semantics::operand_width(lhs, rhs);
             substitute_register_in_expression(lhs, dest, width, template, ok);
             substitute_register_in_expression(rhs, dest, width, template, ok);
             substitute_register_in_expression(then, dest, width, template, ok);

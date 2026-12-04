@@ -2,13 +2,13 @@
 0x111ec 52 classify symtab,dwarf,unwind
 0x11220 62 clamp symtab,dwarf,unwind
 0x1125e 46 sign_of symtab,dwarf,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x111ec classify
 -- decompile
-/* velk pseudo-C: classify @ 0x111ec */
+/* vlk pseudo-C: classify @ 0x111ec */
 int classify(int x) {
     if (x >= 0) {
         if (x != 0) {
@@ -48,7 +48,7 @@ fn classify @ 0x111ec (size 52)
 
 == 0x11220 clamp
 -- decompile
-/* velk pseudo-C: clamp @ 0x11220 */
+/* vlk pseudo-C: clamp @ 0x11220 */
 int clamp(int x, int lo, int hi) {
     if (x >= lo) {
         if (hi >= x) {
@@ -88,7 +88,7 @@ fn clamp @ 0x11220 (size 62)
 
 == 0x1125e sign_of
 -- decompile
-/* velk pseudo-C: sign_of @ 0x1125e */
+/* vlk pseudo-C: sign_of @ 0x1125e */
 int sign_of(int x) {
     if (0 >= x) {
         int32_t v3 = (int64_t)x >> 63;

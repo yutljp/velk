@@ -1,22 +1,22 @@
 use std::collections::HashSet;
 
-use velk_base::target::Isa;
-use velk_ir::ir::Stmt;
-use velk_loader::loader::Image;
+use vlk_base::target::Isa;
+use vlk_ir::ir::Stmt;
+use vlk_loader::loader::Image;
 
 #[test]
 fn explicit_scalar_return_types_take_precedence_over_pointer_producer_inference() {
-    use velk_ir::ir::{CallOutput, Expr, FunctionIr, RegRef, VARIABLE_BASE};
-    use velk_types::types::{AbiProfile, CType, Convention, Param};
+    use vlk_ir::ir::{CallOutput, Expr, FunctionIr, RegRef, VARIABLE_BASE};
+    use vlk_types::types::{AbiProfile, CType, Convention, Param};
     for ret in [Some(CType::U64), None] {
         let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
+            vlk_program::program::Program::new(Image::from_code(Isa::AArch64, 0, Vec::new()));
         program.image.imports.insert(0x1000, "memcpy".to_owned());
         let mut ir = FunctionIr::single_block(
             Isa::AArch64,
             vec![
                 Stmt::Call {
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: None,
                     through: Some(Expr::Load {
                         addr: Box::new(Expr::Const(0x1000)),
@@ -74,7 +74,7 @@ fn explicit_scalar_return_types_take_precedence_over_pointer_producer_inference(
                 ty: CType::pointer_to(CType::U64),
             },
         ];
-        let types = velk_loader::loader::dwarf::FunctionTypes {
+        let types = vlk_loader::loader::dwarf::FunctionTypes {
             globals: Vec::new(),
             params: Vec::new(),
             ret: ret.clone(),
@@ -88,8 +88,8 @@ fn explicit_scalar_return_types_take_precedence_over_pointer_producer_inference(
             param_layouts: Vec::new(),
             ret_layout: Ok(None),
             abi_profile: Ok(AbiProfile::Aapcs64),
-            source: velk_types::types::calls::FunctionSource {
-                function: velk_types::types::calls::TypeSource { unit: 0, die: 0 },
+            source: vlk_types::types::calls::FunctionSource {
+                function: vlk_types::types::calls::TypeSource { unit: 0, die: 0 },
                 parameters: Vec::new(),
                 result: None,
             },
@@ -112,8 +112,8 @@ fn explicit_scalar_return_types_take_precedence_over_pointer_producer_inference(
 
 #[test]
 fn a_register_read_after_a_call_is_one_the_call_keeps() {
-    use velk_ir::ir::{BinOp, Block, Expr, RegRef};
-    use velk_types::types::{CallKind, Convention};
+    use vlk_ir::ir::{BinOp, Block, Expr, RegRef};
+    use vlk_types::types::{CallKind, Convention};
     let call = |args: Option<Vec<Expr>>| Stmt::Call {
         kind: CallKind::Invoke,
         target: None,
@@ -122,7 +122,7 @@ fn a_register_read_after_a_call_is_one_the_call_keeps() {
         args,
         floats_named: false,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(Convention::O32, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(Convention::O32, None),
         clobbers: None,
         via: None,
         at: None,
@@ -192,8 +192,8 @@ fn a_register_read_after_a_call_is_one_the_call_keeps() {
 
 #[test]
 fn a_system_call_takes_its_operation_from_the_blocks_before() {
-    use velk_ir::ir::{Block, Cond, Expr, FunctionIr, RegRef};
-    use velk_types::types::{CallKind, Convention};
+    use vlk_ir::ir::{Block, Cond, Expr, FunctionIr, RegRef};
+    use vlk_types::types::{CallKind, Convention};
     let assign = |register: u16, value: u64| Stmt::Assign {
         dest: RegRef {
             index: register,
@@ -238,7 +238,7 @@ fn a_system_call_takes_its_operation_from_the_blocks_before() {
                         floats_named: true,
                         abi: None,
                         clobbers: None,
-                        outputs: velk_ir::ir::fallback_call_outputs(Convention::SyscallMips, None),
+                        outputs: vlk_ir::ir::fallback_call_outputs(Convention::SyscallMips, None),
                         via: None,
                         at: None,
                     },
@@ -267,7 +267,7 @@ fn a_system_call_takes_its_operation_from_the_blocks_before() {
 
 #[test]
 fn mips_system_calls_take_the_registers_their_number_asks_for() {
-    use velk_types::types::Convention;
+    use vlk_types::types::Convention;
     let registers = |number: u64| {
         super::call_arguments::system_call_arguments(Convention::SyscallMips, number, None)
             .map(<[u16]>::to_vec)
@@ -275,7 +275,7 @@ fn mips_system_calls_take_the_registers_their_number_asks_for() {
     let arguments = Convention::SyscallMips.arguments();
     // stat64(path, buffer), by its number under O32.
     assert_eq!(
-        velk_prototypes::prototypes::syscalls::name(Convention::SyscallMips, 4213),
+        vlk_prototypes::prototypes::syscalls::name(Convention::SyscallMips, 4213),
         Some("stat64")
     );
     assert_eq!(registers(4213), Some(arguments[1..3].to_vec()));
@@ -287,7 +287,7 @@ fn mips_system_calls_take_the_registers_their_number_asks_for() {
     // A number without a name is given every register, so that a
     // function that only makes the call keeps its parameters.
     assert_eq!(
-        velk_prototypes::prototypes::syscalls::name(Convention::SyscallMips, 4999),
+        vlk_prototypes::prototypes::syscalls::name(Convention::SyscallMips, 4999),
         None
     );
     assert_eq!(registers(4999), Some(arguments[1..5].to_vec()));
@@ -338,7 +338,7 @@ fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
         for (addr, size) in [(0x1000, 0x20), (0x1020, 0x14)] {
             image.functions.insert(
                 addr,
-                velk_loader::loader::Function {
+                vlk_loader::loader::Function {
                     addr,
                     size: Some(size),
                     size_estimated: false,
@@ -355,7 +355,7 @@ fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
     // result. The caller's mov.d of f0 says otherwise.
     assert_eq!(
         super::summary(
-            &velk_program::program::Program::new(image(0x4620_0086)),
+            &vlk_program::program::Program::new(image(0x4620_0086)),
             0x1020
         )
         .float_return,
@@ -365,7 +365,7 @@ fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
     // move $v1, $v0
     assert_eq!(
         super::summary(
-            &velk_program::program::Program::new(image(0x0040_1825)),
+            &vlk_program::program::Program::new(image(0x0040_1825)),
             0x1020
         )
         .float_return,
@@ -375,7 +375,7 @@ fn a_mips_function_whose_float_register_a_caller_reads_returns_a_float() {
 
 fn ends_through_pointer(code: Vec<u8>) -> Option<Stmt> {
     let size = code.len() as u64;
-    let program = velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
+    let program = vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, code));
     let mut blocks = crate::lift::lift(&program, 0, size, &HashSet::new()).expect("lifts");
     super::lifted::tail_calls_through_pointers(&mut blocks, &HashSet::new(), &program.image);
     blocks[0].stmts.iter().rev().nth(1).cloned()
@@ -407,19 +407,19 @@ fn a_jump_through_a_register_is_a_tail_call_only_with_the_stack_as_on_entry() {
 
 #[test]
 fn scalar_void_return_preserves_output_register_definitions() {
-    use velk_ir::ir::{Expr, FunctionIr};
-    use velk_types::types::{CType, Convention};
+    use vlk_ir::ir::{Expr, FunctionIr};
+    use vlk_types::types::{CType, Convention};
     let mut program =
-        velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+        vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
     program.image.imports.insert(0x1000, "free".to_owned());
-    let mut outputs = velk_ir::ir::fallback_call_outputs(Convention::SysV, None);
+    let mut outputs = vlk_ir::ir::fallback_call_outputs(Convention::SysV, None);
     outputs.swap(0, 1);
     let expected = outputs.clone();
     let mut ir = FunctionIr::single_block(
         Isa::X86_64,
         vec![
             Stmt::Call {
-                kind: velk_types::types::CallKind::Invoke,
+                kind: vlk_types::types::CallKind::Invoke,
                 target: None,
                 through: Some(Expr::Load {
                     addr: Box::new(Expr::Const(0x1000)),
@@ -456,14 +456,14 @@ fn scalar_void_return_preserves_output_register_definitions() {
 
 #[test]
 fn floating_return_evidence_survives_only_preserving_calls() {
-    use velk_ir::ir::{Expr, RegRef};
-    use velk_types::types::{Convention, Precision};
+    use vlk_ir::ir::{Expr, RegRef};
+    use vlk_types::types::{Convention, Precision};
     for (isa, convention, slot) in [
-        (Isa::X86_64, Convention::SysV, velk_arch::arch::x86::XMM0),
+        (Isa::X86_64, Convention::SysV, vlk_arch::arch::x86::XMM0),
         (
             Isa::AArch64,
             Convention::Aapcs64,
-            velk_arch::arch::aarch64::V0,
+            vlk_arch::arch::aarch64::V0,
         ),
     ] {
         for changed in [false, true] {
@@ -472,7 +472,7 @@ fn floating_return_evidence_survives_only_preserving_calls() {
             } else {
                 Default::default()
             });
-            let blocks = [velk_ir::ir::Block {
+            let blocks = [vlk_ir::ir::Block {
                 start: 0,
                 stmts: vec![
                     Stmt::Assign {
@@ -488,14 +488,14 @@ fn floating_return_evidence_survives_only_preserving_calls() {
                         at: None,
                     },
                     Stmt::Call {
-                        kind: velk_types::types::CallKind::Invoke,
+                        kind: vlk_types::types::CallKind::Invoke,
                         target: Some(0x2000),
                         through: None,
                         convention,
                         args: Some(Vec::new()),
                         floats_named: true,
                         abi: None,
-                        outputs: velk_ir::ir::fallback_call_outputs(convention, clobbers),
+                        outputs: vlk_ir::ir::fallback_call_outputs(convention, clobbers),
                         clobbers,
                         via: None,
                         at: None,
@@ -534,10 +534,10 @@ fn floating_return_evidence_survives_only_preserving_calls() {
 
 #[test]
 fn a_pop_that_undoes_an_aligning_push_is_no_integer_result() {
-    use velk_ir::ir::{BinOp, Expr, RegRef};
-    use velk_types::types::Precision;
-    let slot = velk_arch::arch::x86::XMM0;
-    let sp = velk_arch::arch::stack_pointer(Isa::X86_64);
+    use vlk_ir::ir::{BinOp, Expr, RegRef};
+    use vlk_types::types::Precision;
+    let slot = vlk_arch::arch::x86::XMM0;
+    let sp = vlk_arch::arch::stack_pointer(Isa::X86_64);
     let assign = |index, value| Stmt::Assign {
         dest: RegRef { index, width: 64 },
         value,
@@ -581,7 +581,7 @@ fn a_pop_that_undoes_an_aligning_push_is_no_integer_result() {
                 at: None,
             },
         ]);
-        [velk_ir::ir::Block { start: 0, stmts }]
+        [vlk_ir::ir::Block { start: 0, stmts }]
     };
     let image = Image::from_code(Isa::X86_64, 0, Vec::new());
     assert_eq!(
@@ -597,21 +597,21 @@ fn a_pop_that_undoes_an_aligning_push_is_no_integer_result() {
 
 #[test]
 fn known_float_forwarding_requires_the_fp_output_register() {
-    use velk_ir::ir::{Expr, FunctionIr, VARIABLE_BASE};
-    use velk_types::types::{CType, Convention};
+    use vlk_ir::ir::{Expr, FunctionIr, VARIABLE_BASE};
+    use vlk_types::types::{CType, Convention};
     for present in [false, true] {
         let mut program =
-            velk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
+            vlk_program::program::Program::new(Image::from_code(Isa::X86_64, 0, Vec::new()));
         program.image.imports.insert(0x1000, "strtod".to_owned());
-        let mut outputs = velk_ir::ir::fallback_call_outputs(Convention::SysV, None);
-        outputs.retain(|output| present || output.register != velk_arch::arch::x86::XMM0);
+        let mut outputs = vlk_ir::ir::fallback_call_outputs(Convention::SysV, None);
+        outputs.retain(|output| present || output.register != vlk_arch::arch::x86::XMM0);
         outputs.reverse();
         for output in &mut outputs {
             output.dest.index = VARIABLE_BASE + output.register;
         }
         let returned = VARIABLE_BASE
             + if present {
-                velk_arch::arch::x86::XMM0
+                vlk_arch::arch::x86::XMM0
             } else {
                 0
             };
@@ -619,7 +619,7 @@ fn known_float_forwarding_requires_the_fp_output_register() {
             Isa::X86_64,
             vec![
                 Stmt::Call {
-                    kind: velk_types::types::CallKind::Invoke,
+                    kind: vlk_types::types::CallKind::Invoke,
                     target: None,
                     through: Some(Expr::Load {
                         addr: Box::new(Expr::Const(0x1000)),

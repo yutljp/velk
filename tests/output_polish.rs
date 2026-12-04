@@ -3,7 +3,7 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 #[test]
 fn stripped_main_lookup_is_consistent_across_interfaces() {
@@ -47,7 +47,7 @@ fn stripped_main_lookup_is_consistent_across_interfaces() {
     let address = binary.find("main").unwrap().addr;
     let address = format!("0x{address:x}");
 
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("-D")
         .arg(&executable)
         .arg("main")
@@ -79,18 +79,18 @@ fn stripped_main_lookup_is_consistent_across_interfaces() {
     assert_eq!(decompiled_status.code(), original_status.code());
 
     let script = format!(
-        "velk.open({path:?}).getFunction('main').addr",
+        "vlk.open({path:?}).getFunction('main').addr",
         path = executable.display().to_string()
     );
-    let outcome = velk::script::Engine::new().unwrap().run(&script, None);
+    let outcome = vlk::script::Engine::new().unwrap().run(&script, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
     assert_eq!(outcome.output.trim(), address);
 
     let request = serde_json::json!({
         "jsonrpc": "2.0", "id": 1, "method": "tools/call",
-        "params": {"name": "velk_run_script", "arguments": {"code": script}}
+        "params": {"name": "vlk_run_script", "arguments": {"code": script}}
     });
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -103,7 +103,7 @@ fn stripped_main_lookup_is_consistent_across_interfaces() {
     let text = response["result"]["content"][0]["text"].as_str().unwrap();
     assert!(text.contains(&address), "{text}");
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -114,7 +114,7 @@ fn stripped_main_lookup_is_consistent_across_interfaces() {
         "{}",
         serde_json::json!({
             "id": 1,
-            "code": format!("velk.open({path:?}).getFunction('main').addr", path = executable.display().to_string())
+            "code": format!("vlk.open({path:?}).getFunction('main').addr", path = executable.display().to_string())
         })
     )
     .unwrap();
@@ -172,7 +172,7 @@ int main(void) { return 0; }
         assert!(!code.contains("(char *)\""), "{code}");
         functions.push_str(&code);
     }
-    let functions = velk::render::combine(&functions);
+    let functions = vlk::render::combine(&functions);
     let driver = format!(
         r#"
 #include <stdint.h>
@@ -242,14 +242,14 @@ fn go_results_types_and_returned_strings_read_by_name() {
         // Two values are members of one structure, on both sides.
         let callee = named_function(fixture, "main.divmod");
         assert!(
-            callee.contains("struct velk_results2 { int64_t r0; int64_t r1; };")
-                && callee.contains("struct velk_results2 main_divmod(int64_t a0, int64_t a1) {")
-                && callee.contains("return (struct velk_results2){ "),
+            callee.contains("struct vlk_results2 { int64_t r0; int64_t r1; };")
+                && callee.contains("struct vlk_results2 main_divmod(int64_t a0, int64_t a1) {")
+                && callee.contains("return (struct vlk_results2){ "),
             "{fixture}: {callee}"
         );
         let caller = named_function(fixture, "main.main");
         assert!(
-            caller.contains("struct velk_results2 main_divmod();")
+            caller.contains("struct vlk_results2 main_divmod();")
                 && caller.contains("results = main_divmod(7, 3);")
                 && caller.contains("= results.r1;"),
             "{fixture}: {caller}"
@@ -262,7 +262,7 @@ fn go_results_types_and_returned_strings_read_by_name() {
         let returned = named_function(fixture, "runtime.debugCallCheck");
         assert!(
             returned.contains(
-                "return (struct velk_results2){ (uintptr_t)\"executing on Go runtime stack\", 29 };"
+                "return (struct vlk_results2){ (uintptr_t)\"executing on Go runtime stack\", 29 };"
             ),
             "{fixture}: {returned}"
         );
@@ -279,7 +279,7 @@ fn go_results_types_and_returned_strings_read_by_name() {
     for fixture in ["go_probe_arm64", "go_probe_arm64_1_27", "go_stripped"] {
         let method = named_function(fixture, "runtime.errorString.Error");
         assert!(
-            method.contains("struct velk_results2 runtime_errorString_Error("),
+            method.contains("struct vlk_results2 runtime_errorString_Error("),
             "{fixture}: {method}"
         );
     }
@@ -288,9 +288,9 @@ fn go_results_types_and_returned_strings_read_by_name() {
     for fixture in ["go_probe_arm64", "go_probe_arm64_1_27"] {
         let method = named_function(fixture, "runtime.plainError.Error");
         assert!(
-            method.contains(
-                "struct velk_results2 runtime_plainError_Error(int64_t a0, int64_t a1) {"
-            ) && method.contains("return (struct velk_results2){ a0, a1 };"),
+            method
+                .contains("struct vlk_results2 runtime_plainError_Error(int64_t a0, int64_t a1) {")
+                && method.contains("return (struct vlk_results2){ a0, a1 };"),
             "{fixture}: {method}"
         );
     }
@@ -312,7 +312,7 @@ fn go_results_types_and_returned_strings_read_by_name() {
             // The error it returns is the table and the value; the count
             // comes from a caller that hands both on to another function.
             code.contains(&format!(
-                "return (struct velk_results2){{ (uintptr_t)(&{table}), "
+                "return (struct vlk_results2){{ (uintptr_t)(&{table}), "
             )) && code.contains(&format!("extern uint8_t {table}; /* address: 0x")),
             "{fixture}: {code}"
         );
@@ -329,8 +329,8 @@ fn a_value_returned_in_two_registers_is_a_structure_of_both() {
             "<gimli::read::abbrev::Attributes as core::ops::deref::Deref>::deref",
         );
         assert!(
-            callee.contains("struct velk_results2 Attributes__deref(")
-                && callee.contains("return (struct velk_results2){ "),
+            callee.contains("struct vlk_results2 Attributes__deref(")
+                && callee.contains("return (struct vlk_results2){ "),
             "{fixture}: {callee}"
         );
         // A caller takes both members.
@@ -350,7 +350,7 @@ fn a_value_returned_in_two_registers_is_a_structure_of_both() {
         "<std::backtrace_rs::symbolize::gimli::elf::Object>::section",
     );
     assert!(
-        code.contains("struct velk_results2 Object__section("),
+        code.contains("struct vlk_results2 Object__section("),
         "{code}"
     );
 }

@@ -3,7 +3,7 @@
 use object::{Object, ObjectSection, ObjectSymbol};
 
 use super::Body;
-use velk_loader::loader::Image;
+use vlk_loader::loader::Image;
 
 pub(super) fn image_constants(image: &Image, body: &Body) -> Option<Vec<Vec<u8>>> {
     let mut values = Vec::new();

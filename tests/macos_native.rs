@@ -5,9 +5,9 @@ mod common;
 use std::fs;
 use std::process::Command;
 
-use velk::loader::Architecture;
-use velk::service::Binary;
-use velk::target::Isa;
+use vlk::loader::Architecture;
+use vlk::service::Binary;
+use vlk::target::Isa;
 
 #[test]
 fn universal_slices_match_thin_images_and_original_file_offsets() {
@@ -54,12 +54,12 @@ fn universal_slices_match_thin_images_and_original_file_offsets() {
 
 #[test]
 fn scripts_keep_simultaneous_architecture_handles_independent() {
-    let engine = velk::script::Engine::new().unwrap();
+    let engine = vlk::script::Engine::new().unwrap();
     let path = common::root().join("tests/universal/universal.o");
     let script = format!(
         r#"
-        const a = velk.open({path:?}, {{arch: "arm64"}});
-        const x = velk.open({path:?}, {{arch: "x86_64"}});
+        const a = vlk.open({path:?}, {{arch: "arm64"}});
+        const x = vlk.open({path:?}, {{arch: "x86_64"}});
         const ac = a.getFunction("_sum3").disasm().map(line => line.instruction).join("\n");
         const xc = x.getFunction("_sum3").disasm().map(line => line.instruction).join("\n");
         if (a.slices.length !== 2 || a.arch !== "aarch64" || x.arch !== "x86_64") throw Error("metadata");

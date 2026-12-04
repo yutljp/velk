@@ -7,7 +7,7 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 use serde_json::{Value, json};
-use velk::service::Binary;
+use vlk::service::Binary;
 
 fn fixtures() -> &'static Path {
     static DIRECTORY: OnceLock<PathBuf> = OnceLock::new();
@@ -210,7 +210,7 @@ fn public_interfaces_and_documentation_return_the_same_candidates() {
     use std::process::Stdio;
 
     let path = fixtures().join("x86_64.O2.elf");
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--summary", path.to_str().unwrap(), "case_ror13"])
         .output()
         .unwrap();
@@ -224,7 +224,7 @@ fn public_interfaces_and_documentation_return_the_same_candidates() {
     let resolver_summary = resolver_binary.summary(resolver_address, None).unwrap();
     let resolver_expected = resolver_summary["apiHashes"].clone();
     assert_eq!(resolver_expected[0]["candidates"], json!(["puts"]));
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--summary", resolver_path.to_str().unwrap(), "case_inline"])
         .output()
         .unwrap();
@@ -233,24 +233,24 @@ fn public_interfaces_and_documentation_return_the_same_candidates() {
     assert_eq!(cli_summary["apiHashes"], resolver_expected);
     let interface_expected = json!([expected, resolver_expected]);
     let code = format!(
-        "[velk.open({path:?}).getFunction('case_ror13').summary().apiHashes, \
-         velk.open({resolver_path:?}).getFunction('case_inline').summary().apiHashes]"
+        "[vlk.open({path:?}).getFunction('case_ror13').summary().apiHashes, \
+         vlk.open({resolver_path:?}).getFunction('case_inline').summary().apiHashes]"
     );
-    let outcome = velk::script::Engine::new().unwrap().run(&code, None);
+    let outcome = vlk::script::Engine::new().unwrap().run(&code, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
     assert_eq!(
         serde_json::from_str::<Value>(&outcome.output).unwrap(),
         interface_expected
     );
 
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
     let request = json!({"jsonrpc":"2.0", "id":1,"method":"tools/call",
-        "params":{"name":"velk_run_script", "arguments":{"code":code}}});
+        "params":{"name":"vlk_run_script", "arguments":{"code":code}}});
     writeln!(child.stdin.take().unwrap(), "{request}").unwrap();
     let output = child.wait_with_output().unwrap();
     assert!(output.status.success());
@@ -263,8 +263,8 @@ fn public_interfaces_and_documentation_return_the_same_candidates() {
     );
 
     let serve_script =
-        format!("velk.open({resolver_path:?}).getFunction('case_inline').summary().apiHashes");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+        format!("vlk.open({resolver_path:?}).getFunction('case_inline').summary().apiHashes");
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--serve")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -295,7 +295,7 @@ fn public_interfaces_and_documentation_return_the_same_candidates() {
             "target/api-hash-fixtures/x86_64.O2.elf",
             path.to_str().unwrap(),
         );
-        let outcome = velk::script::Engine::new().unwrap().run(&code, None);
+        let outcome = vlk::script::Engine::new().unwrap().run(&code, None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
         assert_eq!(
             serde_json::from_str::<Value>(&outcome.output).unwrap(),
@@ -472,13 +472,13 @@ fn emulated_hash_routines_match_native_execution() {
                         "memory": [{"address":"0x10000000", "bytes":bytes}],
                     }))
                     .unwrap();
-                    let report = velk::emulation::run(&binary, routine, &options, None).unwrap();
+                    let report = vlk::emulation::run(&binary, routine, &options, None).unwrap();
                     assert_eq!(
                         report.reason, "return",
                         "{architecture} {optimization} {routine}: {report:?}"
                     );
                     assert_eq!(
-                        velk::addr::parse(&report.return_value).unwrap() & 0xffff_ffff,
+                        vlk::addr::parse(&report.return_value).unwrap() & 0xffff_ffff,
                         expected
                     );
                 }

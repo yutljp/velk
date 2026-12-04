@@ -1,5 +1,5 @@
 use super::*;
-use velk_smt::smt::{self, Proofs};
+use vlk_smt::smt::{self, Proofs};
 
 fn term(value: &Value) -> String {
     match value {

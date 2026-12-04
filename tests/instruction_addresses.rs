@@ -9,7 +9,7 @@ use std::process::{Command, Stdio};
 
 use serde_json::{Value, json};
 
-use velk::service::Binary;
+use vlk::service::Binary;
 
 const SOURCE: &str = include_str!("cases/c/instruction_addresses.c");
 const FUNCTIONS: &[&str] = &[
@@ -27,8 +27,8 @@ fn documented_commands_and_scripts_run() {
             let commands = section.split("```").next().unwrap();
             for command in commands.lines() {
                 let mut words = command.split_whitespace();
-                assert_eq!(words.next(), Some("velk"));
-                let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+                assert_eq!(words.next(), Some("vlk"));
+                let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                     .args(words)
                     .output()
                     .unwrap();
@@ -37,7 +37,7 @@ fn documented_commands_and_scripts_run() {
         }
         for section in document.split("```js\n").skip(1) {
             let code = section.split("```").next().unwrap();
-            let outcome = velk::script::Engine::new().unwrap().run(code, None);
+            let outcome = vlk::script::Engine::new().unwrap().run(code, None);
             assert!(outcome.error.is_none(), "{:?}", outcome.error);
             assert!(outcome.output.contains("/* 0x"));
         }
@@ -58,7 +58,7 @@ fn comment(line: &str) -> Option<(&str, u64)> {
 }
 
 fn exchange(mode: &str, request: Value) -> Value {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg(mode)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -75,7 +75,7 @@ fn exchange(mode: &str, request: Value) -> Value {
 fn interfaces(object: &std::path::Path) {
     let script = format!(
         r#"
-const b = velk.open({object:?}, {{cache:false}});
+const b = vlk.open({object:?}, {{cache:false}});
 const f = b.getFunction('address_store');
 const annotated = f.decompile({{addresses:true}});
 if (!annotated.includes('/* 0x')) throw new Error('missing addresses');
@@ -85,7 +85,7 @@ if (b.decompile([f])[0].code.includes('/* 0x')) throw new Error('batch option le
 annotated
 "#
     );
-    let outcome = velk::script::Engine::new()
+    let outcome = vlk::script::Engine::new()
         .expect("JavaScript engine starts")
         .run(&script, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
@@ -94,7 +94,7 @@ annotated
     assert_eq!(code.trim(), outcome.output.trim());
     let response = exchange(
         "--mcp",
-        json!({"jsonrpc":"2.0","id":1,"method":"tools/call", "params":{"name":"velk_run_script","arguments":{"code":script,"max_output_chars":20000}}}),
+        json!({"jsonrpc":"2.0","id":1,"method":"tools/call", "params":{"name":"vlk_run_script","arguments":{"code":script,"max_output_chars":20000}}}),
     );
     assert_eq!(
         response["result"]["content"][0]["text"]
@@ -103,7 +103,7 @@ annotated
             .trim(),
         code.trim()
     );
-    let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["-D", "--json", "--cache", "off"])
         .arg(object)
         .args(["address_add", "address_store"])
@@ -114,7 +114,7 @@ annotated
     let code = response["code"].as_str().expect("response contains text");
     assert_eq!(
         response["addresses"],
-        json!(velk::render::instruction_addresses(code))
+        json!(vlk::render::instruction_addresses(code))
     );
     assert!(
         !response["addresses"]
@@ -333,13 +333,9 @@ fn comments_match_effect_instructions_and_native_execution() {
                 .arg(&source)
                 .arg("-o")
                 .arg(directory.join("commented.o"));
-            common::compiler::compile_file(
-                &mut compiler,
-                &source,
-                &velk::render::combine(&printed),
-            );
+            common::compiler::compile_file(&mut compiler, &source, &vlk::render::combine(&printed));
             let narrow = matches!(isa, "i386" | "arm32");
-            let combined = velk::render::combine(&printed);
+            let combined = vlk::render::combine(&printed);
             // The callback result is unused; its host declaration must match the printed C.
             let reference = if combined.contains("uint64_t address_effect(") {
                 SOURCE.replace("typedef unsigned long u64;", "typedef uint64_t u64;")
@@ -419,7 +415,7 @@ int main(void) {
                 );
             }
 
-            let result = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let result = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .args(["-D", "--addresses", "--cache", "off"])
                 .arg(&object)
                 .args(FUNCTIONS)
@@ -428,7 +424,7 @@ int main(void) {
             assert!(result.status.success(), "{result:?}");
             assert_eq!(
                 String::from_utf8(result.stdout).unwrap(),
-                velk::render::combine(&printed)
+                vlk::render::combine(&printed)
             );
             interfaces(&object);
         }

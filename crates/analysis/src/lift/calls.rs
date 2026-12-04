@@ -4,10 +4,10 @@
 
 use std::collections::HashMap;
 
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Expr, Stmt, Table, Via};
-use velk_loader::loader::Image;
-use velk_types::types::{CallKind, Convention};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Expr, Stmt, Table, Via};
+use vlk_loader::loader::Image;
+use vlk_types::types::{CallKind, Convention};
 
 use super::Summaries;
 use super::constants::{Facts, Rules, apply, frame_load, value, word};
@@ -36,19 +36,19 @@ fn cleanup(image: &Image, target: u64) -> Option<Stmt> {
     let Some(bytes) = crate::lift::callee_cleanup(image, target).filter(|bytes| *bytes != 0) else {
         return None;
     };
-    let sp = velk_arch::arch::stack_pointer(image.isa);
+    let sp = vlk_arch::arch::stack_pointer(image.isa);
     let moved = Expr::bin(
         BinOp::Add,
         Expr::reg(sp, 64),
         Expr::constant(u64::from(bytes)),
     );
-    let value = if velk_arch::arch::pointer_bytes(image.isa) == 4 {
+    let value = if vlk_arch::arch::pointer_bytes(image.isa) == 4 {
         Expr::bin(BinOp::And, moved, Expr::constant(0xffff_ffff))
     } else {
         moved
     };
     Some(Stmt::Assign {
-        dest: velk_ir::ir::RegRef {
+        dest: vlk_ir::ir::RegRef {
             index: sp,
             width: 64,
         },
@@ -124,7 +124,7 @@ impl Calls {
             return true;
         }
         let stmt = &mut stmts[index];
-        velk_ir::ir::visit::replace_reads(stmt, &fixed);
+        vlk_ir::ir::visit::replace_reads(stmt, &fixed);
         match stmt {
             Stmt::Assign {
                 value: assigned, ..
@@ -179,7 +179,7 @@ impl Calls {
             }
             Stmt::Call { .. } => self.loaded.clear(),
             stmt => {
-                for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+                for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                     self.loaded.remove(&register);
                 }
             }
@@ -281,7 +281,7 @@ impl Calls {
             } else if through_known {
                 // As a jump to the function returns.
                 *after = Stmt::Ret {
-                    value: Expr::reg(velk_arch::arch::RETURN, 64),
+                    value: Expr::reg(vlk_arch::arch::RETURN, 64),
                     at,
                 };
             }
@@ -342,7 +342,7 @@ pub(super) fn count_tail_formats(
     rules: &Rules,
     start: u64,
     begins: &HashMap<u64, Facts>,
-    blocks: &mut [velk_ir::ir::Block],
+    blocks: &mut [vlk_ir::ir::Block],
 ) {
     for block in blocks {
         let mut known = match begins.get(&block.start) {
@@ -372,7 +372,7 @@ pub(super) fn count_tail_formats(
 pub(crate) fn arguments(
     kind: CallKind,
     convention: Convention,
-    isa: velk_base::target::Isa,
+    isa: vlk_base::target::Isa,
     count: Option<usize>,
     stack: usize,
 ) -> Option<Vec<Expr>> {
@@ -382,7 +382,7 @@ pub(crate) fn arguments(
     if kind.push_bytes(isa, convention).is_none() {
         return None;
     }
-    let word = i64::from(velk_arch::arch::pointer_bytes(isa));
+    let word = i64::from(vlk_arch::arch::pointer_bytes(isa));
     let stack = if isa == Isa::I386 {
         stack.max(count.saturating_sub(convention.arguments().len()))
     } else {
@@ -390,10 +390,10 @@ pub(crate) fn arguments(
     };
     let mut args: Vec<Expr> = convention.arguments()[..count.min(convention.arguments().len())]
         .iter()
-        .map(|register| Expr::reg(*register, velk_arch::arch::pointer_bytes(isa) * 8))
+        .map(|register| Expr::reg(*register, vlk_arch::arch::pointer_bytes(isa) * 8))
         .collect();
     if let Some(start) = convention.stack_arguments() {
-        let sp = velk_arch::arch::stack_pointer(isa);
+        let sp = vlk_arch::arch::stack_pointer(isa);
         for slot in 0..stack {
             // The slot the callee reads, as it lies from the stack pointer
             // at the call or jump.
@@ -407,7 +407,7 @@ pub(crate) fn arguments(
             };
             args.push(Expr::Load {
                 addr: Box::new(Expr::bin(
-                    velk_ir::ir::BinOp::Add,
+                    vlk_ir::ir::BinOp::Add,
                     Expr::reg(sp, 64),
                     Expr::Const(offset as u64),
                 )),
@@ -440,7 +440,7 @@ pub(crate) fn call(
             floats_named: false,
             abi: None,
             clobbers: None,
-            outputs: velk_ir::ir::fallback_call_outputs(Convention::GoWriteBarrier, None),
+            outputs: vlk_ir::ir::fallback_call_outputs(Convention::GoWriteBarrier, None),
             via: None,
             at: None,
         };
@@ -454,7 +454,7 @@ pub(crate) fn call(
             .functions
             .get(&target)
             .and_then(|function| function.name.as_deref())
-            .and_then(|name| velk_prototypes::prototypes::for_image(name, image))
+            .and_then(|name| vlk_prototypes::prototypes::for_image(name, image))
             .is_some_and(|prototype| prototype.format.is_some())
     });
     let summary = target.filter(|_| !variadic).map(summaries);
@@ -507,24 +507,24 @@ pub(crate) fn call(
             }
         }
     }
-    if (image.isa == velk_base::target::Isa::I386
+    if (image.isa == vlk_base::target::Isa::I386
         || target
             .and_then(|target| image.functions.get(&target))
             .is_some_and(|function| {
                 function
                     .sources
-                    .contains(&velk_loader::loader::NameSource::Call)
+                    .contains(&vlk_loader::loader::NameSource::Call)
             }))
         && let (Some(args), Some(inputs)) = (&mut args, summary.and_then(|summary| summary.inputs))
     {
         for register in inputs.iter() {
             if register < 16
-                && register != velk_arch::arch::stack_pointer(image.isa)
+                && register != vlk_arch::arch::stack_pointer(image.isa)
                 && !convention.arguments().contains(&register)
             {
                 args.push(Expr::reg(
                     register,
-                    if image.isa == velk_base::target::Isa::I386 {
+                    if image.isa == vlk_base::target::Isa::I386 {
                         32
                     } else {
                         64
@@ -542,7 +542,7 @@ pub(crate) fn call(
         args,
         floats_named,
         abi: None,
-        outputs: velk_ir::ir::fallback_call_outputs(convention, clobbers),
+        outputs: vlk_ir::ir::fallback_call_outputs(convention, clobbers),
         clobbers,
         via: None,
         at: None,
@@ -553,7 +553,7 @@ pub(crate) fn call(
 /// `call [slot]`, where the slot holds a known function's address and the
 /// program cannot write another there.
 pub(crate) fn pointer_target(image: &Image, through: &Expr) -> Option<u64> {
-    let Some(slot) = velk_prototypes::prototypes::pointer_slot(image, through) else {
+    let Some(slot) = vlk_prototypes::prototypes::pointer_slot(image, through) else {
         return None;
     };
     let Some(section) = image.section_at(slot) else {
@@ -562,7 +562,7 @@ pub(crate) fn pointer_target(image: &Image, through: &Expr) -> Option<u64> {
     if section.executable || !section.read_only {
         return None;
     }
-    let word = velk_arch::arch::pointer_bytes(image.isa);
+    let word = vlk_arch::arch::pointer_bytes(image.isa);
     let Some(bytes) = image.read_vaddr(slot, u64::from(word)) else {
         return None;
     };
@@ -582,8 +582,8 @@ pub(crate) fn pointer_target(image: &Image, through: &Expr) -> Option<u64> {
 
 /// The import a call through `through` reaches, when it loads a slot the
 /// dynamic linker fills, and what its name says of it.
-pub(crate) fn import_called(image: &Image, through: &Expr) -> Option<velk_loader::loader::Summary> {
-    velk_prototypes::prototypes::import_name(image, through)
+pub(crate) fn import_called(image: &Image, through: &Expr) -> Option<vlk_loader::loader::Summary> {
+    vlk_prototypes::prototypes::import_name(image, through)
         .map(|name| crate::analysis::summary::import(image, name))
 }
 
@@ -623,11 +623,11 @@ pub(crate) fn call_through_as(
     through: Expr,
     default: Convention,
 ) -> Stmt {
-    let convention = velk_prototypes::prototypes::import_name(image, &through)
-        .and_then(|name| velk_prototypes::prototypes::i386_import(image, name))
+    let convention = vlk_prototypes::prototypes::import_name(image, &through)
+        .and_then(|name| vlk_prototypes::prototypes::i386_import(image, name))
         .map_or(default, |properties| properties.0);
-    let variadic = velk_prototypes::prototypes::import_name(image, &through)
-        .and_then(|name| velk_prototypes::prototypes::for_image(name, image))
+    let variadic = vlk_prototypes::prototypes::import_name(image, &through)
+        .and_then(|name| vlk_prototypes::prototypes::for_image(name, image))
         .is_some_and(|prototype| {
             prototype.format.is_some() || (kind == CallKind::Tail && prototype.variadic)
         });
@@ -651,7 +651,7 @@ pub(crate) fn call_through_as(
         floats_named,
         abi: None,
         clobbers: None,
-        outputs: velk_ir::ir::fallback_call_outputs(convention, None),
+        outputs: vlk_ir::ir::fallback_call_outputs(convention, None),
         via: None,
         at: None,
     }
@@ -669,7 +669,7 @@ pub(super) fn tail_call(image: &Image, summaries: Summaries<'_>, target: Option<
     [
         call(CallKind::Tail, image, summaries, target),
         Stmt::Ret {
-            value: Expr::reg(velk_arch::arch::RETURN, 64),
+            value: Expr::reg(vlk_arch::arch::RETURN, 64),
             at: None,
         },
     ]

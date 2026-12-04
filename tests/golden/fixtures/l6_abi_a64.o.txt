@@ -4,15 +4,15 @@
 0x24 12 tail_indirect symtab,unwind
 0x30 24 six_args symtab,unwind
 0x48 8 wide_add symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 uint64_t tail_target();
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 tail_target
 -- decompile
-/* velk pseudo-C: tail_target @ 0x0 */
+/* vlk pseudo-C: tail_target @ 0x0 */
 int32_t tail_target(uint32_t a0) {
     return a0 * 3 + 1;
 }
@@ -29,7 +29,7 @@ fn tail_target @ 0x0 (size 28)
 
 == 0x1c tail_direct
 -- decompile
-/* velk pseudo-C: tail_direct @ 0x1c */
+/* vlk pseudo-C: tail_direct @ 0x1c */
 int32_t tail_direct(uint32_t a0) {
     return tail_target(a0 + 2);
 }
@@ -47,7 +47,7 @@ fn tail_direct @ 0x1c (size 8)
 
 == 0x24 tail_indirect
 -- decompile
-/* velk pseudo-C: tail_indirect @ 0x24 */
+/* vlk pseudo-C: tail_indirect @ 0x24 */
 int32_t tail_indirect(void *a0, uint32_t a1) {
     return ((uint64_t (*)())a0)(a1 + 1);
 }
@@ -65,7 +65,7 @@ fn tail_indirect @ 0x24 (size 12)
 
 == 0x30 six_args
 -- decompile
-/* velk pseudo-C: six_args @ 0x30 */
+/* vlk pseudo-C: six_args @ 0x30 */
 int32_t six_args(uint32_t a0, uint32_t a1, uint32_t a2, uint32_t a3, uint32_t a4, uint32_t a5) {
     return a1 + a0 + (a2 + a3) + (a4 + a5);
 }
@@ -82,7 +82,7 @@ fn six_args @ 0x30 (size 24)
 
 == 0x48 wide_add
 -- decompile
-/* velk pseudo-C: wide_add @ 0x48 */
+/* vlk pseudo-C: wide_add @ 0x48 */
 int64_t wide_add(uint64_t a0, uint64_t a1) {
     return a1 + a0;
 }

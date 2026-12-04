@@ -139,13 +139,13 @@ pub(super) fn memory_address(instruction: &Instruction) -> Option<Expr> {
             Expr::bin(
                 BinOp::And,
                 address,
-                Expr::constant(velk_ir::ir::semantics::mask(u32::from(address_bits))),
+                Expr::constant(vlk_ir::ir::semantics::mask(u32::from(address_bits))),
             )
         });
     }
     let segment = match instruction.memory_segment() {
-        Register::FS => Some(velk_arch::arch::x86::FS_BASE),
-        Register::GS => Some(velk_arch::arch::x86::GS_BASE),
+        Register::FS => Some(vlk_arch::arch::x86::FS_BASE),
+        Register::GS => Some(vlk_arch::arch::x86::GS_BASE),
         _ => None,
     };
     match (segment, address) {
@@ -161,8 +161,7 @@ pub(super) fn memory_address(instruction: &Instruction) -> Option<Expr> {
 
 /// The slot holding the low half of an xmm register.
 pub(super) fn xmm(reg: Register) -> Option<u16> {
-    (reg.is_xmm() && reg.number() < 16)
-        .then(|| velk_arch::arch::x86::XMM0 + 2 * reg.number() as u16)
+    (reg.is_xmm() && reg.number() < 16).then(|| vlk_arch::arch::x86::XMM0 + 2 * reg.number() as u16)
 }
 
 pub(super) fn load_at(addr: Expr, width: u8) -> Expr {
@@ -177,7 +176,7 @@ fn load(lifter: &Lifter, instruction: &Instruction) -> Option<Expr> {
     let Some(mut address) = memory_address(instruction) else {
         return None;
     };
-    if lifter.image.isa == velk_base::target::Isa::I386
+    if lifter.image.isa == vlk_base::target::Isa::I386
         && instruction.mnemonic() == iced_x86::Mnemonic::Jmp
         && instruction.memory_base() == Register::EBX
         && instruction.memory_index() == Register::None

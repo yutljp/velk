@@ -1,13 +1,13 @@
 # alt.o: elf aarch64 no entry, 2 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x0 12 alt_sum3 symtab,unwind
 0xc 68 alt_helper symtab,unwind
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x0 alt_sum3
 -- decompile
-/* velk pseudo-C: alt_sum3 @ 0x0 */
+/* vlk pseudo-C: alt_sum3 @ 0x0 */
 int32_t alt_sum3(uint32_t a0, uint32_t a1, uint32_t a2) {
     return a1 + a0 + a2;
 }
@@ -24,7 +24,7 @@ fn alt_sum3 @ 0x0 (size 12)
 
 == 0xc alt_helper
 -- decompile
-/* velk pseudo-C: alt_helper @ 0xc */
+/* vlk pseudo-C: alt_helper @ 0xc */
 int32_t alt_helper(int32_t a0) {
     uint32_t v1 = (uint32_t)a0 - 1;
     if (a0 < 1) {

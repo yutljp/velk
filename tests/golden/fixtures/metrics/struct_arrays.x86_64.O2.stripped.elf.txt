@@ -2,16 +2,16 @@
 0x201180 18 - unwind,prologue
 0x2011a0 14 - unwind,prologue
 0x2011b0 100 - unwind,prologue
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
 
 struct S1 { uint8_t gap_0x0[0x8]; uint32_t f_8; int16_t f_c; uint8_t gap_0xe[0x2]; };
 struct S2 { uint32_t f_0; uint8_t gap_0x4[0x4]; uint32_t f_8; };
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x201180 -
 -- decompile
-/* velk pseudo-C: sub_201180 @ 0x201180 */
+/* vlk pseudo-C: sub_201180 @ 0x201180 */
 int32_t sub_201180(struct S1 *a0, int32_t a1) {
     return a0[a1].f_c * a0[a1].f_8;
 }
@@ -28,7 +28,7 @@ fn <unnamed> @ 0x201180 (size 18)
 
 == 0x2011a0 -
 -- decompile
-/* velk pseudo-C: sub_2011a0 @ 0x2011a0 */
+/* vlk pseudo-C: sub_2011a0 @ 0x2011a0 */
 int64_t sub_2011a0(struct S2 *a0, uint64_t a1, uint32_t a2) {
     a0[a1].f_0 = a2;
     a0[a1].f_8 = a2 + 1;
@@ -49,7 +49,7 @@ fn <unnamed> @ 0x2011a0 (size 14)
 
 == 0x2011b0 -
 -- decompile
-/* velk pseudo-C: sub_2011b0 @ 0x2011b0 */
+/* vlk pseudo-C: sub_2011b0 @ 0x2011b0 */
 int32_t sub_2011b0(uint32_t *a0, int32_t a1) {
     uint64_t v2;
     int32_t v3;

@@ -1,7 +1,7 @@
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
-/* velk pseudo-C: terminal_error_guards @ 0x0 */
+/* end vlk prelude */
+/* vlk pseudo-C: terminal_error_guards @ 0x0 */
 uint64_t terminal_error_guards(uint64_t *pointer, uint64_t input) {
     *pointer = input & 0x1;
     if (input == 0 || *pointer == 0) {

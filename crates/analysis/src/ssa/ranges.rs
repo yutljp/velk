@@ -12,9 +12,9 @@
 use std::collections::{HashMap, HashSet};
 
 use super::{ENTRY, Ssa};
-use velk_ir::ir::semantics::{mask, operand_width, sign_extend, width};
-use velk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt, VALUE_BASE};
-use velk_types::types::Precision;
+use vlk_ir::ir::semantics::{mask, operand_width, sign_extend, width};
+use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, Operation, Stmt, VALUE_BASE};
+use vlk_types::types::Precision;
 
 /// What is known of a 64-bit value: the bits known clear, the bits known
 /// set, and unsigned bounds `lo..=hi`. Every operation keeps both views
@@ -1312,7 +1312,7 @@ fn drop_unreachable(ir: &mut FunctionIr) {
         .collect();
     while let Some(block) = pending.pop() {
         if !std::mem::replace(&mut seen[block], true) {
-            pending.extend(velk_ir::ir::cfg::successors(ir, block));
+            pending.extend(vlk_ir::ir::cfg::successors(ir, block));
         }
     }
     let mut position = 0;
@@ -1499,7 +1499,7 @@ fn rewrite(expr: &mut Expr, ranges: &Ranges, block: usize, sensitive: bool, chan
             rewrite(value, ranges, block, false, changes);
             let bits = u32::from(*width) * 8;
             if bits < 64
-                && velk_ir::ir::semantics::width(value) == 64
+                && vlk_ir::ir::semantics::width(value) == 64
                 && ranges
                     .eval(value, block, MAX_GUARD_DEPTH)
                     .is_some_and(|fact| fact.hi < 1 << (bits - 1))

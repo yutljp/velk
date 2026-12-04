@@ -1,16 +1,16 @@
 mod common;
 
 use object::Object;
-use velk::loader::NameSource;
+use vlk::loader::NameSource;
 
 #[test]
 fn windows_unwind_ranges_bound_stripped_functions() {
     for optimization in ["O0", "O2"] {
-        let debug = velk::lift::load(
+        let debug = vlk::lift::load(
             &common::fixtures_dir().join(format!("metrics/windows.win64.{optimization}.debug.dll")),
         )
         .unwrap();
-        let stripped = velk::lift::load(
+        let stripped = vlk::lift::load(
             &common::fixtures_dir()
                 .join(format!("metrics/windows.win64.{optimization}.stripped.dll")),
         )
@@ -34,7 +34,7 @@ fn windows_unwind_ranges_bound_stripped_functions() {
 fn malformed_windows_unwind_entries_do_not_hide_later_functions() {
     let path = common::fixtures_dir().join("metrics/windows.win64.O2.stripped.dll");
     let original = std::fs::read(&path).unwrap();
-    let image = velk::lift::load(&path).unwrap();
+    let image = vlk::lift::load(&path).unwrap();
     let base = object::File::parse(original.as_slice())
         .unwrap()
         .relative_address_base();
@@ -68,7 +68,7 @@ fn malformed_windows_unwind_entries_do_not_hide_later_functions() {
             _ => unreachable!(),
         }
         std::fs::write(&scratch, bytes).unwrap();
-        let damaged = velk::lift::load(&scratch).unwrap();
+        let damaged = vlk::lift::load(&scratch).unwrap();
         assert!(
             !damaged
                 .functions
@@ -90,7 +90,7 @@ fn malformed_windows_unwind_entries_do_not_hide_later_functions() {
 fn malformed_import_names_do_not_hide_later_slots() {
     let path = common::fixtures_dir().join("metrics/windows.win64.O2.stripped.dll");
     let original = std::fs::read(&path).unwrap();
-    let image = velk::lift::load(&path).unwrap();
+    let image = vlk::lift::load(&path).unwrap();
     let file = object::read::pe::PeFile64::parse(original.as_slice()).unwrap();
     let table = file.import_table().unwrap().unwrap();
     let descriptor = table.descriptors().unwrap().next().unwrap().unwrap();
@@ -103,7 +103,7 @@ fn malformed_import_names_do_not_hide_later_slots() {
         let mut bytes = original.clone();
         bytes[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
         std::fs::write(&scratch, bytes).unwrap();
-        let damaged = velk::lift::load(&scratch).unwrap();
+        let damaged = vlk::lift::load(&scratch).unwrap();
         assert!(!damaged.imports.values().any(|name| name == "__chkstk"));
         assert!(
             damaged
@@ -117,7 +117,7 @@ fn malformed_import_names_do_not_hide_later_slots() {
     bytes[machine..machine + 2]
         .copy_from_slice(&object::pe::IMAGE_FILE_MACHINE_ARM64.0.to_le_bytes());
     std::fs::write(&scratch, bytes).unwrap();
-    let other_arch = velk::lift::load(&scratch).unwrap();
+    let other_arch = vlk::lift::load(&scratch).unwrap();
     assert!(
         other_arch
             .imports

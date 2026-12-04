@@ -1,6 +1,6 @@
 use crate::ssa::propagate_constants;
-use velk_base::target::Isa;
-use velk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{BinOp, Block, Cond, Expr, FunctionIr, Operation, RegRef, Stmt};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -64,11 +64,11 @@ fn a_faulting_later_result_remains_observable() {
         },
     ]]);
     let run = |ir: &FunctionIr| {
-        velk_eval::eval::run(
+        vlk_eval::eval::run(
             ir,
-            &velk_eval::eval::Setup {
+            &vlk_eval::eval::Setup {
                 seed: 0,
-                convention: velk_eval::eval::Convention {
+                convention: vlk_eval::eval::Convention {
                     arguments: &[],
                     clobbered: &[],
                 },
@@ -80,7 +80,7 @@ fn a_faulting_later_result_remains_observable() {
     };
     assert!(matches!(
         run(&ir),
-        velk_eval::eval::Outcome::Unknown("division by zero")
+        vlk_eval::eval::Outcome::Unknown("division by zero")
     ));
     propagate_constants(&mut ir);
     crate::passes::simplify::simplify(&mut ir);
@@ -94,7 +94,7 @@ fn a_faulting_later_result_remains_observable() {
     );
     assert!(matches!(
         run(&ir),
-        velk_eval::eval::Outcome::Unknown("division by zero")
+        vlk_eval::eval::Outcome::Unknown("division by zero")
     ));
 }
 
@@ -205,7 +205,7 @@ fn a_constant_under_a_comparison_keeps_the_comparison_width() {
 
 #[test]
 fn assignment_width_is_kept_by_wide_consumers_and_constant_branches() {
-    use velk_eval::eval::{self, Convention, Outcome, Setup};
+    use vlk_eval::eval::{self, Convention, Outcome, Setup};
     for width in [8, 16, 32, 64] {
         for raw in [0, 1, 0x100, 0x1_0000, 0x1_0000_0000, 1 << 63, u64::MAX] {
             let ir = function(vec![

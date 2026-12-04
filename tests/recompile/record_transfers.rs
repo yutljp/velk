@@ -1,5 +1,5 @@
 use super::*;
-use velk::ir::{RegRef, VARIABLE_BASE};
+use vlk::ir::{RegRef, VARIABLE_BASE};
 
 #[test]
 fn printed_partial_record_transfers_keep_members_without_extra_casts() {
@@ -55,7 +55,7 @@ fn printed_partial_record_transfers_keep_members_without_extra_casts() {
             },
         ],
     );
-    ir.structures.push(velk::types::Structure {
+    ir.structures.push(vlk::types::Structure {
         name: "record".into(),
         fields: (0..4).map(|part| (part * 8, CType::U64)).collect(),
         size: Some(32),
@@ -364,7 +364,7 @@ fn printed_record_transfers_snapshot_overlapping_ranges() {
                 stmts,
             );
             if typed {
-                ir.structures.push(velk::types::Structure {
+                ir.structures.push(vlk::types::Structure {
                     name: format!("record_{size}"),
                     fields: (0..size / 8).map(|part| (part * 8, CType::I64)).collect(),
                     size: Some(size),
@@ -432,7 +432,7 @@ fn printed_indexed_and_vector_record_moves_preserve_bytes() {
                 }
             };
             let first = if vector {
-                velk::arch::x86::XMM0
+                vlk::arch::x86::XMM0
             } else {
                 VARIABLE_BASE
             };
@@ -486,7 +486,7 @@ fn printed_indexed_and_vector_record_moves_preserve_bytes() {
                 statements,
             );
             if !global {
-                ir.structures.push(velk::types::Structure {
+                ir.structures.push(vlk::types::Structure {
                     name: "item".into(),
                     fields: vec![
                         (0, CType::U64),
@@ -555,7 +555,7 @@ fn printed_indexed_and_vector_record_moves_preserve_bytes() {
             };
             let mut candidate = printed_candidate(ir, inputs);
             if global {
-                let rejected = velk::render::render(
+                let rejected = vlk::render::render(
                     &candidate.ir,
                     &[],
                     &Default::default(),
@@ -563,7 +563,7 @@ fn printed_indexed_and_vector_record_moves_preserve_bytes() {
                 );
                 assert!(!rejected.contains("__builtin_memmove"), "{rejected}");
                 assert!(!rejected.contains("_u64"), "{rejected}");
-                candidate.code = velk::render::render(
+                candidate.code = vlk::render::render(
                     &candidate.ir,
                     &[],
                     &Default::default(),
@@ -636,7 +636,7 @@ fn printed_frame_buffer_transfers_use_one_object_extent() {
         at: None,
     });
     let mut ir = synthetic_ir("frame_buffer_record", vec![], CType::U64, statements);
-    ir.debug_locals.push(velk::types::DebugLocal {
+    ir.debug_locals.push(vlk::types::DebugLocal {
         name: "buffer".into(),
         ty: CType::Array(Box::new(CType::U64)),
         slot: -64,
@@ -666,7 +666,7 @@ fn raw_memory_calls_preserve_bytes_past_a_string_terminator() {
         vec![
             Stmt::Call {
                 abi: None,
-                kind: velk::types::CallKind::Invoke,
+                kind: vlk::types::CallKind::Invoke,
                 target: Some(0x1000),
                 through: None,
                 convention: Convention::SysV,
@@ -683,18 +683,18 @@ fn raw_memory_calls_preserve_bytes_past_a_string_terminator() {
             },
         ],
     );
-    let references = [velk::analysis::refs::Reference {
+    let references = [vlk::analysis::refs::Reference {
         guid: None,
         addr: 0x2000,
         section: ".rodata".into(),
         text: Some("ABC".into()),
         pointer: None,
     }];
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         functions: [(0x1000, "memcpy".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &references, &symbols, &[]);
+    let code = vlk::render::render(&ir, &references, &symbols, &[]);
     assert!(!code.contains("(const void *)\"ABC\""), "{code}");
     assert!(code.contains("0x2000"), "{code}");
     let code = code.replace("0x2000", "(uintptr_t)bytes");
@@ -801,14 +801,14 @@ fn printed_byte_fills_keep_named_global_objects_separate() {
             ir.debug_globals
                 .push((0x1fff, CType::Array(Box::new(CType::int(1, false))), 4));
         }
-        let mut symbols = velk::render::Symbols {
+        let mut symbols = vlk::render::Symbols {
             data: [(0x2000, "left".into()), (0x2001, "right".into())].into(),
             ..Default::default()
         };
         if overlapping {
             symbols.data.insert(0x1fff, "container".into());
         }
-        let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 2)]);
+        let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 2)]);
         assert!(!code.contains("__builtin_memset"), "{code}");
         assert!(code.contains("left = 0;"), "{code}");
         assert!(code.contains("right = 0;"), "{code}");
@@ -849,12 +849,12 @@ fn printed_global_fills_reuse_the_stored_words_address() {
             },
         ],
     );
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(REGION, "counter".into())].into(),
         ..Default::default()
     };
     let mut candidate = printed_candidate(ir.clone(), vec![vec![]]);
-    candidate.code = velk::render::render(&ir, &[], &symbols, &[(REGION, 16)]);
+    candidate.code = vlk::render::render(&ir, &[], &symbols, &[(REGION, 16)]);
     assert!(
         candidate
             .code
@@ -926,11 +926,11 @@ fn printed_global_copies_read_the_named_objects() {
         ],
     );
     ir.debug_globals = vec![(0x2000, CType::U64, 8), (0x2008, CType::U64, 8)];
-    let symbols = velk::render::Symbols {
+    let symbols = vlk::render::Symbols {
         data: [(0x2000, "first".into()), (0x2008, "second".into())].into(),
         ..Default::default()
     };
-    let code = velk::render::render(&ir, &[], &symbols, &[(0x2000, 16)]);
+    let code = vlk::render::render(&ir, &[], &symbols, &[(0x2000, 16)]);
     assert!(!code.contains("__builtin_mem"), "{code}");
     assert!(code.contains("= first;"), "{code}");
     assert!(code.contains("= second;"), "{code}");

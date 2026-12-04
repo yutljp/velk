@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use velk_ir::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
+use vlk_ir::ir::{Block, Expr, FunctionIr, RegRef, Stmt};
 
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Statement {
@@ -197,7 +197,7 @@ pub(in crate::render) fn merged(ir: &FunctionIr) -> Option<FunctionIr> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
+    use vlk_base::target::Isa;
 
     fn exits() -> FunctionIr {
         let mut ir = FunctionIr::single_block(Isa::X86_64, Vec::new());

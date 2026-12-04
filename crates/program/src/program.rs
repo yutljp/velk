@@ -6,9 +6,9 @@ pub mod pairs32;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use velk_base::error::LiftError;
-use velk_ir::ir::Block;
-use velk_loader::loader::{Image, Summary};
+use vlk_base::error::LiftError;
+use vlk_ir::ir::Block;
+use vlk_loader::loader::{Image, Summary};
 
 /// A loaded image and what the analysis of its functions has found so
 /// far.
@@ -35,7 +35,7 @@ pub struct Program {
     pub further_results: std::sync::Mutex<HashMap<(u64, u8), usize>>,
     /// What each function returns as its own analysis decides, for the
     /// callers that return its result; filled on demand.
-    pub returned_types: std::sync::Mutex<HashMap<u64, Option<velk_types::types::CType>>>,
+    pub returned_types: std::sync::Mutex<HashMap<u64, Option<vlk_types::types::CType>>>,
     /// The lifts made so far, shared by everything that lifts the same.
     pub lifts: Lifts,
     pub word_pairs: pairs32::Cache,

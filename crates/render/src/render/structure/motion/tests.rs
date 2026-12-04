@@ -1,6 +1,6 @@
 use super::*;
-use velk_base::target::Isa;
-use velk_ir::ir::{Block, Cond, RegRef};
+use vlk_base::target::Isa;
+use vlk_ir::ir::{Block, Cond, RegRef};
 
 fn assign(index: u16, value: Expr) -> Stmt {
     Stmt::Assign {
@@ -77,7 +77,7 @@ fn sinks_interleaved_constants_but_preserves_observers() {
         assign(
             2,
             Expr::Bin {
-                op: velk_ir::ir::BinOp::DivU,
+                op: vlk_ir::ir::BinOp::DivU,
                 lhs: Box::new(Expr::Const(1)),
                 rhs: Box::new(Expr::reg(3, 64)),
             },

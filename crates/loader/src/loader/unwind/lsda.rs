@@ -58,7 +58,7 @@ impl<'a> Reader<'a> {
         encoding::encoded(
             encoding,
             self.at,
-            velk_arch::arch::pointer_bytes(self.image.isa),
+            vlk_arch::arch::pointer_bytes(self.image.isa),
             |size| self.take(size),
         )
     }
@@ -82,7 +82,7 @@ pub fn read(image: &Image, lsda: u64, function: u64) -> Vec<Region> {
             let Some(pointer) = classes::word(
                 image,
                 base,
-                u64::from(velk_arch::arch::pointer_bytes(image.isa)),
+                u64::from(vlk_arch::arch::pointer_bytes(image.isa)),
             ) else {
                 return regions;
             };
@@ -221,7 +221,7 @@ fn decode_actions(
 
 fn catch_type(image: &Image, table: Option<u64>, encoding: u8, filter: u64) -> Option<String> {
     let size = match encoding & 0x0f {
-        0 => u64::from(velk_arch::arch::pointer_bytes(image.isa)),
+        0 => u64::from(vlk_arch::arch::pointer_bytes(image.isa)),
         2 | 10 => 2,
         3 | 11 => 4,
         4 | 12 => 8,
@@ -253,7 +253,7 @@ fn catch_type(image: &Image, table: Option<u64>, encoding: u8, filter: u64) -> O
         let Some(pointer) = classes::word(
             image,
             type_info_address,
-            u64::from(velk_arch::arch::pointer_bytes(image.isa)),
+            u64::from(vlk_arch::arch::pointer_bytes(image.isa)),
         ) else {
             return None;
         };
@@ -265,7 +265,7 @@ fn catch_type(image: &Image, table: Option<u64>, encoding: u8, filter: u64) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
-    use velk_base::target::Isa;
+    use vlk_base::target::Isa;
 
     #[test]
     fn leb_overflow_and_unterminated_values_are_rejected() {
@@ -285,7 +285,7 @@ mod tests {
 #[cfg(test)]
 mod malformed {
     use super::*;
-    use velk_base::target::Isa;
+    use vlk_base::target::Isa;
 
     fn image(bytes: Vec<u8>) -> Image {
         Image::from_code(Isa::X86_64, 0x1000, bytes)

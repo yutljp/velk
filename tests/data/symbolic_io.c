@@ -3,10 +3,10 @@ extern long read(int, void *, unsigned long);
 extern int success(void);
 extern int failure(void);
 __attribute__((noinline)) int getchar_password(void) {
-    if (getchar() != 'v') return failure();
+    if (getchar() != 't') return failure();
     if (getchar() != 'e') return failure();
-    if (getchar() != 'l') return failure();
-    if (getchar() != 'k') return failure();
+    if (getchar() != 's') return failure();
+    if (getchar() != 't') return failure();
     return success();
 }
 __attribute__((noinline)) int read_checksum(void) {

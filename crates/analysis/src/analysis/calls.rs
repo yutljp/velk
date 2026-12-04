@@ -4,13 +4,13 @@
 use std::collections::{BTreeSet, HashSet};
 use std::sync::Arc;
 
-use velk_loader::loader::Image;
-use velk_loader::loader::dwarf::calls::{self as dwarf, Answer, CallUnit};
-use velk_program::program::Program;
-use velk_types::types::calls::{
+use vlk_loader::loader::Image;
+use vlk_loader::loader::dwarf::calls::{self as dwarf, Answer, CallUnit};
+use vlk_program::program::Program;
+use vlk_types::types::calls::{
     CallDeclaration, CallMember, CallSource, FunctionSource, TypeSource,
 };
-use velk_types::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition};
+use vlk_types::types::{AbiIssue, AbiProfile, CType, DeclaredSignature, Definition};
 
 pub fn declaration(image: &Image, address: u64) -> Answer {
     let cell = {
@@ -29,7 +29,7 @@ pub fn declaration(image: &Image, address: u64) -> Answer {
 /// result in the first result register under the call's convention.
 pub(crate) fn printable_signatures(
     program: &Program,
-    ir: &velk_ir::ir::FunctionIr,
+    ir: &vlk_ir::ir::FunctionIr,
 ) -> std::collections::BTreeMap<u64, DeclaredSignature> {
     let image = &program.image;
     let mut found = std::collections::BTreeMap::new();
@@ -38,7 +38,7 @@ pub(crate) fn printable_signatures(
     }
     let mut refused = HashSet::new();
     for stmt in ir.blocks.iter().flat_map(|block| &block.stmts) {
-        let velk_ir::ir::Stmt::Call {
+        let vlk_ir::ir::Stmt::Call {
             target: Some(target),
             through: None,
             convention,
@@ -88,11 +88,11 @@ pub(crate) fn printable_signatures(
         .blocks
         .iter()
         .flat_map(|block| &block.stmts)
-        .flat_map(velk_ir::ir::Stmt::operands)
+        .flat_map(vlk_ir::ir::Stmt::operands)
         .collect();
     while let Some(value) = pending.pop() {
-        pending.extend(velk_ir::ir::visit::children(value));
-        let velk_ir::ir::Expr::Const(target) = value else {
+        pending.extend(vlk_ir::ir::visit::children(value));
+        let vlk_ir::ir::Expr::Const(target) = value else {
             continue;
         };
         if *target == 0
@@ -119,7 +119,7 @@ pub(crate) fn printable_signatures(
 /// Scalar virtual-call declarations with object pointers represented as void pointers.
 pub fn virtual_signature(program: &Program, address: u64) -> Option<DeclaredSignature> {
     let image = &program.image;
-    let Some(types) = velk_loader::loader::dwarf::virtual_calls::function_types(image, address)
+    let Some(types) = vlk_loader::loader::dwarf::virtual_calls::function_types(image, address)
     else {
         return None;
     };
@@ -138,8 +138,8 @@ pub fn virtual_signature(program: &Program, address: u64) -> Option<DeclaredSign
     Some(signature)
 }
 
-fn printable(signature: &DeclaredSignature, convention: velk_types::types::Convention) -> bool {
-    use velk_types::types::{AbiLocation, Passing, RegisterClass};
+fn printable(signature: &DeclaredSignature, convention: vlk_types::types::Convention) -> bool {
+    use vlk_types::types::{AbiLocation, Passing, RegisterClass};
     let Ok(abi) = &signature.abi else {
         return false;
     };
@@ -160,7 +160,7 @@ fn printable(signature: &DeclaredSignature, convention: velk_types::types::Conve
                 .integer()
                 .is_some_and(|(bits, _)| matches!(bits, 8 | 16 | 32 | 64))
     };
-    let size_matches = |ty: &CType, value: &velk_types::types::ValueAbi| {
+    let size_matches = |ty: &CType, value: &vlk_types::types::ValueAbi| {
         let bytes = if ty.is_pointer() {
             Some(8)
         } else {
@@ -169,7 +169,7 @@ fn printable(signature: &DeclaredSignature, convention: velk_types::types::Conve
         bytes == Some(value.size)
             && !matches!(ty, CType::Named(name) if name.split_whitespace().any(|word| matches!(word, "bool" | "_Bool")))
     };
-    let location = |value: &velk_types::types::ValueAbi| match &value.passing {
+    let location = |value: &vlk_types::types::ValueAbi| match &value.passing {
         Passing::Direct(pieces) if !value.aggregate => match pieces.as_slice() {
             [piece]
                 if value.validate().is_ok()
@@ -242,7 +242,7 @@ fn resolve(image: &Image, address: u64) -> Answer {
     if image.go {
         return Err(AbiIssue::UnsupportedProfile);
     }
-    velk_types::types::abi::profile(image.isa, image.format)?;
+    vlk_types::types::abi::profile(image.isa, image.format)?;
     let index = image
         .call_declarations
         .index

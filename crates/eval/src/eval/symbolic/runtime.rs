@@ -2,8 +2,8 @@
 
 use super::{Evaluation, State, Term};
 use crate::eval::emulation::hooks::Hook;
-use velk_smt::smt;
-use velk_types::types::Convention;
+use vlk_smt::smt;
+use vlk_types::types::Convention;
 
 #[derive(Clone)]
 pub(super) enum Random {
@@ -111,9 +111,9 @@ impl State {
                     },
                     None => 0,
                 };
-                let width = velk_arch::arch::pointer_bytes(self.isa);
+                let width = vlk_arch::arch::pointer_bytes(self.isa);
                 let value =
-                    Term::constant(value & velk_ir::ir::semantics::mask(u32::from(width) * 8));
+                    Term::constant(value & vlk_ir::ir::semantics::mask(u32::from(width) * 8));
                 if pointer != 0
                     && let Err(error) = self.store(binary.image(), pointer, &value, width)
                 {
@@ -166,7 +166,7 @@ mod tests {
     fn symbolic_seeds_match_concrete_sequences() {
         use super::*;
         use crate::symbolic::Options;
-        use velk_ir::ir::Cond;
+        use vlk_ir::ir::Cond;
 
         if !smt::Proofs::available() {
             return;
@@ -182,7 +182,7 @@ mod tests {
             .expect("fixture function");
         let mut state = State::new(
             &binary,
-            &velk_base::addr::format(address),
+            &vlk_base::addr::format(address),
             &Options::default(),
         )
         .expect("random state");
@@ -226,7 +226,7 @@ mod tests {
 
     #[test]
     fn smt_additive_random_word() {
-        use velk_smt::smt::Proofs;
+        use vlk_smt::smt::Proofs;
         if !Proofs::available() {
             return;
         }
@@ -237,7 +237,7 @@ mod tests {
         proofs.counterexample(
             "random state preserves bit 31",
             &result,
-            &velk_smt::smt::low(reference, 31),
+            &vlk_smt::smt::low(reference, 31),
         );
         proofs.check();
     }

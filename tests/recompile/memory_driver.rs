@@ -28,14 +28,14 @@ fn memory_execution_budget_excludes_fault_handling_and_waiting() {
 #include <unistd.h>
 #define REGION_START 0x30000000ULL
 #define REGION_BYTES 0x10000ULL
-static void velk_fixture_overlay(uintptr_t page, uint64_t size) {
+static void vlk_fixture_overlay(uintptr_t page, uint64_t size) {
     (void)page; (void)size;
 }
-static void velk_prepare(int k, uint64_t seed) { (void)k; (void)seed; }
-static void velk_canonical(int k, const uint64_t *a, uint64_t *c) {
+static void vlk_prepare(int k, uint64_t seed) { (void)k; (void)seed; }
+static void vlk_canonical(int k, const uint64_t *a, uint64_t *c) {
     (void)k; c[0] = a[0];
 }
-static uint64_t velk_call(int k, const uint64_t *a) {
+static uint64_t vlk_call(int k, const uint64_t *a) {
     if (k == 1) {
         volatile uint64_t count = 0;
         for (;;) count++;

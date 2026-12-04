@@ -8,7 +8,7 @@ use super::side::{Facts, Kept, Layer, Side, undefined_count};
 use super::{Application, Candidate, NARROW_STACK};
 use crate::smt::validate::{BITS, MEMORY, Script, expressions, registers_read, shape, unmodeled};
 use crate::smt::{Value, condition, constant, low};
-use velk_ir::ir::{Cond, Expr, RegRef, Stmt};
+use vlk_ir::ir::{Cond, Expr, RegRef, Stmt};
 
 /// A way out of a block into another, with both sides' states there.
 pub(super) struct Edge {
@@ -516,7 +516,7 @@ pub(super) fn run(
                     target: Some(target),
                     args: Some(_),
                     abi: None,
-                    convention: velk_types::types::Convention::Aapcs64,
+                    convention: vlk_types::types::Convention::Aapcs64,
                     ..
                 } = old_stmt
                     && application.without_result_address.contains(target)
@@ -614,9 +614,9 @@ pub(super) fn run(
                     poison::set(&mut before, &mut after, register, &constant(0));
                 }
                 let memory = script.havoc(MEMORY);
-                let standard = |convention: velk_types::types::Convention| {
-                    application.convention == velk_types::types::Convention::Aapcs64
-                        && convention == velk_types::types::Convention::Aapcs64
+                let standard = |convention: vlk_types::types::Convention| {
+                    application.convention == vlk_types::types::Convention::Aapcs64
+                        && convention == vlk_types::types::Convention::Aapcs64
                 };
                 // The stack pointer, how far below where it was on entry
                 // each side has it, and how far past that the frame is kept.
@@ -744,7 +744,7 @@ pub(super) fn run(
                     && let Some(frames) = &application.frames
                     && let (Some(old_offset), Some(new_offset)) =
                         (frames.before[index][at_old], frames.after[index][at_new])
-                    && velk_ir::ir::memory::memory_ordering_barrier(old_stmt)
+                    && vlk_ir::ir::memory::memory_ordering_barrier(old_stmt)
                 {
                     let stack = (
                         format!(
@@ -1038,7 +1038,7 @@ fn undefined_before(expr: &Expr, part: &Expr) -> Option<usize> {
         if std::ptr::eq(expr, part) {
             return Some(*count);
         }
-        for child in velk_ir::ir::visit::children(expr) {
+        for child in vlk_ir::ir::visit::children(expr) {
             if let Some(found) = walk(child, part, count) {
                 return Some(found);
             }
@@ -1046,7 +1046,7 @@ fn undefined_before(expr: &Expr, part: &Expr) -> Option<usize> {
         if matches!(
             expr,
             Expr::Apply {
-                op: velk_ir::ir::Operation::Undefined,
+                op: vlk_ir::ir::Operation::Undefined,
                 ..
             }
         ) {
@@ -1064,7 +1064,7 @@ fn filled<'a>(old: &'a Expr, new: &Expr, holes: &mut Vec<&'a Expr>) -> bool {
     if matches!(
         new,
         Expr::Apply {
-            op: velk_ir::ir::Operation::Undefined,
+            op: vlk_ir::ir::Operation::Undefined,
             ..
         }
     ) {
@@ -1076,14 +1076,14 @@ fn filled<'a>(old: &'a Expr, new: &Expr, holes: &mut Vec<&'a Expr>) -> bool {
     }
     let bare = |expr: &Expr| {
         let mut bare = expr.clone();
-        for child in velk_ir::ir::visit::children_mut(&mut bare) {
+        for child in vlk_ir::ir::visit::children_mut(&mut bare) {
             *child = Expr::Const(0);
         }
         bare
     };
     let (old_children, new_children) = (
-        velk_ir::ir::visit::children(old),
-        velk_ir::ir::visit::children(new),
+        vlk_ir::ir::visit::children(old),
+        vlk_ir::ir::visit::children(new),
     );
     bare(old) == bare(new)
         && old_children.len() == new_children.len()
@@ -1102,7 +1102,7 @@ pub(super) fn truth(
 ) -> Value {
     let a = side.read(script, lhs);
     let b = side.read(script, rhs);
-    let bits = velk_ir::ir::semantics::operand_width(lhs, rhs);
+    let bits = vlk_ir::ir::semantics::operand_width(lhs, rhs);
     Value {
         term: condition(cond, &a.term, &b.term, bits),
         defined: format!("(and {} {})", a.defined, b.defined),
@@ -1112,7 +1112,7 @@ pub(super) fn truth(
 /// The registers each block of `blocks` enters holding what a call left in
 /// them, a register it changes and no output takes, on every path from the
 /// first block; none for a block no path reaches.
-pub(super) fn left_on_entry(blocks: &[velk_ir::ir::Block]) -> Vec<BTreeSet<u16>> {
+pub(super) fn left_on_entry(blocks: &[vlk_ir::ir::Block]) -> Vec<BTreeSet<u16>> {
     let index: BTreeMap<u64, usize> = blocks
         .iter()
         .enumerate()
@@ -1129,7 +1129,7 @@ pub(super) fn left_on_entry(blocks: &[velk_ir::ir::Block]) -> Vec<BTreeSet<u16>>
         let mut targets = Vec::new();
         let mut ended = false;
         for stmt in &blocks[position].stmts {
-            for register in velk_ir::ir::visit::statement_registers(stmt).0 {
+            for register in vlk_ir::ir::visit::statement_registers(stmt).0 {
                 left.remove(&register);
             }
             if matches!(stmt, Stmt::Call { .. }) {

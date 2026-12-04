@@ -8,7 +8,7 @@ use std::process::{Command, Stdio};
 use serde_json::{Value, json};
 
 fn exchange(requests: &[Value]) -> Vec<Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -36,7 +36,7 @@ fn tool(id: usize, name: &str, arguments: Value) -> Value {
 }
 
 fn script(id: usize, code: &str) -> Value {
-    tool(id, "velk_run_script", json!({"code":code}))
+    tool(id, "vlk_run_script", json!({"code":code}))
 }
 
 fn text(response: &Value) -> &str {
@@ -63,8 +63,8 @@ fn go_runtime_pointer_returns_match_cli_javascript_and_mcp() {
         "go_stripped_arm64",
     ] {
         let path = common::fixtures_dir().join(fixture);
-        let code = format!("velk.open({path:?}).getFunction('runtime.convT').decompile()");
-        let outcome = velk::script::Engine::new().unwrap().run(&code, None);
+        let code = format!("vlk.open({path:?}).getFunction('runtime.convT').decompile()");
+        let outcome = vlk::script::Engine::new().unwrap().run(&code, None);
         assert!(outcome.error.is_none(), "{:?}", outcome.error);
         assert!(
             outcome.output.contains("void *runtime_convT("),
@@ -76,7 +76,7 @@ fn go_runtime_pointer_returns_match_cli_javascript_and_mcp() {
             "{}",
             outcome.output
         );
-        let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--cache", "off", "-D"])
             .arg(&path)
             .arg("runtime.convT")
@@ -99,12 +99,12 @@ fn cli_api_matches_mcp() {
     let tools = responses[0]["result"]["tools"].as_array().unwrap();
     let api = tools
         .iter()
-        .find(|tool| tool["name"] == "velk_read_api")
+        .find(|tool| tool["name"] == "vlk_read_api")
         .unwrap();
     let topics = api["inputSchema"]["properties"]["topic"]["enum"]
         .as_array()
         .unwrap();
-    let list = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let list = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .arg("--api-docs")
         .output()
         .unwrap();
@@ -119,8 +119,8 @@ fn cli_api_matches_mcp() {
     );
     for topic in topics {
         let name = topic.as_str().unwrap();
-        let response = exchange(&[tool(1, "velk_read_api", json!({"topic": name}))]);
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let response = exchange(&[tool(1, "vlk_read_api", json!({"topic": name}))]);
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(["--api-docs", name])
             .output()
             .unwrap();
@@ -135,7 +135,7 @@ fn cli_api_matches_mcp() {
         &["--api-docs", "unknown"][..],
         &["--emulate"][..],
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .args(args)
             .output()
             .unwrap();
@@ -147,7 +147,7 @@ fn cli_api_matches_mcp() {
         );
         assert!(!text.contains("docs/") && !text.contains(".md"), "{text}");
     }
-    let conflict = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let conflict = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--api-docs", "--save-unpacked", "output"])
         .output()
         .unwrap();
@@ -163,7 +163,7 @@ fn com_library_types_are_data_over_stdio() {
         let path = common::fixtures_dir().join(fixture);
         let responses = exchange(&[script(
             1,
-            &format!("velk.open({path:?}).libraryType('struct IUnknownVtbl')"),
+            &format!("vlk.open({path:?}).libraryType('struct IUnknownVtbl')"),
         )]);
         assert_eq!(responses[0]["result"]["isError"], false);
         let record: Value = serde_json::from_str(text(&responses[0])).unwrap();
@@ -184,7 +184,7 @@ fn com_calls_and_guid_names_are_available_over_stdio() {
         let responses = exchange(&[script(
             1,
             &format!(
-                "const b = velk.open({path:?}); ({{code:b.getFunction('com_read').decompile(), signature:b.getFunction('com_read').signature(), references:b.getFunction('com_file_dialog_class').references()}})"
+                "const b = vlk.open({path:?}); ({{code:b.getFunction('com_read').decompile(), signature:b.getFunction('com_read').signature(), references:b.getFunction('com_file_dialog_class').references()}})"
             ),
         )]);
         assert_eq!(responses[0]["result"]["isError"], false);
@@ -243,7 +243,7 @@ fn scalar_word_results_match_cli_javascript_and_mcp() {
             .output()
             .unwrap();
         assert!(linked.status.success(), "{linked:?}");
-        let mut binary = velk::service::Binary::open(&image).unwrap();
+        let mut binary = vlk::service::Binary::open(&image).unwrap();
         let address = binary.find("g").unwrap().addr;
         let expected = binary.decompile(address, None, None).unwrap();
         assert!(
@@ -256,7 +256,7 @@ fn scalar_word_results_match_cli_javascript_and_mcp() {
                 .is_some_and(|(bits, _)| bits == 64),
             "{expected}"
         );
-        let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("-D")
             .arg(&image)
             .arg("g")
@@ -267,10 +267,10 @@ fn scalar_word_results_match_cli_javascript_and_mcp() {
             String::from_utf8(cli.stdout).unwrap().trim(),
             expected.trim()
         );
-        let code = format!("velk.open({image:?}).getFunction('g').decompile()");
+        let code = format!("vlk.open({image:?}).getFunction('g').decompile()");
         let script_path = scratch.join("decompile.js");
         std::fs::write(&script_path, format!("console.log({code});")).unwrap();
-        let javascript = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let javascript = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--run")
             .arg(script_path)
             .output()
@@ -294,7 +294,7 @@ fn calling_convention_data_matches_cli_and_javascript() {
         ("sum9", 9, false),
         ("call_sum9", 1, false),
     ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+        let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
             .arg("--summary")
             .arg(&path)
             .arg(function)
@@ -311,9 +311,9 @@ fn calling_convention_data_matches_cli_and_javascript() {
             assert_eq!(cli["calls"][0]["argumentCount"], 9);
         }
         let code = format!(
-            "const f=velk.open({path:?}).getFunction({function:?}); JSON.stringify({{signature:f.signature(),summary:f.summary()}})"
+            "const f=vlk.open({path:?}).getFunction({function:?}); JSON.stringify({{signature:f.signature(),summary:f.summary()}})"
         );
-        let output = velk::script::Engine::new().unwrap().run(&code, None);
+        let output = vlk::script::Engine::new().unwrap().run(&code, None);
         assert!(output.error.is_none(), "{:?}", output.error);
         let javascript: Value = serde_json::from_str(&output.output).unwrap();
         assert_eq!(javascript["signature"], cli["signature"]);
@@ -332,11 +332,11 @@ fn discovery_and_fresh_scripts_work_over_stdio() {
             "params":{"protocolVersion":"2024-11-05"}}),
         json!({"jsonrpc":"2.0", "method":"notifications/initialized"}),
         json!({"jsonrpc":"2.0", "id":1, "method":"tools/list"}),
-        tool(2, "velk_read_api", json!({})),
-        tool(3, "velk_read_api", json!({"topic":"binary"})),
+        tool(2, "vlk_read_api", json!({})),
+        tool(3, "vlk_read_api", json!({"topic":"binary"})),
         script(
             4,
-            &format!("const b=velk.open({path:?}); b.getFunction('sum3').decompile()"),
+            &format!("const b=vlk.open({path:?}); b.getFunction('sum3').decompile()"),
         ),
         script(5, "typeof b"),
     ]);
@@ -350,18 +350,18 @@ fn discovery_and_fresh_scripts_work_over_stdio() {
     assert_eq!(
         names,
         [
-            "velk_branch_feasibility",
-            "velk_classes",
-            "velk_emulate",
-            "velk_explore",
-            "velk_read_api",
-            "velk_run_script",
-            "velk_solve"
+            "vlk_branch_feasibility",
+            "vlk_classes",
+            "vlk_emulate",
+            "vlk_explore",
+            "vlk_read_api",
+            "vlk_run_script",
+            "vlk_solve"
         ]
     );
     assert!(text(&responses[2]).contains("fresh context"));
     assert!(text(&responses[3]).contains("interface Binary"));
-    let mut binary = velk::service::Binary::open(&path).unwrap();
+    let mut binary = vlk::service::Binary::open(&path).unwrap();
     let addr = binary.find("sum3").unwrap().addr;
     assert_eq!(
         text(&responses[4]),
@@ -375,7 +375,7 @@ fn batch_decompilation_example_matches_individual_functions_over_stdio() {
     let path = common::fixtures_dir().join("arm64.o");
     let code = format!(
         r#"
-const b = velk.open({path:?});
+const b = vlk.open({path:?});
 const functions = b.functions().slice(0, 5);
 for (const result of b.decompile(functions)) {{
   if (result.error !== null) throw new Error(result.error);
@@ -388,7 +388,7 @@ for (const result of b.decompile(functions)) {{
     let responses = exchange(&[script(0, &code)]);
     assert_eq!(responses.len(), 1);
     assert_eq!(responses[0]["result"]["isError"], false);
-    let mut binary = velk::service::Binary::open(&path).unwrap();
+    let mut binary = vlk::service::Binary::open(&path).unwrap();
     let addresses: Vec<_> = binary.image().functions.keys().copied().take(5).collect();
     let mut expected = String::new();
     for address in addresses {
@@ -397,13 +397,13 @@ for (const result of b.decompile(functions)) {{
         }
         expected.push_str(&binary.decompile(address, None, None).unwrap());
     }
-    assert_eq!(text(&responses[0]), velk::render::combine(&expected));
+    assert_eq!(text(&responses[0]), vlk::render::combine(&expected));
 }
 
 #[test]
 fn errors_are_actionable_and_the_server_recovers() {
     let path = common::fixtures_dir().join("arm64.o");
-    let prefix = format!("const b=velk.open({path:?}); ");
+    let prefix = format!("const b=vlk.open({path:?}); ");
     let run = |id, code| script(id, &format!("{prefix}{code}"));
     let responses = exchange(&[
         run(0, "b.getFunction('sum33')"),
@@ -411,16 +411,16 @@ fn errors_are_actionable_and_the_server_recovers() {
         run(2, "b.getFunction('*').decompile()"),
         script(
             3,
-            &format!("velk.open({:?})", common::root().join("Cargo.toml")),
+            &format!("vlk.open({:?})", common::root().join("Cargo.toml")),
         ),
         script(4, "function fail(){throw new Error('broken')} fail()"),
         tool(
             5,
-            "velk_run_script",
+            "vlk_run_script",
             json!({"code":"while(true){}", "timeout_ms":5}),
         ),
         script(6, "({answer:42})"),
-        tool(7, "velk_read_api", json!({"topic":"x".repeat(30_000)})),
+        tool(7, "vlk_read_api", json!({"topic":"x".repeat(30_000)})),
     ]);
     for (index, response) in responses.iter().enumerate() {
         assert_eq!(response["id"], index);
@@ -441,25 +441,25 @@ fn errors_are_actionable_and_the_server_recovers() {
 fn large_results_are_bounded_and_slices_retrieve_the_rest() {
     let path = common::fixtures_dir().join("arm64.o");
     let code = format!(
-        "const b=velk.open({path:?}); for(const f of b.functions()) console.log(f.decompile())"
+        "const b=vlk.open({path:?}); for(const f of b.functions()) console.log(f.decompile())"
     );
     let responses = exchange(&[
         script(0, "'あ🦀'.repeat(20000)"),
         tool(
             1,
-            "velk_run_script",
+            "vlk_run_script",
             json!({"code":code, "max_output_chars":256}),
         ),
         script(
             2,
             &format!(
-                "velk.open({path:?}).getFunction('sum_arr').decompile().split('\\n').slice(0,20).join('\\n')"
+                "vlk.open({path:?}).getFunction('sum_arr').decompile().split('\\n').slice(0,20).join('\\n')"
             ),
         ),
         script(
             3,
             &format!(
-                "velk.open({path:?}).getFunction('sum_arr').decompile().split('\\n').slice(20).join('\\n')"
+                "vlk.open({path:?}).getFunction('sum_arr').decompile().split('\\n').slice(20).join('\\n')"
             ),
         ),
     ]);
@@ -469,7 +469,7 @@ fn large_results_are_bounded_and_slices_retrieve_the_rest() {
     for response in &responses {
         assert_eq!(response["result"]["isError"], false, "{response}");
     }
-    let mut binary = velk::service::Binary::open(&path).unwrap();
+    let mut binary = vlk::service::Binary::open(&path).unwrap();
     let address = binary.find("sum_arr").unwrap().addr;
     let code = binary.decompile(address, None, None).unwrap();
     assert_eq!(
@@ -487,7 +487,7 @@ fn annotations_refresh_navigation_and_later_scripts() {
     let path = directory.join("calls.o");
     let project = directory.join("analysis.json");
     std::fs::copy(common::fixtures_dir().join("tail_calls.o"), &path).unwrap();
-    let prefix = format!("const b=velk.open({path:?},{{project:{project:?}}}); ");
+    let prefix = format!("const b=vlk.open({path:?},{{project:{project:?}}}); ");
     let run = |id, code| script(id, &format!("{prefix}{code}"));
     let responses = exchange(&[
         run(0, "b.xrefs('tail_one')"),
@@ -522,9 +522,9 @@ fn annotations_refresh_navigation_and_later_scripts() {
 fn classes_tool_matches_the_script_api() {
     let path = common::fixtures_dir().join("cpp/rtti.stripped.elf");
     let responses = exchange(&[
-        tool(1, "velk_classes", json!({"path": path})),
-        script(2, &format!("velk.open({path:?}).classes()")),
-        tool(3, "velk_classes", json!({})),
+        tool(1, "vlk_classes", json!({"path": path})),
+        script(2, &format!("vlk.open({path:?}).classes()")),
+        tool(3, "vlk_classes", json!({})),
     ]);
     assert_eq!(text(&responses[0]), text(&responses[1]));
     assert!(text(&responses[0]).contains("Multiple"));
@@ -540,12 +540,12 @@ fn structure_layout_data_agrees_across_cli_javascript_and_mcp() {
         "metrics/struct_arrays.win64.O2.stripped.dll",
     ] {
         let path = common::fixtures_dir().join(fixture);
-        let mut binary = velk::service::Binary::open(&path).unwrap();
+        let mut binary = vlk::service::Binary::open(&path).unwrap();
         let addresses: Vec<_> = binary.image().functions.keys().copied().collect();
         let mut checked = 0;
         for addr in addresses {
             let card = binary
-                .card(addr, velk::card::DEFAULT_BUDGET, None, None)
+                .card(addr, vlk::card::DEFAULT_BUDGET, None, None)
                 .unwrap();
             let expected = serde_json::to_value(&card).unwrap();
             let Some(layouts) = expected.get("structureLayouts") else {
@@ -560,8 +560,8 @@ fn structure_layout_data_agrees_across_cli_javascript_and_mcp() {
                 );
                 assert!(layout["fields"].as_array().unwrap().len() >= 2);
             }
-            let address = velk::addr::format(addr);
-            let output = Command::new(env!("CARGO_BIN_EXE_velk"))
+            let address = vlk::addr::format(addr);
+            let output = Command::new(env!("CARGO_BIN_EXE_vlk"))
                 .arg("--card")
                 .arg(&path)
                 .arg(&address)
@@ -571,9 +571,9 @@ fn structure_layout_data_agrees_across_cli_javascript_and_mcp() {
             let cli: Value = serde_json::from_slice(&output.stdout).unwrap();
             assert_eq!(cli["structureLayouts"], *layouts);
             let code = format!(
-                "const b=velk.open({path:?}); JSON.stringify(b.getFunction({address:?}).card().structureLayouts)"
+                "const b=vlk.open({path:?}); JSON.stringify(b.getFunction({address:?}).card().structureLayouts)"
             );
-            let outcome = velk::script::Engine::new().unwrap().run(&code, None);
+            let outcome = vlk::script::Engine::new().unwrap().run(&code, None);
             assert!(outcome.error.is_none(), "{:?}", outcome.error);
             assert_eq!(
                 serde_json::from_str::<Value>(&outcome.output).unwrap(),
@@ -594,14 +594,14 @@ fn structure_layout_data_agrees_across_cli_javascript_and_mcp() {
 #[test]
 fn i386_jump_table_matches_cli_javascript_and_mcp() {
     let path = common::fixtures_dir().join("i386_switch.elf");
-    let code = format!("velk.open({path:?}).getFunction('sw').decompile()");
-    let outcome = velk::script::Engine::new().unwrap().run(&code, None);
+    let code = format!("vlk.open({path:?}).getFunction('sw').decompile()");
+    let outcome = vlk::script::Engine::new().unwrap().run(&code, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
     assert!(outcome.output.contains("switch ("), "{}", outcome.output);
     for value in 5..=10 {
         assert!(outcome.output.contains(&format!("case {value}:")));
     }
-    let cli = Command::new(env!("CARGO_BIN_EXE_velk"))
+    let cli = Command::new(env!("CARGO_BIN_EXE_vlk"))
         .args(["--cache", "off", "-D"])
         .arg(&path)
         .arg("sw")

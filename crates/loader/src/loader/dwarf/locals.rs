@@ -3,8 +3,8 @@
 use super::{attribute, attribute_string, plausible_type, resolve_low, type_name, type_size};
 use crate::loader::Image;
 use gimli::{AttributeValue, Dwarf, EndianSlice, Operation, Register, RunTimeEndian, Unit};
-use velk_base::target::Isa;
-use velk_types::types::DebugLocal;
+use vlk_base::target::Isa;
+use vlk_types::types::DebugLocal;
 
 type Reader<'a> = EndianSlice<'a, RunTimeEndian>;
 
@@ -201,7 +201,7 @@ pub fn read<'a>(
                     .get(usize::from(register.0))
                     .copied(),
                 Isa::AArch64 if register.0 < 31 => Some(register.0),
-                Isa::RiscV64 if register.0 < 32 => velk_arch::arch::riscv64::slot(register.0 as u8),
+                Isa::RiscV64 if register.0 < 32 => vlk_arch::arch::riscv64::slot(register.0 as u8),
                 _ => None,
             };
             if let Some(register) = register {

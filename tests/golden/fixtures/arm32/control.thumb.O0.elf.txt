@@ -6,13 +6,13 @@
 0x2024c 82 short_circuit symtab,dwarf
 0x202a0 72 skip_negatives symtab,dwarf
 0x202e8 114 find_pair symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20114 matrix_trace
 -- decompile
-/* velk pseudo-C: matrix_trace @ 0x20114 */
+/* vlk pseudo-C: matrix_trace @ 0x20114 */
 int matrix_trace(int *m, int n) {
     uint32_t local_0; /* [sp-4] */
     uint32_t result; /* [sp-c] */
@@ -83,7 +83,7 @@ fn matrix_trace @ 0x20114 (size 100)
 
 == 0x20178 cleanup_on_error
 -- decompile
-/* velk pseudo-C: cleanup_on_error @ 0x20178 */
+/* vlk pseudo-C: cleanup_on_error @ 0x20178 */
 int cleanup_on_error(int a, int b, int *out) {
     uint32_t result; /* [sp-10] */
 
@@ -129,7 +129,7 @@ fn cleanup_on_error @ 0x20178 (size 58)
 
 == 0x201b4 fallthrough
 -- decompile
-/* velk pseudo-C: fallthrough @ 0x201b4 */
+/* vlk pseudo-C: fallthrough @ 0x201b4 */
 int fallthrough(int x) {
     uint32_t result; /* [sp-8] */
 
@@ -191,7 +191,7 @@ fn fallthrough @ 0x201b4 (size 70)
 
 == 0x201fc sparse
 -- decompile
-/* velk pseudo-C: sparse @ 0x201fc */
+/* vlk pseudo-C: sparse @ 0x201fc */
 int sparse(int x) {
     if (x != 1) {
         if (x != 100) {
@@ -260,7 +260,7 @@ fn sparse @ 0x201fc (size 80)
 
 == 0x2024c short_circuit
 -- decompile
-/* velk pseudo-C: short_circuit @ 0x2024c */
+/* vlk pseudo-C: short_circuit @ 0x2024c */
 int short_circuit(int *p, int n) {
     uint32_t result; /* [sp-c] */
     uint32_t local_1; /* [sp-10] */
@@ -324,7 +324,7 @@ fn short_circuit @ 0x2024c (size 82)
 
 == 0x202a0 skip_negatives
 -- decompile
-/* velk pseudo-C: skip_negatives @ 0x202a0 */
+/* vlk pseudo-C: skip_negatives @ 0x202a0 */
 int skip_negatives(int *p, int n) {
     uint32_t local_0; /* [sp-4] */
     uint32_t result; /* [sp-c] */
@@ -379,7 +379,7 @@ fn skip_negatives @ 0x202a0 (size 72)
 
 == 0x202e8 find_pair
 -- decompile
-/* velk pseudo-C: find_pair @ 0x202e8 */
+/* vlk pseudo-C: find_pair @ 0x202e8 */
 int find_pair(int *p, int n, int target) {
     uintptr_t v1;
     uint32_t local_0; /* [sp-8] */

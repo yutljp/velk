@@ -1,8 +1,8 @@
 //! CLI listing and code presentation.
 use crate::terminal::{Language, Terminal};
 use serde_json::json;
-use velk::addr;
-use velk::service::{Binary, Failure};
+use vlk::addr;
+use vlk::service::{Binary, Failure};
 
 pub(crate) fn report_failures(failures: &[Failure]) {
     if failures.is_empty() {
@@ -244,7 +244,7 @@ pub(crate) fn print_sections(binary: &Binary) {
     }
 }
 
-fn print_slices(image: &velk::loader::Image) {
+fn print_slices(image: &vlk::loader::Image) {
     if !image.slices.is_empty() {
         let names: Vec<&str> = image
             .slices
@@ -261,7 +261,7 @@ fn print_slices(image: &velk::loader::Image) {
 
 pub(crate) fn print_identification(
     binary: &Binary,
-    identification: &velk::service::Identification,
+    identification: &vlk::service::Identification,
     limit: usize,
 ) {
     let terminal = Terminal::stdout();
@@ -332,11 +332,11 @@ pub(crate) fn print_identification(
     report_failures(&identification.failures);
 }
 
-fn evidence_text(evidence: &velk::loader::library::Evidence) -> String {
+fn evidence_text(evidence: &vlk::loader::library::Evidence) -> String {
     let certainty = match evidence.certainty {
-        velk::loader::library::Certainty::Exact => "exact",
-        velk::loader::library::Certainty::Ambiguous => "ambiguous",
-        velk::loader::library::Certainty::Unconfirmed => "unconfirmed",
+        vlk::loader::library::Certainty::Exact => "exact",
+        vlk::loader::library::Certainty::Ambiguous => "ambiguous",
+        vlk::loader::library::Certainty::Unconfirmed => "unconfirmed",
     };
     let candidates: Vec<_> = evidence
         .candidates
@@ -346,7 +346,7 @@ fn evidence_text(evidence: &velk::loader::library::Evidence) -> String {
     format!("{certainty}: {}", candidates.join(", "))
 }
 
-fn library_evidence(function: &velk::loader::Function) -> String {
+fn library_evidence(function: &vlk::loader::Function) -> String {
     function
         .library
         .as_ref()

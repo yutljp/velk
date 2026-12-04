@@ -2,13 +2,13 @@
 0x200f4 14 classify symtab,dwarf
 0x20104 16 clamp symtab,dwarf
 0x20114 14 sign_of symtab,dwarf
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x200f4 classify
 -- decompile
-/* velk pseudo-C: classify @ 0x200f4 */
+/* vlk pseudo-C: classify @ 0x200f4 */
 int classify(int x) {
     int32_t v1 = x;
     int32_t v2 = v1;
@@ -45,7 +45,7 @@ fn classify @ 0x200f4 (size 14)
 
 == 0x20104 clamp
 -- decompile
-/* velk pseudo-C: clamp @ 0x20104 */
+/* vlk pseudo-C: clamp @ 0x20104 */
 int clamp(int x, int lo, int hi) {
     if (x < hi) {
         hi = x;
@@ -77,7 +77,7 @@ fn clamp @ 0x20104 (size 16)
 
 == 0x20114 sign_of
 -- decompile
-/* velk pseudo-C: sign_of @ 0x20114 */
+/* vlk pseudo-C: sign_of @ 0x20114 */
 int sign_of(int x) {
     int32_t v1 = x;
     int32_t v2 = v1;

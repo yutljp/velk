@@ -1,8 +1,8 @@
 //! Checks the actual return destination before accepting an execution result.
 
-use velk_base::target::Isa;
-use velk_ir::ir::Expr;
-use velk_loader::loader::ArmMode;
+use vlk_base::target::Isa;
+use vlk_ir::ir::Expr;
+use vlk_loader::loader::ArmMode;
 
 use super::super::{Runner, Stop};
 
@@ -26,15 +26,15 @@ impl Runner<'_> {
         if self.recovery.is_none() {
             return Ok(());
         }
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let stack = match self.eval(&Expr::reg(
-            velk_arch::arch::stack_pointer(self.program.image.isa),
+            vlk_arch::arch::stack_pointer(self.program.image.isa),
             width * 8,
         )) {
             Ok(stack) => stack,
             Err(stop) => return Err(stop),
         };
-        let target = match velk_arch::arch::link_register(self.program.image.isa) {
+        let target = match vlk_arch::arch::link_register(self.program.image.isa) {
             Some(link) => self
                 .register_fact(link, 64)
                 .ok()
@@ -62,9 +62,9 @@ impl Runner<'_> {
         let Some(expected) = recovery.returns.get(&depth) else {
             return Err(Stop::Error("missing return address".to_owned()));
         };
-        let width = velk_arch::arch::pointer_bytes(self.program.image.isa);
+        let width = vlk_arch::arch::pointer_bytes(self.program.image.isa);
         let stack = match self.eval(&Expr::reg(
-            velk_arch::arch::stack_pointer(self.program.image.isa),
+            vlk_arch::arch::stack_pointer(self.program.image.isa),
             width * 8,
         )) {
             Ok(stack) => stack,

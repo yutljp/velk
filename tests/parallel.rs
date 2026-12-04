@@ -3,11 +3,11 @@
 mod common;
 
 use std::process::{Command, Output};
-use velk::service::Binary;
+use vlk::service::Binary;
 
 fn cli(fixture: &str, threads: usize, operation: &str, selectors: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_velk"))
-        .env("VELK_THREADS", threads.to_string())
+    Command::new(env!("CARGO_BIN_EXE_vlk"))
+        .env("VLK_THREADS", threads.to_string())
         .arg(operation)
         .arg(common::fixtures_dir().join(fixture))
         .args(selectors)
@@ -43,7 +43,7 @@ fn whole_binary_c_and_navigation_are_identical_across_thread_limits() {
         }
         assert_eq!(
             String::from_utf8(one.stdout).unwrap(),
-            velk::render::combine(&expected),
+            vlk::render::combine(&expected),
             "{fixture}"
         );
 
@@ -97,7 +97,7 @@ fn script_batch_matches_a_loop_over_functions() {
     let path = common::fixtures_dir().join("arm64.o");
     let script = format!(
         r#"
-const b = velk.open({path:?});
+const b = vlk.open({path:?});
 const functions = b.functions();
 const batch = b.decompile(functions);
 if (batch.length !== functions.length) throw Error("result count");
@@ -106,7 +106,7 @@ for (let i = 0; i < functions.length; i++) {{
 }}
 "#
     );
-    let outcome = velk::script::Engine::new().unwrap().run(&script, None);
+    let outcome = vlk::script::Engine::new().unwrap().run(&script, None);
     assert!(outcome.error.is_none(), "{:?}", outcome.error);
 }
 
@@ -141,7 +141,7 @@ fn timed_out_batch_can_be_retried_and_signatures_match_single_requests() {
     let deadline = std::time::Instant::now() - std::time::Duration::from_secs(1);
     assert!(matches!(
         binary.decompile_many(&addresses, None, Some(deadline)),
-        Err(velk::error::Error::TimedOut)
+        Err(vlk::error::Error::TimedOut)
     ));
 
     let signatures = binary.build_signatures(None).unwrap().database;
@@ -212,11 +212,11 @@ void *top(unsigned long n) { return invoke(n); }
             entry.name = "abort".to_owned();
         }
     }
-    let annotation: velk::project::Annotation = serde_json::from_value(serde_json::json!({
+    let annotation: vlk::project::Annotation = serde_json::from_value(serde_json::json!({
         "target": {"kind": "parameter", "function": format!("0x{invoke:x}"), "storage": {"kind": "register", "register": 7}},
         "c_type": "uint64_t"
     })).unwrap();
-    velk::project::update(&stripped, |project| {
+    vlk::project::update(&stripped, |project| {
         project.set(annotation);
         Ok(())
     })

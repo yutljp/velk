@@ -1,12 +1,12 @@
 # mips32/frame_bounds.O2.nodebug.elf: elf mips32 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
 0x20150 128 frame_bounds symtab
-/* velk prelude */
+/* vlk prelude */
 #include <stdint.h>
-/* end velk prelude */
+/* end vlk prelude */
 
 == 0x20150 frame_bounds
 -- decompile
-/* velk pseudo-C: frame_bounds @ 0x20150 */
+/* vlk pseudo-C: frame_bounds @ 0x20150 */
 int32_t frame_bounds(uint32_t a0, uint32_t a1) {
     uintptr_t v1;
     uintptr_t v9;
