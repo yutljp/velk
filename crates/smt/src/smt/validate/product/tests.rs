@@ -2630,3 +2630,31 @@ fn undefined_bits_handed_on_may_be_anything() {
         Verdict::NotProved { what, .. } if what.contains("Brif")
     ));
 }
+
+#[test]
+fn samples_are_models_of_the_query() {
+    let mut solver = Solver::start().expect("z3");
+    let declared = "(declare-const a0 (_ BitVec 64))\n(declare-const b0 (_ BitVec 64))\n\
+                    (define-fun d0 () Bool (= b0 a0))\n\
+                    (define-fun d1 () Bool (bvult a0 (_ bv2 64)))\n";
+    // A guessed input the query contradicts is left out, and the values
+    // are those of a model of the query.
+    let pinned = format!("{declared}(assert (and d0 (= a0 (_ bv7 64))))\n");
+    for seed in 0..8 {
+        assert_eq!(
+            solver.sample(&pinned, 5_000_000, &["d0", "d1"], seed),
+            Some(vec![true, false])
+        );
+    }
+    // No model, no sample.
+    let contradicted = format!("{declared}(assert (and d0 (not d0)))\n");
+    assert_eq!(solver.sample(&contradicted, 5_000_000, &["d0"], 0), None);
+    // Sampling leaves the solver's own process able to use the tactics
+    // that refuse unsat cores.
+    let free = "(declare-const b1 (_ BitVec 64))\n\
+                (define-fun d2 () Bool (= ((_ extract 7 0) b1) #x01))\n(assert d2)\n";
+    assert!(matches!(
+        solver.values(free, 5_000_000, Strategy::WordLevel, &["d2"]),
+        Reply::Sat(values) if values == [true]
+    ));
+}

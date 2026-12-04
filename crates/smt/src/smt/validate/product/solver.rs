@@ -36,6 +36,10 @@ pub(crate) struct Solver {
     deadline: Option<Instant>,
     /// The memory the process may take, in megabytes.
     megabytes: Option<u32>,
+    /// A second process for samples, which need unsat cores: z3 keeps
+    /// that option through a reset, and the tactics that reduce bit-vector
+    /// sizes refuse to run with it.
+    sampler: Option<Box<Solver>>,
 }
 
 /// Where checking an application spent its solver work.
@@ -92,6 +96,7 @@ impl Solver {
             satisfied: None,
             deadline,
             megabytes,
+            sampler: None,
         })
     }
 
@@ -240,14 +245,7 @@ impl Solver {
                     Ok(text) => text,
                     Err(printed) => return Reply::Unknown(printed),
                 };
-                let values: Vec<bool> = text
-                    .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
-                    .filter_map(|token| match token {
-                        "true" => Some(true),
-                        "false" => Some(false),
-                        _ => None,
-                    })
-                    .collect();
+                let values = booleans(&text);
                 if values.len() == names.len() {
                     Reply::Sat(values)
                 } else {
@@ -262,6 +260,113 @@ impl Solver {
                 Reply::Unknown(format!("{answer} {reason}"))
             }
         }
+    }
+
+    /// The values of the Booleans `names` in a model of `query`, found with
+    /// the first side's bit-vector inputs assumed to hold values drawn from
+    /// `seed`; the assumptions the query contradicts are left out, so the
+    /// model is one of `query` itself. None when no model was found within
+    /// `rlimit`.
+    pub(crate) fn sample(
+        &mut self,
+        query: &str,
+        rlimit: u64,
+        names: &[&str],
+        seed: u64,
+    ) -> Option<Vec<bool>> {
+        if self.expired() || names.is_empty() {
+            return None;
+        }
+        let mut sampler = match self.sampler.take() {
+            Some(sampler) => sampler,
+            None => Box::new(Self::start_within(self.deadline, self.megabytes)?),
+        };
+        let values = sampler.sample_here(query, rlimit, names, seed);
+        self.sampler = Some(sampler);
+        values
+    }
+
+    fn sample_here(
+        &mut self,
+        query: &str,
+        rlimit: u64,
+        names: &[&str],
+        seed: u64,
+    ) -> Option<Vec<bool>> {
+        let mut state = seed;
+        let mut hints: Vec<String> = query
+            .lines()
+            .filter_map(|line| {
+                let (symbol, sort) = line
+                    .strip_prefix("(declare-const ")?
+                    .strip_suffix(')')?
+                    .split_once(' ')?;
+                let width: u32 = sort
+                    .strip_prefix("(_ BitVec ")?
+                    .strip_suffix(')')?
+                    .parse()
+                    .ok()?;
+                symbol.starts_with('a').then(|| {
+                    // Small values and stack-like addresses besides any
+                    // value, as constants and offsets in the code tend to be.
+                    let value = match splitmix(&mut state) % 3 {
+                        0 => splitmix(&mut state) & 0xff,
+                        1 => 0x1000 + 8 * (splitmix(&mut state) & 0xff),
+                        _ => splitmix(&mut state),
+                    };
+                    let value = value & (u64::MAX >> 64u32.saturating_sub(width));
+                    format!("(= {symbol} (_ bv{value} {width}))")
+                })
+            })
+            .collect();
+        // Each unsat core takes out at least one assumption; a few rounds
+        // leave a consistent set or show sampling does not pay here.
+        for _ in 0..5 {
+            let declared: String = hints
+                .iter()
+                .enumerate()
+                .map(|(index, hint)| {
+                    format!("(declare-const guess{index} Bool)(assert (= guess{index} {hint}))\n")
+                })
+                .collect();
+            let assumed: Vec<String> = (0..hints.len())
+                .map(|index| format!("guess{index}"))
+                .collect();
+            let answer = self
+                .reply(&format!(
+                    "(reset)\n(set-option :rlimit {rlimit})\n(set-option :produce-unsat-cores true)\n{query}{declared}(check-sat-assuming ({}))",
+                    assumed.join(" ")
+                ))
+                .ok()?;
+            match answer.as_str() {
+                "sat" => {
+                    let values = booleans(
+                        &self
+                            .reply(&format!("(get-value ({}))", names.join(" ")))
+                            .ok()?,
+                    );
+                    return (values.len() == names.len()).then_some(values);
+                }
+                "unsat" => {
+                    let core = self.reply("(get-unsat-core)").ok()?;
+                    let core: Vec<usize> = core
+                        .split(|c: char| c.is_whitespace() || c == '(' || c == ')')
+                        .filter_map(|token| token.strip_prefix("guess")?.parse().ok())
+                        .collect();
+                    if core.is_empty() {
+                        return None;
+                    }
+                    hints = hints
+                        .into_iter()
+                        .enumerate()
+                        .filter(|(index, _)| !core.contains(index))
+                        .map(|(_, hint)| hint)
+                        .collect();
+                }
+                _ => return None,
+            }
+        }
+        None
     }
 
     /// The values of `symbols` in a model of `query`, which the solver
@@ -319,4 +424,24 @@ impl Drop for Solver {
         let _ = self.stdin.flush();
         let _ = self.child.wait();
     }
+}
+
+/// The Booleans in a reply to `get-value`, in order.
+fn booleans(text: &str) -> Vec<bool> {
+    text.split(|c: char| c.is_whitespace() || c == '(' || c == ')')
+        .filter_map(|token| match token {
+            "true" => Some(true),
+            "false" => Some(false),
+            _ => None,
+        })
+        .collect()
+}
+
+/// The next value of a `SplitMix64` sequence.
+fn splitmix(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    let mut z = *state;
+    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+    z ^ (z >> 31)
 }

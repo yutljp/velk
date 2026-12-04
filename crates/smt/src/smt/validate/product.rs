@@ -94,7 +94,7 @@ use run::{Run, left_on_entry, run, start, starting};
 use solver::Stats;
 pub(super) use solver::{Reply, Solver};
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::rc::Rc;
 
 use super::{Script, Strategy};
@@ -521,6 +521,12 @@ struct Product {
     broken: Vec<BTreeSet<usize>>,
 }
 
+/// The fewest candidates on an edge that are sampled before they are asked
+/// about, and the most samples an edge takes in a round: a small group is
+/// decided quicker by the solver alone.
+const SAMPLED: usize = 16;
+const SAMPLES: u64 = 3;
+
 /// The most candidate equations times blocks an application is checked
 /// with. Every block's run states each candidate on entry and on each way
 /// out, a kilobyte or two apiece: this many is about half a gigabyte. Of
@@ -668,6 +674,9 @@ impl Product {
             reply
         };
 
+        // Edges a sample left every candidate standing on, which are not
+        // sampled again.
+        let mut barren: HashSet<(Option<usize>, usize)> = HashSet::new();
         loop {
             solver.stats.rounds += 1;
             let mut weakened = false;
@@ -702,6 +711,45 @@ impl Product {
                         )
                     }
                 };
+                // Most candidates in a large group fail in states that are
+                // cheap to find with the inputs guessed, while z3 can take
+                // seconds to find one by itself; a few such states take them
+                // out first. A candidate false in a model of the edge's
+                // premises is one the solver would drop as well.
+                if invariants[target].len() >= SAMPLED && !barren.contains(&(source, edge)) {
+                    let (query, _) = script.query(&format!(
+                        "(and {assumed} {path} (or true {}))",
+                        conjunction(&invariants[target], holds)
+                    ));
+                    for seed in 0..SAMPLES {
+                        let group: Vec<usize> = invariants[target].iter().copied().collect();
+                        let names: Vec<&str> = group
+                            .iter()
+                            .map(|&candidate| holds[candidate].as_str())
+                            .collect();
+                        let edge_seed =
+                            (source.map_or(0, |source| source + 1) as u64) << 32 | edge as u64;
+                        let Some(values) = solver.sample(
+                            &query,
+                            strategies[0].1 / 10,
+                            &names,
+                            edge_seed.wrapping_mul(SAMPLES) + seed,
+                        ) else {
+                            barren.insert((source, edge));
+                            break;
+                        };
+                        if values.iter().all(|&value| value) {
+                            barren.insert((source, edge));
+                            break;
+                        }
+                        for (candidate, value) in group.iter().zip(values) {
+                            if !value {
+                                invariants[target].remove(candidate);
+                            }
+                        }
+                        weakened = true;
+                    }
+                }
                 // Candidates the solver leaves undecided together are asked
                 // about in halves, so only those undecided alone are dropped.
                 let whole = invariants[target].len();

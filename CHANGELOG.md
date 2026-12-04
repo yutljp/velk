@@ -5,6 +5,12 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- The whole-function check drops most failing invariant candidates using states found with guessed
+  inputs, before asking the solver about the candidates together. On a sample of 113 rewrites of one
+  test program, the check proved 84 instead of 80, and took 15% less time on the 80 proved before.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

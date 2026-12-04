@@ -181,8 +181,10 @@ a time, the application is checked as a whole:
 - Each block is checked from entry states related by inferred invariants: equations between the
   two sides that every edge preserves. Candidates come from where paired statements differ, from
   registers joined by copies, masks or renaming, from values kept within a mask, and from bounds
-  that branches place on compared registers. Candidates are tested together and then in halves,
-  and those not proved are dropped. The inference first runs with a tenth of the solver limits,
+  that branches place on compared registers. On an edge with many candidates, a few states of
+  the edge's premises are found first, with the first side's inputs guessed, and the candidates
+  false in them are dropped. The rest are tested together and then in halves, and those not
+  proved are dropped. The inference first runs with a tenth of the solver limits,
   and only an application left unproved is checked again with the full limits.
 - A query that word-level reasoning leaves undecided is asked again over integers, where linear
   operations keep their exact meaning modulo the width and other operations become unknown
