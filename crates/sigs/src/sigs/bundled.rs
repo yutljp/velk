@@ -34,19 +34,10 @@ pub fn for_isa(isa: Isa) -> &'static Database {
     static ARM32: OnceLock<Database> = OnceLock::new();
     static EMPTY: OnceLock<Database> = OnceLock::new();
     let (slot, compressed_bytes): (&OnceLock<Database>, &[u8]) = match isa {
-        Isa::X86_64 => (
-            &X86_64,
-            include_bytes!("../../../../signatures/x86_64.bin.gz"),
-        ),
-        Isa::AArch64 => (
-            &AARCH64,
-            include_bytes!("../../../../signatures/aarch64.bin.gz"),
-        ),
-        Isa::I386 => (&I386, include_bytes!("../../../../signatures/i386.bin.gz")),
-        Isa::Arm32 => (
-            &ARM32,
-            include_bytes!("../../../../signatures/arm32.bin.gz"),
-        ),
+        Isa::X86_64 => (&X86_64, include_bytes!("../../signatures/x86_64.bin.gz")),
+        Isa::AArch64 => (&AARCH64, include_bytes!("../../signatures/aarch64.bin.gz")),
+        Isa::I386 => (&I386, include_bytes!("../../signatures/i386.bin.gz")),
+        Isa::Arm32 => (&ARM32, include_bytes!("../../signatures/arm32.bin.gz")),
         Isa::RiscV64 | Isa::Mips32 | Isa::Unsupported => {
             return EMPTY.get_or_init(|| Database::new(Vec::new()));
         }
@@ -194,10 +185,10 @@ mod tests {
         }
         assert!(for_isa(Isa::Unsupported).entries.is_empty());
         assert!(
-            include_bytes!("../../../../signatures/x86_64.bin.gz").len()
-                + include_bytes!("../../../../signatures/aarch64.bin.gz").len()
-                + include_bytes!("../../../../signatures/i386.bin.gz").len()
-                + include_bytes!("../../../../signatures/arm32.bin.gz").len()
+            include_bytes!("../../signatures/x86_64.bin.gz").len()
+                + include_bytes!("../../signatures/aarch64.bin.gz").len()
+                + include_bytes!("../../signatures/i386.bin.gz").len()
+                + include_bytes!("../../signatures/arm32.bin.gz").len()
                 <= 2 * 1024 * 1024
         );
     }

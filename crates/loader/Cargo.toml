@@ -3,7 +3,8 @@ name = "vlk-loader"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "Executable and object file loading of the vlk decompiler"
 
 [features]
 testing = []
@@ -24,10 +25,10 @@ serde_json = { version = "1.0.154", features = ["raw_value"] }
 sha2 = "0.11.1"
 yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.5.0"
-vlk-arch = { path = "../arch" }
-vlk-base = { path = "../base" }
-vlk-ir = { path = "../ir" }
-vlk-types = { path = "../types" }
+vlk-arch = { version = "0.3.0", path = "../arch" }
+vlk-base = { version = "0.3.0", path = "../base" }
+vlk-ir = { version = "0.3.0", path = "../ir" }
+vlk-types = { version = "0.3.0", path = "../types" }
 
 [dev-dependencies]
 vlk-analysis = { path = "../analysis" }

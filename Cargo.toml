@@ -2,9 +2,10 @@
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.2.1"
+version = "0.3.0"
 edition = "2024"
 license = "MIT"
+repository = "https://github.com/yutljp/vlk"
 
 # The lints of every member but the root package, which adds the two that
 # ask a published interface to be documented.
@@ -45,6 +46,12 @@ name = "vlk"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
+repository.workspace = true
+description = "A decompiler that turns machine code back into C that compiles"
+readme = "README.md"
+keywords = ["decompiler", "reverse-engineering", "disassembler", "binary-analysis"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["/src", "/build.rs", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 [features]
 timing = ["vlk-base/timing"]
@@ -53,18 +60,18 @@ fuzzing = []
 validate = ["vlk-analysis/validate", "vlk-smt/validate"]
 
 [dependencies]
-vlk-analysis = { path = "crates/analysis" }
-vlk-arch = { path = "crates/arch" }
-vlk-base = { path = "crates/base" }
-vlk-eval = { path = "crates/eval" }
-vlk-ir = { path = "crates/ir" }
-vlk-loader = { path = "crates/loader" }
-vlk-program = { path = "crates/program" }
-vlk-prototypes = { path = "crates/prototypes" }
-vlk-render = { path = "crates/render" }
-vlk-sigs = { path = "crates/sigs" }
-vlk-smt = { path = "crates/smt" }
-vlk-types = { path = "crates/types" }
+vlk-analysis = { version = "0.3.0", path = "crates/analysis" }
+vlk-arch = { version = "0.3.0", path = "crates/arch" }
+vlk-base = { version = "0.3.0", path = "crates/base" }
+vlk-eval = { version = "0.3.0", path = "crates/eval" }
+vlk-ir = { version = "0.3.0", path = "crates/ir" }
+vlk-loader = { version = "0.3.0", path = "crates/loader" }
+vlk-program = { version = "0.3.0", path = "crates/program" }
+vlk-prototypes = { version = "0.3.0", path = "crates/prototypes" }
+vlk-render = { version = "0.3.0", path = "crates/render" }
+vlk-sigs = { version = "0.3.0", path = "crates/sigs" }
+vlk-smt = { version = "0.3.0", path = "crates/smt" }
+vlk-types = { version = "0.3.0", path = "crates/types" }
 clap = { version = "4.6.7", features = ["derive"] }
 cpp_demangle = "0.5.1"
 flate2 = "1.1.10"

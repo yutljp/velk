@@ -3,7 +3,8 @@ name = "vlk-eval"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "Emulation, symbolic execution and unpacking of the vlk decompiler"
 
 [dependencies]
 iced-x86 = "1.21.0"
@@ -11,15 +12,15 @@ libc = "0.2"
 object = { version = "0.40.0", features = ["all"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
-vlk-analysis = { path = "../analysis" }
-vlk-arch = { path = "../arch" }
-vlk-base = { path = "../base" }
-vlk-ir = { path = "../ir" }
-vlk-loader = { path = "../loader" }
-vlk-program = { path = "../program" }
-vlk-prototypes = { path = "../prototypes" }
-vlk-smt = { path = "../smt" }
-vlk-types = { path = "../types" }
+vlk-analysis = { version = "0.3.0", path = "../analysis" }
+vlk-arch = { version = "0.3.0", path = "../arch" }
+vlk-base = { version = "0.3.0", path = "../base" }
+vlk-ir = { version = "0.3.0", path = "../ir" }
+vlk-loader = { version = "0.3.0", path = "../loader" }
+vlk-program = { version = "0.3.0", path = "../program" }
+vlk-prototypes = { version = "0.3.0", path = "../prototypes" }
+vlk-smt = { version = "0.3.0", path = "../smt" }
+vlk-types = { version = "0.3.0", path = "../types" }
 
 [dev-dependencies]
 vlk = { path = "../.." }

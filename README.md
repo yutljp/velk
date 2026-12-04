@@ -46,16 +46,22 @@ int sum_until_zero(int *p, int n) {
 
 Headerless code and UPX-packed files are also accepted; see [input](docs/INPUT.md).
 
-## Building
+## Installing
 
 vlk needs a stable Rust toolchain with edition 2024 support.
 
 ```bash
-git checkout v0.2.1    # latest release; omit to build the development branch
+cargo install vlk
+```
+
+To build from the repository instead:
+
+```bash
+git checkout v0.3.0    # latest release; omit to build the development branch
 cargo build --release --locked
 ```
 
-The executable is `target/release/vlk`.
+The executable is then `target/release/vlk`.
 
 ## Usage
 
@@ -141,4 +147,6 @@ Development
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+vlk is licensed under MIT; see [LICENSE](LICENSE). The bundled library signatures contain
+normalized machine code of the libraries they identify and keep those libraries' licenses; see
+[library signature licenses](docs/LIBRARY_SIGNATURES.md#licenses).

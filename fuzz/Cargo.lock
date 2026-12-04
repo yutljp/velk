@@ -769,7 +769,7 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "vlk"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "clap",
  "cpp_demangle",
@@ -808,7 +808,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-analysis"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "gimli",
  "iced-x86",
@@ -829,14 +829,14 @@ dependencies = [
 
 [[package]]
 name = "vlk-arch"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "vlk-base",
 ]
 
 [[package]]
 name = "vlk-base"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "object",
  "rayon",
@@ -847,7 +847,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-eval"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "iced-x86",
  "libc",
@@ -876,7 +876,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-ir"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rustc-hash",
  "vlk-arch",
@@ -886,7 +886,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-loader"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "clap",
  "cpp_demangle",
@@ -911,7 +911,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-program"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "vlk-base",
  "vlk-ir",
@@ -921,7 +921,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-prototypes"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "object",
  "serde",
@@ -936,7 +936,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-render"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "memchr",
  "object",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-sigs"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "flate2",
  "iced-x86",
@@ -962,6 +962,7 @@ dependencies = [
  "serde",
  "serde_json",
  "vlk-analysis",
+ "vlk-arch",
  "vlk-base",
  "vlk-ir",
  "vlk-loader",
@@ -973,7 +974,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-smt"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "serde_json",
  "sha2",
@@ -988,7 +989,7 @@ dependencies = [
 
 [[package]]
 name = "vlk-types"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "rustc-hash",
  "serde",

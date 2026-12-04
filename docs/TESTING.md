@@ -107,8 +107,10 @@ docker compose run --rm fixtures sh tests/scripts/make_type_library_fixtures.sh 
 The Windows dataset covers x86-64 and x86-32, and the Linux dataset x86-64 and AArch64. Each
 target's signatures, structure sizes, alignments and field offsets are checked by its compiler,
 and function pointer fields are checked for type compatibility, including calling conventions.
-Fields whose types or alignment cannot be represented remain padding. The header license notices
-are in [windows.LICENSE](../crates/prototypes/src/prototypes/windows.LICENSE).
+Fields whose types or alignment cannot be represented remain padding. The datasets hold
+declarations only: function types, calling conventions, structure layouts and constant values,
+without header text. The Windows header license notices are in
+[windows.LICENSE](../crates/prototypes/src/prototypes/windows.LICENSE).
 
 The script API returns these layouts as data, including method parameters, result types and
 calling conventions. This example also runs through the CLI's `-r` option and MCP's

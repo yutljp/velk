@@ -3,12 +3,13 @@ name = "vlk-types"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "C types and calling conventions of the vlk decompiler"
 
 [dependencies]
 rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
-vlk-base = { path = "../base" }
+vlk-base = { version = "0.3.0", path = "../base" }
 
 [lints]
 workspace = true

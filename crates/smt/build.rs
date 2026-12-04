@@ -28,12 +28,17 @@ fn files(path: &Path, found: &mut Vec<PathBuf>) {
 
 fn main() {
     let mut found = Vec::new();
-    for source in SOURCES {
+    // A published package holds only this crate; the version stands in for the others.
+    for source in SOURCES
+        .into_iter()
+        .filter(|source| Path::new(source).exists())
+    {
         println!("cargo::rerun-if-changed={source}");
         files(Path::new(source), &mut found);
     }
     found.sort();
     let mut digest = Sha256::new();
+    digest.update(env!("CARGO_PKG_VERSION").as_bytes());
     for file in &found {
         let contents = std::fs::read(file).expect("read a source file");
         digest.update(file.to_string_lossy().as_bytes());

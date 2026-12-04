@@ -23,15 +23,13 @@ fn hash_build_inputs(path: &Path, hash: &mut Sha256) {
 
 fn main() {
     let mut hash = Sha256::new();
-    for path in [
-        "src",
-        "crates",
-        "signatures",
-        "Cargo.toml",
-        "Cargo.lock",
-        "build.rs",
-    ] {
-        hash_build_inputs(Path::new(path), &mut hash);
+    // A published package has no workspace crates or lock file; the version stands in for them.
+    hash.update(env!("CARGO_PKG_VERSION").as_bytes());
+    for path in ["src", "crates", "Cargo.toml", "Cargo.lock", "build.rs"] {
+        let path = Path::new(path);
+        if path.exists() {
+            hash_build_inputs(path, &mut hash);
+        }
     }
     let digest: String = hash
         .finalize()

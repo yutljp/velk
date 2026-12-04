@@ -109,16 +109,18 @@ vlk -f app --no-default-signatures --signatures target/library-signatures/librar
 ## Licenses
 
 License notices and upstream copyright comments accompany the data:
-[zlib](../signatures/zlib.LICENSE), [xxHash](../signatures/xxhash.LICENSE),
-[musl](../signatures/musl.LICENSE), [mbedTLS](../signatures/mbedtls.LICENSE),
-[TF-PSA-Crypto](../signatures/tf-psa-crypto.LICENSE),
-[libsodium](../signatures/libsodium.LICENSE), [OpenSSL](../signatures/openssl.LICENSE), and
-Rust's [MIT](../signatures/rust.LICENSE-MIT) and [Apache](../signatures/rust.LICENSE-APACHE)
+[zlib](../crates/sigs/signatures/zlib.LICENSE), [xxHash](../crates/sigs/signatures/xxhash.LICENSE),
+[musl](../crates/sigs/signatures/musl.LICENSE), [mbedTLS](../crates/sigs/signatures/mbedtls.LICENSE),
+[TF-PSA-Crypto](../crates/sigs/signatures/tf-psa-crypto.LICENSE),
+[libsodium](../crates/sigs/signatures/libsodium.LICENSE), [OpenSSL](../crates/sigs/signatures/openssl.LICENSE), and
+Rust's [MIT](../crates/sigs/signatures/rust.LICENSE-MIT) and [Apache](../crates/sigs/signatures/rust.LICENSE-APACHE)
 licenses. The terms are Zlib, BSD-2-Clause, MIT (with the BSD notices listed by musl),
 Apache-2.0 for mbedTLS and OpenSSL, ISC for libsodium, and MIT/Apache-2.0 for Rust. The data
 contains normalized instruction bytes, so these notices are kept with it. The compressed
 `*.NOTICE.gz` files keep the upstream copyright and permission comments, and
 `rust.NOTICE.html.gz` keeps the notices of the Rust standard library.
+Every vlk executable embeds this data, so a copy of vlk that is passed on to others should
+carry these notices too.
 
 glibc is excluded. Its LGPL 2.1 covers works based on the library, and these sets contain
 normalized machine code; no permission to redistribute such signatures apart from those
@@ -146,7 +148,7 @@ The packer writes `*.bin.gz`, `sets.json` and the databases under
 `target/library-signatures/`, and `pack_database.py --select` writes a proposed selection
 there after measuring the full database. `target/library-signatures/defaults.json.gz` contains
 the embedded entries. To update the embedded data, review the generated arrays and notice files
-and copy them into `signatures/`, copy the manifests into `tools/signatures/`, then rebuild and
+and copy them into `crates/sigs/signatures/`, copy the manifests into `tools/signatures/`, then rebuild and
 test.
 
 ## Tests

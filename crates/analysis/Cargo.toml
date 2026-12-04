@@ -3,7 +3,8 @@ name = "vlk-analysis"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "Lifting, SSA and simplification passes of the vlk decompiler"
 
 [features]
 validate = []
@@ -17,13 +18,13 @@ rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
 yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.5.0"
-vlk-arch = { path = "../arch" }
-vlk-base = { path = "../base" }
-vlk-ir = { path = "../ir" }
-vlk-loader = { path = "../loader" }
-vlk-program = { path = "../program" }
-vlk-prototypes = { path = "../prototypes" }
-vlk-types = { path = "../types" }
+vlk-arch = { version = "0.3.0", path = "../arch" }
+vlk-base = { version = "0.3.0", path = "../base" }
+vlk-ir = { version = "0.3.0", path = "../ir" }
+vlk-loader = { version = "0.3.0", path = "../loader" }
+vlk-program = { version = "0.3.0", path = "../program" }
+vlk-prototypes = { version = "0.3.0", path = "../prototypes" }
+vlk-types = { version = "0.3.0", path = "../types" }
 
 [dev-dependencies]
 vlk-loader = { path = "../loader", features = ["testing"] }

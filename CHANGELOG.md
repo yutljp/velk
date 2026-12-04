@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
 ### Added
 
 - 64-bit RISC-V (RV64GC) in little-endian ELF executables, shared objects, relocatable objects and
@@ -18,6 +20,12 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   constant search, and the float instructions with the o32 rules for float arguments.
   Object files are read too: the loader builds the global offset table their code refers to.
 - Atomic minimum and maximum operations, printed with `__atomic_fetch_min` and `__atomic_fetch_max`.
+
+### Changed
+
+- The project, its crates and the command are now named vlk. Environment variables start with
+  `VLK_`, the script object is `vlk`, MCP tools start with `vlk_`, and saved analysis files end
+  in `.vlk-cache`.
 
 ### Fixed
 

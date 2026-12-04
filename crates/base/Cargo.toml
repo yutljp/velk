@@ -3,7 +3,8 @@ name = "vlk-base"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "Addresses, targets, errors and other shared basics of the vlk decompiler"
 
 [features]
 timing = []

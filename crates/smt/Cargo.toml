@@ -3,7 +3,8 @@ name = "vlk-smt"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "Bit-vector translation and equivalence checks of the vlk decompiler"
 
 [features]
 validate = ["vlk-analysis/validate"]
@@ -14,13 +15,13 @@ sha2 = "0.11.1"
 [dependencies]
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 sha2 = "0.11.1"
-vlk-analysis = { path = "../analysis" }
-vlk-arch = { path = "../arch" }
-vlk-base = { path = "../base" }
-vlk-ir = { path = "../ir" }
-vlk-loader = { path = "../loader" }
-vlk-render = { path = "../render" }
-vlk-types = { path = "../types" }
+vlk-analysis = { version = "0.3.0", path = "../analysis" }
+vlk-arch = { version = "0.3.0", path = "../arch" }
+vlk-base = { version = "0.3.0", path = "../base" }
+vlk-ir = { version = "0.3.0", path = "../ir" }
+vlk-loader = { version = "0.3.0", path = "../loader" }
+vlk-render = { version = "0.3.0", path = "../render" }
+vlk-types = { version = "0.3.0", path = "../types" }
 
 [dev-dependencies]
 proc-macro2 = { version = "1.0.107", features = ["span-locations"] }

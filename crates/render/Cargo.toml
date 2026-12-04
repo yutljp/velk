@@ -3,21 +3,22 @@ name = "vlk-render"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-publish = false
+repository.workspace = true
+description = "C rendering of the vlk decompiler"
 
 [dependencies]
 memchr = "2.8.3"
 object = { version = "0.40.0", features = ["all"] }
 rustc-hash = "2"
 serde = { version = "1.0.229", features = ["derive"] }
-vlk-analysis = { path = "../analysis" }
-vlk-arch = { path = "../arch" }
-vlk-base = { path = "../base" }
-vlk-ir = { path = "../ir" }
-vlk-loader = { path = "../loader" }
-vlk-program = { path = "../program" }
-vlk-prototypes = { path = "../prototypes" }
-vlk-types = { path = "../types" }
+vlk-analysis = { version = "0.3.0", path = "../analysis" }
+vlk-arch = { version = "0.3.0", path = "../arch" }
+vlk-base = { version = "0.3.0", path = "../base" }
+vlk-ir = { version = "0.3.0", path = "../ir" }
+vlk-loader = { version = "0.3.0", path = "../loader" }
+vlk-program = { version = "0.3.0", path = "../program" }
+vlk-prototypes = { version = "0.3.0", path = "../prototypes" }
+vlk-types = { version = "0.3.0", path = "../types" }
 
 [dev-dependencies]
 vlk-loader = { path = "../loader", features = ["testing"] }

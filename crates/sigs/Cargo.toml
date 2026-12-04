@@ -2,8 +2,9 @@
 name = "vlk-sigs"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
-publish = false
+license = "MIT AND Apache-2.0 AND BSD-2-Clause AND ISC AND Zlib"
+repository.workspace = true
+description = "Library function signatures of the vlk decompiler"
 
 [dependencies]
 flate2 = "1.1.10"
@@ -13,13 +14,13 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["raw_value"] }
 yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.5.0"
-vlk-analysis = { path = "../analysis" }
-vlk-arch = { path = "../arch" }
-vlk-base = { path = "../base" }
-vlk-ir = { path = "../ir" }
-vlk-loader = { path = "../loader" }
-vlk-program = { path = "../program" }
-vlk-smt = { path = "../smt" }
+vlk-analysis = { version = "0.3.0", path = "../analysis" }
+vlk-arch = { version = "0.3.0", path = "../arch" }
+vlk-base = { version = "0.3.0", path = "../base" }
+vlk-ir = { version = "0.3.0", path = "../ir" }
+vlk-loader = { version = "0.3.0", path = "../loader" }
+vlk-program = { version = "0.3.0", path = "../program" }
+vlk-smt = { version = "0.3.0", path = "../smt" }
 
 [lints]
 workspace = true
