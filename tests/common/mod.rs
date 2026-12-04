@@ -57,10 +57,21 @@ fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
-/// `work` applied in parallel, with results in the items' order.
+/// `work` applied on three threads, with results in the items' order: tests
+/// run side by side, and more threads each would overload the machine.
 pub fn in_parallel<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    in_parallel_on(3, items, work)
+}
+
+/// `work` applied on up to `workers` threads, with results in the items'
+/// order.
+pub fn in_parallel_on<T: Sync, R: Send>(
+    workers: usize,
+    items: &[T],
+    work: impl Fn(&T) -> R + Sync,
+) -> Vec<R> {
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let workers = std::thread::available_parallelism().map_or(3, |count| count.get().min(3));
+    let workers = std::thread::available_parallelism().map_or(1, |count| count.get().min(workers));
     let mut results: Vec<(usize, R)> = std::thread::scope(|scope| {
         let handles: Vec<_> = (0..workers)
             .map(|_| {

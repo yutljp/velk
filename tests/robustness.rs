@@ -49,7 +49,9 @@ fn damaged_fixtures_never_panic() {
     .into_iter()
     .flatten()
     .collect();
-    common::in_parallel(&copies, |path| {
+    // The longest test of the suite, which ends after the others: it takes
+    // every core.
+    common::in_parallel_on(usize::MAX, &copies, |path| {
         let Ok(mut binary) = Binary::open(path) else {
             return;
         };
