@@ -16,7 +16,7 @@ mod integer;
 pub mod product;
 
 use super::{Value, condition, constant, low, memory_value};
-use vlk_ir::ir::{Cond, Expr, FunctionIr, LaneOp, Operation, Stmt};
+use vlk_ir::ir::{BinOp, Cond, Expr, FunctionIr, LaneOp, Operation, Stmt};
 
 static ENABLED: AtomicBool = AtomicBool::new(false);
 static STATE: Mutex<State> = Mutex::new(State {
@@ -238,18 +238,27 @@ fn applied(
         }
         return;
     }
-    // The solver's memory holds the least significant byte of a value
-    // first; code of the other order is not checked.
-    if ir.big_endian {
-        if changed {
+    // The checks see what the architecture does where the IR leaves it
+    // open, and memory with its least significant byte first.
+    let checked;
+    let (before, ir) = if changed && (ir.big_endian || !divisions_fault(ir.isa)) {
+        let (Some(old), Some(new)) = (as_checked(before, ir), as_checked(ir.blocks.clone(), ir))
+        else {
             STATE.lock().expect("validation state").applied += 1;
             skip(
                 site,
-                "memory holds the most significant byte first".to_owned(),
+                "memory holds the most significant byte of a wide value first".to_owned(),
             );
-        }
-        return;
-    }
+            return;
+        };
+        checked = FunctionIr {
+            blocks: new,
+            ..ir.clone()
+        };
+        (old, &checked)
+    } else {
+        (before, ir)
+    };
     let (application, revisiting) = {
         let mut state = STATE.lock().expect("validation state");
         state.applied += 1;
@@ -357,11 +366,20 @@ fn applied(
                     .params
                     .iter()
                     .filter_map(|param| {
-                        let low = param
+                        let first = param
                             .index
                             .checked_sub(vlk_analysis::lift::pairs32::PARAMETER_BASE)
-                            .filter(|low| *low < 16)?;
-                        Some((param.index, (low, low + 1)))
+                            .filter(|first| *first < 16)?;
+                        // The first register holds the high word where
+                        // memory holds a value's high bytes first.
+                        Some((
+                            param.index,
+                            if ir.big_endian {
+                                (first + 1, first)
+                            } else {
+                                (first, first + 1)
+                            },
+                        ))
                     })
                     .collect(),
                 returned: returned(ir),
@@ -424,6 +442,156 @@ fn applied(
     if order(&before, &kept) != order(&ir.blocks, &starts) {
         skip(site, "blocks were reordered".to_owned());
     }
+}
+
+/// `blocks` of `ir` as the checks take them: with the value a zero divisor
+/// gives where the architecture gives one, and, when memory holds the most
+/// significant byte first, with the bytes of each value loaded and stored
+/// reversed, so that memory holding the least significant byte first means
+/// the same. None for an access too wide to reverse.
+fn as_checked(blocks: Vec<vlk_ir::ir::Block>, ir: &FunctionIr) -> Option<Vec<vlk_ir::ir::Block>> {
+    let mut blocks = if divisions_fault(ir.isa) {
+        blocks
+    } else {
+        zero_divisors(blocks, ir.isa)
+    };
+    if ir.big_endian {
+        for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
+            for expr in expressions_mut(stmt) {
+                reverse_loads(expr)?;
+            }
+            if let Stmt::Store { value, width, .. } = stmt {
+                *value = reversed(std::mem::replace(value, Expr::Const(0)), *width, true)?;
+            }
+        }
+    }
+    Some(blocks)
+}
+
+/// `expr` with the bytes of each value it loads reversed.
+fn reverse_loads(expr: &mut Expr) -> Option<()> {
+    let Expr::Load {
+        addr,
+        width,
+        signed,
+    } = expr
+    else {
+        for child in vlk_ir::ir::visit::children_mut(expr) {
+            reverse_loads(child)?;
+        }
+        return Some(());
+    };
+    reverse_loads(addr)?;
+    let (width, signed) = (*width, *signed);
+    let loaded = Expr::Load {
+        addr: addr.clone(),
+        width,
+        signed: false,
+    };
+    let value = reversed(loaded, width, false)?;
+    *expr = if signed {
+        Expr::SignExtend {
+            value: Box::new(value),
+            width,
+        }
+    } else {
+        value
+    };
+    Some(())
+}
+
+/// The low `width` bytes of `value` in the other order; none for a width
+/// over eight bytes. Unless `wide`, `value` has no bits above them, and the
+/// result is as wide as `value` to the IR, its top byte taken unmasked.
+fn reversed(value: Expr, width: u8, wide: bool) -> Option<Expr> {
+    if width == 0 || width > 8 {
+        return None;
+    }
+    let bin = |op, lhs, rhs| Expr::Bin {
+        op,
+        lhs: Box::new(lhs),
+        rhs: Box::new(rhs),
+    };
+    let byte = |index: u8| {
+        let shifted = if index == 0 {
+            value.clone()
+        } else {
+            bin(BinOp::Shr, value.clone(), Expr::Const(u64::from(index) * 8))
+        };
+        if index + 1 == width && !wide {
+            shifted
+        } else {
+            bin(BinOp::And, shifted, Expr::Const(0xff))
+        }
+    };
+    let mut result = byte(width - 1);
+    for index in (0..width - 1).rev() {
+        let moved = bin(
+            BinOp::Shl,
+            byte(index),
+            Expr::Const(u64::from(width - 1 - index) * 8),
+        );
+        result = bin(BinOp::Or, result, moved);
+    }
+    Some(result)
+}
+
+/// Whether `isa` faults on a zero divisor, as the IR's division has it.
+fn divisions_fault(isa: vlk_base::target::Isa) -> bool {
+    matches!(
+        isa,
+        vlk_base::target::Isa::X86_64
+            | vlk_base::target::Isa::I386
+            | vlk_base::target::Isa::Unsupported
+    )
+}
+
+/// `blocks` with each division by a divisor that may be zero choosing, when
+/// it is zero, what `isa` computes instead of faulting: zero for a quotient
+/// on `AArch64` and ARM, all ones on RISC-V, and the dividend for a
+/// remainder on those three; any value on MIPS.
+fn zero_divisors(
+    mut blocks: Vec<vlk_ir::ir::Block>,
+    isa: vlk_base::target::Isa,
+) -> Vec<vlk_ir::ir::Block> {
+    for stmt in blocks.iter_mut().flat_map(|block| &mut block.stmts) {
+        for expr in expressions_mut(stmt) {
+            guard_divisions(expr, isa);
+        }
+    }
+    blocks
+}
+
+fn guard_divisions(expr: &mut Expr, isa: vlk_base::target::Isa) {
+    for child in vlk_ir::ir::visit::children_mut(expr) {
+        guard_divisions(child, isa);
+    }
+    let Expr::Bin { op, lhs, rhs } = expr else {
+        return;
+    };
+    if !matches!(op, BinOp::DivS | BinOp::DivU | BinOp::ModS | BinOp::ModU)
+        || matches!(rhs.as_ref(), Expr::Const(divisor) if *divisor != 0)
+    {
+        return;
+    }
+    let quotient = matches!(op, BinOp::DivS | BinOp::DivU);
+    let value = match isa {
+        vlk_base::target::Isa::Mips32 => Expr::apply(Operation::Undefined, Vec::new()),
+        _ if !quotient => lhs.as_ref().clone(),
+        vlk_base::target::Isa::RiscV64 => Expr::Const(vlk_ir::ir::semantics::mask(
+            vlk_ir::ir::semantics::operand_width(lhs, rhs),
+        )),
+        _ => Expr::Const(0),
+    };
+    let divisor = rhs.as_ref().clone();
+    let division = std::mem::replace(expr, Expr::Const(0));
+    *expr = Expr::Select {
+        cond: Cond::Eq,
+        lhs: Box::new(divisor),
+        rhs: Box::new(Expr::Const(0)),
+        then: Box::new(value),
+        els: Box::new(division),
+    };
 }
 
 /// What a statement does, with its expressions taken out: two statements of
@@ -1161,7 +1329,7 @@ fn ask(
 mod tests {
     use super::*;
     use crate::smt::raw_bin;
-    use vlk_ir::ir::{BinOp, RegRef};
+    use vlk_ir::ir::RegRef;
 
     #[test]
     fn horn_clauses_relate_unmodeled_applications_by_their_arguments() {
@@ -1214,6 +1382,247 @@ mod tests {
 
     fn refuted(answer: Option<Answer>) -> bool {
         matches!(answer, Some(Answer::Counterexample(_)))
+    }
+
+    /// The whole-function verdict on rewriting a function returning
+    /// `before` to one returning `after`, on `isa`.
+    fn verdict_on(isa: vlk_base::target::Isa, before: Expr, after: Expr) -> product::Verdict {
+        verdict_returning(isa, [(before, Expr::reg(1, 64)), (after, Expr::reg(1, 64))])
+    }
+
+    /// The same for functions that compute a value into r1 and return
+    /// another.
+    fn verdict_returning(isa: vlk_base::target::Isa, sides: [(Expr, Expr); 2]) -> product::Verdict {
+        let [before, after] = sides.map(|(value, returned)| {
+            vec![
+                assign(1, 64, value),
+                Stmt::Ret {
+                    at: None,
+                    value: returned,
+                },
+            ]
+        });
+        whole_verdict(isa, false, [before, after])
+    }
+
+    /// The whole-function verdict on rewriting a function of one block of
+    /// `isa` with the statements of the first side to the second's.
+    fn whole_verdict(
+        isa: vlk_base::target::Isa,
+        big_endian: bool,
+        sides: [Vec<Stmt>; 2],
+    ) -> product::Verdict {
+        let ir = FunctionIr {
+            big_endian,
+            ..FunctionIr::single_block(isa, Vec::new())
+        };
+        let [before, after] = sides.map(|stmts| {
+            as_checked(vec![vlk_ir::ir::Block { start: 0, stmts }], &ir).expect("narrow accesses")
+        });
+        product::check(
+            &product::Application {
+                site: "test",
+                tag: String::new(),
+                index: 0,
+                before,
+                after,
+                landing_pads: false,
+                narrow_stack: None,
+                stack_entries: Default::default(),
+                private_frame: None,
+                frames: None,
+                convention: vlk_types::types::Convention::SysV,
+                entry_alignment: None,
+                returned: Some(64),
+                narrow_results: BTreeSet::new(),
+                without_result_address: BTreeSet::new(),
+                scratch_reads: BTreeMap::new(),
+                narrow_registers: BTreeSet::new(),
+                entry_pairs: BTreeMap::new(),
+            },
+            50_000_000,
+            1_000_000_000,
+        )
+    }
+
+    #[test]
+    fn memory_of_either_byte_order_is_checked() {
+        use vlk_base::target::Isa;
+        if !crate::smt::z3_available("rewrite validation") {
+            return;
+        }
+        let r = |index| Expr::reg(index, 64);
+        let load = |offset, width, signed| Expr::Load {
+            addr: Box::new(raw_bin(BinOp::Add, r(0), Expr::Const(offset))),
+            width,
+            signed,
+        };
+        let ret = |value| Stmt::Ret { at: None, value };
+        let store = Stmt::Store {
+            at: None,
+            addr: r(0),
+            value: r(1),
+            width: 4,
+        };
+        let byte = |shift| {
+            raw_bin(
+                BinOp::And,
+                raw_bin(BinOp::Shr, r(1), Expr::Const(shift)),
+                Expr::Const(0xff),
+            )
+        };
+        // The byte stored first is the high one when memory holds the most
+        // significant byte first, and the low one otherwise.
+        for (big_endian, first, last) in [(true, 24, 0), (false, 0, 24)] {
+            let verdict = |offset, shift| {
+                whole_verdict(
+                    Isa::Mips32,
+                    big_endian,
+                    [
+                        vec![store.clone(), ret(load(offset, 1, false))],
+                        vec![store.clone(), ret(byte(shift))],
+                    ],
+                )
+            };
+            assert!(matches!(verdict(0, first), product::Verdict::Proved));
+            assert!(matches!(verdict(3, last), product::Verdict::Proved));
+            assert!(matches!(
+                verdict(0, last),
+                product::Verdict::NotProved { .. }
+            ));
+        }
+        // A value loaded whole reads back what was stored, and a signed
+        // halfword takes its sign from the byte it reads first.
+        let word = |big_endian, value| {
+            whole_verdict(
+                Isa::Mips32,
+                big_endian,
+                [
+                    vec![store.clone(), ret(value)],
+                    vec![
+                        store.clone(),
+                        ret(raw_bin(BinOp::And, r(1), Expr::Const(0xffff_ffff))),
+                    ],
+                ],
+            )
+        };
+        assert!(matches!(
+            word(true, load(0, 4, false)),
+            product::Verdict::Proved
+        ));
+        let halfword = |big_endian, shift| {
+            whole_verdict(
+                Isa::Mips32,
+                big_endian,
+                [
+                    vec![store.clone(), ret(load(0, 2, true))],
+                    vec![
+                        store.clone(),
+                        ret(Expr::SignExtend {
+                            value: Box::new(raw_bin(
+                                BinOp::Or,
+                                raw_bin(BinOp::Shl, byte(shift), Expr::Const(8)),
+                                byte(shift - 8),
+                            )),
+                            width: 2,
+                        }),
+                    ],
+                ],
+            )
+        };
+        assert!(matches!(halfword(true, 24), product::Verdict::Proved));
+        assert!(matches!(
+            halfword(false, 24),
+            product::Verdict::NotProved { .. }
+        ));
+        // The reversed value is as wide to the IR as the load it replaces.
+        let mut loaded = load(0, 4, false);
+        reverse_loads(&mut loaded).expect("a narrow load");
+        assert_eq!(vlk_ir::ir::semantics::width(&loaded), 32);
+    }
+
+    #[test]
+    fn a_zero_divisor_gives_what_the_architecture_computes() {
+        use vlk_base::target::Isa;
+        if !crate::smt::z3_available("rewrite validation") {
+            return;
+        }
+        let proved = |verdict| matches!(verdict, product::Verdict::Proved);
+        let refuted = |verdict| matches!(verdict, product::Verdict::NotProved { .. });
+        let r = |index| Expr::reg(index, 64);
+        let division = |op| raw_bin(op, r(0), r(2));
+        let when_zero = |value, op| Expr::Select {
+            cond: Cond::Eq,
+            lhs: Box::new(r(2)),
+            rhs: Box::new(Expr::Const(0)),
+            then: Box::new(value),
+            els: Box::new(division(op)),
+        };
+        // On x86 a zero divisor faults, and nothing after it is compared...
+        assert!(proved(verdict_on(
+            Isa::X86_64,
+            division(BinOp::DivU),
+            when_zero(Expr::Const(7), BinOp::DivU)
+        )));
+        // ...but elsewhere the quotient and remainder are values.
+        for (isa, quotient) in [(Isa::AArch64, 0), (Isa::Arm32, 0), (Isa::RiscV64, u64::MAX)] {
+            for op in [BinOp::DivU, BinOp::DivS] {
+                assert!(
+                    proved(verdict_on(
+                        isa,
+                        division(op),
+                        when_zero(Expr::Const(quotient), op)
+                    )),
+                    "{isa:?} {op:?}"
+                );
+                assert!(
+                    refuted(verdict_on(isa, division(op), when_zero(Expr::Const(7), op))),
+                    "{isa:?} {op:?}"
+                );
+            }
+            for op in [BinOp::ModU, BinOp::ModS] {
+                assert!(
+                    proved(verdict_on(isa, division(op), when_zero(r(0), op))),
+                    "{isa:?} {op:?}"
+                );
+                assert!(
+                    refuted(verdict_on(isa, division(op), when_zero(Expr::Const(0), op))),
+                    "{isa:?} {op:?}"
+                );
+            }
+        }
+        // MIPS leaves the result unpredictable, so any value refines it,
+        // but the function goes on past it: what follows is compared.
+        assert!(proved(verdict_on(
+            Isa::Mips32,
+            division(BinOp::DivU),
+            when_zero(Expr::Const(7), BinOp::DivU)
+        )));
+        let exploited = Expr::Select {
+            cond: Cond::Eq,
+            lhs: Box::new(r(2)),
+            rhs: Box::new(Expr::Const(0)),
+            then: Box::new(Expr::Const(5)),
+            els: Box::new(r(2)),
+        };
+        for (isa, kept) in [
+            (Isa::X86_64, true),
+            (Isa::Mips32, false),
+            (Isa::AArch64, false),
+        ] {
+            let verdict = verdict_returning(
+                isa,
+                [
+                    (division(BinOp::DivU), r(2)),
+                    (division(BinOp::DivU), exploited.clone()),
+                ],
+            );
+            assert_eq!(proved(verdict), kept, "{isa:?}");
+        }
+        // A division by a constant other than zero is left as it is.
+        let mut by_three = raw_bin(BinOp::DivU, r(0), Expr::Const(3));
+        guard_divisions(&mut by_three, Isa::AArch64);
+        assert_eq!(by_three, raw_bin(BinOp::DivU, r(0), Expr::Const(3)));
     }
 
     #[test]

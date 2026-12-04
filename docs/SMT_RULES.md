@@ -109,10 +109,14 @@ obligation, and an unsupported operation or AST node fails the test instead of b
 IR arithmetic uses 64-bit modular values, and narrow registers are zero-extended reads. Signed
 shifts, division, remainder and comparisons use the real operand-width calculation. Shift counts
 use their low six bits. A select evaluates only the chosen alternative. Division by zero is
-undefined, and a rewrite may not discard an evaluation that could fault.
+undefined, and a rewrite may not discard an evaluation that could fault. That is the x86 behavior.
+On AArch64, ARM, RISC-V and MIPS a zero divisor gives a value instead, and the pass validation
+gives it to both sides of each rewrite: a quotient of zero on AArch64 and ARM and of all ones on
+RISC-V, the dividend as the remainder on those three, and any value on MIPS.
 
-Memory is a total little-endian byte array. It models the values loaded, not page faults, volatile
-accesses, lifetimes or C pointer provenance. The rule checks do not model calls, atomics, arbitrary
+Memory is a total little-endian byte array. For big-endian code, the pass validation reverses the
+bytes of each value both sides load and store, which means the same in that array. Memory models
+the values loaded, not page faults, volatile accesses, lifetimes or C pointer provenance. The rule checks do not model calls, atomics, arbitrary
 control-flow graphs or ABI object transformations.
 
 Single- and double-precision constant folding uses SMT floating-point operations with

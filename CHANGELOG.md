@@ -15,6 +15,14 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   same sample, the check proved 91, 79 of the 80 proved before among them, and took 36% less time
   on those 80 than before either change.
 
+### Fixed
+
+- The pass validation treated a division by zero as undefined on every architecture, so on AArch64,
+  ARM, RISC-V and MIPS it said nothing of what a function does after one. It now gives such a
+  division the value the architecture computes, or any value on MIPS.
+- The pass validation checks big-endian MIPS functions, which it skipped before: both sides load
+  and store values with their bytes reversed in its little-endian memory.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added

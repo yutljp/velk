@@ -55,11 +55,12 @@
 //! An operation without an SMT model is one unknown function of its
 //! arguments, the same on both sides.
 //!
-//! A division by zero is undefined, as the IR has it for every
-//! architecture: where the original divides by zero, nothing after is
-//! compared. The divisions of `AArch64`, ARM, RISC-V and MIPS give a value
-//! instead, so on those the check says nothing of a path past a zero
-//! divisor.
+//! A division by zero is undefined, as the IR has it: where the original
+//! divides by zero, nothing after is compared. That is what x86 does, which
+//! faults. The divisions of `AArch64`, ARM, RISC-V and MIPS give a value
+//! instead, which the recording writes into both sides before the check:
+//! each division by a divisor that may be zero becomes a choice between that
+//! value and the division.
 //!
 //! A function's result is what its return type keeps, the type being the
 //! one the pass leaves: the low bits of an integer type's width, fewer when
