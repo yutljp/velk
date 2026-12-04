@@ -1,11 +1,21 @@
 # Security
 
-vlk reads untrusted executables, so a crash, hang or unbounded memory use on a crafted input is a
-bug worth reporting, and one that runs code or reads or writes files outside what was asked is a
-vulnerability.
+## Reporting
 
-Report a vulnerability privately through
-[GitHub's private reporting](https://github.com/yutljp/vlk/security/advisories/new) rather than in
-a public issue. Include the input that shows it, or how to make one, and the command you ran.
+Report vulnerabilities privately through
+[GitHub's private reporting](https://github.com/yutljp/vlk/security/advisories/new), not in a public
+issue. Include the input and the command that show the problem.
 
-Fixes go to the latest release.
+Only the latest release is supported.
+
+## Scope
+
+vlk is meant to read untrusted executables. These are vulnerabilities:
+
+- Code in the input running on the host, including escaping emulation or symbolic execution.
+- Reading or writing host files, or reaching the network, beyond what the command or MCP request
+  asked for.
+- Memory corruption.
+
+A panic, hang or excessive memory use on a crafted input is a bug, not a vulnerability: report it
+as a public issue.
