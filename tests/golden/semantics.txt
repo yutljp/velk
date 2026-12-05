@@ -1,13 +1,13 @@
-# 15579 functions, 172462 compared runs
+# 30224 functions, 332929 compared runs
 # runs left unfinished:
 #   cache maintenance requires external memory state (Go): 3
 #   exclusive access requires an external memory monitor (Go): 1299
-#   machine state unavailable (Go): 341
+#   machine state unavailable (Go): 881
 #   machine state unavailable (Rust): 72
-#   step limit (C and C++): 1133
-#   step limit (Go): 6793
-#   step limit (Rust): 3558
-#   switch without a matching case (Rust): 180
+#   step limit (C and C++): 1432
+#   step limit (Go): 17865
+#   step limit (Rust): 6055
+#   switch without a matching case (Rust): 328
 #   unsupported instruction (C and C++): 1047
-#   unsupported instruction (Go): 36
-#   unsupported instruction (Rust): 24
+#   unsupported instruction (Go): 746
+#   unsupported instruction (Rust): 31

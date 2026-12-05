@@ -1,8 +1,8 @@
 # group: variables with unrelated webs before -> after splitting; live phi joins; fixed register bindings; variables with unknown successors
-C/C++ debug: 447 -> 0; 1042; 1; 0
+C/C++ debug: 557 -> 0; 2112; 1; 0
 C/C++ stripped: 187 -> 0; 967; 0; 0
-Go: 8060 -> 0; 36882; 649; 2
-Rust: 8316 -> 0; 51007; 711; 189
+Go: 21213 -> 0; 97807; 1407; 2
+Rust: 14507 -> 0; 94539; 1205; 189
 # alt.o | C/C++ stripped: 1 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O0.elf | C/C++ debug: 0 -> 0; 0; 0; 0
 # arm32/aggregate_abi.arm.O2.elf | C/C++ debug: 0 -> 0; 0; 0; 0
@@ -137,6 +137,132 @@ Rust: 8316 -> 0; 51007; 711; 189
 # cold_gcc_stripped | C/C++ stripped: 4 -> 0; 10; 0; 0
 # com_i686.dll | C/C++ debug: 0 -> 0; 0; 0; 0
 # com_x86_64.dll | C/C++ debug: 0 -> 0; 0; 0; 0
+# compilers/calls.clang15.elf | C/C++ debug: 19 -> 0; 38; 0; 0
+# compilers/calls.clang16.elf | C/C++ debug: 6 -> 0; 25; 0; 0
+# compilers/calls.clang17.elf | C/C++ debug: 6 -> 0; 25; 0; 0
+# compilers/calls.clang18.elf | C/C++ debug: 5 -> 0; 25; 0; 0
+# compilers/calls.clang19.elf | C/C++ debug: 5 -> 0; 25; 0; 0
+# compilers/calls.clang20.elf | C/C++ debug: 5 -> 0; 25; 0; 0
+# compilers/calls.clang21.elf | C/C++ debug: 5 -> 0; 25; 0; 0
+# compilers/calls.clang22.elf | C/C++ debug: 5 -> 0; 25; 0; 0
+# compilers/calls.clang23.elf | C/C++ debug: 8 -> 0; 25; 0; 0
+# compilers/calls.gcc12.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/calls.gcc13.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/calls.gcc14.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/calls.gcc15.elf | C/C++ debug: 1 -> 0; 8; 0; 0
+# compilers/calls.gcc16.elf | C/C++ debug: 1 -> 0; 8; 0; 0
+# compilers/control.clang15.elf | C/C++ debug: 5 -> 0; 39; 0; 0
+# compilers/control.clang16.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang17.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang18.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang19.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang20.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang21.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang22.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.clang23.elf | C/C++ debug: 2 -> 0; 29; 0; 0
+# compilers/control.gcc12.elf | C/C++ debug: 2 -> 0; 12; 0; 0
+# compilers/control.gcc13.elf | C/C++ debug: 2 -> 0; 12; 0; 0
+# compilers/control.gcc14.elf | C/C++ debug: 2 -> 0; 12; 0; 0
+# compilers/control.gcc15.elf | C/C++ debug: 1 -> 0; 14; 0; 0
+# compilers/control.gcc16.elf | C/C++ debug: 1 -> 0; 14; 0; 0
+# compilers/float.clang15.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/float.clang16.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/float.clang17.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/float.clang18.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/float.clang19.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/float.clang20.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/float.clang21.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/float.clang22.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/float.clang23.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/float.gcc12.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/float.gcc13.elf | C/C++ debug: 0 -> 0; 4; 0; 0
+# compilers/float.gcc14.elf | C/C++ debug: 0 -> 0; 4; 0; 0
+# compilers/float.gcc15.elf | C/C++ debug: 0 -> 0; 4; 0; 0
+# compilers/float.gcc16.elf | C/C++ debug: 0 -> 0; 4; 0; 0
+# compilers/go_probe.go1.19 | Go: 1200 -> 0; 6201; 54; 0
+# compilers/go_probe.go1.20 | Go: 1179 -> 0; 5803; 48; 0
+# compilers/go_probe.go1.21 | Go: 1201 -> 0; 5655; 74; 0
+# compilers/go_probe.go1.22 | Go: 1303 -> 0; 5928; 74; 0
+# compilers/go_probe.go1.23 | Go: 1430 -> 0; 6542; 86; 0
+# compilers/go_probe.go1.24 | Go: 1468 -> 0; 6738; 102; 0
+# compilers/go_probe.go1.25 | Go: 1663 -> 0; 7223; 103; 0
+# compilers/go_probe.go1.26 | Go: 1845 -> 0; 8161; 110; 0
+# compilers/go_probe.go1.27 | Go: 1864 -> 0; 8670; 107; 0
+# compilers/integers.clang15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang17.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang18.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang19.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang20.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang21.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang22.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.clang23.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.gcc12.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.gcc13.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.gcc14.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.gcc15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/integers.gcc16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/loops.clang15.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang16.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang17.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang18.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang19.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang20.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang21.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.clang22.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/loops.clang23.elf | C/C++ debug: 0 -> 0; 8; 0; 0
+# compilers/loops.gcc12.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# compilers/loops.gcc13.elf | C/C++ debug: 0 -> 0; 12; 0; 0
+# compilers/loops.gcc14.elf | C/C++ debug: 0 -> 0; 12; 0; 0
+# compilers/loops.gcc15.elf | C/C++ debug: 0 -> 0; 12; 0; 0
+# compilers/loops.gcc16.elf | C/C++ debug: 0 -> 0; 12; 0; 0
+# compilers/memory.clang15.elf | C/C++ debug: 6 -> 0; 13; 0; 0
+# compilers/memory.clang16.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# compilers/memory.clang17.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# compilers/memory.clang18.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# compilers/memory.clang19.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# compilers/memory.clang20.elf | C/C++ debug: 0 -> 0; 10; 0; 0
+# compilers/memory.clang21.elf | C/C++ debug: 0 -> 0; 9; 0; 0
+# compilers/memory.clang22.elf | C/C++ debug: 0 -> 0; 9; 0; 0
+# compilers/memory.clang23.elf | C/C++ debug: 0 -> 0; 9; 0; 0
+# compilers/memory.gcc12.elf | C/C++ debug: 0 -> 0; 1; 0; 0
+# compilers/memory.gcc13.elf | C/C++ debug: 0 -> 0; 1; 0; 0
+# compilers/memory.gcc14.elf | C/C++ debug: 0 -> 0; 1; 0; 0
+# compilers/memory.gcc15.elf | C/C++ debug: 0 -> 0; 1; 0; 0
+# compilers/memory.gcc16.elf | C/C++ debug: 0 -> 0; 1; 0; 0
+# compilers/rust_probe.rust1.100 | Rust: 1348 -> 0; 8613; 100; 0
+# compilers/rust_probe.rust1.66 | Rust: 945 -> 0; 7574; 92; 0
+# compilers/rust_probe.rust1.75 | Rust: 1101 -> 0; 8531; 100; 0
+# compilers/rust_probe.rust1.83 | Rust: 1370 -> 0; 9234; 97; 0
+# compilers/rust_probe.rust1.92 | Rust: 1427 -> 0; 9580; 105; 0
+# compilers/structs.clang15.elf | C/C++ debug: 0 -> 0; 5; 0; 0
+# compilers/structs.clang16.elf | C/C++ debug: 0 -> 0; 5; 0; 0
+# compilers/structs.clang17.elf | C/C++ debug: 0 -> 0; 5; 0; 0
+# compilers/structs.clang18.elf | C/C++ debug: 0 -> 0; 5; 0; 0
+# compilers/structs.clang19.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/structs.clang20.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/structs.clang21.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/structs.clang22.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/structs.clang23.elf | C/C++ debug: 0 -> 0; 7; 0; 0
+# compilers/structs.gcc12.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/structs.gcc13.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/structs.gcc14.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/structs.gcc15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/structs.gcc16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang15.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang16.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang17.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang18.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang19.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang20.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang21.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang22.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.clang23.elf | C/C++ debug: 0 -> 0; 2; 0; 0
+# compilers/switch_jumptable.gcc12.elf | C/C++ debug: 2 -> 0; 7; 0; 0
+# compilers/switch_jumptable.gcc13.elf | C/C++ debug: 2 -> 0; 7; 0; 0
+# compilers/switch_jumptable.gcc14.elf | C/C++ debug: 2 -> 0; 7; 0; 0
+# compilers/switch_jumptable.gcc15.elf | C/C++ debug: 2 -> 0; 8; 0; 0
+# compilers/switch_jumptable.gcc16.elf | C/C++ debug: 1 -> 0; 8; 0; 0
 # cpp/rtti.debug.dll | C/C++ debug: 1 -> 0; 0; 0; 0
 # cpp/rtti.debug.dylib | C/C++ stripped: 1 -> 0; 9; 0; 0
 # cpp/rtti.debug.elf | C/C++ debug: 2 -> 0; 4; 0; 0
@@ -164,7 +290,7 @@ Rust: 8316 -> 0; 51007; 711; 189
 # frame_bounds_x64.o | C/C++ stripped: 0 -> 0; 4; 0; 0
 # go_probe | Go: 1433 -> 0; 6523; 85; 0
 # go_probe_arm64 | Go: 1520 -> 0; 7346; 167; 1
-# go_probe_arm64_1_27 | Go: 2156 -> 0; 9148; 145; 0
+# go_probe_arm64_1_27 | Go: 2156 -> 0; 9152; 145; 0
 # go_stripped | Go: 1432 -> 0; 6521; 85; 0
 # go_stripped_arm64 | Go: 1519 -> 0; 7344; 167; 1
 # i386_switch.elf | C/C++ stripped: 0 -> 0; 0; 0; 0

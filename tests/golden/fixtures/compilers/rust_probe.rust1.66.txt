@@ -1,4 +1,4 @@
-# compilers/rust_probe.rust1.66: elf x86_64 0x8300, 522 functions, 0 lift failures, 1 unsupported, 1041 gotos
+# compilers/rust_probe.rust1.66: elf x86_64 0x8300, 522 functions, 0 lift failures, 1 unsupported, 1022 gotos
 0x6000 27 _init symtab
 0x6030 16 __tls_get_addr plt
 0x6040 16 _Unwind_Resume plt

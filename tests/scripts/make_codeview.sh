@@ -12,7 +12,7 @@ for source in loops structs l4_memory; do
     for name in $names; do set -- "$@" "/export:$name"; done
     for level in 0 2; do
         base="tests/fixtures/codeview/$source.O$level"
-        clang --target=x86_64-pc-windows-msvc -O"$level" -g -gcodeview -gno-codeview-command-line -ffreestanding -fno-stack-protector -c "tests/cases/c/$source.c" -o "$base.obj" -fdebug-compilation-dir=. -ffile-prefix-map="$PWD"=.
+        clang --target=x86_64-pc-windows-msvc -O"$level" -g -gcodeview -gno-codeview-command-line -mno-incremental-linker-compatible -ffreestanding -fno-stack-protector -c "tests/cases/c/$source.c" -o "$base.obj" -fdebug-compilation-dir=. -ffile-prefix-map="$PWD"=.
         lld-link /dll /noentry /nodefaultlib /debug /pdbaltpath:"$source.O$level.pdb" /Brepro /out:"$base.dll" /pdb:"$base.pdb" "$base.obj" "$@"
         lld-link /dll /noentry /nodefaultlib /Brepro /out:"$base.stripped.dll" "$base.obj" "$@"
         rm -f "$base.lib" "$base.stripped.lib"

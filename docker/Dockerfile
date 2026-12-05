@@ -14,8 +14,11 @@ FROM ubuntu:${UBUNTU_VERSION}
 COPY --from=uv /uv /usr/local/bin/uv
 
 ARG DEBIAN_FRONTEND=noninteractive
-# Pinned versions (overridable from compose.yml)
+# Pinned versions (overridable from compose.yml). CLANG_MAJOR is Ubuntu's
+# clang; LLVM_MAJOR is the LLVM whose tools come first on PATH, which the tests
+# use, and which the reference image takes from apt.llvm.org.
 ARG CLANG_MAJOR=18
+ARG LLVM_MAJOR=23
 ARG RUST_VERSION=1.99.1
 ARG GO_VERSION=1.23.4
 ARG SIGNATURE_BUILD=0
@@ -37,11 +40,29 @@ RUN apt-get update \
       unzip \
  && rm -rf /var/lib/apt/lists/*
 
-ENV PATH=/usr/lib/llvm-${CLANG_MAJOR}/bin:/usr/local/bin:/usr/local/go/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# The reference image adds clang 21 and 23 from apt.llvm.org: 23 is the LLVM
+# the tests use, with its sanitizer runtimes, and tests/scripts/make_fixtures.sh
+# says which fixtures each clang builds.
+ARG EXTRA_LLVM="21 23"
+RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends gnupg \
+      && curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | gpg --dearmor -o /usr/share/keyrings/llvm.gpg \
+      && for major in ${EXTRA_LLVM}; do \
+           echo "deb [signed-by=/usr/share/keyrings/llvm.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-$major main"; \
+         done > /etc/apt/sources.list.d/llvm.list \
+      && apt-get update \
+      && apt-get install -y --no-install-recommends \
+           $(for major in ${EXTRA_LLVM}; do echo "clang-$major lld-$major llvm-$major"; done) \
+           libclang-rt-${LLVM_MAJOR}-dev \
+      && rm -rf /var/lib/apt/lists/*; \
+    fi
+
+ENV PATH=/usr/lib/llvm-${LLVM_MAJOR}/bin:/usr/local/bin:/usr/local/go/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 # Unversioned names so `which` finds them; the tests look tools up by these names.
 RUN for tool in clang clang++ ld.lld lld-link llvm-strip llvm-objcopy llvm-ar llvm-nm; do \
-      target=/usr/lib/llvm-${CLANG_MAJOR}/bin/$tool; \
+      target=/usr/lib/llvm-${LLVM_MAJOR}/bin/$tool; \
       [ -x "$target" ] && ln -sf "$target" "/usr/local/bin/$tool"; \
     done
 
@@ -78,6 +99,23 @@ RUN apt-get update \
       && rm /tmp/uv.tar.gz; \
     fi
 
+# A newer Go builds one Go fixture, and UPX packs the fixtures in tests/data/upx.
+ARG NEWER_GO=1.27.4
+ARG NEWER_GO_SHA256=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+ARG UPX_VERSION=4.2.4
+ARG UPX_SHA256=75cab4e57ab72fb4585ee45ff36388d280c7afd72aa03e8d4b9c3cbddb474193
+RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
+      curl -fsSLo /tmp/go.tar.gz "https://go.dev/dl/go${NEWER_GO}.linux-amd64.tar.gz" \
+      && printf '%s  /tmp/go.tar.gz\n' "${NEWER_GO_SHA256}" | sha256sum -c - \
+      && mkdir -p /opt/go-newer \
+      && tar -C /opt/go-newer --strip-components=1 -xzf /tmp/go.tar.gz \
+      && rm /tmp/go.tar.gz \
+      && curl -fsSLo /tmp/upx.tar.xz "https://github.com/upx/upx/releases/download/v${UPX_VERSION}/upx-${UPX_VERSION}-amd64_linux.tar.xz" \
+      && printf '%s  /tmp/upx.tar.xz\n' "${UPX_SHA256}" | sha256sum -c - \
+      && tar -C /usr/local/bin --strip-components=1 -xJf /tmp/upx.tar.xz "upx-${UPX_VERSION}-amd64_linux/upx" \
+      && rm /tmp/upx.tar.xz; \
+    fi
+
 # Ubuntu's z3 is too old for some of the proofs the tests ask for.
 ARG Z3_VERSION=5.4.1
 ARG Z3_SHA256=b548bac48ef2452b4e09ea2945cf4b011d5f43fcf39e4799df268ee7e0769d85
@@ -86,6 +124,13 @@ RUN curl -fsSLo /tmp/z3.zip "https://github.com/Z3Prover/z3/releases/download/z3
  && unzip -q /tmp/z3.zip -d /opt \
  && ln -s "/opt/z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" /usr/local/bin/z3 \
  && rm /tmp/z3.zip
+
+# The Rust fixtures in tests/fixtures/ are built with an older Rust, whose
+# standard library the tests name addresses and functions in.
+ARG FIXTURE_RUST_VERSION=1.98.1
+RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
+      rustup toolchain install "${FIXTURE_RUST_VERSION}" --profile minimal; \
+    fi
 
 WORKDIR /work
 

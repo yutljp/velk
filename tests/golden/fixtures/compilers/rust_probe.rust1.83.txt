@@ -1,4 +1,4 @@
-# compilers/rust_probe.rust1.83: elf x86_64 0x68a0, 501 functions, 0 lift failures, 0 unsupported, 1374 gotos
+# compilers/rust_probe.rust1.83: elf x86_64 0x68a0, 501 functions, 0 lift failures, 0 unsupported, 1371 gotos
 0x5000 27 _init symtab
 0x5030 16 __tls_get_addr plt
 0x5040 16 _Unwind_Resume plt

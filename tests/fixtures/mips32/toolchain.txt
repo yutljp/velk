@@ -1,2 +1,2 @@
-Homebrew clang version 23.1.5
-Homebrew LLD 23.1.5 (compatible with GNU linkers)
+Ubuntu clang version 23.1.6 (++20261116013850+5b10d2d74929-1~exp1~20261116133903.98)
+Ubuntu LLD 23.1.6 (compatible with GNU linkers)

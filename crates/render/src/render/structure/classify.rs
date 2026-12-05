@@ -742,9 +742,10 @@ fn goto_causes() {
     for (cause, counts) in &table {
         let mut groups = [0; 3];
         for (fixture, count) in counts {
-            let group = if fixture.starts_with("rust_") {
+            let name = fixture.rsplit('/').next().unwrap_or(fixture);
+            let group = if name.starts_with("rust_") {
                 0
-            } else if fixture.starts_with("go_") {
+            } else if name.starts_with("go_") {
                 1
             } else {
                 2

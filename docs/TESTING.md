@@ -82,11 +82,14 @@ docker compose run --rm fixtures
 
 To run the test suite in the same pinned Linux environment, use `docker compose run --rm check`.
 
-Some groups have their own scripts in [tests/scripts/](../tests/scripts/), such as
-`make_pe_fixtures.sh`, `make_seh_fixtures.sh`, `make_objc_fixtures.sh`,
-`make_arm64_lang_fixtures.sh` (AArch64 Rust and Go) and `make_codeview.sh`. The ARM32, RISC-V and
-MIPS scripts need clang with the target and `ld.lld`, and the RISC-V and MIPS scripts also
-`llvm-strip`; the MIPS script builds both byte orders.
+This runs [make_fixtures.sh](../tests/scripts/make_fixtures.sh), which also calls the scripts for
+the other checked-in groups in [tests/scripts/](../tests/scripts/), each with the clang its
+fixtures were built with. Mach-O executables and libraries that link the macOS SDK's libraries
+cannot be built there and are kept as they are: the Objective-C, AArch64 Rust, Mach-O type library
+and Mach-O C++ library fixtures, built on macOS by `make_objc_fixtures.sh`,
+`make_arm64_lang_fixtures.sh`, `make_type_library_fixtures.sh` and `make_cpp_fixtures.sh`.
+The fixtures in `tests/fixtures/compilers/` are built by the `compilers` service in
+[compose.yml](../compose.yml).
 Rebuild deliberately and review the changed bytes and the recorded toolchain versions.
 
 ### C API type library

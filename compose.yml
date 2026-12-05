@@ -5,15 +5,16 @@
 #   docker compose run --rm compilers  # rebuild tests/fixtures/compilers/
 #
 # Change a version with a build argument (they match the Dockerfile ARGs):
-#   docker compose build --build-arg CLANG_MAJOR=19
+#   docker compose build --build-arg LLVM_MAJOR=21
 x-reference: &reference
   build:
     context: ./docker
     args:
       CLANG_MAJOR: "18"
+      LLVM_MAJOR: "23"
       RUST_VERSION: "1.99.1"
       GO_VERSION: "1.23.4"
-  image: vlk-canonical:ubuntu24.04-clang18-rust1.99-go1.23
+  image: vlk-canonical:ubuntu24.04-llvm23-rust1.99-go1.23
   platform: linux/amd64
   init: true
   working_dir: /work
@@ -27,6 +28,7 @@ services:
         UBUNTU_VERSION: "resolute-20260421@sha256:f3d28607ddd78734bb7f71f117f3c6706c666b8b76cbff7c9ff6e5718d46ff64"
         UV_VERSION: "0.13.5"
         CLANG_MAJOR: "21"
+        LLVM_MAJOR: "21"
         RUST_VERSION: "1.99.1"
         GO_VERSION: "1.23.4"
         SIGNATURE_BUILD: "1"

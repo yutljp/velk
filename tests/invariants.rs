@@ -91,7 +91,10 @@ fn violations(path: &Path, fixture: &Path) -> Vec<String> {
             ));
         }
         // Go's internal calling convention and runtime registers are not modeled.
-        if fixture.to_string_lossy().starts_with("go_") {
+        if fixture
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().starts_with("go_"))
+        {
             continue;
         }
         let mut unassigned: Vec<u16> = unassigned_reads(&analysis.ir, isa).into_iter().collect();

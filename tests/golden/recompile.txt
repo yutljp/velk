@@ -1,18 +1,18 @@
 # functions left out:
-#   accesses memory: 376
-#   calls: 9589
+#   accesses memory: 538
+#   calls: 21897
 #   computes on floats or vectors: 1
-#   has an unsupported instruction: 4
-#   reads a register that is not a parameter: 61
-#   refers to data: 536
-#   requires an external machine-state source: 7
-#   returns no integer: 407
-#   returns nothing: 818
-#   takes an argument that is no integer: 1316
-#   takes arguments on the stack: 144
+#   has an unsupported instruction: 56
+#   reads a register that is not a parameter: 74
+#   refers to data: 764
+#   requires an external machine-state source: 16
+#   returns no integer: 559
+#   returns nothing: 1099
+#   takes an argument that is no integer: 2257
+#   takes arguments on the stack: 215
 # runs left out:
-#   step limit: 96
-#   takes a function's address: 48
+#   step limit: 110
+#   takes a function's address: 72
 # alt.o: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # arm32/alt_names.arm.O0.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
 # arm32/alt_names.arm.O2.elf: 2 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
@@ -93,6 +93,76 @@
 # codeview/structs.O2.stripped.dll: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
 # cold_gcc: 15 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # cold_gcc_stripped: 15 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang15.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang16.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang17.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang18.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang19.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang20.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang21.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang22.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.clang23.elf: 11 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/calls.gcc12.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# compilers/calls.gcc13.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# compilers/calls.gcc14.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# compilers/calls.gcc15.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# compilers/calls.gcc16.elf: 11 functions, 3 qualify, 3 compile, 0 do not, 3 compared (35 runs), 0 differ
+# compilers/control.clang15.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.clang16.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.clang17.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.clang18.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# compilers/control.clang19.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# compilers/control.clang20.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# compilers/control.clang21.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# compilers/control.clang22.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# compilers/control.clang23.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# compilers/control.gcc12.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.gcc13.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.gcc14.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.gcc15.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/control.gcc16.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/go_probe.go1.19: 1042 functions, 8 qualify, 8 compile, 0 do not, 8 compared (96 runs), 0 differ
+# compilers/go_probe.go1.20: 1062 functions, 11 qualify, 11 compile, 0 do not, 11 compared (132 runs), 0 differ
+# compilers/go_probe.go1.21: 1097 functions, 13 qualify, 13 compile, 0 do not, 13 compared (156 runs), 0 differ
+# compilers/go_probe.go1.22: 1156 functions, 12 qualify, 12 compile, 0 do not, 12 compared (144 runs), 0 differ
+# compilers/go_probe.go1.23: 1289 functions, 14 qualify, 14 compile, 0 do not, 14 compared (168 runs), 0 differ
+# compilers/go_probe.go1.24: 1310 functions, 16 qualify, 16 compile, 0 do not, 16 compared (192 runs), 0 differ
+# compilers/go_probe.go1.25: 1379 functions, 20 qualify, 20 compile, 0 do not, 20 compared (240 runs), 0 differ
+# compilers/go_probe.go1.26: 1484 functions, 37 qualify, 37 compile, 0 do not, 37 compared (440 runs), 0 differ
+# compilers/go_probe.go1.27: 1484 functions, 28 qualify, 28 compile, 0 do not, 28 compared (336 runs), 0 differ
+# compilers/integers.clang15.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang16.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang17.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang18.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang19.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang20.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang21.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang22.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.clang23.elf: 10 functions, 10 qualify, 10 compile, 0 do not, 10 compared (120 runs), 0 differ
+# compilers/integers.gcc12.elf: 10 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# compilers/integers.gcc13.elf: 10 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# compilers/integers.gcc14.elf: 10 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# compilers/integers.gcc15.elf: 10 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# compilers/integers.gcc16.elf: 10 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# compilers/loops.clang15.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang16.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang17.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang18.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang19.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang20.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang21.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang22.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.clang23.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# compilers/loops.gcc12.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# compilers/loops.gcc13.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# compilers/loops.gcc14.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# compilers/loops.gcc15.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# compilers/loops.gcc16.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (23 runs), 0 differ
+# compilers/rust_probe.rust1.100: 542 functions, 14 qualify, 14 compile, 0 do not, 14 compared (168 runs), 0 differ
+# compilers/rust_probe.rust1.66: 522 functions, 19 qualify, 19 compile, 0 do not, 17 compared (204 runs), 0 differ
+# compilers/rust_probe.rust1.75: 482 functions, 14 qualify, 14 compile, 0 do not, 14 compared (168 runs), 0 differ
+# compilers/rust_probe.rust1.83: 501 functions, 9 qualify, 9 compile, 0 do not, 9 compared (108 runs), 0 differ
+# compilers/rust_probe.rust1.92: 539 functions, 11 qualify, 11 compile, 0 do not, 11 compared (132 runs), 0 differ
 # cpp/rtti.debug.dylib: 51 functions, 13 qualify, 13 compile, 0 do not, 13 compared (156 runs), 0 differ
 # cpp/rtti.stripped.dylib: 51 functions, 13 qualify, 13 compile, 0 do not, 13 compared (156 runs), 0 differ
 # cpp/rtti.stripped.elf: 44 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ

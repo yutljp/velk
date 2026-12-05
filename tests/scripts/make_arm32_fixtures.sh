@@ -5,13 +5,14 @@ OUT="$ROOT/tests/fixtures/arm32"
 mkdir -p "$OUT"
 for source in "$ROOT"/tests/cases/c/*.c; do
     name=$(basename "$source" .c)
-    case "$name" in pe64 | shared_pointers) continue ;; esac
+    case "$name" in pe64 | shared_pointers | crt_windows | frame_bounds | instruction_addresses | type_library*) continue ;; esac
     for mode in arm thumb; do
-        target=armv7a-linux-gnueabihf
-        [ "$mode" = arm ] || target=thumbv7m-none-eabi
+        # Debian's clang defaults to VFPv3-D16 without NEON; name the upstream default.
+        target=armv7a-linux-gnueabihf fpu=-mfpu=neon
+        [ "$mode" = arm ] || { target=thumbv7m-none-eabi; fpu=; }
         for optimization in O0 O2; do
             base="$OUT/$name.$mode.$optimization"
-            clang "--target=$target" "-$optimization" -g -fno-inline "-ffile-prefix-map=$ROOT=." -c "$source" -o "$base.o"
+            clang "--target=$target" $fpu "-$optimization" -g -fno-inline "-ffile-prefix-map=$ROOT=." -c "$source" -o "$base.o"
             ld.lld -m armelf --entry=0 --unresolved-symbols=ignore-all -o "$base.elf" "$base.o"
             rm "$base.o"
         done

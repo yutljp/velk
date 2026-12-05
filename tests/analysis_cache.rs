@@ -265,15 +265,14 @@ fn cli_handles_damage_parallel_writers_and_disabled_cache() {
     assert!(default_path.exists());
 }
 
-#[cfg(unix)]
 #[test]
 fn unwritable_destination_warns_once_and_preserves_output() {
-    use std::os::unix::fs::PermissionsExt;
     let directory = cache_test_directory("permissions");
     let path = common::fixtures_dir().join("tail_calls.o");
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
-    let result = list_functions_cli(&path, directory.join("cache.json").to_str().unwrap());
-    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).unwrap();
+    // A file in place of the parent directory stops every user, root included.
+    let parent = directory.join("not-a-directory");
+    fs::write(&parent, b"").unwrap();
+    let result = list_functions_cli(&path, parent.join("cache.json").to_str().unwrap());
     assert!(result.status.success(), "{result:?}");
     assert_eq!(result.stdout, list_functions_cli(&path, "off").stdout);
     let diagnostic = String::from_utf8(result.stderr).unwrap();

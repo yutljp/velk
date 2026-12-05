@@ -4,7 +4,7 @@
 #
 #   docker compose run --rm compilers
 
-ARG BASE=vlk-canonical:ubuntu24.04-clang18-rust1.99-go1.23
+ARG BASE=vlk-canonical:ubuntu24.04-llvm23-rust1.99-go1.23
 
 # GCC: the official images, each the latest release of its major version. Their
 # compilers need glibc 2.38 at most, which Ubuntu 24.04 has.
@@ -15,6 +15,8 @@ FROM gcc:15.3.0-trixie@sha256:49064f07d5010f2c8d9bd6a3b320019ebd1196e6b582c1f0bf
 FROM gcc:16.2.0-trixie@sha256:b560ecf8f694944afa8137ba7462a73f75bb799880535fcd7e0dfc890ba8b27a AS gcc16
 
 FROM ${BASE}
+# The fixtures are linked with Ubuntu's ld.lld 18, which comes first on PATH.
+ENV PATH=/usr/lib/llvm-18/bin:${PATH}
 COPY --from=gcc12 /usr/local /opt/gcc-12
 COPY --from=gcc13 /usr/local /opt/gcc-13
 COPY --from=gcc14 /usr/local /opt/gcc-14

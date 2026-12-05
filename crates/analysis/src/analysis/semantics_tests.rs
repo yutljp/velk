@@ -136,7 +136,7 @@ fn changes(expected: &str, actual: &str) -> String {
 
 /// Go and Rust executables are mostly their runtimes, so they are counted apart.
 fn group(fixture: &Path) -> &'static str {
-    let name = fixture.to_string_lossy();
+    let name = fixture.file_name().unwrap_or_default().to_string_lossy();
     if name.starts_with("go_") {
         "Go"
     } else if name.starts_with("rust_") {

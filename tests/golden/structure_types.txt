@@ -226,10 +226,10 @@ compilers/memory.gcc13.elf: 0
 compilers/memory.gcc14.elf: 0
 compilers/memory.gcc15.elf: 0
 compilers/memory.gcc16.elf: 0
-compilers/rust_probe.rust1.100: 373
-compilers/rust_probe.rust1.66: 305
-compilers/rust_probe.rust1.75: 356
-compilers/rust_probe.rust1.83: 380
+compilers/rust_probe.rust1.100: 392
+compilers/rust_probe.rust1.66: 312
+compilers/rust_probe.rust1.75: 358
+compilers/rust_probe.rust1.83: 383
 compilers/rust_probe.rust1.92: 401
 compilers/structs.clang15.elf: 5
 compilers/structs.clang16.elf: 5

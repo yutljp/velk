@@ -1,5 +1,5 @@
 //! The same programs built by compilers from about four years back to the
-//! latest release, from tests/scripts/make_compiler_fixtures.sh.
+//! latest release, from `tests/scripts/make_compiler_fixtures.sh`.
 
 mod common;
 
@@ -20,13 +20,16 @@ fn compiled(prefix: &str, count: usize) -> Vec<std::path::PathBuf> {
 }
 
 fn decompiles(fixture: &std::path::Path, names: &[&str]) {
-    let mut binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
+    let mut binary = Binary::open(&common::fixtures_dir().join(fixture))
+        .unwrap_or_else(|error| panic!("{}: {error}", fixture.display()));
     for name in names {
         let address = binary
             .find(name)
             .unwrap_or_else(|_| panic!("{}: {name} not found", fixture.display()))
             .addr;
-        let code = binary.decompile(address, None, None).unwrap();
+        let code = binary
+            .decompile(address, None, None)
+            .unwrap_or_else(|error| panic!("{}: {name}: {error}", fixture.display()));
         assert!(
             !code.contains("/* unsupported"),
             "{}: {name}\n{code}",

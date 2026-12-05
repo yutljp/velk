@@ -1,16 +1,16 @@
-# i386_switch.elf: elf i386 0x4012e0, 8 functions, 0 lift failures, 0 unsupported, 0 gotos
-0x401220 7 a symtab,unwind
-0x401230 14 b symtab,unwind
-0x401240 8 c symtab,unwind
-0x401250 8 d symtab,unwind
-0x401260 7 e symtab,unwind
-0x401270 8 f symtab,unwind
-0x401280 83 sw symtab,unwind
-0x4012e0 20 main symtab,entry,unwind
+# i386_switch.elf: elf i386 0x401300, 8 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x401260 7 a symtab,unwind
+0x401270 14 b symtab,unwind
+0x401280 8 c symtab,unwind
+0x401288 8 d symtab,unwind
+0x401290 7 e symtab,unwind
+0x401298 8 f symtab,unwind
+0x4012a0 83 sw symtab,unwind
+0x401300 20 main symtab,entry,unwind
 /* vlk prelude */
 #include <stdint.h>
 
-extern uint32_t g; /* address: 0x4022f4 */
+extern uint32_t g; /* address: 0x402314 */
 
 uint64_t sw();
 void a();
@@ -21,29 +21,29 @@ void e();
 void f();
 /* end vlk prelude */
 
-== 0x401220 a
+== 0x401260 a
 -- decompile
-/* vlk pseudo-C: a @ 0x401220 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: a @ 0x401260 */
+/* ref: 0x402314 .bss */
 void a(void) {
     g += 1;
 }
 -- signature
 void ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn a @ 0x401220 (size 7)
-  blk0 @ 0x401220:
-    store32((load32(#0x4022f4) + #0x1), #0x4022f4)
+fn a @ 0x401260 (size 7)
+  blk0 @ 0x401260:
+    store32((load32(#0x402314) + #0x1), #0x402314)
     ret #0x0
 -- card
-{"addr":"0x401220","approxTokens":108,"blocks":1,"hardReasons":[],"name":"a","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":7,"unsupported":0}
+{"addr":"0x401260","approxTokens":108,"blocks":1,"hardReasons":[],"name":"a","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":7,"unsupported":0}
 
-== 0x401230 b
+== 0x401270 b
 -- decompile
-/* vlk pseudo-C: b @ 0x401230 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: b @ 0x401270 */
+/* ref: 0x402314 .bss */
 void b(void) {
     uint32_t v1 = g;
     g = v1 + v1 * 2;
@@ -51,96 +51,96 @@ void b(void) {
 -- signature
 void ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn b @ 0x401230 (size 14)
-  blk0 @ 0x401230:
-    v1 = load32(#0x4022f4)
-    store32(((v1 & #0xffffffff) + ((v1 & #0xffffffff) * #0x2)), #0x4022f4)
+fn b @ 0x401270 (size 14)
+  blk0 @ 0x401270:
+    v1 = load32(#0x402314)
+    store32(((v1 & #0xffffffff) + ((v1 & #0xffffffff) * #0x2)), #0x402314)
     ret #0x0
 -- card
-{"addr":"0x401230","approxTokens":120,"blocks":1,"hardReasons":[],"name":"b","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"unsupported":0}
+{"addr":"0x401270","approxTokens":120,"blocks":1,"hardReasons":[],"name":"b","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":14,"unsupported":0}
 
-== 0x401240 c
+== 0x401280 c
 -- decompile
-/* vlk pseudo-C: c @ 0x401240 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: c @ 0x401280 */
+/* ref: 0x402314 .bss */
 void c(void) {
     g ^= 7;
 }
 -- signature
 void ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn c @ 0x401240 (size 8)
-  blk0 @ 0x401240:
-    store32((load32(#0x4022f4) ^ #0x7), #0x4022f4)
+fn c @ 0x401280 (size 8)
+  blk0 @ 0x401280:
+    store32((load32(#0x402314) ^ #0x7), #0x402314)
     ret #0x0
 -- card
-{"addr":"0x401240","approxTokens":108,"blocks":1,"hardReasons":[],"name":"c","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+{"addr":"0x401280","approxTokens":108,"blocks":1,"hardReasons":[],"name":"c","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
 
-== 0x401250 d
+== 0x401288 d
 -- decompile
-/* vlk pseudo-C: d @ 0x401250 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: d @ 0x401288 */
+/* ref: 0x402314 .bss */
 void d(void) {
     g += -9;
 }
 -- signature
 void ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn d @ 0x401250 (size 8)
-  blk0 @ 0x401250:
-    store32((load32(#0x4022f4) + #0xfffffffffffffff7), #0x4022f4)
+fn d @ 0x401288 (size 8)
+  blk0 @ 0x401288:
+    store32((load32(#0x402314) + #0xfffffffffffffff7), #0x402314)
     ret #0x0
 -- card
-{"addr":"0x401250","approxTokens":108,"blocks":1,"hardReasons":[],"name":"d","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+{"addr":"0x401288","approxTokens":108,"blocks":1,"hardReasons":[],"name":"d","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
 
-== 0x401260 e
+== 0x401290 e
 -- decompile
-/* vlk pseudo-C: e @ 0x401260 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: e @ 0x401290 */
+/* ref: 0x402314 .bss */
 void e(void) {
     g = g << 1;
 }
 -- signature
 void ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn e @ 0x401260 (size 7)
-  blk0 @ 0x401260:
-    store32((load32(#0x4022f4) << #0x1), #0x4022f4)
+fn e @ 0x401290 (size 7)
+  blk0 @ 0x401290:
+    store32((load32(#0x402314) << #0x1), #0x402314)
     ret #0x0
 -- card
-{"addr":"0x401260","approxTokens":108,"blocks":1,"hardReasons":[],"name":"e","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":7,"unsupported":0}
+{"addr":"0x401290","approxTokens":108,"blocks":1,"hardReasons":[],"name":"e","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":7,"unsupported":0}
 
-== 0x401270 f
+== 0x401298 f
 -- decompile
-/* vlk pseudo-C: f @ 0x401270 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: f @ 0x401298 */
+/* ref: 0x402314 .bss */
 void f(void) {
     g |= 5;
 }
 -- signature
 void ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn f @ 0x401270 (size 8)
-  blk0 @ 0x401270:
-    store32((load32(#0x4022f4) | #0x5), #0x4022f4)
+fn f @ 0x401298 (size 8)
+  blk0 @ 0x401298:
+    store32((load32(#0x402314) | #0x5), #0x402314)
     ret #0x0
 -- card
-{"addr":"0x401270","approxTokens":108,"blocks":1,"hardReasons":[],"name":"f","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
+{"addr":"0x401298","approxTokens":108,"blocks":1,"hardReasons":[],"name":"f","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":8,"unsupported":0}
 
-== 0x401280 sw
+== 0x4012a0 sw
 -- decompile
-/* vlk pseudo-C: sw @ 0x401280 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: sw @ 0x4012a0 */
+/* ref: 0x402314 .bss */
 int32_t sw(uint32_t a0) {
     uint32_t v1 = a0 - 5;
     if (v1 > 5) {
@@ -174,54 +174,54 @@ int32_t sw(uint32_t a0) {
 -- signature
 int32_t ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn sw @ 0x401280 (size 83)
-  blk0 @ 0x401280:
+fn sw @ 0x4012a0 (size 83)
+  blk0 @ 0x4012a0:
     v1 = ((load32((esp + #0x4)) + #0xfffffffffffffffb) & #0xffffffff)
-    brif hi (v1 & #0xffffffff), #0x5 -> 0x4012c0
-  blk1 @ 0x40128f:
-    switch ((v1 & #0xffffffff) + #0x5) [5->0x401296, 6->0x4012b2, 7->0x4012a4, 8->0x4012ab, 9->0x40129d, 10->0x4012b9] default <none>
-  blk2 @ 0x401296:
-    call 0x401220()
-    br 0x4012ca
-  blk3 @ 0x40129d:
+    brif hi (v1 & #0xffffffff), #0x5 -> 0x4012e0
+  blk1 @ 0x4012af:
+    switch ((v1 & #0xffffffff) + #0x5) [5->0x4012b6, 6->0x4012d2, 7->0x4012c4, 8->0x4012cb, 9->0x4012bd, 10->0x4012d9] default <none>
+  blk2 @ 0x4012b6:
     call 0x401260()
-    br 0x4012ca
-  blk4 @ 0x4012a4:
-    call 0x401240()
-    br 0x4012ca
-  blk5 @ 0x4012ab:
-    call 0x401250()
-    br 0x4012ca
-  blk6 @ 0x4012b2:
-    eax = call 0x401230()
-    br 0x4012ca
-  blk7 @ 0x4012b9:
-    call 0x401270()
-    br 0x4012ca
-  blk8 @ 0x4012c0:
-    store32(#0x0, #0x4022f4)
-  blk9 @ 0x4012ca:
-    ret load32(#0x4022f4)
+    br 0x4012ea
+  blk3 @ 0x4012bd:
+    call 0x401290()
+    br 0x4012ea
+  blk4 @ 0x4012c4:
+    call 0x401280()
+    br 0x4012ea
+  blk5 @ 0x4012cb:
+    call 0x401288()
+    br 0x4012ea
+  blk6 @ 0x4012d2:
+    eax = call 0x401270()
+    br 0x4012ea
+  blk7 @ 0x4012d9:
+    call 0x401298()
+    br 0x4012ea
+  blk8 @ 0x4012e0:
+    store32(#0x0, #0x402314)
+  blk9 @ 0x4012ea:
+    ret load32(#0x402314)
 -- card
-{"addr":"0x401280","approxTokens":144,"blocks":10,"hardReasons":[],"name":"sw","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":83,"unsupported":0}
+{"addr":"0x4012a0","approxTokens":144,"blocks":10,"hardReasons":[],"name":"sw","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":83,"unsupported":0}
 
-== 0x4012e0 main
+== 0x401300 main
 -- decompile
-/* vlk pseudo-C: main @ 0x4012e0 */
-/* ref: 0x4022f4 .bss */
+/* vlk pseudo-C: main @ 0x401300 */
+/* ref: 0x402314 .bss */
 int main(void) {
     return ((int32_t)(sw(g)));
 }
 -- signature
 int32_t ()
 -- references
-0x4022f4 .bss
+0x402314 .bss
 -- ir
-fn main @ 0x4012e0 (size 20)
-  blk0 @ 0x4012e0:
-    v2:eax, edx = call 0x401280((load32(#0x4022f4) & #0xffffffff))
+fn main @ 0x401300 (size 20)
+  blk0 @ 0x401300:
+    v2:eax, edx = call 0x4012a0((load32(#0x402314) & #0xffffffff))
     ret (v2 & #0xffffffff)
 -- card
-{"addr":"0x4012e0","approxTokens":132,"blocks":1,"hardReasons":[],"name":"main","nameSources":["symtab","entry","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}
+{"addr":"0x401300","approxTokens":132,"blocks":1,"hardReasons":[],"name":"main","nameSources":["symtab","entry","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":20,"unsupported":0}

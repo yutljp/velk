@@ -1,4 +1,4 @@
-# compilers/rust_probe.rust1.100: elf x86_64 0x149f0, 542 functions, 0 lift failures, 0 unsupported, 1294 gotos
+# compilers/rust_probe.rust1.100: elf x86_64 0x149f0, 542 functions, 0 lift failures, 0 unsupported, 1266 gotos
 0x149f0 38 _start symtab,entry,unwind
 0x14a20 48 deregister_tm_clones symtab
 0x14a50 64 register_tm_clones symtab
