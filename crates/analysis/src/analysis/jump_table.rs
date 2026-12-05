@@ -834,11 +834,17 @@ fn recognize(
     let (count, default, minimum, switch_base) = match bound {
         Some(bound) => (bound.count, bound.default, bound.minimum, bound.switch_base),
         // An index masked to its low bits, or otherwise bounded, takes
-        // every value up to its largest.
+        // every value up to its largest, unless the table ends sooner: a
+        // dispatch on an enum masks the index to its byte without checking
+        // the variants, and what follows the table is other data.
         None if let largest = largest(&index)
             && largest < 4096 =>
         {
-            (largest as i64 + 1, None, 0, index.clone())
+            let count = (largest as usize + 1).min(table.unchecked_count(image, limits));
+            if count < 2 {
+                return None;
+            }
+            (count as i64, None, 0, index.clone())
         }
         None => {
             let count = table.unchecked_count(image, limits);
