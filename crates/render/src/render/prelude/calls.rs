@@ -211,14 +211,20 @@ fn pointer_type(tokens: &[Token<'_>]) -> u64 {
     hash.finish()
 }
 
-fn declaration<'code>(tokens: &[Token<'code>]) -> Option<(&'code str, Type)> {
-    let Some(last) = tokens.last() else {
+/// The name a declaration declares, its type and the type of its address.
+fn declaration<'code>(tokens: &[Token<'code>]) -> Option<(&'code str, Type, Type)> {
+    let Some((last, declared)) = tokens.split_last() else {
         return None;
     };
-    let Some(ty) = type_name(&tokens[..tokens.len() - 1]) else {
+    let Some(ty) = type_name(declared) else {
         return None;
     };
-    Some((last.text, ty))
+    let mut target: Vec<_> = declared
+        .iter()
+        .map(|token| Token { text: token.text })
+        .collect();
+    target.push(Token { text: "*" });
+    Some((last.text, ty, Type::Pointer(pointer_type(&target))))
 }
 
 fn members(tokens: &[Token<'_>], name: &str) -> HashMap<String, Type> {
@@ -229,15 +235,13 @@ fn members(tokens: &[Token<'_>], name: &str) -> HashMap<String, Type> {
             let field = &tokens[start..at];
             let array = field.iter().position(|token| token.text == "[");
             let field = &field[..array.unwrap_or(field.len())];
-            if let Some((member, ty)) = declaration(field) {
-                result.insert(
-                    format!("{name}.{member}"),
-                    if array.is_some() {
-                        Type::Pointer(0)
-                    } else {
-                        ty
-                    },
-                );
+            if let Some((member, ty, address)) = declaration(field) {
+                if array.is_some() {
+                    result.insert(format!("{name}.{member}"), Type::Pointer(0));
+                } else {
+                    result.insert(format!("{name}.{member}"), ty);
+                    result.insert(format!("&{name}.{member}"), address);
+                }
             }
             start = at + 1;
         }
@@ -296,7 +300,16 @@ fn expression(
     let Some(first) = tokens.first() else {
         return None;
     };
-    if first.text == "&" || first.text.starts_with('"') {
+    if first.text == "&" {
+        let operand: String = tokens[1..].iter().map(|token| token.text).collect();
+        return Some(
+            variables
+                .get(&format!("&{operand}"))
+                .copied()
+                .unwrap_or(Type::Pointer(0)),
+        );
+    }
+    if first.text.starts_with('"') {
         return Some(Type::Pointer(0));
     }
     if tokens.len() == 3 && tokens[1].text == "." {
@@ -321,9 +334,9 @@ fn expression(
     None
 }
 
-/// The parameters of a function: the name and type of each one that reads
-/// as a declaration.
-type Parameters<'code> = Vec<Option<(&'code str, Type)>>;
+/// The parameters of a function: the name, type and address type of each
+/// one that reads as a declaration.
+type Parameters<'code> = Vec<Option<(&'code str, Type, Type)>>;
 
 /// The functions defined at the top level of `tokens`: the tokens of each
 /// body with the parameters, the token after the last definition or
@@ -389,27 +402,27 @@ fn conversions<'code>(
     edits: &mut Vec<(usize, String)>,
 ) {
     for (body, params) in functions {
+        // Keyed by the text of the expression typed: a name, a member such
+        // as `local.field`, or either one's address.
         let mut variables: HashMap<_, _> = params
             .into_iter()
             .flatten()
-            .map(|(name, ty)| (name.to_owned(), ty))
+            .flat_map(|(name, ty, address)| [(name.to_owned(), ty), (format!("&{name}"), address)])
             .collect();
         let mut records = HashMap::new();
         let mut scopes = Vec::new();
         let mut statement = body.start;
         for at in body.clone() {
             if matches!(tokens[at].text, "=" | ";" | "[")
-                && let Some((name, mut ty)) = declaration(&tokens[statement..at])
+                && let Some((name, ty, address)) = declaration(&tokens[statement..at])
             {
                 if tokens[at].text == "[" {
-                    let mut target: Vec<_> = tokens[statement..at - 1]
-                        .iter()
-                        .map(|token| Token { text: token.text })
-                        .collect();
-                    target.push(Token { text: "*" });
-                    ty = Type::Pointer(pointer_type(&target));
+                    variables.insert(name.to_owned(), address);
+                    variables.remove(&format!("&{name}"));
+                } else {
+                    variables.insert(name.to_owned(), ty);
+                    variables.insert(format!("&{name}"), address);
                 }
-                variables.insert(name.to_owned(), ty);
             }
             if tokens[at].text == "{" {
                 if tokens[statement..at]
@@ -443,7 +456,7 @@ fn conversions<'code>(
             };
             let arguments = parts(&tokens[at + 2..end]);
             for (argument, parameter) in arguments.iter().zip(parameters) {
-                let Some((_, expected)) = parameter else {
+                let Some((_, expected, _)) = parameter else {
                     continue;
                 };
                 let Some(actual) = expression(argument, &variables, returns) else {
@@ -605,6 +618,21 @@ mod tests {
         let output = conform(code);
         assert!(
             output.contains("bits((uintptr_t)(local.gap)); bits((uintptr_t)(local.pointer));"),
+            "{output}"
+        );
+        assert_eq!(conform(&output), output);
+    }
+
+    #[test]
+    fn addresses_of_differently_typed_objects_are_converted() {
+        let code = "uint64_t write(uint64_t *p) { return *p; }\nvoid caller(uint32_t *q, uint64_t x) {\n _Alignas(16) struct __attribute__((packed)) { uint32_t *f_0; uint64_t f_8; uint8_t gap[8]; } local;\n uint32_t w = 0;\n uint64_t arr[2];\n write(&local.f_0); write(&local.f_8); write(&q); write(&x); write(&w); write(&local.gap); write(&local); write(arr);\n {\n uint32_t x = 1;\n write(&x);\n }\n write(&x);\n}\n";
+        let output = conform(code);
+        assert!(
+            output.contains("write((void *)(&local.f_0)); write(&local.f_8); write((void *)(&q)); write(&x); write((void *)(&w)); write(&local.gap); write(&local); write(arr);"),
+            "{output}"
+        );
+        assert!(
+            output.contains(" uint32_t x = 1;\n write((void *)(&x));\n }\n write(&x);"),
             "{output}"
         );
         assert_eq!(conform(&output), output);
