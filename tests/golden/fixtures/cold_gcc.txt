@@ -25,8 +25,6 @@ struct S1 { uint32_t f_0; uint32_t f_4; uint8_t gap_0x8[0x10]; };
 extern uint64_t __cxa_finalize_3ff8; /* address: 0x3ff8 */
 extern uint64_t __dso_handle; /* address: 0x4008 */
 extern uint64_t __gmon_start___3fe8; /* address: 0x3fe8 */
-extern uint64_t g_2028; /* address: 0x2028 */
-extern uint64_t g_2030; /* address: 0x2030 */
 extern uint8_t completed_0; /* address: 0x4028 */
 
 int (__fprintf_chk)(FILE *, int, const char *, ...);
@@ -158,13 +156,11 @@ fn __fprintf_chk @ 0x10d0 (size 16)
 int main(int argc, char **argv) {
     _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t f_10; int64_t f_18; int64_t f_20; int64_t f_28; uint8_t gap_30[0x18]; } local_0; /* [sp-48] */
 
-    int64_t v1 = g_2028;
     local_0.f_8 = 0x656e6f;
     local_0.f_10 = 0;
-    local_0.f_0 = v1;
-    int64_t v4 = g_2030;
+    local_0.f_0 = 0xa00000001;
     local_0.f_20 = 0x6f7774;
-    local_0.f_18 = v4;
+    local_0.f_18 = 0x1400000002;
     local_0.f_28 = 0;
     return lookup(&local_0.f_0, 2, argc & 0xffffffff);
 }
@@ -175,13 +171,11 @@ int64_t (int32_t a0)
 -- ir
 fn main @ 0x1120 (size 124)
   blk0 @ 0x1120:
-    v1 = load64(#0x2028)
     store64(#0x656e6f, (rsp + #0xffffffffffffffc0))
     store64(#0x0, (rsp + #0xffffffffffffffc8))
-    store64(v1, (rsp + #0xffffffffffffffb8))
-    v1 = load64(#0x2030)
+    store64(#0xa00000001, (rsp + #0xffffffffffffffb8))
     store64(#0x6f7774, (rsp + #0xffffffffffffffd8))
-    store64(v1, (rsp + #0xffffffffffffffd0))
+    store64(#0x1400000002, (rsp + #0xffffffffffffffd0))
     store64(#0x0, (rsp + #0xffffffffffffffe0))
     v1:rax, rdx = call 0x1290((rsp + #0xffffffffffffffb8), #0x2, (rdi & #0xffffffff))
     br 0x1192

@@ -423,6 +423,9 @@ fn settle_frame(
     passes::checked("lift::fold_literals", ir, |ir| {
         crate::lift::fold_literals(ir, image)
     });
+    passes::checked("analysis::fold_constant_data", ir, |ir| {
+        super::constant_data::fold_constant_data(ir, image)
+    });
     if ir.isa == vlk_base::target::Isa::Mips32 {
         passes::checked("lift::mips32::fold_fixed_entries", ir, |ir| {
             crate::lift::mips32::fold_fixed_entries(ir, image)

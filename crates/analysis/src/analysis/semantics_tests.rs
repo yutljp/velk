@@ -271,6 +271,8 @@ fn check(fixture: &Path, program: &vlk_program::program::Program, function: &Fun
         &after,
         &vlk_render::render::structure::structure_best(&after),
     );
+    let mut memory = memory;
+    memory.extend(constant_reads(program, &before));
     for trial in 0..TRIALS {
         let registers = registers(&program.image, trial);
         let setup = setup(&program.image, trial, &registers, &memory);
@@ -309,6 +311,70 @@ fn check(fixture: &Path, program: &vlk_program::program::Program, function: &Fun
         }
     }
     result
+}
+
+/// The bytes of constant data that `ir` reads at fixed addresses once its
+/// constants propagate, as words: the passes fold such reads to the values
+/// the image holds, and the runs before them read the same bytes.
+fn constant_reads(
+    program: &vlk_program::program::Program,
+    ir: &vlk_ir::ir::FunctionIr,
+) -> Vec<(u64, u64)> {
+    use vlk_ir::ir::Expr;
+    fn loads(expr: &Expr, found: &mut Vec<(u64, u8)>) {
+        if let Expr::Load { addr, width, .. } = expr
+            && let Expr::Const(address) = addr.as_ref()
+        {
+            found.push((*address, *width));
+        }
+        for child in vlk_ir::ir::visit::children(expr) {
+            loads(child, found);
+        }
+    }
+    let image = &program.image;
+    if image.constant_sections.is_empty() {
+        return Vec::new();
+    }
+    let mut propagated = ir.clone();
+    crate::ssa::propagate_constants(&mut propagated);
+    let mut found = Vec::new();
+    for stmt in propagated.blocks.iter().flat_map(|block| &block.stmts) {
+        for operand in stmt.operands() {
+            loads(operand, &mut found);
+        }
+    }
+    let big_endian = image.byte_order() == Some(object::Endianness::Big);
+    let mut words = Vec::new();
+    for (address, width) in found {
+        let end = address.saturating_add(u64::from(width));
+        if !image
+            .constant_sections
+            .iter()
+            .any(|section| section.contains(&address) && end <= section.end)
+        {
+            continue;
+        }
+        // The word ends with the read when the data ends before eight bytes.
+        let start = [address, end.saturating_sub(8)]
+            .into_iter()
+            .find(|start| image.read_vaddr(*start, 8).is_some());
+        let Some(start) = start else {
+            continue;
+        };
+        let Some(bytes) = image.read_vaddr(start, 8) else {
+            continue;
+        };
+        let word: [u8; 8] = bytes.try_into().expect("8 bytes");
+        words.push((
+            start,
+            if big_endian {
+                u64::from_be_bytes(word)
+            } else {
+                u64::from_le_bytes(word)
+            },
+        ));
+    }
+    words
 }
 
 fn collect(dir: &Path, relative: &Path, found: &mut Vec<PathBuf>) {
@@ -366,7 +432,8 @@ fn explain_function() {
         after.render(),
         structured.render()
     );
-    let memory = initial_memory(&program.image);
+    let mut memory = initial_memory(&program.image);
+    memory.extend(constant_reads(&program, &before));
     for trial in 0..TRIALS {
         let registers = registers(&program.image, trial);
         let setup = setup(&program.image, trial, &registers, &memory);

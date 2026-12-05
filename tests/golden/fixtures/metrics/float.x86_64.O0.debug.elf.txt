@@ -6,8 +6,6 @@
 0x2012f0 79 compare_doubles symtab,dwarf,unwind
 /* vlk prelude */
 #include <stdint.h>
-
-extern double g_200120; /* address: 0x200120 */
 /* end vlk prelude */
 
 == 0x2011f0 average
@@ -93,18 +91,17 @@ fn truncate_to_int @ 0x2012c0 (size 16)
 == 0x2012d0 widen
 -- decompile
 /* vlk pseudo-C: widen @ 0x2012d0 */
-/* ref: 0x200120 .rodata */
 double widen(float x) {
-    return x * g_200120;
+    return x * 2.0;
 }
 -- signature
 double (float x)
 -- references
-0x200120 .rodata
+
 -- ir
 fn widen @ 0x2012d0 (size 32)
   blk0 @ 0x2012d0:
-    ret fmul.d(f.stof.d((xmm0 & #0xffffffff)), load64(#0x200120))
+    ret fmul.d(f.stof.d((xmm0 & #0xffffffff)), #0x4000000000000000)
 -- card
 {"addr":"0x2012d0","approxTokens":150,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
 

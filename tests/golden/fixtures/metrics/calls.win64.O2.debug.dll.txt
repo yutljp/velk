@@ -15,15 +15,6 @@
 
 struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
-extern uint64_t __xmm_00000001000000010000000100000001; /* address: 0x180002010 */
-extern uint64_t __xmm_fffffff8fffffff8fffffff8fffffff8; /* address: 0x180002030 */
-extern uint64_t __xmm_fffffffcfffffffcfffffffcfffffffc; /* address: 0x180002020 */
-extern uint64_t __xmm_fffffffdfffffffeffffffff00000000; /* address: 0x180002000 */
-extern uint64_t g_180002008; /* address: 0x180002008 */
-extern uint64_t g_180002018; /* address: 0x180002018 */
-extern uint64_t g_180002028; /* address: 0x180002028 */
-extern uint64_t g_180002038; /* address: 0x180002038 */
-
 #ifndef VLK_add_lanes32
 #define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
@@ -174,14 +165,6 @@ fn apply_pointer @ 0x180001070 (size 18)
 == 0x180001090 factorial
 -- decompile
 /* vlk pseudo-C: factorial @ 0x180001090 */
-/* ref: 0x180002000 .rdata */
-/* ref: 0x180002008 .rdata */
-/* ref: 0x180002010 .rdata */
-/* ref: 0x180002018 .rdata */
-/* ref: 0x180002020 .rdata */
-/* ref: 0x180002028 .rdata */
-/* ref: 0x180002030 .rdata */
-/* ref: 0x180002038 .rdata */
 int factorial(int n) {
     uint32_t t1;
     uint32_t v52;
@@ -197,14 +180,14 @@ int factorial(int n) {
         uint32_t v3 = v2 & 0xfffffffffffffff8;
         uint64_t v4 = n & 0xffffffff;
         n -= v3;
-        struct vlk_vector vector = { .low.u64 = add_lanes32(v4 | v4 << 32, __xmm_fffffffdfffffffeffffffff00000000), .high.u64 = add_lanes32(v4 | v4 << 32, g_180002008) };
-        struct vlk_vector vector_2 = { .low.u64 = __xmm_fffffffcfffffffcfffffffcfffffffc, .high.u64 = g_180002028 };
-        struct vlk_vector vector_3 = { .low.u64 = __xmm_fffffff8fffffff8fffffff8fffffff8, .high.u64 = g_180002038 };
+        struct vlk_vector vector = { .low.u64 = add_lanes32(v4 | v4 << 32, 0xffffffff00000000), .high.u64 = add_lanes32(v4 | v4 << 32, 0xfffffffdfffffffe) };
+        struct vlk_vector vector_2 = { .low.u64 = 0xfffffffcfffffffc, .high.u64 = 0xfffffffcfffffffc };
+        struct vlk_vector vector_3 = { .low.u64 = 0xfffffff8fffffff8, .high.u64 = 0xfffffff8fffffff8 };
         uint32_t v53 = v3;
-        vector_5.low.u64 = __xmm_00000001000000010000000100000001;
-        vector_7.low.u64 = vector_5.low.u64;
-        vector_5.high.u64 = g_180002018;
-        vector_7.high.u64 = vector_5.high.u64;
+        vector_5.low.u64 = 0x100000001;
+        vector_7.low.u64 = 0x100000001;
+        vector_5.high.u64 = 0x100000001;
+        vector_7.high.u64 = 0x100000001;
         do {
             struct vlk_vector vector_4 = { .low.u64 = add_lanes32(vector.low.u64, vector_2.low.u64), .high.u64 = add_lanes32(vector.high.u64, vector_2.high.u64) };
             uint32_t v20 = vector.low.u64 * vector_5.low.u64;
@@ -244,14 +227,7 @@ int factorial(int n) {
 -- signature
 int (int n)
 -- references
-0x180002000 .rdata
-0x180002008 .rdata
-0x180002010 .rdata
-0x180002018 .rdata
-0x180002020 .rdata
-0x180002028 .rdata
-0x180002030 .rdata
-0x180002038 .rdata
+
 -- ir
 fn factorial @ 0x180001090 (size 297)
   blk0 @ 0x180001090:
@@ -264,17 +240,17 @@ fn factorial @ 0x180001090 (size 297)
     v3 = (v2 & #0xfffffffffffffff8)
     v4 = (rcx & #0xffffffff)
     rcx = (((rcx & #0xffffffff) - v3) & #0xffffffff)
-    v6 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), load64(#0x180002000))
-    v8 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), load64(#0x180002008))
-    v11 = load64(#0x180002020)
-    v12 = load64(#0x180002028)
-    v13 = load64(#0x180002030)
-    v14 = load64(#0x180002038)
+    v6 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), #0xffffffff00000000)
+    v8 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), #0xfffffffdfffffffe)
+    v11 = #0xfffffffcfffffffc
+    v12 = #0xfffffffcfffffffc
+    v13 = #0xfffffff8fffffff8
+    v14 = #0xfffffff8fffffff8
     v1 = v3
-    v9 = load64(#0x180002010)
-    v16 = v9
-    v10 = load64(#0x180002018)
-    v17 = v10
+    v9 = #0x100000001
+    v16 = #0x100000001
+    v10 = #0x100000001
+    v17 = #0x100000001
   blk3 @ 0x180001100:
     v18 = add_lanes32(v6, v11)
     v19 = add_lanes32(v8, v12)

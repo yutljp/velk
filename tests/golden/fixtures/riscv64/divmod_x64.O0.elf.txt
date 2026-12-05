@@ -19,27 +19,23 @@
 0x116dc 40 pdiv10 symtab,dwarf,unwind
 /* vlk prelude */
 #include <stdint.h>
-
-extern uint64_t g_10158; /* address: 0x10158 */
-extern uint64_t g_10160; /* address: 0x10160 */
 /* end vlk prelude */
 
 == 0x11454 l3
 -- decompile
 /* vlk pseudo-C: l3 @ 0x11454 */
-/* ref: 0x10160 .rodata */
 long long l3(long long x) {
-    uint64_t v1 = ((__int128)x * (int64_t)g_10160) >> 64;
+    uint64_t v1 = ((__int128)x * 0x5555555555555556) >> 64;
     return v1 + (v1 >> 63);
 }
 -- signature
 long long (long long x)
 -- references
-0x10160 .rodata
+
 -- ir
 fn l3 @ 0x11454 (size 40)
   blk0 @ 0x11454:
-    v1 = (a0 hi128s load64(#0x10160))
+    v1 = (a0 hi128s #0x5555555555555556)
     ret (v1 + (v1 >> #0x3f))
 -- card
 {"addr":"0x11454","approxTokens":192,"blocks":1,"hardReasons":[],"name":"l3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
@@ -47,19 +43,18 @@ fn l3 @ 0x11454 (size 40)
 == 0x1147c l10
 -- decompile
 /* vlk pseudo-C: l10 @ 0x1147c */
-/* ref: 0x10158 .rodata */
 long long l10(long long x) {
-    int64_t v1 = ((__int128)x * (int64_t)g_10158) >> 64;
+    int64_t v1 = ((__int128)x * 0x6666666666666667) >> 64;
     return (v1 >> 2) + ((uint64_t)v1 >> 63);
 }
 -- signature
 long long (long long x)
 -- references
-0x10158 .rodata
+
 -- ir
 fn l10 @ 0x1147c (size 42)
   blk0 @ 0x1147c:
-    v1 = (a0 hi128s load64(#0x10158))
+    v1 = (a0 hi128s #0x6666666666666667)
     ret ((v1 >>> #0x2) + (v1 >> #0x3f))
 -- card
 {"addr":"0x1147c","approxTokens":198,"blocks":1,"hardReasons":[],"name":"l10","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"unsupported":0}
@@ -262,19 +257,18 @@ fn pdiv16l @ 0x1161a (size 30)
 == 0x11638 lmod10x
 -- decompile
 /* vlk pseudo-C: lmod10x @ 0x11638 */
-/* ref: 0x10158 .rodata */
 long long lmod10x(long long x) {
-    int64_t v1 = ((__int128)x * (int64_t)g_10158) >> 64;
+    int64_t v1 = ((__int128)x * 0x6666666666666667) >> 64;
     return x - ((v1 >> 2) + ((uint64_t)v1 >> 63)) * 10;
 }
 -- signature
 long long (long long x)
 -- references
-0x10158 .rodata
+
 -- ir
 fn lmod10x @ 0x11638 (size 52)
   blk0 @ 0x11638:
-    v1 = (a0 hi128s load64(#0x10158))
+    v1 = (a0 hi128s #0x6666666666666667)
     ret (a0 - (((v1 >>> #0x2) + (v1 >> #0x3f)) * #0xa))
 -- card
 {"addr":"0x11638","approxTokens":222,"blocks":1,"hardReasons":[],"name":"lmod10x","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"unsupported":0}

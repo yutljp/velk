@@ -604,3 +604,41 @@ fn a_large_function_between_symbols_returns() {
     assert!(code.contains("large()"), "{code}");
     assert!(compiles(&code));
 }
+
+#[test]
+fn constant_sections_leave_out_data_the_loader_writes() {
+    let names = |fixture: &str| {
+        let binary = Binary::open(&common::fixtures_dir().join(fixture)).unwrap();
+        let image = binary.image();
+        let names: Vec<String> = image
+            .constant_sections
+            .iter()
+            .map(|region| {
+                let section = image.section_at(region.start).unwrap();
+                assert!(!section.executable && section.read_only, "{fixture}");
+                assert!(region.end <= section.vaddr + section.file_size, "{fixture}");
+                section.name.clone()
+            })
+            .collect();
+        names
+    };
+    let elf = names("calls_a64.elf");
+    assert!(elf.iter().any(|name| name == ".rodata"), "{elf:?}");
+    assert!(!elf.iter().any(|name| name == ".data.rel.ro"), "{elf:?}");
+    let pe = names("com_x86_64.dll");
+    assert!(pe.iter().any(|name| name == ".rdata"), "{pe:?}");
+    // Only `__TEXT`, below 0x4000, and not `__DATA_CONST`, whose `__got`
+    // and `__const` the dynamic loader binds and rebases.
+    let binary =
+        Binary::open(&common::root().join("tests/metadata/chained/arm64.classic.dylib")).unwrap();
+    let regions = &binary.image().constant_sections;
+    assert!(
+        regions.iter().any(|region| region.start == 0xf58),
+        "{regions:?}"
+    );
+    assert!(
+        regions.iter().all(|region| region.end <= 0x4000),
+        "{regions:?}"
+    );
+    assert!(names("alt.o").is_empty());
+}

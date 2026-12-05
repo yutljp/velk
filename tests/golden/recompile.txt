@@ -1,10 +1,10 @@
 # functions left out:
 #   accesses memory: 538
 #   calls: 21897
-#   computes on floats or vectors: 1
+#   computes on floats or vectors: 17
 #   has an unsupported instruction: 56
 #   reads a register that is not a parameter: 74
-#   refers to data: 764
+#   refers to data: 727
 #   requires an external machine-state source: 16
 #   returns no integer: 559
 #   returns nothing: 1099
@@ -503,12 +503,12 @@
 # riscv64/control.O0.elf: 7 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # riscv64/control.O2.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # riscv64/control.O2.nodebug.elf: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
-# riscv64/divmod_a64.O0.elf: 25 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
-# riscv64/divmod_a64.O2.elf: 25 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
-# riscv64/divmod_a64.O2.nodebug.elf: 25 functions, 21 qualify, 21 compile, 0 do not, 21 compared (252 runs), 0 differ
-# riscv64/divmod_x64.O0.elf: 18 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
-# riscv64/divmod_x64.O2.elf: 18 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
-# riscv64/divmod_x64.O2.nodebug.elf: 18 functions, 15 qualify, 15 compile, 0 do not, 15 compared (180 runs), 0 differ
+# riscv64/divmod_a64.O0.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# riscv64/divmod_a64.O2.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# riscv64/divmod_a64.O2.nodebug.elf: 25 functions, 25 qualify, 25 compile, 0 do not, 25 compared (300 runs), 0 differ
+# riscv64/divmod_x64.O0.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# riscv64/divmod_x64.O2.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
+# riscv64/divmod_x64.O2.nodebug.elf: 18 functions, 18 qualify, 18 compile, 0 do not, 18 compared (216 runs), 0 differ
 # riscv64/instruction_addresses.O0.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # riscv64/instruction_addresses.O2.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # riscv64/instruction_addresses.O2.nodebug.elf: 5 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ

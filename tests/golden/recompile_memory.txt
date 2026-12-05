@@ -1,12 +1,12 @@
 # functions left out:
 #   calls: 22030
-#   computes on floats or vectors: 172
-#   computes on registers alone: 2801
+#   computes on floats or vectors: 210
+#   computes on registers alone: 2822
 #   has an unsupported instruction: 56
 #   keeps the address of a local in memory: 3
 #   reads a register that is not a parameter: 323
 #   reads memory most significant byte first: 429
-#   refers to data: 1549
+#   refers to data: 1489
 #   requires an external machine-state source: 17
 #   returns no integer: 376
 #   takes an argument that is no integer: 196
@@ -134,7 +134,7 @@
 # compilers/memory.gcc16.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
 # compilers/rust_probe.rust1.100: 542 functions, 39 qualify, 39 compile, 0 do not, 25 compared (235 runs), 0 differ
 # compilers/rust_probe.rust1.66: 522 functions, 28 qualify, 28 compile, 0 do not, 24 compared (258 runs), 0 differ
-# compilers/rust_probe.rust1.75: 482 functions, 16 qualify, 16 compile, 0 do not, 12 compared (113 runs), 0 differ
+# compilers/rust_probe.rust1.75: 482 functions, 17 qualify, 17 compile, 0 do not, 13 compared (125 runs), 0 differ
 # compilers/rust_probe.rust1.83: 501 functions, 26 qualify, 26 compile, 0 do not, 15 compared (135 runs), 0 differ
 # compilers/rust_probe.rust1.92: 539 functions, 40 qualify, 40 compile, 0 do not, 25 compared (239 runs), 0 differ
 # compilers/structs.clang15.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ

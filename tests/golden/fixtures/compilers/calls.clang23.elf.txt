@@ -15,15 +15,6 @@
 
 struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
-extern uint64_t g_200120; /* address: 0x200120 */
-extern uint64_t g_200128; /* address: 0x200128 */
-extern uint64_t g_200130; /* address: 0x200130 */
-extern uint64_t g_200138; /* address: 0x200138 */
-extern uint64_t g_200140; /* address: 0x200140 */
-extern uint64_t g_200148; /* address: 0x200148 */
-extern uint64_t g_200150; /* address: 0x200150 */
-extern uint64_t g_200158; /* address: 0x200158 */
-
 #ifndef VLK_add_lanes32
 #define VLK_add_lanes32
 static inline uint64_t add_lanes32(uint64_t a, uint64_t b) {
@@ -174,14 +165,6 @@ fn apply_pointer @ 0x2012e0 (size 12)
 == 0x2012f0 factorial
 -- decompile
 /* vlk pseudo-C: factorial @ 0x2012f0 */
-/* ref: 0x200120 .rodata */
-/* ref: 0x200128 .rodata */
-/* ref: 0x200130 .rodata */
-/* ref: 0x200138 .rodata */
-/* ref: 0x200140 .rodata */
-/* ref: 0x200148 .rodata */
-/* ref: 0x200150 .rodata */
-/* ref: 0x200158 .rodata */
 int factorial(int n) {
     uint32_t t1;
     uint32_t v53;
@@ -197,14 +180,14 @@ int factorial(int n) {
         uint32_t v3 = v2 & 0xfffffffffffffff8;
         uint64_t v4 = n & 0xffffffff;
         n -= v3;
-        struct vlk_vector vector = { .low.u64 = add_lanes32(v4 | v4 << 32, g_200120), .high.u64 = add_lanes32(v4 | v4 << 32, g_200128) };
-        struct vlk_vector vector_2 = { .low.u64 = g_200150, .high.u64 = g_200158 };
-        struct vlk_vector vector_3 = { .low.u64 = g_200140, .high.u64 = g_200148 };
+        struct vlk_vector vector = { .low.u64 = add_lanes32(v4 | v4 << 32, 0xffffffff00000000), .high.u64 = add_lanes32(v4 | v4 << 32, 0xfffffffdfffffffe) };
+        struct vlk_vector vector_2 = { .low.u64 = 0xfffffffcfffffffc, .high.u64 = 0xfffffffcfffffffc };
+        struct vlk_vector vector_3 = { .low.u64 = 0xfffffff8fffffff8, .high.u64 = 0xfffffff8fffffff8 };
         uint32_t v54 = v3;
-        vector_5.low.u64 = g_200130;
-        vector_7.low.u64 = vector_5.low.u64;
-        vector_5.high.u64 = g_200138;
-        vector_7.high.u64 = vector_5.high.u64;
+        vector_5.low.u64 = 0x100000001;
+        vector_7.low.u64 = 0x100000001;
+        vector_5.high.u64 = 0x100000001;
+        vector_7.high.u64 = 0x100000001;
         do {
             struct vlk_vector vector_4 = { .low.u64 = add_lanes32(vector.low.u64, vector_2.low.u64), .high.u64 = add_lanes32(vector.high.u64, vector_2.high.u64) };
             uint32_t v20 = vector.low.u64 * vector_5.low.u64;
@@ -244,14 +227,7 @@ int factorial(int n) {
 -- signature
 int (int n)
 -- references
-0x200120 .rodata
-0x200128 .rodata
-0x200130 .rodata
-0x200138 .rodata
-0x200140 .rodata
-0x200148 .rodata
-0x200150 .rodata
-0x200158 .rodata
+
 -- ir
 fn factorial @ 0x2012f0 (size 254)
   blk0 @ 0x2012f0:
@@ -264,17 +240,17 @@ fn factorial @ 0x2012f0 (size 254)
     v3 = (v2 & #0xfffffffffffffff8)
     v4 = (rdi & #0xffffffff)
     rdi = (((rdi & #0xffffffff) - v3) & #0xffffffff)
-    v6 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), load64(#0x200120))
-    v8 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), load64(#0x200128))
-    v11 = load64(#0x200150)
-    v12 = load64(#0x200158)
-    v13 = load64(#0x200140)
-    v14 = load64(#0x200148)
+    v6 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), #0xffffffff00000000)
+    v8 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), #0xfffffffdfffffffe)
+    v11 = #0xfffffffcfffffffc
+    v12 = #0xfffffffcfffffffc
+    v13 = #0xfffffff8fffffff8
+    v14 = #0xfffffff8fffffff8
     v1 = v3
-    v9 = load64(#0x200130)
-    v16 = v9
-    v10 = load64(#0x200138)
-    v17 = v10
+    v9 = #0x100000001
+    v16 = #0x100000001
+    v10 = #0x100000001
+    v17 = #0x100000001
   blk3 @ 0x201340:
     v18 = add_lanes32(v6, v11)
     v19 = add_lanes32(v8, v12)

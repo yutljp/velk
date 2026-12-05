@@ -15,14 +15,6 @@
 
 struct vlk_vector { union { uint64_t u64; int64_t s64; uint32_t u32; int32_t s32; uint16_t u16; int16_t s16; uint8_t u8; int8_t s8; float f32; double f64; } low, high; };
 
-extern uint64_t g_200190; /* address: 0x200190 */
-extern uint64_t g_200198; /* address: 0x200198 */
-extern uint64_t g_2001a0; /* address: 0x2001a0 */
-extern uint64_t g_2001a8; /* address: 0x2001a8 */
-extern uint64_t g_2001b0; /* address: 0x2001b0 */
-extern uint64_t g_2001b8; /* address: 0x2001b8 */
-extern uint64_t g_2001c0; /* address: 0x2001c0 */
-extern uint64_t g_2001c8; /* address: 0x2001c8 */
 extern uint64_t g_202610[]; /* address: 0x202610 */
 
 #ifndef VLK_add_lanes32
@@ -164,14 +156,6 @@ fn <unnamed> @ 0x201360 (size 12)
 == 0x201370 -
 -- decompile
 /* vlk pseudo-C: sub_201370 @ 0x201370 */
-/* ref: 0x200190 .rodata */
-/* ref: 0x200198 .rodata */
-/* ref: 0x2001a0 .rodata */
-/* ref: 0x2001a8 .rodata */
-/* ref: 0x2001b0 .rodata */
-/* ref: 0x2001b8 .rodata */
-/* ref: 0x2001c0 .rodata */
-/* ref: 0x2001c8 .rodata */
 int32_t sub_201370(int32_t a0) {
     uint32_t v46;
     struct vlk_vector vector_5;
@@ -186,14 +170,14 @@ int32_t sub_201370(int32_t a0) {
         uint32_t v3 = v2 & 0xfffffffffffffff8;
         uint64_t v4 = a0 & 0xffffffff;
         a0 -= v3;
-        struct vlk_vector vector = { .low.u64 = add_lanes32(v4 | v4 << 32, g_200190), .high.u64 = add_lanes32(v4 | v4 << 32, g_200198) };
-        struct vlk_vector vector_2 = { .low.u64 = g_2001c0, .high.u64 = g_2001c8 };
-        struct vlk_vector vector_3 = { .low.u64 = g_2001b0, .high.u64 = g_2001b8 };
+        struct vlk_vector vector = { .low.u64 = add_lanes32(v4 | v4 << 32, 0xffffffff00000000), .high.u64 = add_lanes32(v4 | v4 << 32, 0xfffffffdfffffffe) };
+        struct vlk_vector vector_2 = { .low.u64 = 0xfffffffcfffffffc, .high.u64 = 0xfffffffcfffffffc };
+        struct vlk_vector vector_3 = { .low.u64 = 0xfffffff8fffffff8, .high.u64 = 0xfffffff8fffffff8 };
         uint32_t v47 = v3;
-        vector_5.low.u64 = g_2001a0;
-        vector_7.low.u64 = vector_5.low.u64;
-        vector_5.high.u64 = g_2001a8;
-        vector_7.high.u64 = vector_5.high.u64;
+        vector_5.low.u64 = 0x100000001;
+        vector_7.low.u64 = 0x100000001;
+        vector_5.high.u64 = 0x100000001;
+        vector_7.high.u64 = 0x100000001;
         do {
             struct vlk_vector vector_4 = { .low.u64 = add_lanes32(vector.low.u64, vector_2.low.u64), .high.u64 = add_lanes32(vector.high.u64, vector_2.high.u64) };
             uint32_t v20 = vector.low.u64 * vector_5.low.u64;
@@ -230,14 +214,7 @@ int32_t sub_201370(int32_t a0) {
 -- signature
 int32_t (int32_t a0)
 -- references
-0x200190 .rodata
-0x200198 .rodata
-0x2001a0 .rodata
-0x2001a8 .rodata
-0x2001b0 .rodata
-0x2001b8 .rodata
-0x2001c0 .rodata
-0x2001c8 .rodata
+
 -- ir
 fn <unnamed> @ 0x201370 (size 238)
   blk0 @ 0x201370:
@@ -250,17 +227,17 @@ fn <unnamed> @ 0x201370 (size 238)
     v3 = (v2 & #0xfffffffffffffff8)
     v4 = (rdi & #0xffffffff)
     rdi = (((rdi & #0xffffffff) - v3) & #0xffffffff)
-    v6 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), load64(#0x200190))
-    v8 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), load64(#0x200198))
-    v11 = load64(#0x2001c0)
-    v12 = load64(#0x2001c8)
-    v13 = load64(#0x2001b0)
-    v14 = load64(#0x2001b8)
+    v6 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), #0xffffffff00000000)
+    v8 = add_lanes32(((v4 & #0xffffffff) | ((v4 & #0xffffffff) << #0x20)), #0xfffffffdfffffffe)
+    v11 = #0xfffffffcfffffffc
+    v12 = #0xfffffffcfffffffc
+    v13 = #0xfffffff8fffffff8
+    v14 = #0xfffffff8fffffff8
     v1 = v3
-    v9 = load64(#0x2001a0)
-    v16 = v9
-    v10 = load64(#0x2001a8)
-    v17 = v10
+    v9 = #0x100000001
+    v16 = #0x100000001
+    v10 = #0x100000001
+    v17 = #0x100000001
   blk3 @ 0x2013c0:
     v18 = add_lanes32(v6, v11)
     v19 = add_lanes32(v8, v12)

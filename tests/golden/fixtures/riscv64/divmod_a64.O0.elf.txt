@@ -26,9 +26,6 @@
 0x118fc 42 ldiv10 symtab,dwarf,unwind
 /* vlk prelude */
 #include <stdint.h>
-
-extern uint64_t g_10158; /* address: 0x10158 */
-extern uint64_t g_10160; /* address: 0x10160 */
 /* end vlk prelude */
 
 == 0x1156c udiv3
@@ -268,19 +265,18 @@ fn smod10 @ 0x11750 (size 52)
 == 0x11784 lmod10
 -- decompile
 /* vlk pseudo-C: lmod10 @ 0x11784 */
-/* ref: 0x10158 .rodata */
 long long lmod10(long long x) {
-    int64_t v1 = ((__int128)x * (int64_t)g_10158) >> 64;
+    int64_t v1 = ((__int128)x * 0x6666666666666667) >> 64;
     return x - ((v1 >> 2) + ((uint64_t)v1 >> 63)) * 10;
 }
 -- signature
 long long (long long x)
 -- references
-0x10158 .rodata
+
 -- ir
 fn lmod10 @ 0x11784 (size 52)
   blk0 @ 0x11784:
-    v1 = (a0 hi128s load64(#0x10158))
+    v1 = (a0 hi128s #0x6666666666666667)
     ret (a0 - (((v1 >>> #0x2) + (v1 >> #0x3f)) * #0xa))
 -- card
 {"addr":"0x11784","approxTokens":222,"blocks":1,"hardReasons":[],"name":"lmod10","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":52,"unsupported":0}
@@ -429,19 +425,18 @@ fn lnegate @ 0x1188c (size 24)
 == 0x118a4 lmod3
 -- decompile
 /* vlk pseudo-C: lmod3 @ 0x118a4 */
-/* ref: 0x10160 .rodata */
 long long lmod3(long long x) {
-    uint64_t v1 = ((__int128)x * (int64_t)g_10160) >> 64;
+    uint64_t v1 = ((__int128)x * 0x5555555555555556) >> 64;
     return x - ((v1 >> 63) + v1) * 3;
 }
 -- signature
 long long (long long x)
 -- references
-0x10160 .rodata
+
 -- ir
 fn lmod3 @ 0x118a4 (size 48)
   blk0 @ 0x118a4:
-    v1 = (a0 hi128s load64(#0x10160))
+    v1 = (a0 hi128s #0x5555555555555556)
     ret (a0 - (((v1 >> #0x3f) + v1) * #0x3))
 -- card
 {"addr":"0x118a4","approxTokens":210,"blocks":1,"hardReasons":[],"name":"lmod3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":48,"unsupported":0}
@@ -449,19 +444,18 @@ fn lmod3 @ 0x118a4 (size 48)
 == 0x118d4 ldiv3
 -- decompile
 /* vlk pseudo-C: ldiv3 @ 0x118d4 */
-/* ref: 0x10160 .rodata */
 long long ldiv3(long long x) {
-    uint64_t v1 = ((__int128)x * (int64_t)g_10160) >> 64;
+    uint64_t v1 = ((__int128)x * 0x5555555555555556) >> 64;
     return v1 + (v1 >> 63);
 }
 -- signature
 long long (long long x)
 -- references
-0x10160 .rodata
+
 -- ir
 fn ldiv3 @ 0x118d4 (size 40)
   blk0 @ 0x118d4:
-    v1 = (a0 hi128s load64(#0x10160))
+    v1 = (a0 hi128s #0x5555555555555556)
     ret (v1 + (v1 >> #0x3f))
 -- card
 {"addr":"0x118d4","approxTokens":192,"blocks":1,"hardReasons":[],"name":"ldiv3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
@@ -469,19 +463,18 @@ fn ldiv3 @ 0x118d4 (size 40)
 == 0x118fc ldiv10
 -- decompile
 /* vlk pseudo-C: ldiv10 @ 0x118fc */
-/* ref: 0x10158 .rodata */
 long long ldiv10(long long x) {
-    int64_t v1 = ((__int128)x * (int64_t)g_10158) >> 64;
+    int64_t v1 = ((__int128)x * 0x6666666666666667) >> 64;
     return (v1 >> 2) + ((uint64_t)v1 >> 63);
 }
 -- signature
 long long (long long x)
 -- references
-0x10158 .rodata
+
 -- ir
 fn ldiv10 @ 0x118fc (size 42)
   blk0 @ 0x118fc:
-    v1 = (a0 hi128s load64(#0x10158))
+    v1 = (a0 hi128s #0x6666666666666667)
     ret ((v1 >>> #0x2) + (v1 >> #0x3f))
 -- card
 {"addr":"0x118fc","approxTokens":198,"blocks":1,"hardReasons":[],"name":"ldiv10","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":42,"unsupported":0}

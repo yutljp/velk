@@ -182,6 +182,10 @@ pub struct Image {
     /// Immutable code sections of fixed-address ARM executables, which also hold literal pools.
     pub literal_sections: Vec<std::ops::Range<u64>>,
     pub literal_relocations: std::collections::BTreeSet<u64>,
+    /// Read-only data of a linked image whose bytes neither relocations nor
+    /// the dynamic loader change, such as `.rodata` or `__TEXT,__const`:
+    /// what code reads there is the same on every run.
+    pub constant_sections: Vec<std::ops::Range<u64>>,
     /// The byte order of the file's data, which its debug information
     /// is read in; None when unknown.
     pub(super) byte_order: Option<object::Endianness>,
@@ -333,6 +337,7 @@ impl Image {
             arm_modes: BTreeMap::new(),
             literal_sections: Vec::new(),
             literal_relocations: Default::default(),
+            constant_sections: Vec::new(),
             byte_order: match isa {
                 Isa::I386
                 | Isa::X86_64

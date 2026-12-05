@@ -127,6 +127,7 @@ pub fn load(
         .values()
         .any(|function| function.name.is_some() && function.sources.contains(&NameSource::Symtab));
     let (literal_sections, literal_relocations) = literal_regions(&file);
+    let constant_sections = constant_regions(&file, &bases);
     let mut image = Image {
         input_digest,
         debug_path: debug_path(path, bytes),
@@ -144,6 +145,7 @@ pub fn load(
         arm_modes,
         literal_sections,
         literal_relocations,
+        constant_sections,
         byte_order: Some(if file.is_little_endian() {
             object::Endianness::Little
         } else {
@@ -692,6 +694,56 @@ fn literal_regions(file: &ObjFile) -> (Vec<std::ops::Range<u64>>, std::collectio
         }
     }
     (literal_sections, literal_relocations)
+}
+
+/// Finds the file-backed read-only data sections of a linked image that no
+/// relocation, fixup or binding writes.
+fn constant_regions(
+    file: &ObjFile,
+    bases: &HashMap<object::SectionIndex, u64>,
+) -> Vec<std::ops::Range<u64>> {
+    use object::SectionKind;
+    if file.kind() == object::ObjectKind::Relocatable {
+        return Vec::new();
+    }
+    let relocated: std::collections::BTreeSet<u64> = file
+        .dynamic_relocations()
+        .map(|relocations| relocations.map(|(address, _)| address).collect())
+        .unwrap_or_default();
+    let mut regions = Vec::new();
+    for section in file.sections() {
+        if !matches!(
+            section.kind(),
+            SectionKind::ReadOnlyData | SectionKind::ReadOnlyString
+        ) {
+            continue;
+        }
+        // The dynamic loader binds and rebases pointers in every Mach-O
+        // segment but the one that holds the code.
+        if file.format() == object::BinaryFormat::MachO
+            && section.segment_name().ok().flatten() != Some("__TEXT")
+        {
+            continue;
+        }
+        let Some((_, file_size)) = section.file_range() else {
+            continue;
+        };
+        let start = bases
+            .get(&section.index())
+            .copied()
+            .unwrap_or(section.address());
+        let Some(end) = start.checked_add(file_size.min(section.size())) else {
+            continue;
+        };
+        if relocated
+            .range(start.saturating_sub(7)..end)
+            .next()
+            .is_none()
+        {
+            regions.push(start..end);
+        }
+    }
+    regions
 }
 
 /// Finds the global pointer when the symbols did not give it: from the

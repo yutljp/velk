@@ -209,7 +209,7 @@ aarch64.gcc.O2 memory_compare: [{"function":"memcmp","bytes":null}]; 11 lines
 aarch64.gcc.O2 string_compare: [{"function":"strcmp","bytes":null}]; 8 lines
 aarch64.gcc.O2 bounded_compare: [{"function":"strncmp","bytes":null}]; 11 lines
 aarch64.gcc.O2 find: [{"function":"strchr","bytes":null}]; 7 lines
-aarch64.gcc.O2 copy_literal: []; 17 lines
+aarch64.gcc.O2 copy_literal: [{"function":"strcpy","bytes":5}]; 10 lines
 aarch64.gcc.O2 string_copy: []; 15 lines
 aarch64.gcc.O2 short_compare: [{"function":"memcmp","bytes":3}]; 10 lines
 aarch64.gcc.O2 short_string_compare: [{"function":"strncmp","bytes":3}]; 10 lines
@@ -226,7 +226,7 @@ aarch64.gcc.O2.debug memory_compare: [{"function":"memcmp","bytes":null}]; 11 li
 aarch64.gcc.O2.debug string_compare: [{"function":"strcmp","bytes":null}]; 8 lines
 aarch64.gcc.O2.debug bounded_compare: [{"function":"strncmp","bytes":null}]; 11 lines
 aarch64.gcc.O2.debug find: [{"function":"strchr","bytes":null}]; 7 lines
-aarch64.gcc.O2.debug copy_literal: []; 17 lines
+aarch64.gcc.O2.debug copy_literal: [{"function":"strcpy","bytes":5}]; 10 lines
 aarch64.gcc.O2.debug string_copy: []; 15 lines
 aarch64.gcc.O2.debug short_compare: [{"function":"memcmp","bytes":3}]; 8 lines
 aarch64.gcc.O2.debug short_string_compare: [{"function":"strncmp","bytes":3}]; 8 lines
@@ -243,7 +243,7 @@ aarch64.gcc.O3 memory_compare: [{"function":"memcmp","bytes":null}]; 11 lines
 aarch64.gcc.O3 string_compare: [{"function":"strcmp","bytes":null}]; 8 lines
 aarch64.gcc.O3 bounded_compare: [{"function":"strncmp","bytes":null}]; 11 lines
 aarch64.gcc.O3 find: [{"function":"strchr","bytes":null}]; 7 lines
-aarch64.gcc.O3 copy_literal: []; 17 lines
+aarch64.gcc.O3 copy_literal: [{"function":"strcpy","bytes":5}]; 10 lines
 aarch64.gcc.O3 string_copy: []; 15 lines
 aarch64.gcc.O3 short_compare: [{"function":"memcmp","bytes":3}]; 10 lines
 aarch64.gcc.O3 short_string_compare: [{"function":"strncmp","bytes":3}]; 10 lines
@@ -260,7 +260,7 @@ aarch64.gcc.O3.debug memory_compare: [{"function":"memcmp","bytes":null}]; 11 li
 aarch64.gcc.O3.debug string_compare: [{"function":"strcmp","bytes":null}]; 8 lines
 aarch64.gcc.O3.debug bounded_compare: [{"function":"strncmp","bytes":null}]; 11 lines
 aarch64.gcc.O3.debug find: [{"function":"strchr","bytes":null}]; 7 lines
-aarch64.gcc.O3.debug copy_literal: []; 17 lines
+aarch64.gcc.O3.debug copy_literal: [{"function":"strcpy","bytes":5}]; 10 lines
 aarch64.gcc.O3.debug string_copy: []; 15 lines
 aarch64.gcc.O3.debug short_compare: [{"function":"memcmp","bytes":3}]; 8 lines
 aarch64.gcc.O3.debug short_string_compare: [{"function":"strncmp","bytes":3}]; 8 lines
@@ -271,4 +271,4 @@ aarch64.gcc.O3.debug length_plus_one: []; 17 lines
 aarch64.gcc.O3.debug bounded_off_by_one: []; 21 lines
 aarch64.gcc.O3.debug signed_compare: []; 26 lines
 aarch64.gcc.O3.debug copy_without_zero: []; 16 lines
-recognized=112 missed=80 wrong=0 negatives_rejected=80
+recognized=116 missed=76 wrong=0 negatives_rejected=80

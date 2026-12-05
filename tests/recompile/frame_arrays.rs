@@ -259,3 +259,58 @@ fn optimized_frame_array_pointers_share_storage_and_loop_bounds() {
         std::fs::remove_dir_all(scratch).ok();
     }
 }
+
+#[test]
+fn vector_constants_read_from_read_only_data_are_printed_as_values() {
+    let source = include_str!("walked_arrays.c");
+    let scratch = scratch_dir("rodata-vector-constant");
+    let original = scratch.join("original.c");
+    let executable = scratch.join("original");
+    // The array is filled from a 16-byte constant in `.rodata`.
+    common::compiler::compile_file(
+        Command::new(compiler())
+            .args([
+                "--target=x86_64-linux-gnu",
+                "-O2",
+                "-fno-stack-protector",
+                "-fno-pic",
+                "-static",
+                "-nostdlib",
+                "-fuse-ld=lld",
+                "-Wl,-e,frame_array",
+            ])
+            .arg(&original)
+            .arg("-o")
+            .arg(&executable),
+        &original,
+        source,
+    );
+    let mut binary = Binary::open(&executable).unwrap();
+    let address = binary.find("frame_array").unwrap().addr;
+    let code = binary.decompile(address, None, None).unwrap();
+    assert!(!code.contains(".rodata"), "{code}");
+    assert!(code.contains("0xe85c1e65e85c1e65"), "{code}");
+    let program = Program {
+        text: format!(
+            "#include <stdint.h>\n{}\n{}\nuint32_t printed_g;\nint main(void) {{
+                for (g = 0; g < 5; ++g) {{
+                    printed_g = g;
+                    for (int n = 0; n < 1500; ++n)
+                        if ((uint32_t)frame_array(n) != (uint32_t)original_frame_array(n))
+                            return 1;
+                }}
+                return 0;
+            }}",
+            source
+                .replace("frame_array(", "original_frame_array(")
+                .replace("int main(", "int original_main("),
+            replace_c_identifier(&code, "g", "printed_g"),
+        ),
+        ranges: Vec::new(),
+    };
+    for level in ["-O0", "-O2"] {
+        let executable = build(&program, &scratch, level, &[]);
+        assert_eq!(run(&executable, ""), "", "{}", program.text);
+    }
+    std::fs::remove_dir_all(scratch).ok();
+}

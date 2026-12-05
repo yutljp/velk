@@ -4,6 +4,7 @@ mod call_return;
 pub mod calls;
 mod clobbers;
 mod com;
+mod constant_data;
 mod constant_spills;
 mod dead_code;
 pub mod declarations;
