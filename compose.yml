@@ -10,9 +10,9 @@ x-reference: &reference
     context: ./docker
     args:
       CLANG_MAJOR: "18"
-      RUST_VERSION: "1.98.1"
+      RUST_VERSION: "1.99.1"
       GO_VERSION: "1.23.4"
-  image: vlk-canonical:ubuntu24.04-clang18-rust1.98-go1.23
+  image: vlk-canonical:ubuntu24.04-clang18-rust1.99-go1.23
   platform: linux/amd64
   init: true
   working_dir: /work

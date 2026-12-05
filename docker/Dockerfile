@@ -16,7 +16,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 ARG DEBIAN_FRONTEND=noninteractive
 # Pinned versions (overridable from compose.yml)
 ARG CLANG_MAJOR=18
-ARG RUST_VERSION=1.98.1
+ARG RUST_VERSION=1.99.1
 ARG GO_VERSION=1.23.4
 ARG SIGNATURE_BUILD=0
 
@@ -33,6 +33,8 @@ RUN apt-get update \
       clang-${CLANG_MAJOR} lld-${CLANG_MAJOR} llvm-${CLANG_MAJOR} \
       build-essential pkg-config ca-certificates curl xz-utils git python3 \
       mingw-w64 gcc-aarch64-linux-gnu libc6-dev-arm64-cross \
+      gcc-arm-linux-gnueabihf libc6-dev-armhf-cross libc6-dev-i386 lib32gcc-13-dev \
+      unzip \
  && rm -rf /var/lib/apt/lists/*
 
 ENV PATH=/usr/lib/llvm-${CLANG_MAJOR}/bin:/usr/local/bin:/usr/local/go/bin:/root/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
@@ -45,6 +47,7 @@ RUN for tool in clang clang++ ld.lld lld-link llvm-strip llvm-objcopy llvm-ar ll
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --no-modify-path --profile minimal --default-toolchain ${RUST_VERSION} \
+         --component rustfmt,clippy \
  && rustc --version && cargo --version
 
 RUN if [ "$SIGNATURE_BUILD" != 1 ]; then \
@@ -74,6 +77,15 @@ RUN apt-get update \
       && tar -xzf /tmp/uv.tar.gz --strip-components=1 -C /usr/local/bin uv-x86_64-unknown-linux-gnu/uv \
       && rm /tmp/uv.tar.gz; \
     fi
+
+# Ubuntu's z3 is too old for some of the proofs the tests ask for.
+ARG Z3_VERSION=5.4.1
+ARG Z3_SHA256=b548bac48ef2452b4e09ea2945cf4b011d5f43fcf39e4799df268ee7e0769d85
+RUN curl -fsSLo /tmp/z3.zip "https://github.com/Z3Prover/z3/releases/download/z3-${Z3_VERSION}/z3-${Z3_VERSION}-x64-glibc-2.39.zip" \
+ && printf '%s  /tmp/z3.zip\n' "${Z3_SHA256}" | sha256sum -c - \
+ && unzip -q /tmp/z3.zip -d /opt \
+ && ln -s "/opt/z3-${Z3_VERSION}-x64-glibc-2.39/bin/z3" /usr/local/bin/z3 \
+ && rm /tmp/z3.zip
 
 WORKDIR /work
 
