@@ -130,11 +130,11 @@ impl Runner<'_> {
                 if conversion == b'i' && input.get(consumed) == Some(&b'0') {
                     radix = 8;
                 }
-                if (matches!(conversion, b'i' | b'x' | b'X'))
+                let prefixed = matches!(conversion, b'i' | b'x' | b'X')
                     && consumed + 1 < end
                     && input[consumed] == b'0'
-                    && matches!(input[consumed + 1], b'x' | b'X')
-                {
+                    && matches!(input[consumed + 1], b'x' | b'X');
+                if prefixed {
                     consumed += 2;
                     radix = 16;
                 }
@@ -156,7 +156,9 @@ impl Runner<'_> {
                     value = next;
                     consumed += 1;
                 }
-                if consumed == digit_start {
+                // glibc reads "0x" with no hex digit after it as zero; the "x"
+                // stays consumed because only one character can be pushed back.
+                if consumed == digit_start && !prefixed {
                     break;
                 }
                 if negative {
