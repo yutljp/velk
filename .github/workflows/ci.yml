@@ -46,3 +46,16 @@ jobs:
           docker run --rm -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL vlk-reference
           cargo test --workspace --no-fail-fast
+      # Some expected outputs differ on Linux; on failure, the files the tests
+      # would write are kept, to review and commit from another machine.
+      - if: failure()
+        run: >
+          docker run --rm -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
+          -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_BLESS=1 vlk-reference
+          cargo test --workspace --no-fail-fast || true;
+          git diff --binary > expected-outputs.diff
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: expected-outputs
+          path: expected-outputs.diff
