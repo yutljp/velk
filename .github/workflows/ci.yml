@@ -18,7 +18,7 @@ env:
 
 jobs:
   lint:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
@@ -30,7 +30,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --features validate -- -D warnings
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -46,6 +46,12 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang-18 lld-18 llvm-18 mingw-w64 gcc-aarch64-linux-gnu libc6-dev-arm64-cross zlib1g-dev z3
+            clang-18 lld-18 llvm-18 mingw-w64 gcc-aarch64-linux-gnu libc6-dev-arm64-cross zlib1g-dev
           echo /usr/lib/llvm-18/bin >> "$GITHUB_PATH"
+      # Ubuntu's z3 is too old for some proofs; this is the version used locally.
+      - run: |
+          curl -fsSLo z3.zip https://github.com/Z3Prover/z3/releases/download/z3-5.4.1/z3-5.4.1-x64-glibc-2.39.zip
+          echo "b548bac48ef2452b4e09ea2945cf4b011d5f43fcf39e4799df268ee7e0769d85  z3.zip" | sha256sum -c -
+          unzip -q z3.zip -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/z3-5.4.1-x64-glibc-2.39/bin" >> "$GITHUB_PATH"
       - run: cargo test --workspace --no-fail-fast
