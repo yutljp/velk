@@ -42,15 +42,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      # Without the default seccomp profile, the tests can turn off address
+      # randomization for the programs they compile (setarch -R).
       - run: >
-          docker run --rm -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
+          docker run --rm --security-opt seccomp=unconfined -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL vlk-reference
           cargo test --workspace --no-fail-fast
       # Some expected outputs differ on Linux; on failure, the files the tests
       # would write are kept, to review and commit from another machine.
       - if: failure()
         run: >
-          docker run --rm -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
+          docker run --rm --security-opt seccomp=unconfined -v "$PWD:/work" -v "$HOME/.cargo/registry:/root/.cargo/registry"
           -e CARGO_TERM_COLOR -e CARGO_INCREMENTAL -e VLK_BLESS=1 vlk-reference
           cargo test --workspace --no-fail-fast || true;
           git diff --binary > expected-outputs.diff

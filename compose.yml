@@ -59,6 +59,9 @@ services:
 
   check:
     <<: *reference
+    # Lets the tests turn off address randomization (setarch -R).
+    security_opt:
+      - seccomp=unconfined
     volumes:
       - .:/work
       # Build output stays in named volumes, out of the host target/, and is reused next run.

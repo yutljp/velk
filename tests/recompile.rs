@@ -7627,8 +7627,29 @@ fn run(program: &Path, input: &str) -> String {
     output
 }
 
+/// Linux places libraries and the stack at random addresses, where the
+/// programs then cannot map the pages a run reaches, so they run without that
+/// randomization when the system allows it.
+fn program_command(program: &Path) -> Command {
+    static FIXED_LAYOUT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let fixed = *FIXED_LAYOUT.get_or_init(|| {
+        cfg!(target_os = "linux")
+            && Command::new("setarch")
+                .args(["-R", "true"])
+                .status()
+                .is_ok_and(|status| status.success())
+    });
+    if fixed {
+        let mut command = Command::new("setarch");
+        command.arg("-R").arg(program);
+        command
+    } else {
+        Command::new(program)
+    }
+}
+
 fn run_once(program: &Path, input: &str) -> String {
-    let mut child = Command::new(program)
+    let mut child = program_command(program)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
