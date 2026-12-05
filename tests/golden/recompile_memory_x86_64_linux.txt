@@ -1,27 +1,29 @@
 # functions left out:
-#   calls: 8194
-#   computes on floats or vectors: 108
-#   computes on registers alone: 1810
-#   has an unsupported instruction: 17
-#   reads a register that is not a parameter: 129
-#   refers to data: 897
-#   requires an external machine-state source: 4
-#   returns no integer: 177
-#   takes an argument that is no integer: 99
-#   takes arguments on the stack: 91
+#   calls: 22030
+#   computes on floats or vectors: 172
+#   computes on registers alone: 2801
+#   has an unsupported instruction: 56
+#   keeps the address of a local in memory: 3
+#   reads a register that is not a parameter: 323
+#   reads memory most significant byte first: 429
+#   refers to data: 1549
+#   requires an external machine-state source: 17
+#   returns no integer: 376
+#   takes an argument that is no integer: 196
+#   takes arguments on the stack: 231
 # runs left out:
-#   reaches memory no page can map: 349
-#   reads a register that is not a parameter: 1320
-#   step limit: 1087
-#   switch without a matching case: 36
+#   reaches memory no page can map: 999
+#   reads a register that is not a parameter: 2224
+#   step limit: 2757
+#   switch without a matching case: 72
 #   takes a function's address: 108
 # arm32/arith_mixed.arm.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # arm32/arith_mixed.arm.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm32/arith_mixed.thumb.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
 # arm32/arith_mixed.thumb.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
-# arm32/control.arm.O0.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (42 runs), 0 differ
+# arm32/control.arm.O0.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (51 runs), 0 differ
 # arm32/control.arm.O2.elf: 7 functions, 3 qualify, 3 compile, 0 do not, 3 compared (31 runs), 0 differ
-# arm32/control.thumb.O0.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# arm32/control.thumb.O0.elf: 7 functions, 6 qualify, 6 compile, 0 do not, 6 compared (66 runs), 0 differ
 # arm32/control.thumb.O2.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
 # arm32/l2_loop.arm.O0.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
 # arm32/l2_loop.arm.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
@@ -47,7 +49,9 @@
 # arm32/structs.arm.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # arm32/structs.thumb.O0.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # arm32/structs.thumb.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# arm32/switch_value_table.arm.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (11 runs), 0 differ
 # arm32/switch_value_table.arm.O2.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (11 runs), 0 differ
+# arm32/switch_value_table.thumb.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm64.o: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm64_debug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # arm64_debug.o: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
@@ -77,6 +81,76 @@
 # codeview/structs.O2.dll: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # codeview/structs.O2.obj: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # codeview/structs.O2.stripped.dll: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (46 runs), 0 differ
+# compilers/control.clang15.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang16.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang17.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang18.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang19.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang20.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang21.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang22.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.clang23.elf: 7 functions, 4 qualify, 4 compile, 0 do not, 4 compared (44 runs), 0 differ
+# compilers/control.gcc12.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# compilers/control.gcc13.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# compilers/control.gcc14.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# compilers/control.gcc15.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# compilers/control.gcc16.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# compilers/go_probe.go1.19: 1042 functions, 59 qualify, 59 compile, 0 do not, 50 compared (576 runs), 0 differ
+# compilers/go_probe.go1.20: 1062 functions, 68 qualify, 68 compile, 0 do not, 59 compared (688 runs), 0 differ
+# compilers/go_probe.go1.21: 1097 functions, 75 qualify, 75 compile, 0 do not, 65 compared (753 runs), 0 differ
+# compilers/go_probe.go1.22: 1156 functions, 76 qualify, 76 compile, 0 do not, 65 compared (753 runs), 0 differ
+# compilers/go_probe.go1.23: 1289 functions, 78 qualify, 78 compile, 0 do not, 67 compared (777 runs), 0 differ
+# compilers/go_probe.go1.24: 1310 functions, 73 qualify, 73 compile, 0 do not, 62 compared (712 runs), 0 differ
+# compilers/go_probe.go1.25: 1379 functions, 80 qualify, 80 compile, 0 do not, 69 compared (796 runs), 0 differ
+# compilers/go_probe.go1.26: 1484 functions, 62 qualify, 62 compile, 0 do not, 47 compared (530 runs), 0 differ
+# compilers/go_probe.go1.27: 1484 functions, 64 qualify, 64 compile, 0 do not, 49 compared (550 runs), 0 differ
+# compilers/loops.clang15.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang16.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang17.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang18.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang19.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang20.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang21.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang22.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.clang23.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.gcc12.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.gcc13.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.gcc14.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.gcc15.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/loops.gcc16.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# compilers/memory.clang15.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (41 runs), 0 differ
+# compilers/memory.clang16.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (41 runs), 0 differ
+# compilers/memory.clang17.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (41 runs), 0 differ
+# compilers/memory.clang18.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (41 runs), 0 differ
+# compilers/memory.clang19.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (41 runs), 0 differ
+# compilers/memory.clang20.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 4 compared (41 runs), 0 differ
+# compilers/memory.clang21.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.clang22.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.clang23.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.gcc12.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.gcc13.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.gcc14.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.gcc15.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/memory.gcc16.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# compilers/rust_probe.rust1.100: 542 functions, 39 qualify, 39 compile, 0 do not, 25 compared (235 runs), 0 differ
+# compilers/rust_probe.rust1.66: 522 functions, 28 qualify, 28 compile, 0 do not, 24 compared (258 runs), 0 differ
+# compilers/rust_probe.rust1.75: 482 functions, 16 qualify, 16 compile, 0 do not, 12 compared (113 runs), 0 differ
+# compilers/rust_probe.rust1.83: 501 functions, 26 qualify, 26 compile, 0 do not, 15 compared (135 runs), 0 differ
+# compilers/rust_probe.rust1.92: 539 functions, 40 qualify, 40 compile, 0 do not, 25 compared (239 runs), 0 differ
+# compilers/structs.clang15.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang16.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang17.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang18.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang19.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang20.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang21.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang22.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.clang23.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.gcc12.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.gcc13.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.gcc14.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.gcc15.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# compilers/structs.gcc16.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
 # cpp/rtti.debug.dll: 49 functions, 11 qualify, 11 compile, 0 do not, 7 compared (84 runs), 0 differ
 # cpp/rtti.debug.dylib: 51 functions, 9 qualify, 9 compile, 0 do not, 6 compared (72 runs), 0 differ
 # cpp/rtti.debug.elf: 44 functions, 6 qualify, 6 compile, 0 do not, 4 compared (48 runs), 0 differ
@@ -91,10 +165,11 @@
 # cpp_virtual_x64_stripped.elf: 18 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
 # frame_bounds_a64.o: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # frame_bounds_x64.o: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
-# go_probe: 1287 functions, 49 qualify, 49 compile, 0 do not, 41 compared (476 runs), 0 differ
-# go_probe_arm64: 1271 functions, 41 qualify, 41 compile, 0 do not, 34 compared (399 runs), 0 differ
-# go_stripped: 1285 functions, 48 qualify, 48 compile, 0 do not, 40 compared (468 runs), 0 differ
-# go_stripped_arm64: 1269 functions, 40 qualify, 40 compile, 0 do not, 33 compared (391 runs), 0 differ
+# go_probe: 1287 functions, 78 qualify, 78 compile, 0 do not, 67 compared (777 runs), 0 differ
+# go_probe_arm64: 1271 functions, 51 qualify, 51 compile, 0 do not, 43 compared (507 runs), 0 differ
+# go_probe_arm64_1_27: 1447 functions, 55 qualify, 55 compile, 0 do not, 43 compared (492 runs), 0 differ
+# go_stripped: 1285 functions, 77 qualify, 77 compile, 0 do not, 66 compared (769 runs), 0 differ
+# go_stripped_arm64: 1269 functions, 50 qualify, 50 compile, 0 do not, 42 compared (499 runs), 0 differ
 # l2_loop_a64.o: 4 functions, 4 qualify, 4 compile, 0 do not, 3 compared (26 runs), 0 differ
 # l2_loop_x64.o: 4 functions, 4 qualify, 4 compile, 0 do not, 3 compared (26 runs), 0 differ
 # l4_memory_a64.o: 4 functions, 4 qualify, 4 compile, 0 do not, 2 compared (22 runs), 0 differ
@@ -235,6 +310,37 @@
 # metrics/windows.win64.O0.stripped.dll: 7 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
 # metrics/windows.win64.O2.debug.dll: 7 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # metrics/windows.win64.O2.stripped.dll: 7 functions, 3 qualify, 3 compile, 0 do not, 3 compared (36 runs), 0 differ
+# mips32/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# mips32/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# mips32/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 1 compared (5 runs), 0 differ
+# mips32/control.O0.elf: 7 functions, 6 qualify, 6 compile, 0 do not, 6 compared (63 runs), 0 differ
+# mips32/control.O2.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# mips32/control.O2.nodebug.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (34 runs), 0 differ
+# mips32/frame_bounds.O2.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
+# mips32/frame_bounds.O2.nodebug.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 0 compared (0 runs), 0 differ
+# mips32/instruction_addresses.O0.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips32/instruction_addresses.O2.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# mips32/instruction_addresses.O2.nodebug.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (14 runs), 0 differ
+# mips32/l2_loop.O0.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
+# mips32/l2_loop.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
+# mips32/l2_loop.O2.nodebug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (5 runs), 0 differ
+# mips32/l4_memory.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# mips32/l4_memory.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# mips32/l4_memory.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 1 compared (5 runs), 0 differ
+# mips32/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# mips32/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# mips32/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (10 runs), 0 differ
+# mips32/memory.O0.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (46 runs), 0 differ
+# mips32/memory.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# mips32/memory.O2.nodebug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 0 compared (0 runs), 0 differ
+# mips32/memory.O2.o: 8 functions, 3 qualify, 3 compile, 0 do not, 0 compared (0 runs), 0 differ
+# mips32/struct_arrays.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (30 runs), 0 differ
+# mips32/struct_arrays.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (30 runs), 0 differ
+# mips32/struct_arrays.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 2 compared (9 runs), 0 differ
+# mips32/structs.O0.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# mips32/structs.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# mips32/structs.O2.nodebug.elf: 8 functions, 4 qualify, 4 compile, 0 do not, 3 compared (10 runs), 0 differ
+# mips32/switch_value_table.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (11 runs), 0 differ
 # objc_arm64_O0: 9 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # objc_arm64_O0_stripped: 9 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # objc_arm64_O2: 9 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
@@ -245,12 +351,46 @@
 # objc_x86_64_O2_stripped: 8 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
 # pe64.exe: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # pe64.obj: 10 functions, 2 qualify, 2 compile, 0 do not, 1 compared (12 runs), 0 differ
-# rust_demo: 545 functions, 37 qualify, 37 compile, 0 do not, 20 compared (178 runs), 0 differ
-# rust_demo_arm64: 670 functions, 32 qualify, 32 compile, 0 do not, 22 compared (186 runs), 0 differ
-# rust_probe: 545 functions, 37 qualify, 37 compile, 0 do not, 20 compared (178 runs), 0 differ
-# rust_probe_arm64: 670 functions, 32 qualify, 32 compile, 0 do not, 22 compared (186 runs), 0 differ
-# rust_probe_arm64_stripped: 670 functions, 32 qualify, 32 compile, 0 do not, 22 compared (186 runs), 0 differ
-# rust_probe_stripped: 545 functions, 33 qualify, 33 compile, 0 do not, 19 compared (175 runs), 0 differ
+# riscv64/aggregate_abi.O2.nodebug.elf: 11 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/arith_mixed.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/arith_mixed.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/arith_mixed.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (20 runs), 0 differ
+# riscv64/calls.O2.nodebug.elf: 11 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
+# riscv64/calls.O2.o: 11 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
+# riscv64/control.O0.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# riscv64/control.O2.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (54 runs), 0 differ
+# riscv64/control.O2.nodebug.elf: 7 functions, 5 qualify, 5 compile, 0 do not, 5 compared (42 runs), 0 differ
+# riscv64/frame_bounds.O0.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/frame_bounds.O2.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/frame_bounds.O2.nodebug.elf: 1 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
+# riscv64/imports.O2.stripped.so: 9 functions, 2 qualify, 2 compile, 0 do not, 0 compared (0 runs), 0 differ
+# riscv64/instruction_addresses.O0.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/instruction_addresses.O2.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/instruction_addresses.O2.nodebug.elf: 5 functions, 2 qualify, 2 compile, 0 do not, 2 compared (24 runs), 0 differ
+# riscv64/l2_loop.O0.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
+# riscv64/l2_loop.O2.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (10 runs), 0 differ
+# riscv64/l2_loop.O2.nodebug.elf: 4 functions, 1 qualify, 1 compile, 0 do not, 1 compared (8 runs), 0 differ
+# riscv64/l4_memory.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/l4_memory.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/l4_memory.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (20 runs), 0 differ
+# riscv64/loops.O0.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/loops.O2.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (22 runs), 0 differ
+# riscv64/loops.O2.nodebug.elf: 4 functions, 2 qualify, 2 compile, 0 do not, 2 compared (20 runs), 0 differ
+# riscv64/memory.O0.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (46 runs), 0 differ
+# riscv64/memory.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# riscv64/memory.O2.nodebug.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (29 runs), 0 differ
+# riscv64/struct_arrays.O0.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (23 runs), 0 differ
+# riscv64/struct_arrays.O2.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (23 runs), 0 differ
+# riscv64/struct_arrays.O2.nodebug.elf: 3 functions, 3 qualify, 3 compile, 0 do not, 3 compared (21 runs), 0 differ
+# riscv64/structs.O0.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# riscv64/structs.O2.elf: 8 functions, 3 qualify, 3 compile, 0 do not, 3 compared (34 runs), 0 differ
+# riscv64/structs.O2.nodebug.elf: 8 functions, 5 qualify, 5 compile, 0 do not, 5 compared (56 runs), 0 differ
+# rust_demo: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
+# rust_demo_arm64: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
+# rust_probe: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
+# rust_probe_arm64: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
+# rust_probe_arm64_stripped: 670 functions, 36 qualify, 36 compile, 0 do not, 26 compared (229 runs), 0 differ
+# rust_probe_stripped: 545 functions, 37 qualify, 37 compile, 0 do not, 22 compared (211 runs), 0 differ
 # seh.O0.dll: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # seh.O2.dll: 10 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
 # seh_cpp.O0.dll: 3 functions, 1 qualify, 1 compile, 0 do not, 1 compared (12 runs), 0 differ
