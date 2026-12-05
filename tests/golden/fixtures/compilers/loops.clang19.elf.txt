@@ -1,0 +1,160 @@
+# compilers/loops.clang19.elf: elf x86_64 no entry, 4 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x201190 33 count_bits symtab,dwarf,unwind
+0x2011c0 26 sum_until symtab,dwarf,unwind
+0x2011e0 40 sum_till_neg symtab,dwarf,unwind
+0x201210 44 sum_until_zero symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x201190 count_bits
+-- decompile
+/* vlk pseudo-C: count_bits @ 0x201190 */
+int count_bits(unsigned int x) {
+    uint32_t v4;
+
+    int32_t v1 = 0;
+    if (x == 0) {
+        return 0;
+    }
+    uint32_t v2 = x;
+    do {
+        v1 += (x & 0x1);
+        v2 >>= 1;
+        v4 = x;
+        x = v2;
+    } while (v4 > 1);
+    return v1;
+}
+-- signature
+int (unsigned int x)
+-- references
+
+-- ir
+fn count_bits @ 0x201190 (size 33)
+  blk0 @ 0x201190:
+    v1 = #0x0
+    brif eq edi, #0x0 -> 0x2011b0
+  blk1 @ 0x201196:
+    v2 = edi
+  blk2 @ 0x2011a0:
+    v1 = (((v1 & #0xffffffff) + (edi & #0x1)) & #0xffffffff)
+    v2 = (v2 >> #0x1)
+    v4 = edi
+    edi = v2
+    brif hi v4, #0x1 -> 0x2011a0
+  blk3 @ 0x2011b0:
+    ret v1
+-- card
+{"addr":"0x201190","approxTokens":174,"blocks":4,"hardReasons":[],"name":"count_bits","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":33,"unsupported":0}
+
+== 0x2011c0 sum_until
+-- decompile
+/* vlk pseudo-C: sum_until @ 0x2011c0 */
+int sum_until(int limit) {
+    if (limit <= 0) {
+        return 0;
+    }
+    return ((uint64_t)((uint32_t)limit - 2) * ((uint32_t)limit - 1) >> 1) + (uint32_t)limit * 2 - 1;
+}
+-- signature
+int (int limit)
+-- references
+
+-- ir
+fn sum_until @ 0x2011c0 (size 26)
+  blk0 @ 0x2011c0:
+    brif le (rdi & #0xffffffff), #0x0 -> 0x2011d7
+  blk1 @ 0x2011c4:
+    ret (((((((rdi + #0xfffffffffffffffe) & #0xffffffff) * ((rdi + #0xffffffffffffffff) & #0xffffffff)) >> #0x1) + (rdi * #0x2)) - #0x1) & #0xffffffff)
+  blk2 @ 0x2011d7:
+    ret #0x0
+-- card
+{"addr":"0x2011c0","approxTokens":150,"blocks":3,"hardReasons":[],"name":"sum_until","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":26,"unsupported":0}
+
+== 0x2011e0 sum_till_neg
+-- decompile
+/* vlk pseudo-C: sum_till_neg @ 0x2011e0 */
+int sum_till_neg(int *p, int n) {
+    int32_t v4;
+    int32_t v5;
+
+    int64_t v1 = 0;
+    uint32_t v2 = (n <= 0 ? 0 : n);
+    int32_t v3 = 0;
+    do {
+        v4 = v3;
+        if (v2 == v1) {
+            break;
+        }
+        v5 = p[v1];
+        v3 = (uint32_t)v5 + v4;
+        v1 = (uint64_t)v1 + 1;
+    } while (v5 >= 0);
+    return v4;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn sum_till_neg @ 0x2011e0 (size 40)
+  blk0 @ 0x2011e0:
+    v1 = #0x0
+    v2 = (select le (rsi & #0xffffffff), #0x0 ? #0x0, (rsi & #0xffffffff) & #0xffffffff)
+    v3 = #0x0
+  blk1 @ 0x2011f0:
+    v4 = (v3 & #0xffffffff)
+    brif eq v2, v1 -> 0x201207
+  blk2 @ 0x2011f7:
+    v5 = load32((rdi + (v1 * #0x4)))
+    v3 = ((v5 + v4) & #0xffffffff)
+    v1 = (v1 + #0x1)
+    brif ge (v5 & #0xffffffff), #0x0 -> 0x2011f0
+  blk3 @ 0x201207:
+    ret v4
+-- card
+{"addr":"0x2011e0","approxTokens":180,"blocks":4,"hardReasons":[],"name":"sum_till_neg","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":40,"unsupported":0}
+
+== 0x201210 sum_until_zero
+-- decompile
+/* vlk pseudo-C: sum_until_zero @ 0x201210 */
+int sum_until_zero(int *p, int n) {
+    if (n <= 0) {
+        return 0;
+    }
+    int32_t v3 = 0;
+    for (int64_t i = 0; i < (uint32_t)n; i = (uint64_t)i + 1) {
+        int32_t v4 = p[i];
+        if (v4 == 0) {
+            break;
+        }
+        v3 = (uint32_t)v3 + (v4 <= 0 ? 0 : v4);
+    }
+    return v3;
+}
+-- signature
+int (int * p, int n)
+-- references
+
+-- ir
+fn sum_until_zero @ 0x201210 (size 44)
+  blk0 @ 0x201210:
+    brif le (rsi & #0xffffffff), #0x0 -> 0x201239
+  blk1 @ 0x201214:
+    v1 = (rsi & #0xffffffff)
+    v2 = #0x0
+    v3 = #0x0
+  blk2 @ 0x201220:
+    v4 = load32((rdi + (v2 * #0x4)))
+    brif eq v4, #0x0 -> 0x201238
+  blk3 @ 0x201229:
+    v3 = (((v3 & #0xffffffff) + select le v4, #0x0 ? #0x0, v4) & #0xffffffff)
+    v2 = (v2 + #0x1)
+    brif ne v1, v2 -> 0x201220
+  blk4 @ 0x201238:
+    ret v3
+  blk5 @ 0x201239:
+    ret #0x0
+-- card
+{"addr":"0x201210","approxTokens":192,"blocks":6,"hardReasons":[],"name":"sum_until_zero","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":44,"unsupported":0}

@@ -1,0 +1,171 @@
+# compilers/float.clang20.elf: elf x86_64 no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x2011b0 161 average symtab,dwarf,unwind
+0x201260 13 lerp symtab,dwarf,unwind
+0x201270 5 truncate_to_int symtab,dwarf,unwind
+0x201280 9 widen symtab,dwarf,unwind
+0x201290 22 compare_doubles symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x2011b0 average
+-- decompile
+/* vlk pseudo-C: average @ 0x2011b0 */
+double average(double *values, int n) {
+    int64_t i;
+
+    double v2 = 0.0;
+    if (n > 0) {
+        uint32_t v3 = n;
+        uint8_t v4 = v3 & 0x7;
+        if ((uint32_t)n >= 8) {
+            v3 &= 0x7ffffff8;
+            i = 0;
+            do {
+                v2 = v2 + values[i];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 1)];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 2)];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 3)];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 4)];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 5)];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 6)];
+                v2 = v2 + values[(int64_t)((uint64_t)i + 7)];
+                i = (uint64_t)i + 8;
+            } while (v3 != i);
+        } else {
+            i = 0;
+        }
+        if (v4 != 0) {
+            double *v14 = values + i;
+            int64_t i_2 = 0;
+            do {
+                v2 = v2 + v14[i_2];
+                i_2 = (uint64_t)i_2 + 1;
+            } while (v4 != i_2);
+        }
+    }
+    if (n <= 0) {
+        return 0.0;
+    }
+    return v2 / n;
+}
+-- signature
+double (double * values, int n)
+-- references
+
+-- ir
+fn average @ 0x2011b0 (size 161)
+  blk0 @ 0x2011b0:
+    v1 = #0x0
+    v2 = #0x0
+    brif le esi, #0x0 -> 0x20123d
+  blk1 @ 0x2011c0:
+    v3 = esi
+    v4 = (v3 & #0x7)
+    brif cs esi, #0x8 -> 0x2011d0
+  blk2 @ 0x2011cc:
+    v5 = #0x0
+    br 0x201218
+  blk3 @ 0x2011d0:
+    v3 = (v3 & #0x7ffffff8)
+    v5 = #0x0
+  blk4 @ 0x2011e0:
+    v2 = fadd.d(v2, load64((rdi + (v5 * #0x8))))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x8)))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x10)))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x18)))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x20)))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x28)))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x30)))
+    v2 = fadd.d(v2, load64(((rdi + (v5 * #0x8)) + #0x38)))
+    v5 = (v5 + #0x8)
+    brif ne v3, v5 -> 0x2011e0
+  blk5 @ 0x201218:
+    brif eq v4, #0x0 -> 0x20123d
+  blk6 @ 0x20121d:
+    v14 = (rdi + (v5 * #0x8))
+    v15 = #0x0
+  blk7 @ 0x201230:
+    v2 = fadd.d(v2, load64((v14 + (v15 * #0x8))))
+    v15 = (v15 + #0x1)
+    brif ne v4, v15 -> 0x201230
+  blk8 @ 0x20123d:
+    brif le esi, #0x0 -> 0x201250
+  blk9 @ 0x201241:
+    v1 = fdiv.d(v2, s32tof.d(esi))
+  blk10 @ 0x201250:
+    ret v1
+-- card
+{"addr":"0x2011b0","approxTokens":162,"blocks":11,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":161,"unsupported":0}
+
+== 0x201260 lerp
+-- decompile
+/* vlk pseudo-C: lerp @ 0x201260 */
+float lerp(float a, float b, float t) {
+    return a + (b - a) * t;
+}
+-- signature
+float (float a, float b, float t)
+-- references
+
+-- ir
+fn lerp @ 0x201260 (size 13)
+  blk0 @ 0x201260:
+    ret fadd.s((xmm0 & #0xffffffff), (fmul.s(fsub.s((xmm1 & #0xffffffff), (xmm0 & #0xffffffff)), (uint32_t)xmm2) & #0xffffffff))
+-- card
+{"addr":"0x201260","approxTokens":120,"blocks":1,"hardReasons":[],"name":"lerp","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":13,"unsupported":0}
+
+== 0x201270 truncate_to_int
+-- decompile
+/* vlk pseudo-C: truncate_to_int @ 0x201270 */
+int truncate_to_int(double x) {
+    return (int32_t)x;
+}
+-- signature
+int (double x)
+-- references
+
+-- ir
+fn truncate_to_int @ 0x201270 (size 5)
+  blk0 @ 0x201270:
+    ret f.dtos32(xmm0)
+-- card
+{"addr":"0x201270","approxTokens":108,"blocks":1,"hardReasons":[],"name":"truncate_to_int","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":5,"unsupported":0}
+
+== 0x201280 widen
+-- decompile
+/* vlk pseudo-C: widen @ 0x201280 */
+double widen(float x) {
+    double v1 = x;
+    return v1 + v1;
+}
+-- signature
+double (float x)
+-- references
+
+-- ir
+fn widen @ 0x201280 (size 9)
+  blk0 @ 0x201280:
+    v1 = f.stof.d((xmm0 & #0xffffffff))
+    ret fadd.d(v1, v1)
+-- card
+{"addr":"0x201280","approxTokens":114,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":9,"unsupported":0}
+
+== 0x201290 compare_doubles
+-- decompile
+/* vlk pseudo-C: compare_doubles @ 0x201290 */
+int compare_doubles(double a, double b) {
+    int32_t v1 = b < a;
+    return (!(a < b) ? v1 : 0xffffffff);
+}
+-- signature
+int (double a, double b)
+-- references
+
+-- ir
+fn compare_doubles @ 0x201290 (size 22)
+  blk0 @ 0x201290:
+    v1 = (select ne flt.d(xmm1, xmm0), #0x0 ? #0x1, #0x0 & #0xff)
+    ret (select eq flt.d(xmm0, xmm1), #0x0 ? (v1 & #0xffffffff), #0xffffffff & #0xffffffff)
+-- card
+{"addr":"0x201290","approxTokens":138,"blocks":1,"hardReasons":[],"name":"compare_doubles","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":22,"unsupported":0}

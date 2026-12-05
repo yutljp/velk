@@ -1,0 +1,205 @@
+# compilers/integers.gcc15.elf: elf x86_64 no entry, 10 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x201240 4 narrow_add symtab,dwarf,unwind
+0x201250 6 widen_mul symtab,dwarf,unwind
+0x201260 9 mixed_sign symtab,dwarf,unwind
+0x201270 13 in_range symtab,dwarf,unwind
+0x201280 7 rotate_left symtab,dwarf,unwind
+0x201290 29 popcount symtab,dwarf,unwind
+0x2012b0 5 byte_swap symtab,dwarf,unwind
+0x2012c0 13 min3 symtab,dwarf,unwind
+0x2012d0 11 labs_value symtab,dwarf,unwind
+0x2012e0 10 mul_high symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x201240 narrow_add
+-- decompile
+/* vlk pseudo-C: narrow_add @ 0x201240 */
+signed char narrow_add(signed char a, signed char b) {
+    return b + a;
+}
+-- signature
+signed char (signed char a, signed char b)
+-- references
+
+-- ir
+fn narrow_add @ 0x201240 (size 4)
+  blk0 @ 0x201240:
+    ret ((rsi + rdi) & #0xffffffff)
+-- card
+{"addr":"0x201240","approxTokens":108,"blocks":1,"hardReasons":[],"name":"narrow_add","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":4,"unsupported":0}
+
+== 0x201250 widen_mul
+-- decompile
+/* vlk pseudo-C: widen_mul @ 0x201250 */
+short unsigned int widen_mul(unsigned char a, unsigned char b) {
+    return a * b;
+}
+-- signature
+short unsigned int (unsigned char a, unsigned char b)
+-- references
+
+-- ir
+fn widen_mul @ 0x201250 (size 6)
+  blk0 @ 0x201250:
+    ret (((edi & #0xff) * (rsi & #0xff)) & #0xffff)
+-- card
+{"addr":"0x201250","approxTokens":114,"blocks":1,"hardReasons":[],"name":"widen_mul","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":6,"unsupported":0}
+
+== 0x201260 mixed_sign
+-- decompile
+/* vlk pseudo-C: mixed_sign @ 0x201260 */
+long long int mixed_sign(int a, unsigned int b) {
+    return (int64_t)a - b;
+}
+-- signature
+long long int (int a, unsigned int b)
+-- references
+
+-- ir
+fn mixed_sign @ 0x201260 (size 9)
+  blk0 @ 0x201260:
+    ret (sext32(edi) - (rsi & #0xffffffff))
+-- card
+{"addr":"0x201260","approxTokens":120,"blocks":1,"hardReasons":[],"name":"mixed_sign","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":9,"unsupported":0}
+
+== 0x201270 in_range
+-- decompile
+/* vlk pseudo-C: in_range @ 0x201270 */
+_Bool in_range(int x, int lo, int hi) {
+    uint64_t v1;
+
+    return (v1 & 0xffffffffffffff00 | (x >= lo)) & (hi & 0xffffffffffffff00 | (x <= hi));
+}
+-- signature
+_Bool (int x, int lo, int hi)
+-- references
+
+-- ir
+fn in_range @ 0x201270 (size 13)
+  blk0 @ 0x201270:
+    ret ((((rax & #0xffffffffffffff00) | (select ge edi, esi ? #0x1, #0x0 & #0xff)) & ((rdx & #0xffffffffffffff00) | (select le edi, (rdx & #0xffffffff) ? #0x1, #0x0 & #0xff))) & #0xffffffff)
+-- card
+{"addr":"0x201270","approxTokens":132,"blocks":1,"hardReasons":[],"name":"in_range","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":13,"unsupported":0}
+
+== 0x201280 rotate_left
+-- decompile
+/* vlk pseudo-C: rotate_left @ 0x201280 */
+unsigned int rotate_left(unsigned int x, unsigned int k) {
+    uint8_t t1 = k & 0x1f;
+    return x << t1 | x >> (32 - t1 & 0x1f);
+}
+-- signature
+unsigned int (unsigned int x, unsigned int k)
+-- references
+
+-- ir
+fn rotate_left @ 0x201280 (size 7)
+  blk0 @ 0x201280:
+    t1 = (esi & #0x1f)
+    ret (((edi << t1) | (edi >> ((#0x20 - t1) & #0x1f))) & #0xffffffff)
+-- card
+{"addr":"0x201280","approxTokens":120,"blocks":1,"hardReasons":[],"name":"rotate_left","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":7,"unsupported":0}
+
+== 0x201290 popcount
+-- decompile
+/* vlk pseudo-C: popcount @ 0x201290 */
+int popcount(unsigned int x) {
+    int32_t v1 = 0;
+    if (x == 0) {
+        return 0;
+    }
+    do {
+        v1 = (uint32_t)v1 + 1;
+        x &= x - 1;
+    } while (x != 0);
+    return v1;
+}
+-- signature
+int (unsigned int x)
+-- references
+
+-- ir
+fn popcount @ 0x201290 (size 29)
+  blk0 @ 0x201290:
+    v1 = #0x0
+    brif eq (rdi & #0xffffffff), #0x0 -> 0x2012aa
+  blk1 @ 0x2012a0:
+    v1 = (((v1 & #0xffffffff) + #0x1) & #0xffffffff)
+    rdi = (((rdi & #0xffffffff) & ((rdi + #0xffffffffffffffff) & #0xffffffff)) & #0xffffffff)
+    brif ne edi, #0x0 -> 0x2012a0
+  blk2 @ 0x2012aa:
+    ret (v1 & #0xffffffff)
+-- card
+{"addr":"0x201290","approxTokens":156,"blocks":3,"hardReasons":[],"name":"popcount","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":29,"unsupported":0}
+
+== 0x2012b0 byte_swap
+-- decompile
+/* vlk pseudo-C: byte_swap @ 0x2012b0 */
+unsigned int byte_swap(unsigned int x) {
+    return x << 24 | (x >> 8 & 0xff) << 16 | (x >> 16 & 0xff) << 8 | x >> 24;
+}
+-- signature
+unsigned int (unsigned int x)
+-- references
+
+-- ir
+fn byte_swap @ 0x2012b0 (size 5)
+  blk0 @ 0x2012b0:
+    ret (((((edi & #0xff) << #0x18) | (((edi >> #0x8) & #0xff) << #0x10)) | (((edi >> #0x10) & #0xff) << #0x8)) | ((edi >> #0x18) & #0xff))
+-- card
+{"addr":"0x2012b0","approxTokens":114,"blocks":1,"hardReasons":[],"name":"byte_swap","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":5,"unsupported":0}
+
+== 0x2012c0 min3
+-- decompile
+/* vlk pseudo-C: min3 @ 0x2012c0 */
+int min3(int a, int b, int c) {
+    int32_t v1 = (a > c ? c : a);
+    return (v1 <= b ? v1 : b);
+}
+-- signature
+int (int a, int b, int c)
+-- references
+
+-- ir
+fn min3 @ 0x2012c0 (size 13)
+  blk0 @ 0x2012c0:
+    v1 = select gt edi, edx ? edx, edi
+    ret select le v1, esi ? v1, esi
+-- card
+{"addr":"0x2012c0","approxTokens":132,"blocks":1,"hardReasons":[],"name":"min3","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":13,"unsupported":0}
+
+== 0x2012d0 labs_value
+-- decompile
+/* vlk pseudo-C: labs_value @ 0x2012d0 */
+long int labs_value(long int x) {
+    return ((int64_t)-(uint64_t)x < 0 ? x : (int64_t)-(uint64_t)x);
+}
+-- signature
+long int (long int x)
+-- references
+
+-- ir
+fn labs_value @ 0x2012d0 (size 11)
+  blk0 @ 0x2012d0:
+    ret select lt (#0x0 - rdi), #0x0 ? rdi, (#0x0 - rdi)
+-- card
+{"addr":"0x2012d0","approxTokens":120,"blocks":1,"hardReasons":[],"name":"labs_value","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":11,"unsupported":0}
+
+== 0x2012e0 mul_high
+-- decompile
+/* vlk pseudo-C: mul_high @ 0x2012e0 */
+long long unsigned int mul_high(long long unsigned int a, long long unsigned int b) {
+    return ((unsigned __int128)a * b) >> 64;
+}
+-- signature
+long long unsigned int (long long unsigned int a, long long unsigned int b)
+-- references
+
+-- ir
+fn mul_high @ 0x2012e0 (size 10)
+  blk0 @ 0x2012e0:
+    ret (rdi hi128 rsi)
+-- card
+{"addr":"0x2012e0","approxTokens":120,"blocks":1,"hardReasons":[],"name":"mul_high","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":10,"unsupported":0}

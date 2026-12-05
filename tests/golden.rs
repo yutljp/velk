@@ -642,7 +642,7 @@ fn is_register(word: &str) -> bool {
 /// Go and Rust executables carry thousands of runtime functions; the test
 /// program's functions and selected runtime examples are recorded in full.
 fn recorded(fixture: &Path, function: &Function) -> bool {
-    let name = fixture.to_string_lossy();
+    let name = fixture.file_name().unwrap_or_default().to_string_lossy();
     let symbol = function.name.as_deref().unwrap_or("");
     if name.starts_with("go_") {
         symbol.starts_with("main.") || symbol == "runtime.printstring"

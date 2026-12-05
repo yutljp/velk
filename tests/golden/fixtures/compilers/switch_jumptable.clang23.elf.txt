@@ -1,0 +1,193 @@
+# compilers/switch_jumptable.clang23.elf: elf x86_64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x2011e0 518 d7 symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t g; /* address: 0x2023e8 */
+/* end vlk prelude */
+
+== 0x2011e0 d7
+-- decompile
+/* vlk pseudo-C: d7 @ 0x2011e0 */
+/* ref: 0x2023e8 .bss */
+int d7(int x) {
+    int32_t v1;
+
+    if ((uint32_t)x > 9) {
+        v1 = -1;
+    } else {
+        switch (x) {
+        case 0:
+            v1 = g;
+            break;
+        case 1:
+            g = g;
+            v1 = g + 1;
+            break;
+        case 2:
+            g = g;
+            g += 1;
+            v1 = g + 2;
+            break;
+        case 3:
+            g = g;
+            g += 1;
+            g += 2;
+            v1 = g + 3;
+            break;
+        case 4:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            v1 = g + 4;
+            break;
+        case 5:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            v1 = g + 5;
+            break;
+        case 6:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            v1 = g + 6;
+            break;
+        case 7:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            g += 6;
+            v1 = g + 7;
+            break;
+        case 8:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            g += 6;
+            g += 7;
+            v1 = g + 8;
+            break;
+        case 9:
+            g = g;
+            g += 1;
+            g += 2;
+            g += 3;
+            g += 4;
+            g += 5;
+            g += 6;
+            g += 7;
+            g += 8;
+            v1 = g + 9;
+            break;
+        default:
+            __builtin_unreachable();
+        }
+    }
+    g = v1;
+    return g;
+}
+-- signature
+int (int x)
+-- references
+0x2023e8 .bss
+-- ir
+fn d7 @ 0x2011e0 (size 518)
+  blk0 @ 0x2011e0:
+    brif hi edi, #0x9 -> 0x20138d
+  blk1 @ 0x2011e9:
+    switch edi [0->0x2011f2, 1->0x201306, 2->0x20127c, 3->0x20129c, 4->0x2011fd, 5->0x20131f, 6->0x201354, 7->0x2012c3, 8->0x201394, 9->0x20122b] default <none>
+  blk2 @ 0x2011f2:
+    v1 = load32(#0x2023e8)
+    br 0x2013d9
+  blk3 @ 0x2011fd:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x3), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x4) & #0xffffffff)
+    br 0x2013d9
+  blk4 @ 0x20122b:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x3), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x4), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x5), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x6), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x7), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x8), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x9) & #0xffffffff)
+    br 0x2013d9
+  blk5 @ 0x20127c:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x2) & #0xffffffff)
+    br 0x2013d9
+  blk6 @ 0x20129c:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x3) & #0xffffffff)
+    br 0x2013d9
+  blk7 @ 0x2012c3:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x3), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x4), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x5), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x6), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x7) & #0xffffffff)
+    br 0x2013d9
+  blk8 @ 0x201306:
+    store32(load32(#0x2023e8), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x1) & #0xffffffff)
+    br 0x2013d9
+  blk9 @ 0x20131f:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x3), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x4), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x5) & #0xffffffff)
+    br 0x2013d9
+  blk10 @ 0x201354:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x3), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x4), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x5), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x6) & #0xffffffff)
+    br 0x2013d9
+  blk11 @ 0x20138d:
+    v1 = #0xffffffff
+    br 0x2013d9
+  blk12 @ 0x201394:
+    store32(load32(#0x2023e8), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x1), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x2), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x3), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x4), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x5), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x6), #0x2023e8)
+    store32((load32(#0x2023e8) + #0x7), #0x2023e8)
+    v1 = ((load32(#0x2023e8) + #0x8) & #0xffffffff)
+  blk13 @ 0x2013d9:
+    store32(v1, #0x2023e8)
+    ret load32(#0x2023e8)
+-- card
+{"addr":"0x2011e0","approxTokens":132,"blocks":14,"hardReasons":[],"name":"d7","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":518,"unsupported":0}

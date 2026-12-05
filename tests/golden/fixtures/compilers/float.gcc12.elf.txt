@@ -1,0 +1,124 @@
+# compilers/float.gcc12.elf: elf x86_64 no entry, 5 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x2011e0 53 average symtab,dwarf,unwind
+0x201220 13 lerp symtab,dwarf,unwind
+0x201230 5 truncate_to_int symtab,dwarf,unwind
+0x201240 9 widen symtab,dwarf,unwind
+0x201250 21 compare_doubles symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+/* end vlk prelude */
+
+== 0x2011e0 average
+-- decompile
+/* vlk pseudo-C: average @ 0x2011e0 */
+double average(double *values, int n) {
+    if (n <= 0) {
+        return 0.0;
+    }
+    double v1 = 0.0;
+    uint64_t v2 = (uintptr_t)(values + n);
+    do {
+        v1 = v1 + *values;
+        ++values;
+    } while ((uintptr_t)values != v2);
+    return v1 / n;
+}
+-- signature
+double (double * values, int n)
+-- references
+
+-- ir
+fn average @ 0x2011e0 (size 53)
+  blk0 @ 0x2011e0:
+    brif le esi, #0x0 -> 0x201210
+  blk1 @ 0x2011e4:
+    v1 = #0x0
+    v2 = (rdi + (sext32(esi) * #0x8))
+  blk2 @ 0x2011f0:
+    v1 = fadd.d(v1, load64(rdi))
+    rdi = (rdi + #0x8)
+    brif ne rdi, v2 -> 0x2011f0
+  blk3 @ 0x2011fd:
+    ret fdiv.d(v1, s32tof.d(esi))
+  blk4 @ 0x201210:
+    ret #0x0
+-- card
+{"addr":"0x2011e0","approxTokens":180,"blocks":5,"hardReasons":[],"name":"average","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":53,"unsupported":0}
+
+== 0x201220 lerp
+-- decompile
+/* vlk pseudo-C: lerp @ 0x201220 */
+float lerp(float a, float b, float t) {
+    return a + (b - a) * t;
+}
+-- signature
+float (float a, float b, float t)
+-- references
+
+-- ir
+fn lerp @ 0x201220 (size 13)
+  blk0 @ 0x201220:
+    ret fadd.s((xmm0 & #0xffffffff), (fmul.s(fsub.s((xmm1 & #0xffffffff), (xmm0 & #0xffffffff)), (uint32_t)xmm2) & #0xffffffff))
+-- card
+{"addr":"0x201220","approxTokens":120,"blocks":1,"hardReasons":[],"name":"lerp","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":13,"unsupported":0}
+
+== 0x201230 truncate_to_int
+-- decompile
+/* vlk pseudo-C: truncate_to_int @ 0x201230 */
+int truncate_to_int(double x) {
+    return (int32_t)x;
+}
+-- signature
+int (double x)
+-- references
+
+-- ir
+fn truncate_to_int @ 0x201230 (size 5)
+  blk0 @ 0x201230:
+    ret f.dtos32(xmm0)
+-- card
+{"addr":"0x201230","approxTokens":108,"blocks":1,"hardReasons":[],"name":"truncate_to_int","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":5,"unsupported":0}
+
+== 0x201240 widen
+-- decompile
+/* vlk pseudo-C: widen @ 0x201240 */
+double widen(float x) {
+    double v1 = x;
+    return v1 + v1;
+}
+-- signature
+double (float x)
+-- references
+
+-- ir
+fn widen @ 0x201240 (size 9)
+  blk0 @ 0x201240:
+    v1 = f.stof.d((xmm0 & #0xffffffff))
+    ret fadd.d(v1, v1)
+-- card
+{"addr":"0x201240","approxTokens":114,"blocks":1,"hardReasons":[],"name":"widen","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":9,"unsupported":0}
+
+== 0x201250 compare_doubles
+-- decompile
+/* vlk pseudo-C: compare_doubles @ 0x201250 */
+int compare_doubles(double a, double b) {
+    if (a < b) {
+        return -1;
+    }
+    return b < a;
+}
+-- signature
+int (double a, double b)
+-- references
+
+-- ir
+fn compare_doubles @ 0x201250 (size 21)
+  blk0 @ 0x201250:
+    v1 = #0xffffffff
+    brif ne flt.d(xmm0, xmm1), #0x0 -> 0x201264
+  blk1 @ 0x20125b:
+    v1 = (select ne flt.d(xmm1, xmm0), #0x0 ? #0x1, #0x0 & #0xff)
+  blk2 @ 0x201264:
+    ret v1
+-- card
+{"addr":"0x201250","approxTokens":138,"blocks":3,"hardReasons":[],"name":"compare_doubles","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":21,"unsupported":0}

@@ -1,0 +1,1332 @@
+# compilers/go_probe.go1.20: elf x86_64 0x456ca0, 1062 functions, 0 lift failures, 1 unsupported, 56 gotos
+0x401000 96 internal/cpu.Initialize pclntab
+0x401060 1376 internal/cpu.processOptions pclntab
+0x4015c0 2176 internal/cpu.doinit pclntab
+0x401e40 32 internal/cpu.cpuid pclntab
+0x401e60 32 internal/cpu.xgetbv pclntab
+0x401e80 32 internal/cpu.getGOAMD64level pclntab
+0x401ea0 128 type:.eq.internal/cpu.option pclntab
+0x401f20 256 type:.eq.[...]internal/cpu.option pclntab
+0x402020 32 type:.eq.runtime/internal/atomic.Uint64 pclntab
+0x402040 32 type:.eq.runtime/internal/atomic.Int64 pclntab
+0x402060 128 runtime/internal/sys.OnesCount64 pclntab
+0x4020e0 32 type:.eq.runtime/internal/sys.NotInHeap pclntab
+0x402100 96 type:.eq.internal/abi.RegArgs pclntab
+0x402160 64 internal/bytealg.init.0 pclntab
+0x4021a0 320 memeqbody pclntab
+0x4022e0 32 runtime.memequal pclntab
+0x402300 32 runtime.memequal_varlen pclntab
+0x402320 288 indexbytebody pclntab
+0x402440 32 internal/bytealg.IndexByteString pclntab
+0x402460 160 runtime/internal/syscall.EpollWait pclntab
+0x402500 64 runtime/internal/syscall.Syscall6 pclntab
+0x402540 96 runtime.memhash128 pclntab
+0x4025a0 32 runtime.memequal0 pclntab
+0x4025c0 32 runtime.memequal8 pclntab
+0x4025e0 32 runtime.memequal16 pclntab
+0x402600 32 runtime.memequal32 pclntab
+0x402620 32 runtime.memequal64 pclntab
+0x402640 32 runtime.memequal128 pclntab
+0x402660 32 runtime.f32equal pclntab
+0x402680 32 runtime.f64equal pclntab
+0x4026a0 64 runtime.c64equal pclntab
+0x4026e0 64 runtime.c128equal pclntab
+0x402720 96 runtime.strequal pclntab
+0x402780 96 runtime.interequal pclntab
+0x4027e0 96 runtime.nilinterequal pclntab
+0x402840 224 runtime.efaceeq pclntab
+0x402920 224 runtime.ifaceeq pclntab
+0x402a00 192 runtime.alginit pclntab
+0x402ac0 96 runtime.init.0 pclntab
+0x402b20 416 runtime.(*mspan).setUserArenaChunkToFault pclntab
+0x402cc0 96 runtime.(*mspan).setUserArenaChunkToFault.func1 pclntab
+0x402d20 96 runtime.atomicwb pclntab
+0x402d80 64 runtime.atomicstorep pclntab
+0x402dc0 256 runtime.mmap pclntab
+0x402ec0 128 runtime.mmap.func1 pclntab
+0x402f40 192 runtime.munmap pclntab
+0x403000 96 runtime.munmap.func1 pclntab
+0x403060 352 runtime.sigaction pclntab
+0x4031c0 128 runtime.sigaction.func1 pclntab
+0x403240 256 runtime.cgocall pclntab
+0x403340 224 runtime.cgoIsGoPointer pclntab
+0x403420 256 runtime.cgoCheckWriteBarrier pclntab
+0x403520 160 runtime.cgoCheckWriteBarrier.func1 pclntab
+0x4035c0 160 runtime.cgoCheckMemmove pclntab
+0x403660 192 runtime.cgoCheckSliceCopy pclntab
+0x403720 544 runtime.cgoCheckTypedBlock pclntab
+0x403940 64 runtime.cgoCheckTypedBlock.func1 pclntab
+0x403980 224 runtime.cgoCheckBits pclntab
+0x403a60 544 runtime.cgoCheckUsingType pclntab
+0x403c80 480 runtime.makechan pclntab
+0x403e60 64 runtime.chansend1 pclntab
+0x403ea0 1632 runtime.chansend pclntab
+0x404500 64 runtime.chansend.func1 pclntab
+0x404540 320 runtime.send pclntab
+0x404680 128 runtime.sendDirect pclntab
+0x404700 128 runtime.recvDirect pclntab
+0x404780 1088 runtime.closechan pclntab
+0x404bc0 64 runtime.chanrecv1 pclntab
+0x404c00 1760 runtime.chanrecv pclntab
+0x4052e0 64 runtime.chanrecv.func1 pclntab
+0x405320 480 runtime.recv pclntab
+0x405500 96 runtime.chanparkcommit pclntab
+0x405560 96 runtime.init.1 pclntab
+0x4055c0 384 runtime.(*cpuProfile).add pclntab
+0x405740 288 runtime.(*cpuProfile).addNonGo pclntab
+0x405860 544 runtime.(*cpuProfile).addExtra pclntab
+0x405a80 224 runtime.debugCallCheck pclntab
+0x405b60 800 runtime.debugCallCheck.func1 pclntab
+0x405e80 224 runtime.debugCallWrap pclntab
+0x405f60 352 runtime.debugCallWrap.func1 pclntab
+0x4060c0 128 runtime.debugCallWrap1 pclntab
+0x406140 192 runtime.debugCallWrap2 pclntab
+0x406200 96 runtime.debugCallWrap2.func1 pclntab
+0x406260 320 runtime.gogetenv pclntab
+0x4063a0 960 runtime.(*TypeAssertionError).Error pclntab
+0x406760 96 runtime.errorString.Error pclntab
+0x4067c0 128 runtime.errorAddressString.Error pclntab
+0x406840 32 runtime.plainError.Error pclntab
+0x406860 1600 runtime.boundsError.Error pclntab
+0x406ea0 1408 runtime.printany pclntab
+0x407420 1856 runtime.printanycustomtype pclntab
+0x407b60 896 runtime.panicwrap pclntab
+0x407ee0 320 runtime.runExitHooks pclntab
+0x408020 512 runtime.memhashFallback pclntab
+0x408220 96 runtime.memhash32Fallback pclntab
+0x408280 96 runtime.memhash64Fallback pclntab
+0x4082e0 224 runtime.(*timeHistogram).record pclntab
+0x4083c0 768 runtime.getitab pclntab
+0x4086c0 96 runtime.(*itabTableType).find pclntab
+0x408720 320 runtime.itabAdd pclntab
+0x408860 96 runtime.(*itabTableType).add pclntab
+0x4088c0 1056 runtime.(*itab).init pclntab
+0x408ce0 224 runtime.itabsinit pclntab
+0x408dc0 224 runtime.panicdottypeE pclntab
+0x408ea0 128 runtime.convT pclntab
+0x408f20 128 runtime.convTnoptr pclntab
+0x408fa0 160 runtime.convTstring pclntab
+0x409040 160 runtime.assertE2I2 pclntab
+0x4090e0 128 runtime.iterate_itabs pclntab
+0x409160 64 runtime.unreachableMethod pclntab
+0x4091a0 352 runtime.(*lfstack).push pclntab
+0x409300 224 runtime.lfnodeValidate pclntab
+0x4093e0 64 runtime.lock pclntab
+0x409420 416 runtime.lock2 pclntab
+0x4095c0 64 runtime.unlock pclntab
+0x409600 192 runtime.unlock2 pclntab
+0x4096c0 160 runtime.notewakeup pclntab
+0x409760 256 runtime.notesleep pclntab
+0x409860 480 runtime.notetsleep_internal pclntab
+0x409a40 128 runtime.notetsleep pclntab
+0x409ac0 160 runtime.notetsleepg pclntab
+0x409b60 128 runtime.lockRank.String pclntab
+0x409be0 64 runtime.lockWithRank pclntab
+0x409c20 64 runtime.unlockWithRank pclntab
+0x409c60 800 runtime.mallocinit pclntab
+0x409f80 1856 runtime.(*mheap).sysAlloc pclntab
+0x40a6c0 288 runtime.sysReserveAligned pclntab
+0x40a7e0 544 runtime.(*mcache).nextFree pclntab
+0x40aa00 2144 runtime.mallocgc pclntab
+0x40b260 160 runtime.deductAssistCredit pclntab
+0x40b300 192 runtime.memclrNoHeapPointersChunked pclntab
+0x40b3c0 96 runtime.newobject pclntab
+0x40b420 192 runtime.newarray pclntab
+0x40b4e0 224 runtime.profilealloc pclntab
+0x40b5c0 352 runtime.fastexprand pclntab
+0x40b720 192 runtime.persistentalloc pclntab
+0x40b7e0 96 runtime.persistentalloc.func1 pclntab
+0x40b840 704 runtime.persistentalloc1 pclntab
+0x40bb00 256 runtime.(*linearAlloc).alloc pclntab
+0x40bc00 768 runtime.(*hmap).newoverflow pclntab
+0x40bf00 448 runtime.makemap pclntab
+0x40c0c0 608 runtime.makeBucketArray pclntab
+0x40c320 576 runtime.mapaccess2 pclntab
+0x40c560 1376 runtime.mapassign pclntab
+0x40cac0 544 runtime.hashGrow pclntab
+0x40cce0 160 runtime.growWork pclntab
+0x40cd80 1440 runtime.evacuate pclntab
+0x40d320 256 runtime.advanceEvacuationMark pclntab
+0x40d420 416 runtime.mapaccess1_fast32 pclntab
+0x40d5c0 416 runtime.mapaccess2_fast32 pclntab
+0x40d760 832 runtime.mapassign_fast32 pclntab
+0x40daa0 160 runtime.growWork_fast32 pclntab
+0x40db40 960 runtime.evacuate_fast32 pclntab
+0x40df00 160 runtime.typedmemmove pclntab
+0x40dfa0 224 runtime.typedslicecopy pclntab
+0x40e080 96 runtime.typedmemclr pclntab
+0x40e0e0 64 runtime.memclrHasPointers pclntab
+0x40e120 32 runtime.(*mspan).refillAllocCache pclntab
+0x40e140 352 runtime.(*mspan).nextFreeIndex pclntab
+0x40e2a0 576 runtime.badPointer pclntab
+0x40e4e0 320 runtime.findObject pclntab
+0x40e620 288 runtime.heapBitsForAddr pclntab
+0x40e740 96 runtime.heapBits.next pclntab
+0x40e7a0 768 runtime.bulkBarrierPreWrite pclntab
+0x40eaa0 320 runtime.bulkBarrierPreWriteSrcOnly pclntab
+0x40ebe0 416 runtime.bulkBarrierBitmap pclntab
+0x40ed80 576 runtime.typeBitsBulkBarrier pclntab
+0x40efc0 352 runtime.(*mspan).initHeapBits pclntab
+0x40f120 320 runtime.writeHeapBits.write pclntab
+0x40f260 160 runtime.writeHeapBits.pad pclntab
+0x40f300 480 runtime.writeHeapBits.flush pclntab
+0x40f4e0 1440 runtime.heapBitsSetType pclntab
+0x40fa80 224 runtime.progToPointerMask pclntab
+0x40fb60 1024 runtime.runGCProg pclntab
+0x40ff60 160 runtime.materializeGCProg pclntab
+0x410000 192 runtime.allocmcache pclntab
+0x4100c0 128 runtime.allocmcache.func1 pclntab
+0x410140 128 runtime.freemcache pclntab
+0x4101c0 160 runtime.freemcache.func1 pclntab
+0x410260 608 runtime.(*mcache).refill pclntab
+0x4104c0 448 runtime.(*mcache).allocLarge pclntab
+0x410680 512 runtime.(*mcache).releaseAll pclntab
+0x410880 224 runtime.(*mcache).prepareForSweep pclntab
+0x410960 864 runtime.(*mcentral).cacheSpan pclntab
+0x410cc0 256 runtime.(*mcentral).uncacheSpan pclntab
+0x410dc0 224 runtime.(*mcentral).grow pclntab
+0x410ea0 256 runtime.startCheckmarks pclntab
+0x410fa0 128 runtime.endCheckmarks pclntab
+0x411020 512 runtime.setCheckmark pclntab
+0x411220 96 runtime.sysAlloc pclntab
+0x411280 96 runtime.sysUnused pclntab
+0x4112e0 96 runtime.sysUsed pclntab
+0x411340 96 runtime.sysFree pclntab
+0x4113a0 128 runtime.sysFault pclntab
+0x411420 96 runtime.sysReserve pclntab
+0x411480 128 runtime.sysMap pclntab
+0x411500 224 runtime.sysAllocOS pclntab
+0x4115e0 640 runtime.sysUnusedOS pclntab
+0x411860 192 runtime.sysUsedOS pclntab
+0x411920 160 runtime.sysHugePageOS pclntab
+0x4119c0 320 runtime.sysMapOS pclntab
+0x411b00 640 runtime.queuefinalizer pclntab
+0x411d80 288 runtime.(*fixalloc).init pclntab
+0x411ea0 320 runtime.(*fixalloc).alloc pclntab
+0x411fe0 128 runtime.gcinit pclntab
+0x412060 256 runtime.gcenable pclntab
+0x412160 96 runtime.gcenable.func2 pclntab
+0x4121c0 96 runtime.gcenable.func1 pclntab
+0x412220 192 runtime.pollFractionalWorkerExit pclntab
+0x4122e0 288 runtime.gcTrigger.test pclntab
+0x412400 1440 runtime.gcStart pclntab
+0x4129a0 160 runtime.gcStart.func2 pclntab
+0x412a40 800 runtime.gcMarkDone pclntab
+0x412d60 192 runtime.gcMarkDone.func2 pclntab
+0x412e20 3456 runtime.gcMarkTermination pclntab
+0x413ba0 64 runtime.gcMarkTermination.func1 pclntab
+0x413be0 128 runtime.gcBgMarkStartWorkers pclntab
+0x413c60 1216 runtime.gcBgMarkWorker pclntab
+0x414120 416 runtime.gcBgMarkWorker.func2 pclntab
+0x4142c0 1152 runtime.gcMark pclntab
+0x414740 512 runtime.gcSweep pclntab
+0x414940 256 runtime.gcResetMarkState pclntab
+0x414a40 416 runtime.clearpools pclntab
+0x414be0 544 runtime.fmtNSAsMS pclntab
+0x414e00 192 runtime.(*gcCPULimiterState).startGCTransition pclntab
+0x414ec0 160 runtime.(*gcCPULimiterState).finishGCTransition pclntab
+0x414f60 160 runtime.(*gcCPULimiterState).update pclntab
+0x415000 512 runtime.(*gcCPULimiterState).updateLocked pclntab
+0x415200 160 runtime.(*gcCPULimiterState).accumulate pclntab
+0x4152a0 96 runtime.(*gcCPULimiterState).unlock pclntab
+0x415300 224 runtime.(*gcCPULimiterState).resetCapacity pclntab
+0x4153e0 160 runtime.(*limiterEvent).consume pclntab
+0x415480 416 runtime.(*limiterEvent).stop pclntab
+0x415620 512 runtime.gcMarkRootPrepare pclntab
+0x415820 224 runtime.gcMarkRootCheck pclntab
+0x415900 288 runtime.gcMarkRootCheck.func1 pclntab
+0x415a20 1088 runtime.markroot pclntab
+0x415e60 320 runtime.markroot.func1 pclntab
+0x415fa0 192 runtime.markrootBlock pclntab
+0x416060 288 runtime.markrootFreeGStacks pclntab
+0x416180 896 runtime.markrootSpans pclntab
+0x416500 736 runtime.gcAssistAlloc pclntab
+0x4167e0 64 runtime.gcAssistAlloc.func1 pclntab
+0x416820 928 runtime.gcAssistAlloc1 pclntab
+0x416bc0 128 runtime.gcWakeAllAssists pclntab
+0x416c40 320 runtime.gcParkAssist pclntab
+0x416d80 416 runtime.gcFlushBgCredit pclntab
+0x416f20 1856 runtime.scanstack pclntab
+0x417660 96 runtime.scanstack.func1 pclntab
+0x4176c0 608 runtime.scanframeworker pclntab
+0x417920 1056 runtime.gcDrain pclntab
+0x417d40 576 runtime.gcDrainN pclntab
+0x417f80 416 runtime.scanblock pclntab
+0x418120 704 runtime.scanobject pclntab
+0x4183e0 608 runtime.scanConservative pclntab
+0x418640 128 runtime.shade pclntab
+0x4186c0 768 runtime.greyobject pclntab
+0x4189c0 1056 runtime.gcDumpObject pclntab
+0x418de0 256 runtime.gcmarknewobject pclntab
+0x418ee0 192 runtime.gcMarkTinyAllocs pclntab
+0x418fa0 192 runtime.(*gcControllerState).init pclntab
+0x419060 800 runtime.(*gcControllerState).startCycle pclntab
+0x419380 480 runtime.(*gcControllerState).revise pclntab
+0x419560 1024 runtime.(*gcControllerState).endCycle pclntab
+0x419960 352 runtime.(*gcControllerState).enlistWorker pclntab
+0x419ac0 704 runtime.(*gcControllerState).findRunnableGCWorker pclntab
+0x419d80 192 runtime.(*gcControllerState).resetLive pclntab
+0x419e40 160 runtime.(*gcControllerState).markWorkerStop pclntab
+0x419ee0 192 runtime.(*gcControllerState).update pclntab
+0x419fa0 160 runtime.(*gcControllerState).heapGoalInternal pclntab
+0x41a040 160 runtime.(*gcControllerState).memoryLimitHeapGoal pclntab
+0x41a0e0 416 runtime.(*gcControllerState).trigger pclntab
+0x41a280 256 runtime.(*gcControllerState).commit pclntab
+0x41a380 128 runtime.readGOGC pclntab
+0x41a400 224 runtime.readGOMEMLIMIT pclntab
+0x41a4e0 224 runtime.(*gcControllerState).addIdleMarkWorker pclntab
+0x41a5c0 224 runtime.(*gcControllerState).removeIdleMarkWorker pclntab
+0x41a6a0 256 runtime.(*gcControllerState).setMaxIdleMarkWorkers pclntab
+0x41a7a0 160 runtime.gcControllerCommit pclntab
+0x41a840 416 runtime.gcPaceScavenger pclntab
+0x41a9e0 544 runtime.(*scavengerState).init pclntab
+0x41ac00 160 runtime.(*scavengerState).park pclntab
+0x41aca0 160 runtime.(*scavengerState).wake pclntab
+0x41ad40 640 runtime.(*scavengerState).sleep pclntab
+0x41afc0 96 runtime.(*scavengerState).controllerFailed pclntab
+0x41b020 448 runtime.(*scavengerState).run pclntab
+0x41b1e0 160 runtime.bgscavenge pclntab
+0x41b280 320 runtime.(*pageAlloc).scavenge pclntab
+0x41b3c0 96 runtime.(*pageAlloc).scavenge.func1 pclntab
+0x41b420 416 runtime.printScavTrace pclntab
+0x41b5c0 864 runtime.(*pageAlloc).scavengeOne pclntab
+0x41b920 448 runtime.fillAligned pclntab
+0x41bae0 864 runtime.(*pallocData).findScavengeCandidate pclntab
+0x41be40 384 runtime.(*scavengeIndex).find pclntab
+0x41bfc0 480 runtime.(*scavengeIndex).mark pclntab
+0x41c1a0 288 runtime.(*piController).next pclntab
+0x41c2c0 320 runtime.(*stackScanState).putPtr pclntab
+0x41c400 320 runtime.(*stackScanState).getPtr pclntab
+0x41c540 416 runtime.(*stackScanState).addObject pclntab
+0x41c6e0 288 runtime.binarySearchTree pclntab
+0x41c800 448 runtime.(*mheap).nextSpanForSweep pclntab
+0x41c9c0 448 runtime.(*activeSweep).end pclntab
+0x41cb80 288 runtime.finishsweep_m pclntab
+0x41cca0 416 runtime.bgsweep pclntab
+0x41ce40 160 runtime.(*sweepLocker).tryAcquire pclntab
+0x41cee0 640 runtime.sweepone pclntab
+0x41d160 352 runtime.(*mspan).ensureSwept pclntab
+0x41d2c0 3328 runtime.(*sweepLocked).sweep pclntab
+0x41dfc0 160 runtime.(*sweepLocked).sweep.func1 pclntab
+0x41e060 768 runtime.(*mspan).reportZombies pclntab
+0x41e360 384 runtime.deductSweepCredit pclntab
+0x41e4e0 160 runtime.gcPaceSweeper pclntab
+0x41e580 96 runtime.(*gcWork).init pclntab
+0x41e5e0 288 runtime.(*gcWork).put pclntab
+0x41e700 512 runtime.(*gcWork).putBatch pclntab
+0x41e900 224 runtime.(*gcWork).tryGet pclntab
+0x41e9e0 256 runtime.(*gcWork).dispose pclntab
+0x41eae0 192 runtime.(*gcWork).balance pclntab
+0x41eba0 96 runtime.(*workbuf).checknonempty pclntab
+0x41ec00 96 runtime.(*workbuf).checkempty pclntab
+0x41ec60 512 runtime.getempty pclntab
+0x41ee60 96 runtime.getempty.func1 pclntab
+0x41eec0 96 runtime.putempty pclntab
+0x41ef20 96 runtime.putfull pclntab
+0x41ef80 160 runtime.trygetfull pclntab
+0x41f020 192 runtime.handoff pclntab
+0x41f0e0 256 runtime.prepareFreeWorkbufs pclntab
+0x41f1e0 224 runtime.freeSomeWbufs pclntab
+0x41f2c0 192 runtime.freeSomeWbufs.func1 pclntab
+0x41f380 448 runtime.recordspan pclntab
+0x41f540 128 runtime.inHeapOrStack pclntab
+0x41f5c0 128 runtime.spanOfHeap pclntab
+0x41f640 352 runtime.(*mheap).init pclntab
+0x41f7a0 576 runtime.(*mheap).reclaim pclntab
+0x41f9e0 1056 runtime.(*mheap).reclaimChunk pclntab
+0x41fe00 192 runtime.(*mheap).alloc pclntab
+0x41fec0 128 runtime.(*mheap).alloc.func1 pclntab
+0x41ff40 96 runtime.(*mheap).allocManual pclntab
+0x41ffa0 192 runtime.(*mheap).setSpans pclntab
+0x420060 352 runtime.(*mheap).allocNeedsZero pclntab
+0x4201c0 256 runtime.(*mheap).allocMSpanLocked pclntab
+0x4202c0 1408 runtime.(*mheap).allocSpan pclntab
+0x420840 672 runtime.(*mheap).initSpan pclntab
+0x420ae0 736 runtime.(*mheap).grow pclntab
+0x420dc0 128 runtime.(*mheap).freeSpan pclntab
+0x420e40 128 runtime.(*mheap).freeSpan.func1 pclntab
+0x420ec0 160 runtime.(*mheap).freeManual pclntab
+0x420f60 928 runtime.(*mheap).freeSpanLocked pclntab
+0x421300 96 runtime.(*mspan).init pclntab
+0x421360 384 runtime.(*mSpanList).remove pclntab
+0x4214e0 288 runtime.(*mSpanList).insert pclntab
+0x421600 544 runtime.addspecial pclntab
+0x421820 192 runtime.setprofilebucket pclntab
+0x4218e0 320 runtime.freeSpecial pclntab
+0x421a20 800 runtime.newMarkBits pclntab
+0x421d40 64 runtime.newAllocBits pclntab
+0x421d80 192 runtime.nextMarkBitArenaEpoch pclntab
+0x421e40 192 runtime.newArenaMayUnlock pclntab
+0x421f00 384 runtime.(*pageAlloc).init pclntab
+0x422080 576 runtime.(*pageAlloc).grow pclntab
+0x4222c0 1504 runtime.(*pageAlloc).update pclntab
+0x4228a0 928 runtime.(*pageAlloc).allocRange pclntab
+0x422c40 192 runtime.(*pageAlloc).findMappedAddr pclntab
+0x422d00 3040 runtime.(*pageAlloc).find pclntab
+0x4238e0 416 runtime.(*pageAlloc).find.func1 pclntab
+0x423a80 704 runtime.(*pageAlloc).alloc pclntab
+0x423d40 800 runtime.(*pageAlloc).free pclntab
+0x424060 352 runtime.mergeSummaries pclntab
+0x4241c0 448 runtime.(*pageAlloc).sysInit pclntab
+0x424380 1184 runtime.(*pageAlloc).sysGrow pclntab
+0x424820 128 runtime.(*pageAlloc).sysGrow.func3 pclntab
+0x4248a0 128 runtime.(*pageAlloc).sysGrow.func2 pclntab
+0x424920 800 runtime.(*scavengeIndex).grow pclntab
+0x424c40 192 runtime.(*pageCache).alloc pclntab
+0x424d00 320 runtime.(*pageCache).allocN pclntab
+0x424e40 512 runtime.(*pageCache).flush pclntab
+0x425040 736 runtime.(*pageAlloc).allocToCache pclntab
+0x425320 256 runtime.(*pageBits).setRange pclntab
+0x425420 288 runtime.(*pageBits).clearRange pclntab
+0x425540 576 runtime.(*pageBits).popcntRange pclntab
+0x425780 480 runtime.(*pallocBits).summarize pclntab
+0x425960 192 runtime.(*pallocBits).find pclntab
+0x425a20 256 runtime.(*pallocBits).findSmallN pclntab
+0x425b20 320 runtime.(*pallocBits).findLargeN pclntab
+0x425c60 128 runtime.(*pallocData).allocRange pclntab
+0x425ce0 160 runtime.newBucket pclntab
+0x425d80 96 runtime.(*bucket).mp pclntab
+0x425de0 96 runtime.(*bucket).bp pclntab
+0x425e40 960 runtime.stkbucket pclntab
+0x426200 224 runtime.mProf_Flush pclntab
+0x4262e0 224 runtime.mProf_FlushLocked pclntab
+0x4263c0 480 runtime.mProf_Malloc pclntab
+0x4265a0 64 runtime.mProf_Malloc.func1 pclntab
+0x4265e0 224 runtime.mProf_Free pclntab
+0x4266c0 224 runtime.blockevent pclntab
+0x4267a0 544 runtime.saveblockevent pclntab
+0x4269c0 96 runtime.tryRecordGoroutineProfileWB pclntab
+0x426a20 352 runtime.tryRecordGoroutineProfile pclntab
+0x426b80 352 runtime.doRecordGoroutineProfile pclntab
+0x426ce0 128 runtime.doRecordGoroutineProfile.func1 pclntab
+0x426d60 160 runtime.saveg pclntab
+0x426e00 576 runtime.tracealloc pclntab
+0x427040 64 runtime.tracealloc.func1 pclntab
+0x427080 352 runtime.tracefree pclntab
+0x4271e0 64 runtime.tracefree.func1 pclntab
+0x427220 192 runtime.tracegc pclntab
+0x4272e0 128 runtime.makeAddrRange pclntab
+0x427360 256 runtime.addrRange.subtract pclntab
+0x427460 192 runtime.(*addrRanges).init pclntab
+0x427520 256 runtime.(*addrRanges).findSucc pclntab
+0x427620 288 runtime.(*addrRanges).findAddrGreaterEqual pclntab
+0x427740 1376 runtime.(*addrRanges).add pclntab
+0x427ca0 448 runtime.(*spanSet).push pclntab
+0x427e60 320 runtime.(*spanSet).pop pclntab
+0x427fa0 352 runtime.(*spanSet).reset pclntab
+0x428100 160 runtime.(*spanSetBlockAlloc).alloc pclntab
+0x4281a0 192 runtime.(*atomicHeadTailIndex).incTail pclntab
+0x428260 32 runtime.init.4 pclntab
+0x428280 192 runtime.(*sysMemStat).add pclntab
+0x428340 224 runtime.(*consistentHeapStats).acquire pclntab
+0x428420 160 runtime.(*consistentHeapStats).release pclntab
+0x4284c0 128 runtime.(*wbBuf).reset pclntab
+0x428540 192 runtime.wbBufFlush pclntab
+0x428600 704 runtime.wbBufFlush1 pclntab
+0x4288c0 128 runtime.netpollGenericInit pclntab
+0x428940 256 runtime.netpollready pclntab
+0x428a40 448 runtime.netpollinit pclntab
+0x428c00 224 runtime.netpollBreak pclntab
+0x428ce0 864 runtime.netpoll pclntab
+0x429040 224 runtime.futexsleep pclntab
+0x429120 192 runtime.futexwakeup pclntab
+0x4291e0 160 runtime.futexwakeup.func1 pclntab
+0x429280 256 runtime.getproccount pclntab
+0x429380 448 runtime.newosproc pclntab
+0x429540 128 runtime.newosproc.func1 pclntab
+0x4295c0 608 runtime.sysargs pclntab
+0x429820 352 runtime.sysauxv pclntab
+0x429980 320 runtime.getHugePageSize pclntab
+0x429ac0 128 runtime.osinit pclntab
+0x429b40 384 runtime.getRandomData pclntab
+0x429cc0 160 runtime.mpreinit pclntab
+0x429d60 96 runtime.minit pclntab
+0x429dc0 64 runtime.fcntl pclntab
+0x429e00 160 runtime.setsig pclntab
+0x429ea0 128 runtime.setsigstack pclntab
+0x429f20 128 runtime.sysSigaction pclntab
+0x429fa0 160 runtime.signalM pclntab
+0x42a040 1088 runtime.setThreadCPUProfiler pclntab
+0x42a480 896 runtime.runPerThreadSyscall pclntab
+0x42a800 192 runtime.panicCheck1 pclntab
+0x42a8c0 128 runtime.panicCheck2 pclntab
+0x42a940 160 runtime.goPanicIndex pclntab
+0x42a9e0 160 runtime.goPanicIndexU pclntab
+0x42aa80 160 runtime.goPanicSliceAlen pclntab
+0x42ab20 160 runtime.goPanicSliceAlenU pclntab
+0x42abc0 160 runtime.goPanicSliceAcap pclntab
+0x42ac60 160 runtime.goPanicSliceAcapU pclntab
+0x42ad00 160 runtime.goPanicSliceB pclntab
+0x42ada0 160 runtime.goPanicSliceBU pclntab
+0x42ae40 160 runtime.goPanicSlice3Alen pclntab
+0x42aee0 160 runtime.goPanicSlice3AlenU pclntab
+0x42af80 96 runtime.panicshift pclntab
+0x42afe0 96 runtime.panicdivide pclntab
+0x42b040 544 runtime.newdefer pclntab
+0x42b260 736 runtime.freedefer pclntab
+0x42b540 64 runtime.freedeferpanic pclntab
+0x42b580 64 runtime.freedeferfn pclntab
+0x42b5c0 320 runtime.deferreturn pclntab
+0x42b700 384 runtime.preprintpanics pclntab
+0x42b880 256 runtime.printpanics pclntab
+0x42b980 192 runtime.addOneOpenDeferFrame pclntab
+0x42ba40 128 runtime.addOneOpenDeferFrame.func1 pclntab
+0x42bac0 640 runtime.addOneOpenDeferFrame.func1.1 pclntab
+0x42bd40 768 runtime.runOpenDeferFrame pclntab
+0x42c040 224 runtime.deferCallSave pclntab
+0x42c120 1856 runtime.gopanic pclntab
+0x42c860 32 runtime.getargp pclntab
+0x42c880 64 runtime.gorecover pclntab
+0x42c8c0 128 runtime.throw pclntab
+0x42c940 128 runtime.throw.func1 pclntab
+0x42c9c0 128 runtime.fatal pclntab
+0x42ca40 128 runtime.fatal.func1 pclntab
+0x42cac0 320 runtime.recovery pclntab
+0x42cc00 160 runtime.fatalthrow pclntab
+0x42cca0 192 runtime.fatalthrow.func1 pclntab
+0x42cd60 192 runtime.fatalpanic pclntab
+0x42ce20 192 runtime.fatalpanic.func1 pclntab
+0x42cee0 416 runtime.startpanic_m pclntab
+0x42d080 800 runtime.dopanic_m pclntab
+0x42d3a0 288 runtime.canpanic pclntab
+0x42d4c0 192 runtime.shouldPushSigpanic pclntab
+0x42d580 64 runtime.isAbortPC pclntab
+0x42d5c0 1440 runtime.suspendG pclntab
+0x42db60 480 runtime.resumeG pclntab
+0x42dd40 96 runtime.asyncPreempt2 pclntab
+0x42dda0 192 runtime.init.5 pclntab
+0x42de60 960 runtime.isAsyncSafePoint pclntab
+0x42e220 384 runtime.recordForPanic pclntab
+0x42e3a0 128 runtime.printlock pclntab
+0x42e420 96 runtime.printunlock pclntab
+0x42e480 320 runtime.gwrite pclntab
+0x42e5c0 64 runtime.printsp pclntab
+0x42e600 64 runtime.printnl pclntab
+0x42e640 96 runtime.printbool pclntab
+0x42e6a0 608 runtime.printfloat pclntab
+0x42e900 160 runtime.printcomplex pclntab
+0x42e9a0 256 runtime.printuint pclntab
+0x42eaa0 96 runtime.printint pclntab
+0x42eb00 288 runtime.printhex pclntab
+0x42ec20 64 runtime.printpointer pclntab
+0x42ec60 64 runtime.printuintptr pclntab
+0x42eca0 128 runtime.printstring pclntab
+0x42ed20 224 runtime.printslice pclntab
+0x42ee00 576 runtime.hexdumpWords pclntab
+0x42f040 832 runtime.main pclntab
+0x42f380 64 runtime.main.func2 pclntab
+0x42f3c0 64 runtime.init.6 pclntab
+0x42f400 256 runtime.forcegchelper pclntab
+0x42f500 64 runtime.Gosched pclntab
+0x42f540 96 runtime.goschedIfBusy pclntab
+0x42f5a0 320 runtime.gopark pclntab
+0x42f6e0 128 runtime.goready pclntab
+0x42f760 64 runtime.goready.func1 pclntab
+0x42f7a0 768 runtime.acquireSudog pclntab
+0x42faa0 832 runtime.releaseSudog pclntab
+0x42fde0 64 runtime.badmcall pclntab
+0x42fe20 64 runtime.badmcall2 pclntab
+0x42fe60 64 runtime.badmorestackg0 pclntab
+0x42fea0 64 runtime.badmorestackgsignal pclntab
+0x42fee0 32 runtime.badctxt pclntab
+0x42ff00 352 runtime.allgadd pclntab
+0x430060 192 runtime.forEachG pclntab
+0x430120 160 runtime.forEachGRace pclntab
+0x4301c0 128 runtime.cpuinit pclntab
+0x430240 320 runtime.getGodebugEarly pclntab
+0x430380 832 runtime.schedinit pclntab
+0x4306c0 160 runtime.checkmcount pclntab
+0x430760 96 runtime.mReserveID pclntab
+0x4307c0 512 runtime.mcommoninit pclntab
+0x4309c0 544 runtime.ready pclntab
+0x430be0 224 runtime.freezetheworld pclntab
+0x430cc0 960 runtime.casfrom_Gscanstatus pclntab
+0x431080 224 runtime.castogscanstatus pclntab
+0x431160 896 runtime.casgstatus pclntab
+0x4314e0 160 runtime.casgstatus.func1 pclntab
+0x431580 160 runtime.casGToPreemptScan pclntab
+0x431620 128 runtime.casGFromPreempted pclntab
+0x4316a0 640 runtime.stopTheWorldWithSema pclntab
+0x431920 512 runtime.startTheWorldWithSema pclntab
+0x431b20 160 runtime.mstart0 pclntab
+0x431bc0 256 runtime.mstart1 pclntab
+0x431cc0 96 runtime.mstartm0 pclntab
+0x431d20 96 runtime.mPark pclntab
+0x431d80 640 runtime.mexit pclntab
+0x432000 832 runtime.forEachP pclntab
+0x432340 192 runtime.runSafePointFn pclntab
+0x432400 736 runtime.allocm pclntab
+0x4326e0 64 runtime.allocm.func1 pclntab
+0x432720 384 runtime.needm pclntab
+0x4328a0 128 runtime.newextram pclntab
+0x432920 480 runtime.oneNewExtraM pclntab
+0x432b00 288 runtime.dropm pclntab
+0x432c20 224 runtime.lockextra pclntab
+0x432d00 416 runtime.newm pclntab
+0x432ea0 288 runtime.newm1 pclntab
+0x432fc0 224 runtime.startTemplateThread pclntab
+0x4330a0 256 runtime.templateThread pclntab
+0x4331a0 288 runtime.stopm pclntab
+0x4332c0 32 runtime.mspinning pclntab
+0x4332e0 768 runtime.startm pclntab
+0x4335e0 832 runtime.handoffp pclntab
+0x433920 352 runtime.wakep pclntab
+0x433a80 608 runtime.stoplockedm pclntab
+0x433ce0 192 runtime.startlockedm pclntab
+0x433da0 256 runtime.gcstopm pclntab
+0x433ea0 384 runtime.execute pclntab
+0x434020 3104 runtime.findRunnable pclntab
+0x434c40 256 runtime.pollWork pclntab
+0x434d40 896 runtime.stealWork pclntab
+0x4350c0 352 runtime.checkRunqsNoP pclntab
+0x435220 160 runtime.checkTimersNoP pclntab
+0x4352c0 480 runtime.checkIdleGCNoP pclntab
+0x4354a0 96 runtime.wakeNetPoller pclntab
+0x435500 128 runtime.resetspinning pclntab
+0x435580 736 runtime.injectglist pclntab
+0x435860 608 runtime.schedule pclntab
+0x435ac0 480 runtime.checkTimers pclntab
+0x435ca0 96 runtime.parkunlock_c pclntab
+0x435d00 352 runtime.park_m pclntab
+0x435e60 544 runtime.goschedImpl pclntab
+0x436080 96 runtime.gosched_m pclntab
+0x4360e0 224 runtime.goschedguarded_m pclntab
+0x4361c0 128 runtime.gopreempt_m pclntab
+0x436240 672 runtime.preemptPark pclntab
+0x4364e0 224 runtime.goyield_m pclntab
+0x4365c0 96 runtime.goexit1 pclntab
+0x436620 768 runtime.goexit0 pclntab
+0x436920 96 runtime.save pclntab
+0x436980 544 runtime.reentersyscall pclntab
+0x436ba0 224 runtime.reentersyscall.func1 pclntab
+0x436c80 128 runtime.entersyscall_sysmon pclntab
+0x436d00 224 runtime.entersyscall_gcwait pclntab
+0x436de0 416 runtime.entersyscallblock pclntab
+0x436f80 256 runtime.entersyscallblock.func2 pclntab
+0x437080 256 runtime.entersyscallblock.func1 pclntab
+0x437180 128 runtime.entersyscallblock_handoff pclntab
+0x437200 64 runtime.exitsyscall.func1 pclntab
+0x437240 256 runtime.exitsyscallfast pclntab
+0x437340 192 runtime.exitsyscallfast.func1 pclntab
+0x437400 160 runtime.exitsyscallfast_reacquired pclntab
+0x4374a0 96 runtime.exitsyscallfast_reacquired.func1 pclntab
+0x437500 192 runtime.exitsyscallfast_pidle pclntab
+0x4375c0 384 runtime.exitsyscall0 pclntab
+0x437740 224 runtime.malg pclntab
+0x437820 96 runtime.malg.func1 pclntab
+0x437880 128 runtime.newproc pclntab
+0x437900 128 runtime.newproc.func1 pclntab
+0x437980 992 runtime.newproc1 pclntab
+0x437d60 704 runtime.saveAncestors pclntab
+0x438020 512 runtime.gfput pclntab
+0x438220 480 runtime.gfget pclntab
+0x438400 96 runtime.gfget.func2 pclntab
+0x438460 96 runtime.gfget.func1 pclntab
+0x4384c0 352 runtime.gfpurge pclntab
+0x438620 160 runtime.unlockOSThread pclntab
+0x4386c0 64 runtime.badunlockosthread pclntab
+0x438700 64 runtime._System pclntab
+0x438740 64 runtime._ExternalCode pclntab
+0x438780 64 runtime._LostExternalCode pclntab
+0x4387c0 64 runtime._GC pclntab
+0x438800 64 runtime._LostSIGPROFDuringAtomic64 pclntab
+0x438840 64 runtime._VDSO pclntab
+0x438880 1120 runtime.sigprof pclntab
+0x438ce0 416 runtime.(*p).init pclntab
+0x438e80 800 runtime.(*p).destroy pclntab
+0x4391a0 224 runtime.(*p).destroy.func1 pclntab
+0x439280 2176 runtime.procresize pclntab
+0x439b00 96 runtime.acquirep pclntab
+0x439b60 288 runtime.wirep pclntab
+0x439c80 352 runtime.releasep pclntab
+0x439de0 96 runtime.incidlelocked pclntab
+0x439e40 800 runtime.checkdead pclntab
+0x43a160 256 runtime.checkdead.func1 pclntab
+0x43a260 1088 runtime.sysmon pclntab
+0x43a6a0 576 runtime.retake pclntab
+0x43a8e0 160 runtime.preemptall pclntab
+0x43a980 192 runtime.preemptone pclntab
+0x43aa40 2304 runtime.schedtrace pclntab
+0x43b340 320 runtime.schedEnableUser pclntab
+0x43b480 96 runtime.mput pclntab
+0x43b4e0 352 runtime.globrunqget pclntab
+0x43b640 256 runtime.updateTimerPMask pclntab
+0x43b740 416 runtime.pidleput pclntab
+0x43b8e0 416 runtime.pidleget pclntab
+0x43ba80 96 runtime.pidlegetSpinning pclntab
+0x43bae0 256 runtime.runqput pclntab
+0x43bbe0 480 runtime.runqputslow pclntab
+0x43bdc0 320 runtime.runqputbatch pclntab
+0x43bf00 128 runtime.runqget pclntab
+0x43bf80 320 runtime.runqdrain pclntab
+0x43c0c0 416 runtime.runqgrab pclntab
+0x43c260 256 runtime.runqsteal pclntab
+0x43c360 1280 runtime.doInit pclntab
+0x43c860 96 runtime.(*profBuf).takeOverflow pclntab
+0x43c8c0 160 runtime.(*profBuf).canWriteRecord pclntab
+0x43c960 256 runtime.(*profBuf).canWriteTwoRecords pclntab
+0x43ca60 1344 runtime.(*profBuf).write pclntab
+0x43cfa0 128 runtime.(*profBuf).wakeupExtra pclntab
+0x43d020 160 runtime.retryOnEAGAIN pclntab
+0x43d0c0 128 runtime.args pclntab
+0x43d140 288 runtime.goargs pclntab
+0x43d260 320 runtime.goenvs_unix pclntab
+0x43d3a0 512 runtime.testAtomic64 pclntab
+0x43d5a0 992 runtime.check pclntab
+0x43d980 864 runtime.parsedebugvars pclntab
+0x43dce0 320 runtime.extendRandom pclntab
+0x43de20 64 runtime.waitReason.String pclntab
+0x43de60 160 runtime.(*rwmutex).rlock pclntab
+0x43df00 192 runtime.(*rwmutex).rlock.func1 pclntab
+0x43dfc0 224 runtime.(*rwmutex).runlock pclntab
+0x43e0a0 448 runtime.secure pclntab
+0x43e260 480 runtime.secureFDs pclntab
+0x43e440 128 runtime.readyWithTime pclntab
+0x43e4c0 832 runtime.semacquire1 pclntab
+0x43e800 544 runtime.semrelease1 pclntab
+0x43ea20 928 runtime.(*semaRoot).queue pclntab
+0x43edc0 864 runtime.(*semaRoot).dequeue pclntab
+0x43f120 352 runtime.(*semaRoot).rotateLeft pclntab
+0x43f280 352 runtime.(*semaRoot).rotateRight pclntab
+0x43f3e0 1536 runtime.dumpregs pclntab
+0x43f9e0 224 runtime.(*sigctxt).preparePanic pclntab
+0x43fac0 480 runtime.initsig pclntab
+0x43fca0 288 runtime.doSigPreempt pclntab
+0x43fdc0 576 runtime.sigtrampgo pclntab
+0x440000 192 runtime.sigprofNonGo pclntab
+0x4400c0 96 runtime.sigprofNonGoPC pclntab
+0x440120 672 runtime.adjustSignalStack pclntab
+0x4403c0 2368 runtime.sighandler pclntab
+0x440d00 1024 runtime.sigpanic pclntab
+0x441100 288 runtime.dieFromSignal pclntab
+0x441220 288 runtime.raisebadsignal pclntab
+0x441340 64 runtime.crash pclntab
+0x441380 128 runtime.noSignalStack pclntab
+0x441400 128 runtime.sigNotOnStack pclntab
+0x441480 128 runtime.signalDuringFork pclntab
+0x441500 160 runtime.badsignal pclntab
+0x4415a0 416 runtime.sigfwdgo pclntab
+0x441740 160 runtime.sigblock pclntab
+0x4417e0 160 runtime.unblocksig pclntab
+0x441880 64 runtime.minitSignals pclntab
+0x4418c0 320 runtime.minitSignalStack pclntab
+0x441a00 320 runtime.minitSignalMask pclntab
+0x441b40 160 runtime.unminitSignals pclntab
+0x441be0 96 runtime.signalstack pclntab
+0x441c40 384 runtime.sigsend pclntab
+0x441dc0 352 runtime.makeslicecopy pclntab
+0x441f20 224 runtime.makeslice pclntab
+0x442000 1760 runtime.growslice pclntab
+0x4426e0 416 runtime.stackpoolalloc pclntab
+0x442880 416 runtime.stackpoolfree pclntab
+0x442a20 288 runtime.stackcacherefill pclntab
+0x442b40 320 runtime.stackcacherelease pclntab
+0x442c80 256 runtime.stackcache_clear pclntab
+0x442d80 736 runtime.stackalloc pclntab
+0x443060 768 runtime.stackfree pclntab
+0x443360 544 runtime.adjustpointers pclntab
+0x443580 896 runtime.adjustframe pclntab
+0x443900 256 runtime.adjustdefers pclntab
+0x443a00 384 runtime.syncadjustsudogs pclntab
+0x443b80 992 runtime.copystack pclntab
+0x443f60 3072 runtime.newstack pclntab
+0x444b60 32 runtime.nilfunc pclntab
+0x444b80 128 runtime.gostartcallfn pclntab
+0x444c00 448 runtime.shrinkstack pclntab
+0x444dc0 416 runtime.freeStackSpans pclntab
+0x444f60 192 runtime.gcComputeStartingStackSize pclntab
+0x445020 96 runtime.(*stkframe).argBytes pclntab
+0x445080 736 runtime.(*stkframe).argMapInternal pclntab
+0x445360 1664 runtime.(*stkframe).getStackMap pclntab
+0x4459e0 320 runtime.stkobjinit pclntab
+0x445b20 576 runtime.concatstrings pclntab
+0x445d60 160 runtime.concatstring2 pclntab
+0x445e00 224 runtime.concatstring3 pclntab
+0x445ee0 256 runtime.concatstring4 pclntab
+0x445fe0 288 runtime.slicebytetostring pclntab
+0x446100 224 runtime.rawstringtmp pclntab
+0x4461e0 224 runtime.atoi64 pclntab
+0x4462c0 544 runtime.parseByteCount pclntab
+0x4464e0 192 runtime.findnull pclntab
+0x4465a0 64 runtime.badsystemstack pclntab
+0x4465e0 64 runtime.fastrand pclntab
+0x446620 640 runtime.modulesinit pclntab
+0x4468a0 2080 runtime.moduledataverify1 pclntab
+0x4470c0 288 runtime.(*moduledata).textAddr pclntab
+0x4471e0 96 runtime.funcInfo.entry pclntab
+0x447240 416 runtime.findfunc pclntab
+0x4473e0 1600 runtime.pcvalue pclntab
+0x447a20 160 runtime.funcname pclntab
+0x447ac0 160 runtime.funcpkgpath pclntab
+0x447b60 160 runtime.funcnameFromNameOff pclntab
+0x447c00 224 runtime.funcfile pclntab
+0x447ce0 288 runtime.funcline1 pclntab
+0x447e00 96 runtime.funcline pclntab
+0x447e60 128 runtime.funcspdelta pclntab
+0x447ee0 384 runtime.funcMaxSPDelta pclntab
+0x448060 160 runtime.pcdatavalue pclntab
+0x448100 160 runtime.pcdatavalue2 pclntab
+0x4481a0 416 runtime.step pclntab
+0x448340 416 runtime.doaddtimer pclntab
+0x4484e0 640 runtime.deltimer pclntab
+0x448760 544 runtime.dodeltimer pclntab
+0x448980 416 runtime.dodeltimer0 pclntab
+0x448b20 1248 runtime.modtimer pclntab
+0x449000 544 runtime.moveTimers pclntab
+0x449220 768 runtime.adjusttimers pclntab
+0x449520 224 runtime.addAdjustedTimers pclntab
+0x449600 608 runtime.runtimer pclntab
+0x449860 416 runtime.runOneTimer pclntab
+0x449a00 1120 runtime.clearDeletedTimers pclntab
+0x449e60 192 runtime.timeSleepUntil pclntab
+0x449f20 384 runtime.siftupTimer pclntab
+0x44a0a0 576 runtime.siftdownTimer pclntab
+0x44a2e0 64 runtime.badTimer pclntab
+0x44a320 96 runtime.write pclntab
+0x44a380 256 runtime.traceReader pclntab
+0x44a480 192 runtime.traceProcFree pclntab
+0x44a540 288 runtime.traceEvent pclntab
+0x44a660 1440 runtime.traceEventLocked pclntab
+0x44ac00 96 runtime.traceEventLocked.func1 pclntab
+0x44ac60 384 runtime.traceCPUSample pclntab
+0x44ade0 288 runtime.traceStackID pclntab
+0x44af00 160 runtime.traceAcquireBuffer pclntab
+0x44afa0 128 runtime.traceReleaseBuffer pclntab
+0x44b020 640 runtime.traceFlush pclntab
+0x44b2a0 448 runtime.(*traceStackTable).put pclntab
+0x44b460 448 runtime.(*traceStackTable).put.func1 pclntab
+0x44b620 96 runtime.(*traceStackTable).newStack pclntab
+0x44b680 288 runtime.(*traceAlloc).alloc pclntab
+0x44b7a0 96 runtime.traceProcStart pclntab
+0x44b800 192 runtime.traceProcStop pclntab
+0x44b8c0 96 runtime.traceGCSweepStart pclntab
+0x44b920 160 runtime.traceGCSweepSpan pclntab
+0x44b9c0 192 runtime.traceGCSweepDone pclntab
+0x44ba80 224 runtime.traceGoCreate pclntab
+0x44bb60 352 runtime.traceGoStart pclntab
+0x44bcc0 96 runtime.traceGoSched pclntab
+0x44bd20 128 runtime.traceGoPark pclntab
+0x44bda0 224 runtime.traceGoUnpark pclntab
+0x44be80 64 runtime.traceGoSysCall pclntab
+0x44bec0 192 runtime.traceGoSysExit pclntab
+0x44bf80 192 runtime.traceGoSysBlock pclntab
+0x44c040 128 runtime.traceHeapAlloc pclntab
+0x44c0c0 160 runtime.traceHeapGoal pclntab
+0x44c160 192 runtime.startPCforTrace pclntab
+0x44c220 7360 runtime.gentraceback pclntab
+0x44dee0 1056 runtime.printArgs pclntab
+0x44e300 224 runtime.printArgs.func2 pclntab
+0x44e3e0 96 runtime.printArgs.func1 pclntab
+0x44e440 640 runtime.tracebackCgoContext pclntab
+0x44e6c0 160 runtime.printcreatedby pclntab
+0x44e760 448 runtime.printcreatedby1 pclntab
+0x44e920 96 runtime.traceback pclntab
+0x44e980 160 runtime.tracebacktrap pclntab
+0x44ea20 832 runtime.traceback1 pclntab
+0x44ed60 448 runtime.printAncestorTraceback pclntab
+0x44ef20 704 runtime.printAncestorTracebackFuncInfo pclntab
+0x44f1e0 256 runtime.callers pclntab
+0x44f2e0 128 runtime.callers.func1 pclntab
+0x44f360 160 runtime.gcallers pclntab
+0x44f400 192 runtime.showframe pclntab
+0x44f4c0 512 runtime.showfuncinfo pclntab
+0x44f6c0 576 runtime.goroutineheader pclntab
+0x44f900 288 runtime.tracebackothers pclntab
+0x44fa20 288 runtime.tracebackothers.func1 pclntab
+0x44fb40 480 runtime.tracebackHexdump pclntab
+0x44fd20 64 runtime.tracebackHexdump.func1 pclntab
+0x44fd60 224 runtime.isSystemGoroutine pclntab
+0x44fe40 288 runtime.printCgoTraceback pclntab
+0x44ff60 512 runtime.printOneCgoTraceback pclntab
+0x450160 128 runtime.callCgoSymbolizer pclntab
+0x4501e0 224 runtime.cgoContextPCs pclntab
+0x4502c0 160 runtime.(*_type).string pclntab
+0x450360 256 runtime.(*_type).pkgpath pclntab
+0x450460 672 runtime.resolveNameOff pclntab
+0x450700 704 runtime.resolveTypeOff pclntab
+0x4509c0 512 runtime.(*_type).textOff pclntab
+0x450bc0 224 runtime.name.name pclntab
+0x450ca0 320 runtime.name.tag pclntab
+0x450de0 352 runtime.name.pkgPath pclntab
+0x450f40 1472 runtime.typelinksinit pclntab
+0x451500 3264 runtime.typesEqual pclntab
+0x4521c0 64 runtime.panicunsafestringlen pclntab
+0x452200 64 runtime.panicunsafestringnilptr pclntab
+0x452240 64 runtime.panicunsafeslicelen pclntab
+0x452280 1152 runtime.vdsoInitFromSysinfoEhdr pclntab
+0x452700 288 runtime.vdsoFindVersion pclntab
+0x452820 896 runtime.vdsoParseSymbols pclntab
+0x452ba0 448 runtime.vdsoParseSymbols.func1 pclntab
+0x452d60 192 runtime.vdsoauxv pclntab
+0x452e20 480 runtime.schedtrace.func1 pclntab
+0x453000 288 runtime.injectglist.func1 pclntab
+0x453120 64 runtime.main.func1 pclntab
+0x453160 96 runtime.fatalpanic.func2 pclntab
+0x4531c0 224 runtime.preprintpanics.func1 pclntab
+0x4532a0 64 runtime.sysSigaction.func1 pclntab
+0x4532e0 64 runtime.wbBufFlush.func1 pclntab
+0x453320 96 runtime.sweepone.func1 pclntab
+0x453380 128 runtime.(*scavengerState).init.func1 pclntab
+0x453400 192 runtime.(*scavengerState).init.func2 pclntab
+0x4534c0 64 runtime.(*scavengerState).init.func3 pclntab
+0x453500 32 runtime.(*scavengerState).init.func4 pclntab
+0x453520 32 runtime.gcResetMarkState.func1 pclntab
+0x453540 128 runtime.gcBgMarkWorker.func1 pclntab
+0x4535c0 224 runtime.gcMarkTermination.func2 pclntab
+0x4536a0 64 runtime.gcMarkTermination.func3 pclntab
+0x4536e0 64 runtime.gcMarkTermination.func4.1 pclntab
+0x453720 64 runtime.gcMarkTermination.func4 pclntab
+0x453760 128 runtime.gcMarkDone.func1.1 pclntab
+0x4537e0 128 runtime.gcMarkDone.func1 pclntab
+0x453860 128 runtime.gcMarkDone.func3 pclntab
+0x4538e0 64 runtime.gcStart.func1 pclntab
+0x453920 192 runtime.runExitHooks.func1 pclntab
+0x4539e0 96 runtime.runExitHooks.func1.1 pclntab
+0x453a40 384 runtime.debugCallWrap1.func1 pclntab
+0x453bc0 192 runtime.debugCallWrap.func2 pclntab
+0x453c80 32 runtime.(*mheap).allocSpan.func1 pclntab
+0x453ca0 160 runtime.(*pageAlloc).sysGrow.func1 pclntab
+0x453d40 320 runtime.init pclntab
+0x453e80 192 sync.event pclntab
+0x453f40 64 runtime.entersyscall pclntab
+0x453f80 608 runtime.exitsyscall pclntab
+0x4541e0 288 runtime/debug.SetTraceback pclntab
+0x454300 32 runtime.morestackc pclntab
+0x454320 192 runtime.gostring pclntab
+0x4543e0 64 gogo pclntab
+0x454420 64 gosave_systemstack_switch pclntab
+0x454460 32 setg_gcc pclntab
+0x454480 1376 aeshashbody pclntab
+0x4549e0 96 debugCall32 pclntab
+0x454a40 96 debugCall64 pclntab
+0x454aa0 128 debugCall128 pclntab
+0x454b20 128 debugCall256 pclntab
+0x454ba0 128 debugCall512 pclntab
+0x454c20 128 debugCall1024 pclntab
+0x454ca0 128 debugCall2048 pclntab
+0x454d20 128 debugCall4096 pclntab
+0x454da0 128 debugCall8192 pclntab
+0x454e20 128 debugCall16384 pclntab
+0x454ea0 128 debugCall32768 pclntab
+0x454f20 128 debugCall65536 pclntab
+0x454fa0 32 _rt0_amd64 pclntab
+0x454fc0 384 runtime.rt0_go pclntab
+0x455140 32 runtime.asminit pclntab
+0x455160 32 runtime.mstart pclntab
+0x455180 32 runtime.gogo pclntab
+0x4551a0 96 runtime.mcall pclntab
+0x455200 32 runtime.systemstack_switch pclntab
+0x455220 160 runtime.systemstack pclntab
+0x4552c0 160 runtime.morestack pclntab
+0x455360 32 runtime.morestack_noctxt pclntab
+0x455380 32 runtime.procyield pclntab
+0x4553a0 32 runtime.publicationBarrier pclntab
+0x4553c0 192 runtime.asmcgocall pclntab
+0x455480 32 runtime.setg pclntab
+0x4554a0 32 runtime.abort pclntab
+0x4554c0 32 runtime.stackcheck pclntab
+0x4554e0 64 runtime.cputicks pclntab
+0x455520 32 runtime.memhash pclntab
+0x455540 64 runtime.memhash32 pclntab
+0x455580 64 runtime.memhash64 pclntab
+0x4555c0 32 runtime.checkASM pclntab
+0x4555e0 32 runtime.goexit pclntab
+0x455600 32 runtime.sigpanic0 pclntab
+0x455620 256 runtime.gcWriteBarrier pclntab
+0x455720 32 runtime.gcWriteBarrierCX pclntab
+0x455740 32 runtime.gcWriteBarrierDX pclntab
+0x455760 32 runtime.gcWriteBarrierBX pclntab
+0x455780 32 runtime.gcWriteBarrierSI pclntab
+0x4557a0 32 runtime.gcWriteBarrierR8 pclntab
+0x4557c0 32 runtime.gcWriteBarrierR9 pclntab
+0x4557e0 672 runtime.debugCallV2 pclntab
+0x455a80 64 runtime.debugCallPanicked pclntab
+0x455ac0 32 runtime.panicIndex pclntab
+0x455ae0 32 runtime.panicIndexU pclntab
+0x455b00 32 runtime.panicSliceAlen pclntab
+0x455b20 32 runtime.panicSliceAlenU pclntab
+0x455b40 32 runtime.panicSliceAcap pclntab
+0x455b60 32 runtime.panicSliceAcapU pclntab
+0x455b80 32 runtime.panicSliceB pclntab
+0x455ba0 32 runtime.panicSliceBU pclntab
+0x455bc0 32 runtime.panicSlice3Alen pclntab
+0x455be0 32 runtime.panicSlice3AlenU pclntab
+0x455c00 384 runtime.duffzero pclntab
+0x455c4e 306 - call
+0x455cb8 200 - call
+0x455cf4 140 - call
+0x455d06 122 - call
+0x455d0b 117 - call
+0x455d14 108 - call
+0x455d18 104 - call
+0x455d39 71 - call
+0x455d46 58 - call
+0x455d4b 53 - call
+0x455d80 928 runtime.duffcopy pclntab
+0x456020 256 - call
+0x456120 768 runtime.memclrNoHeapPointers pclntab
+0x456420 1728 runtime.memmove pclntab
+0x456ae0 448 runtime.asyncPreempt pclntab
+0x456ca0 32 _rt0_amd64_linux entry,pclntab
+0x456cc0 128 runtime.sigprofNonGoWrapper pclntab
+0x456d40 32 runtime.exit pclntab
+0x456d60 32 runtime.exitThread pclntab
+0x456d80 64 runtime.open pclntab
+0x456dc0 32 runtime.closefd pclntab
+0x456de0 32 runtime.write1 pclntab
+0x456e00 32 runtime.read pclntab
+0x456e20 32 runtime.pipe2 pclntab
+0x456e40 96 runtime.usleep pclntab
+0x456ea0 32 runtime.gettid pclntab
+0x456ec0 64 runtime.raise pclntab
+0x456f00 32 runtime.raiseproc pclntab
+0x456f20 32 runtime.getpid pclntab
+0x456f40 32 runtime.tgkill pclntab
+0x456f60 32 runtime.timer_create pclntab
+0x456f80 32 runtime.timer_settime pclntab
+0x456fa0 32 runtime.timer_delete pclntab
+0x456fc0 32 runtime.mincore pclntab
+0x456fe0 192 runtime.nanotime1 pclntab
+0x4570a0 64 runtime.rtsigprocmask pclntab
+0x4570e0 32 runtime.rt_sigaction pclntab
+0x457100 64 runtime.callCgoSigaction pclntab
+0x457140 64 runtime.sigfwd pclntab
+0x457180 128 runtime.sigtramp pclntab
+0x457200 192 runtime.cgoSigtramp pclntab
+0x4572c0 32 runtime.sigreturn pclntab
+0x4572e0 96 runtime.sysMmap pclntab
+0x457340 96 runtime.callCgoMmap pclntab
+0x4573a0 64 runtime.sysMunmap pclntab
+0x4573e0 64 runtime.callCgoMunmap pclntab
+0x457420 32 runtime.madvise pclntab
+0x457440 64 runtime.futex pclntab
+0x457480 160 runtime.clone pclntab
+0x457520 64 runtime.sigaltstack pclntab
+0x457560 96 runtime.settls pclntab
+0x4575c0 32 runtime.osyield pclntab
+0x4575e0 32 runtime.sched_getaffinity pclntab
+0x457600 256 time.now pclntab
+0x457700 192 runtime.(*lockRank).String pclntab
+0x4577c0 128 runtime.(*waitReason).String pclntab
+0x457840 128 runtime.(*errorString).Error pclntab
+0x4578c0 128 runtime.(*errorAddressString).Error pclntab
+0x457940 96 runtime.(*plainError).Error pclntab
+0x4579a0 128 runtime.(*boundsError).Error pclntab
+0x457a20 96 runtime.(*itabTableType).add-fm pclntab
+0x457a80 64 runtime.debugCallCheck pclntab
+0x457ac0 64 runtime.debugCallWrap pclntab
+0x457b00 64 runtime.wbBufFlush pclntab
+0x457b40 32 runtime.osinit pclntab
+0x457b60 32 runtime.osyield pclntab
+0x457b80 32 runtime.asyncPreempt2 pclntab
+0x457ba0 64 runtime.badmcall pclntab
+0x457be0 64 runtime.badmcall2 pclntab
+0x457c20 32 runtime.badmorestackg0 pclntab
+0x457c40 32 runtime.badmorestackgsignal pclntab
+0x457c60 32 runtime.schedinit pclntab
+0x457c80 32 runtime.mstart0 pclntab
+0x457ca0 32 runtime.goexit1 pclntab
+0x457cc0 64 runtime.newproc pclntab
+0x457d00 64 runtime.args pclntab
+0x457d40 32 runtime.check pclntab
+0x457d60 32 runtime.newstack pclntab
+0x457d80 32 runtime.morestackc pclntab
+0x457da0 32 runtime.badsystemstack pclntab
+0x457dc0 64 runtime.asmcgocall pclntab
+0x457e00 64 runtime.write pclntab
+0x457e40 64 type:.eq.runtime.itab pclntab
+0x457e80 160 type:.eq.runtime.modulehash pclntab
+0x457f20 32 type:.eq.runtime.bitvector pclntab
+0x457f40 128 type:.eq.runtime.TypeAssertionError pclntab
+0x457fc0 224 type:.eq.runtime._panic pclntab
+0x4580a0 32 type:.eq.runtime.mSpanList pclntab
+0x4580c0 32 type:.eq.runtime.gcBits pclntab
+0x4580e0 64 type:.eq.runtime.special pclntab
+0x458120 96 type:.eq.runtime.mspan pclntab
+0x458180 64 type:.eq.runtime.boundsError pclntab
+0x4581c0 64 type:.eq.runtime.sysmontick pclntab
+0x458200 96 type:.eq.runtime.mcache pclntab
+0x458260 32 type:.eq.struct { runtime.gList; runtime.n int32 } pclntab
+0x458280 128 type:.eq.runtime.hchan pclntab
+0x458300 128 type:.eq.runtime.sudog pclntab
+0x458380 32 type:.eq.runtime.notInHeap pclntab
+0x4583a0 32 type:.eq.runtime.limiterEvent pclntab
+0x4583c0 96 type:.eq.runtime.workbuf pclntab
+0x458420 96 type:.eq.runtime.gcWork pclntab
+0x458480 32 type:.eq.runtime.mOS pclntab
+0x4584a0 128 type:.eq.runtime.errorAddressString pclntab
+0x458520 160 type:.eq.runtime.piController pclntab
+0x4585c0 32 main.add pclntab
+0x4585e0 64 main.divmod pclntab
+0x458620 32 main.sumSlice pclntab
+0x458640 96 main.kindName pclntab
+0x4586a0 281 main.main pclntab
+/* vlk prelude */
+#include <stdint.h>
+
+struct go_string { uint8_t * ptr; int64_t len; };
+struct vlk_results2 { int64_t r0; int64_t r1; };
+
+extern uint8_t type_int; /* address: 0x45d2e0 */
+extern uint8_t type_string; /* address: 0x45d6a0 */
+
+struct vlk_results2 main_divmod();
+uint64_t main_add();
+uint64_t main_kindName();
+uint64_t main_sumSlice();
+uint64_t runtime_gwrite();
+uint64_t runtime_panicdivide();
+void runtime_printint();
+void runtime_printlock();
+void runtime_printnl();
+void runtime_printsp();
+void runtime_printunlock();
+/* end vlk prelude */
+
+== 0x42eca0 runtime.printstring
+-- decompile
+/* vlk pseudo-C: runtime.printstring @ 0x42eca0 */
+void runtime_printstring(const void *a0, int64_t a1) {
+    struct go_string string = { .ptr = (uint8_t *)(uintptr_t)a0, .len = (int64_t)a1 };
+
+    runtime_gwrite(string.ptr, string.len, string.len);
+}
+-- signature
+void (const void * a0, int64_t a1)
+-- references
+
+-- ir
+fn runtime.printstring @ 0x42eca0 (size 128)
+  blk0 @ 0x42eca0:
+    br 0x42eca6
+  blk1 @ 0x42eca6:
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e480(rax, rbx, rbx)
+    ret #0x0
+-- card
+{"addr":"0x42eca0","approxTokens":222,"blocks":2,"hardReasons":[],"name":"runtime.printstring","nameSources":["pclntab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":128,"unsupported":0}
+
+== 0x4585c0 main.add
+-- decompile
+/* vlk pseudo-C: main.add @ 0x4585c0 */
+int64_t main_add(uint64_t a0, uint64_t a1) {
+    return a0 + a1;
+}
+-- signature
+int64_t (uint64_t a0, uint64_t a1)
+-- references
+
+-- ir
+fn main.add @ 0x4585c0 (size 32)
+  blk0 @ 0x4585c0:
+    ret (rax + rbx)
+-- card
+{"addr":"0x4585c0","approxTokens":108,"blocks":1,"hardReasons":[],"name":"main.add","nameSources":["pclntab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x4585e0 main.divmod
+-- decompile
+/* vlk pseudo-C: main.divmod @ 0x4585e0 */
+struct vlk_results2 main_divmod(int64_t a0, int64_t a1) {
+    switch (a1) {
+    case -1:;
+        uint64_t v2 = -(uint64_t)a0;
+        uint8_t v1 = 0;
+        return (struct vlk_results2){ v2, v1 };
+    case 0:
+        runtime_panicdivide();
+    default:;
+        uint64_t v3 = (__int128)a0 % a1;
+        uint64_t v4 = (__int128)a0 / a1;
+        return (struct vlk_results2){ v4, v3 };
+    }
+}
+-- signature
+int64_t (int64_t a0, int64_t a1)
+-- references
+
+-- ir
+fn main.divmod @ 0x4585e0 (size 64)
+  blk0 @ 0x4585e0:
+    brif eq rbx, #0x0 -> 0x45860f
+  blk1 @ 0x4585f1:
+    brif eq rbx, #0xffffffffffffffff -> 0x4585fe
+  blk2 @ 0x4585f7:
+    v1 = (rax % rbx)
+    v2 = (rax / rbx)
+    br 0x458603
+  blk3 @ 0x4585fe:
+    v2 = (#0x0 - rax)
+    v1 = #0x0
+  blk4 @ 0x458603:
+    ret results(v2, v1)
+  blk5 @ 0x45860f:
+    call 0x42afe0()
+    trap
+-- card
+{"addr":"0x4585e0","approxTokens":156,"blocks":6,"hardReasons":[],"name":"main.divmod","nameSources":["pclntab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":64,"unsupported":0}
+
+== 0x458620 main.sumSlice
+-- decompile
+/* vlk pseudo-C: main.sumSlice @ 0x458620 */
+int64_t main_sumSlice(uint64_t *a0, int64_t a1) {
+    int64_t v1 = 0;
+    int64_t result = 0;
+    while (a1 > v1) {
+        uint64_t v3 = a0[v1];
+        v1 = (uint64_t)v1 + 1;
+        result += v3;
+    }
+    return result;
+}
+-- signature
+int64_t (uint64_t * a0, int64_t a1)
+-- references
+
+-- ir
+fn main.sumSlice @ 0x458620 (size 32)
+  blk0 @ 0x458620:
+    v1 = #0x0
+    v2 = #0x0
+    br 0x458635
+  blk1 @ 0x45862b:
+    v3 = load64((rax + (v1 * #0x8)))
+    v1 = (v1 + #0x1)
+    v2 = (v2 + v3)
+  blk2 @ 0x458635:
+    brif gt rbx, v1 -> 0x45862b
+  blk3 @ 0x45863a:
+    ret v2
+-- card
+{"addr":"0x458620","approxTokens":120,"blocks":4,"hardReasons":[],"name":"main.sumSlice","nameSources":["pclntab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":32,"unsupported":0}
+
+== 0x458640 main.kindName
+-- decompile
+/* vlk pseudo-C: main.kindName @ 0x458640 */
+/* ref: 0x45d2e0 .rodata */
+/* ref: 0x45d6a0 .rodata */
+int32_t main_kindName(uint32_t *a0, int64_t a1) {
+    if (a0 == 0) {
+        return 0;
+    }
+    int32_t v1 = a0[4];
+    if (v1 != 0x778cdb8) {
+        if (v1 != 0xcb735792 || (uintptr_t)a0 != (uintptr_t)(&type_int)) {
+            return 0;
+        }
+        return 1;
+    }
+    if ((uintptr_t)a0 != (uintptr_t)(&type_string)) {
+        return 0;
+    }
+    return 2;
+}
+-- signature
+int32_t (uint32_t * a0, int64_t a1)
+-- references
+0x45d2e0 .rodata
+0x45d6a0 .rodata
+-- ir
+fn main.kindName @ 0x458640 (size 96)
+  blk0 @ 0x458640:
+    brif eq rax, #0x0 -> 0x45868b
+  blk1 @ 0x45864f:
+    v1 = load32((rax + #0x10))
+    brif ne (v1 & #0xffffffff), #0x778cdb8 -> 0x45866c
+  blk2 @ 0x45865a:
+    brif ne rax, #0x45d6a0 -> 0x45868b
+  blk3 @ 0x458666:
+    ret #0x2
+  blk4 @ 0x45866c:
+    brif ne (v1 & #0xffffffff), #0xcb735792 -> 0x45868b
+  blk5 @ 0x458674:
+    brif ne rax, #0x45d2e0 -> 0x45868b
+  blk6 @ 0x458685:
+    ret #0x1
+  blk7 @ 0x45868b:
+    ret #0x0
+-- card
+{"accesses":["a0 +0x10:uint32_t"],"addr":"0x458640","approxTokens":168,"blocks":8,"hardReasons":[],"name":"main.kindName","nameSources":["pclntab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":96,"unsupported":0}
+
+== 0x4586a0 main.main
+-- decompile
+/* vlk pseudo-C: main.main @ 0x4586a0 */
+/* ref: 0x45d2e0 .rodata */
+/* ref: 0x47c758 .rodata */
+void main_main(void) {
+    struct vlk_results2 results;
+    int64_t local_0; /* [sp-38] */
+    int64_t local_1; /* [sp-40] */
+    _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t f_10; } local_2; /* [sp-20] */
+    int64_t local_3; /* [sp-30] */
+    int64_t local_4; /* [sp-28] */
+
+    results = main_divmod(7, 3);
+    int64_t v1 = results.r0;
+    int64_t v2 = results.r1;
+    local_0 = v1;
+    local_1 = v2;
+    local_2.f_0 = 0;
+    local_2.f_8 = 0;
+    local_2 = (__typeof__(local_2)){ 1, 0, 0 };
+    local_2.f_8 = 2;
+    local_2.f_10 = 3;
+    local_3 = ((int64_t)(main_sumSlice(&local_2.f_0, 3)));
+    local_4 = ((int64_t)(main_add(1, 2)));
+    runtime_printlock();
+    runtime_printint(local_3);
+    runtime_printsp();
+    runtime_printint(local_4);
+    runtime_printsp();
+    runtime_printint(local_0);
+    runtime_printsp();
+    runtime_printint(local_1);
+    runtime_printnl();
+    runtime_printunlock();
+    local_3 = ((int64_t)(main_kindName((&type_int), 0x47c758)));
+    runtime_printlock();
+    runtime_printint(local_3);
+    runtime_printnl();
+    runtime_printunlock();
+}
+-- signature
+void ()
+-- references
+0x45d2e0 .rodata
+0x47c758 .rodata
+-- ir
+fn main.main @ 0x4586a0 (size 281)
+  blk0 @ 0x4586a0:
+    br 0x4586aa
+  blk1 @ 0x4586aa:
+    v1:rax, v2:rbx = call 0x4585e0(#0x7, #0x3)
+    store64(v1, (rsp + #0xffffffffffffffc8))
+    store64(v2, (rsp + #0xffffffffffffffc0))
+    store64(#0x0, (rsp + #0xffffffffffffffe0))
+    store64(#0x0, (rsp + #0xffffffffffffffe8))
+    store64(#0x0, (rsp + #0xffffffffffffffe8))
+    store64(#0x0, (rsp + #0xfffffffffffffff0))
+    store64(#0x1, (rsp + #0xffffffffffffffe0))
+    store64(#0x2, (rsp + #0xffffffffffffffe8))
+    store64(#0x3, (rsp + #0xfffffffffffffff0))
+    v1:rax, rcx, rsi = call 0x458620((rsp + #0xffffffffffffffe0), #0x3)
+    store64(v1, (rsp + #0xffffffffffffffd0))
+    v1:rax = call 0x4585c0(#0x1, #0x2)
+    store64(v1, (rsp + #0xffffffffffffffd8))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e3a0()
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42eaa0(load64((rsp + #0xffffffffffffffd0)))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e5c0()
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42eaa0(load64((rsp + #0xffffffffffffffd8)))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e5c0()
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42eaa0(load64((rsp + #0xffffffffffffffc8)))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e5c0()
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42eaa0(load64((rsp + #0xffffffffffffffc0)))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e600()
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e420()
+    v1:rax, rcx = call 0x458640(#0x45d2e0, #0x47c758)
+    store64(v1, (rsp + #0xffffffffffffffd0))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e3a0()
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42eaa0(load64((rsp + #0xffffffffffffffd0)))
+    rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e600()
+    v1:rax, rbx, rcx, rdi, rsi, r8, r9, r10, r11, xmm0, xmm1, xmm2, xmm3 = call 0x42e420()
+    ret #0x0
+-- card
+{"addr":"0x4586a0","approxTokens":240,"blocks":2,"hardReasons":[],"name":"main.main","nameSources":["pclntab"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":281,"sizeEstimated":true,"unsupported":0}

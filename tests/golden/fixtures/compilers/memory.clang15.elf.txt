@@ -1,0 +1,354 @@
+# compilers/memory.clang15.elf: elf x86_64 no entry, 8 functions, 0 lift failures, 0 unsupported, 1 gotos
+0x201220 420 copy_bytes symtab,dwarf,unwind
+0x2013d0 15 fill_bytes symtab,dwarf,unwind
+0x2013e0 28 string_length symtab,dwarf,unwind
+0x201400 18 grid_get symtab,dwarf,unwind
+0x201420 18 grid_set symtab,dwarf,unwind
+0x201440 11 pointer_distance symtab,dwarf,unwind
+0x201450 5 read_volatile symtab,dwarf,unwind
+0x201460 9 swap_ints symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern int grid[]; /* address: 0x202470 */
+
+uint64_t sub_0();
+/* end vlk prelude */
+
+== 0x201220 copy_bytes
+-- decompile
+/* vlk pseudo-C: copy_bytes @ 0x201220 */
+void copy_bytes(unsigned char *dst, unsigned char *src, unsigned long n) {
+    int64_t v5;
+
+    if (n == 0) {
+        return;
+    }
+    int64_t v1 = 0;
+    if (n >= 8 && (uintptr_t)dst - (uintptr_t)src >= 32) {
+        if (n >= 32) {
+            v1 = n & 0xffffffffffffffe0;
+            uint64_t v2 = (uint64_t)v1 - 32;
+            uint64_t v3 = (v2 >> 5) + 1;
+            uint8_t v4 = v3 & 0x3;
+            if (v2 >= 96) {
+                v3 &= 0xfffffffffffffffc;
+                v5 = 0;
+                do {
+                    __builtin_memmove(dst + v5, src + v5, 32);
+                    __builtin_memmove(dst + (int64_t)((uint64_t)v5 + 0x20), src + (int64_t)((uint64_t)v5 + 0x20), 32);
+                    __builtin_memmove(dst + (int64_t)((uint64_t)v5 + 0x40), src + (int64_t)((uint64_t)v5 + 0x40), 32);
+                    __builtin_memmove(dst + (int64_t)((uint64_t)v5 + 0x60), src + (int64_t)((uint64_t)v5 + 0x60), 32);
+                    v5 = (uint64_t)v5 - -128;
+                    v3 = v3 - 4;
+                } while (v3 != 0);
+            } else {
+                v5 = 0;
+            }
+            if (v4 != 0) {
+                int64_t v20 = (uintptr_t)(dst + (int64_t)((uint64_t)v5 + 0x10));
+                int64_t v21 = (uintptr_t)(src + (int64_t)((uint64_t)v5 + 0x10));
+                uint8_t v22 = v4 << 5;
+                int64_t i = 0;
+                do {
+                    __builtin_memmove((void *)((int64_t)((uint64_t)v20 + i - 0x10)), (void *)((int64_t)((uint64_t)v21 + i - 0x10)), 32);
+                    i = (uint64_t)i + 32;
+                } while (v22 != i);
+            }
+            if (v1 == n) {
+                return;
+            }
+            if ((n & 0x18) == 0) {
+                goto L_201356;
+            }
+        } else {
+            v1 = 0;
+        }
+        int64_t v28 = v1;
+        v1 = n & 0xfffffffffffffff8;
+        do {
+            *(uint64_t *)(dst + v28) = *(uint64_t *)(src + v28);
+            v28 = (uint64_t)v28 + 8;
+        } while (v1 != v28);
+        if (v1 == n) {
+            return;
+        }
+    }
+L_201356:;
+    uint64_t v47 = ~v1 + n;
+    uint64_t i_2 = n & 0x3;
+    if (i_2 != 0) {
+        do {
+            dst[v1] = src[v1];
+            v1 = (uint64_t)v1 + 1;
+            --i_2;
+        } while (i_2 != 0);
+    }
+    if (v47 < 3) {
+        return;
+    }
+    do {
+        dst[v1] = src[v1];
+        dst[(int64_t)((uint64_t)v1 + 1)] = src[(int64_t)((uint64_t)v1 + 1)];
+        dst[(int64_t)((uint64_t)v1 + 2)] = src[(int64_t)((uint64_t)v1 + 2)];
+        dst[(int64_t)((uint64_t)v1 + 3)] = src[(int64_t)((uint64_t)v1 + 3)];
+        v1 = (uint64_t)v1 + 4;
+    } while (n != v1);
+}
+-- signature
+void (unsigned char * dst, unsigned char * src, unsigned long n)
+-- references
+
+-- ir
+fn copy_bytes @ 0x201220 (size 420)
+  blk0 @ 0x201220:
+    brif eq rdx, #0x0 -> 0x2013c3
+  blk1 @ 0x201229:
+    v1 = #0x0
+    brif cc rdx, #0x8 -> 0x201356
+  blk2 @ 0x201236:
+    brif cc (rdi - rsi), #0x20 -> 0x201356
+  blk3 @ 0x201246:
+    brif cs rdx, #0x20 -> 0x201254
+  blk4 @ 0x20124c:
+    v1 = #0x0
+    br 0x20132d
+  blk5 @ 0x201254:
+    v1 = (rdx & #0xffffffffffffffe0)
+    v2 = (v1 + #0xffffffffffffffe0)
+    v3 = ((v2 >> #0x5) + #0x1)
+    v4 = (v3 & #0x3)
+    brif cs v2, #0x60 -> 0x20127a
+  blk6 @ 0x201276:
+    v5 = #0x0
+    br 0x2012d8
+  blk7 @ 0x20127a:
+    v3 = (v3 & #0xfffffffffffffffc)
+    v5 = #0x0
+  blk8 @ 0x201280:
+    v7 = load64(((rsi + v5) + #0x8))
+    v8 = load64(((rsi + v5) + #0x10))
+    v9 = load64(((rsi + v5) + #0x18))
+    store64(load64((rsi + v5)), (rdi + v5))
+    store64(v7, ((rdi + v5) + #0x8))
+    store64(v8, ((rdi + v5) + #0x10))
+    store64(v9, ((rdi + v5) + #0x18))
+    v7 = load64(((rsi + v5) + #0x28))
+    v8 = load64(((rsi + v5) + #0x30))
+    v9 = load64(((rsi + v5) + #0x38))
+    store64(load64(((rsi + v5) + #0x20)), ((rdi + v5) + #0x20))
+    store64(v7, ((rdi + v5) + #0x28))
+    store64(v8, ((rdi + v5) + #0x30))
+    store64(v9, ((rdi + v5) + #0x38))
+    v7 = load64(((rsi + v5) + #0x48))
+    v8 = load64(((rsi + v5) + #0x50))
+    v9 = load64(((rsi + v5) + #0x58))
+    store64(load64(((rsi + v5) + #0x40)), ((rdi + v5) + #0x40))
+    store64(v7, ((rdi + v5) + #0x48))
+    store64(v8, ((rdi + v5) + #0x50))
+    store64(v9, ((rdi + v5) + #0x58))
+    v16 = load64(((rsi + v5) + #0x60))
+    v7 = load64(((rsi + v5) + #0x68))
+    v8 = load64(((rsi + v5) + #0x70))
+    v9 = load64(((rsi + v5) + #0x78))
+    store64(v16, ((rdi + v5) + #0x60))
+    store64(v7, ((rdi + v5) + #0x68))
+    store64(v8, ((rdi + v5) + #0x70))
+    store64(v9, ((rdi + v5) + #0x78))
+    v5 = (v5 - #0xffffffffffffff80)
+    v3 = (v3 + #0xfffffffffffffffc)
+    brif ne v3, #0x0 -> 0x201280
+  blk9 @ 0x2012d8:
+    brif eq v4, #0x0 -> 0x20131f
+  blk10 @ 0x2012dd:
+    v20 = ((rdi + v5) + #0x10)
+    v21 = ((rsi + v5) + #0x10)
+    v22 = (v4 << #0x5)
+    v23 = #0x0
+  blk11 @ 0x201300:
+    v16 = load64(((v21 + v23) + #0xfffffffffffffff0))
+    v7 = load64(((v21 + v23) + #0xfffffffffffffff8))
+    v8 = load64((v21 + v23))
+    v9 = load64(((v21 + v23) + #0x8))
+    store64(v16, ((v20 + v23) + #0xfffffffffffffff0))
+    store64(v7, ((v20 + v23) + #0xfffffffffffffff8))
+    store64(v8, (v20 + v23))
+    store64(v9, ((v20 + v23) + #0x8))
+    v23 = (v23 + #0x20)
+    brif ne v22, v23 -> 0x201300
+  blk12 @ 0x20131f:
+    brif eq v1, rdx -> 0x2013c3
+  blk13 @ 0x201328:
+    brif eq (rdx & #0x18), #0x0 -> 0x201356
+  blk14 @ 0x20132d:
+    v28 = v1
+    v1 = (rdx & #0xfffffffffffffff8)
+  blk15 @ 0x201340:
+    store64(load64((rsi + v28)), (rdi + v28))
+    v28 = (v28 + #0x8)
+    brif ne v1, v28 -> 0x201340
+  blk16 @ 0x201351:
+    brif eq v1, rdx -> 0x2013c3
+  blk17 @ 0x201356:
+    v22 = ((v1 ^ #0xffffffffffffffff) + rdx)
+    v2 = (rdx & #0x3)
+    brif eq v2, #0x0 -> 0x201381
+  blk18 @ 0x201370:
+    store8((load8((rsi + v1)) & #0xffffffff), (rdi + v1))
+    v1 = (v1 + #0x1)
+    v2 = (v2 - #0x1)
+    brif ne v2, #0x0 -> 0x201370
+  blk19 @ 0x201381:
+    brif cc v22, #0x3 -> 0x2013c3
+  blk20 @ 0x201390:
+    store8(load8((rsi + v1)), (rdi + v1))
+    store8(load8(((rsi + v1) + #0x1)), ((rdi + v1) + #0x1))
+    store8(load8(((rsi + v1) + #0x2)), ((rdi + v1) + #0x2))
+    store8((load8(((rsi + v1) + #0x3)) & #0xffffffff), ((rdi + v1) + #0x3))
+    v1 = (v1 + #0x4)
+    brif ne rdx, v1 -> 0x201390
+  blk21 @ 0x2013c3:
+    ret #0x0
+-- card
+{"addr":"0x201220","approxTokens":174,"blocks":22,"hardReasons":[],"name":"copy_bytes","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":420,"unsupported":0}
+
+== 0x2013d0 fill_bytes
+-- decompile
+/* vlk pseudo-C: fill_bytes @ 0x2013d0 */
+void fill_bytes(unsigned char *dst, unsigned char value, unsigned long n) {
+    if (n == 0) {
+        return;
+    }
+    sub_0(dst, value);
+}
+-- signature
+void (unsigned char * dst, unsigned char value, unsigned long n)
+-- references
+
+-- ir
+fn fill_bytes @ 0x2013d0 (size 15)
+  blk0 @ 0x2013d0:
+    brif eq rdx, #0x0 -> 0x2013de
+  blk1 @ 0x2013d5:
+    rax, rdx, xmm0, xmm1 = call 0x0(rdi, (rsi & #0xff))
+    ret #0x0
+  blk2 @ 0x2013de:
+    ret #0x0
+-- card
+{"addr":"0x2013d0","approxTokens":120,"blocks":3,"hardReasons":[],"name":"fill_bytes","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":15,"unsupported":0}
+
+== 0x2013e0 string_length
+-- decompile
+/* vlk pseudo-C: string_length @ 0x2013e0 */
+unsigned long string_length(char *s) {
+    return __builtin_strlen(s);
+}
+-- signature
+unsigned long (char * s)
+-- references
+
+-- ir
+fn string_length @ 0x2013e0 (size 28)
+  blk0 @ 0x2013e0:
+    v1 = #0xffffffffffffffff
+  blk1 @ 0x2013f0:
+    v2 = load8(((rdi + v1) + #0x1))
+    v1 = (v1 + #0x1)
+    brif ne v2, #0x0 -> 0x2013f0
+  blk2 @ 0x2013fb:
+    ret v1
+-- card
+{"addr":"0x2013e0","approxTokens":132,"blocks":3,"hardReasons":[],"name":"string_length","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":28,"unsupported":0}
+
+== 0x201400 grid_get
+-- decompile
+/* vlk pseudo-C: grid_get @ 0x201400 */
+/* ref: 0x202470 .bss */
+int grid_get(int row, int col) {
+    return grid[(row & 0x3) * 8 + (col & 0x7)];
+}
+-- signature
+int (int row, int col)
+-- references
+0x202470 .bss
+-- ir
+fn grid_get @ 0x201400 (size 18)
+  blk0 @ 0x201400:
+    ret load32(((((rdi & #0x3) << #0x5) + ((rsi & #0x7) * #0x4)) + #0x202470))
+-- card
+{"addr":"0x201400","approxTokens":126,"blocks":1,"hardReasons":[],"name":"grid_get","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x201420 grid_set
+-- decompile
+/* vlk pseudo-C: grid_set @ 0x201420 */
+/* ref: 0x202470 .bss */
+void grid_set(int row, int col, int value) {
+    grid[(row & 0x3) * 8 + (col & 0x7)] = value;
+}
+-- signature
+void (int row, int col, int value)
+-- references
+0x202470 .bss
+-- ir
+fn grid_set @ 0x201420 (size 18)
+  blk0 @ 0x201420:
+    store32(edx, ((((rdi & #0x3) << #0x5) + ((rsi & #0x7) * #0x4)) + #0x202470))
+    ret #0x0
+-- card
+{"addr":"0x201420","approxTokens":126,"blocks":1,"hardReasons":[],"name":"grid_set","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":18,"unsupported":0}
+
+== 0x201440 pointer_distance
+-- decompile
+/* vlk pseudo-C: pointer_distance @ 0x201440 */
+long pointer_distance(int *begin, int *end) {
+    return (int64_t)((uintptr_t)end - (uintptr_t)begin) >> 2;
+}
+-- signature
+long (int * begin, int * end)
+-- references
+
+-- ir
+fn pointer_distance @ 0x201440 (size 11)
+  blk0 @ 0x201440:
+    ret ((rsi - rdi) >>> #0x2)
+-- card
+{"addr":"0x201440","approxTokens":120,"blocks":1,"hardReasons":[],"name":"pointer_distance","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":11,"unsupported":0}
+
+== 0x201450 read_volatile
+-- decompile
+/* vlk pseudo-C: read_volatile @ 0x201450 */
+int read_volatile(int *p) {
+    return (uint32_t)*p + *p;
+}
+-- signature
+int (int * p)
+-- references
+
+-- ir
+fn read_volatile @ 0x201450 (size 5)
+  blk0 @ 0x201450:
+    ret ((load32(rdi) + load32(rdi)) & #0xffffffff)
+-- card
+{"accesses":["p +0x0:uint32_t"],"addr":"0x201450","approxTokens":114,"blocks":1,"hardReasons":[],"name":"read_volatile","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":5,"unsupported":0}
+
+== 0x201460 swap_ints
+-- decompile
+/* vlk pseudo-C: swap_ints @ 0x201460 */
+void swap_ints(int *a, int *b) {
+    int32_t v1 = *a;
+    *a = *b;
+    *b = v1;
+}
+-- signature
+void (int * a, int * b)
+-- references
+
+-- ir
+fn swap_ints @ 0x201460 (size 9)
+  blk0 @ 0x201460:
+    v1 = load32(rdi)
+    store32(load32(rsi), rdi)
+    store32(v1, rsi)
+    ret #0x0
+-- card
+{"accesses":["a +0x0:uint32_t","b +0x0:uint32_t"],"addr":"0x201460","approxTokens":126,"blocks":1,"hardReasons":[],"name":"swap_ints","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":9,"unsupported":0}

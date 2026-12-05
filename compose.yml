@@ -2,6 +2,7 @@
 #
 #   docker compose run --rm fixtures   # rebuild tests/fixtures/ from tests/cases/
 #   docker compose run --rm check      # run the test suite on Linux
+#   docker compose run --rm compilers  # rebuild tests/fixtures/compilers/
 #
 # Change a version with a build argument (they match the Dockerfile ARGs):
 #   docker compose build --build-arg CLANG_MAJOR=19
@@ -43,6 +44,16 @@ services:
     volumes:
       - .:/work
     command: ["./tests/scripts/make_fixtures.sh"]
+
+  compilers:
+    <<: *reference
+    build:
+      context: ./docker
+      dockerfile: compilers.Dockerfile
+    image: vlk-compilers:gcc12-16-clang15-23-go1.19-1.27-rust1.66-1.100
+    volumes:
+      - .:/work
+    command: ["./tests/scripts/make_compiler_fixtures.sh"]
 
   check:
     <<: *reference

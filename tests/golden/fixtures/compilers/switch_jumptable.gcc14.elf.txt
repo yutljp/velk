@@ -1,0 +1,181 @@
+# compilers/switch_jumptable.gcc14.elf: elf x86_64 no entry, 1 functions, 0 lift failures, 0 unsupported, 0 gotos
+0x2011e0 496 d7 symtab,dwarf,unwind
+/* vlk prelude */
+#include <stdint.h>
+
+extern uint32_t g; /* address: 0x2023d0 */
+/* end vlk prelude */
+
+== 0x2011e0 d7
+-- decompile
+/* vlk pseudo-C: d7 @ 0x2011e0 */
+/* ref: 0x2023d0 .bss */
+int d7(int x) {
+    if ((uint32_t)x <= 9) {
+        switch (x) {
+        case 0:
+            g = g;
+            return g;
+        case 1:
+            g = g;
+            g += 1;
+            return g;
+        case 2:
+            g = g;
+            g += 1;
+            g += 2;
+            return g;
+        case 3:;
+            uint32_t v2 = 0;
+            do {
+                uint32_t v3 = g + v2;
+                ++v2;
+                g = v3;
+            } while (v2 != 4);
+            return g;
+        case 4:;
+            uint32_t v27 = 0;
+            do {
+                uint32_t v28 = g + v27;
+                ++v27;
+                g = v28;
+            } while (v27 != 5);
+            return g;
+        case 5:;
+            uint32_t v29 = 0;
+            do {
+                uint32_t v30 = g + v29;
+                ++v29;
+                g = v30;
+            } while (v29 != 6);
+            return g;
+        case 6:;
+            uint32_t v31 = 0;
+            do {
+                uint32_t v32 = g + v31;
+                ++v31;
+                g = v32;
+            } while (v31 != 7);
+            return g;
+        case 7:;
+            uint32_t v33 = 0;
+            do {
+                uint32_t v34 = g + v33;
+                ++v33;
+                g = v34;
+            } while (v33 != 8);
+            return g;
+        case 8:;
+            uint32_t v35 = 0;
+            do {
+                uint32_t v36 = g + v35;
+                ++v35;
+                g = v36;
+            } while (v35 != 9);
+            return g;
+        case 9:;
+            uint32_t v37 = 0;
+            do {
+                uint32_t v38 = g + v37;
+                ++v37;
+                g = v38;
+            } while (v37 != 10);
+            return g;
+        default:
+            break;
+        }
+    }
+    g = 0xffffffff;
+    return g;
+}
+-- signature
+int (int x)
+-- references
+0x2023d0 .bss
+-- ir
+fn d7 @ 0x2011e0 (size 496)
+  blk0 @ 0x2011e0:
+    brif hi (rdi & #0xffffffff), #0x9 -> 0x2013c4
+  blk1 @ 0x2011e9:
+    switch (rdi & #0xffffffff) [0->0x201360, 1->0x201378, 2->0x201398, 3->0x201340, 4->0x201260, 5->0x201280, 6->0x2012c0, 7->0x201300, 8->0x2011f8, 9->0x201220] default 0x2013c4
+  blk2 @ 0x2011f8:
+    v2 = #0x0
+  blk3 @ 0x201200:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0x9 -> 0x201200
+  blk4 @ 0x201216:
+    br 0x20136c
+  blk5 @ 0x201220:
+    v2 = #0x0
+  blk6 @ 0x201240:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0xa -> 0x201240
+  blk7 @ 0x201256:
+    br 0x20136c
+  blk8 @ 0x201260:
+    v2 = #0x0
+  blk9 @ 0x201262:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0x5 -> 0x201262
+  blk10 @ 0x201278:
+    br 0x20136c
+  blk11 @ 0x201280:
+    v2 = #0x0
+  blk12 @ 0x2012a0:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0x6 -> 0x2012a0
+  blk13 @ 0x2012b6:
+    br 0x20136c
+  blk14 @ 0x2012c0:
+    v2 = #0x0
+  blk15 @ 0x2012e0:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0x7 -> 0x2012e0
+  blk16 @ 0x2012f6:
+    br 0x20136c
+  blk17 @ 0x201300:
+    v2 = #0x0
+  blk18 @ 0x201320:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0x8 -> 0x201320
+  blk19 @ 0x201336:
+    br 0x20136c
+  blk20 @ 0x201340:
+    v2 = #0x0
+  blk21 @ 0x201342:
+    v3 = (load32(#0x2023d0) + (v2 & #0xffffffff))
+    v2 = (((v2 & #0xffffffff) + #0x1) & #0xffffffff)
+    store32(v3, #0x2023d0)
+    brif ne (v2 & #0xffffffff), #0x4 -> 0x201342
+  blk22 @ 0x201358:
+    br 0x20136c
+  blk23 @ 0x201360:
+    store32(load32(#0x2023d0), #0x2023d0)
+  blk24 @ 0x20136c:
+    ret load32(#0x2023d0)
+  blk25 @ 0x201378:
+    store32(load32(#0x2023d0), #0x2023d0)
+    store32((load32(#0x2023d0) + #0x1), #0x2023d0)
+    br 0x20136c
+  blk26 @ 0x201398:
+    store32(load32(#0x2023d0), #0x2023d0)
+    store32((load32(#0x2023d0) + #0x1), #0x2023d0)
+    store32((load32(#0x2023d0) + #0x2), #0x2023d0)
+    br 0x20136c
+  blk27 @ 0x2013c4:
+    store32(#0xffffffff, #0x2023d0)
+    br 0x20136c
+-- card
+{"addr":"0x2011e0","approxTokens":180,"blocks":28,"hardReasons":[],"name":"d7","nameSources":["symtab","dwarf","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":496,"unsupported":0}

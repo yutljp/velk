@@ -1,0 +1,546 @@
+# compilers/rust_probe.rust1.83: elf x86_64 0x68a0, 501 functions, 0 lift failures, 0 unsupported, 1374 gotos
+0x5000 27 _init symtab
+0x5030 16 __tls_get_addr plt
+0x5040 16 _Unwind_Resume plt
+0x5050 8 __cxa_finalize plt
+0x5060 242 core::str::pattern::simd_contains::{{closure}} symtab,unwind
+0x5152 48 core::panicking::assert_failed symtab,unwind
+0x5190 213 alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle symtab,unwind
+0x5270 445 std::thread::current::init_current symtab,unwind
+0x5430 59 std::thread::ThreadId::new::exhausted symtab,unwind
+0x5470 293 std::io::buffered::bufwriter::BufWriter<W>::write_all_cold symtab,unwind
+0x55a0 10 std::process::abort symtab,unwind
+0x55aa 89 std::sync::once_lock::OnceLock<T>::initialize symtab,unwind
+0x5603 85 std::sync::once_lock::OnceLock<T>::initialize symtab,unwind
+0x5660 156 std::sys::pal::common::small_c_string::run_with_cstr_allocating symtab,unwind
+0x5700 146 std::sys::pal::common::small_c_string::run_with_cstr_allocating symtab,unwind
+0x57a0 189 std::sys::pal::common::small_c_string::run_with_cstr_allocating symtab,unwind
+0x5860 184 std::sys::pal::common::small_c_string::run_with_cstr_allocating symtab,unwind
+0x5920 29 std::panicking::panic_count::is_zero_slow_path symtab,unwind
+0x5940 247 std::sys::sync::mutex::futex::Mutex::lock_contended symtab,unwind
+0x5a40 613 std::sys::sync::once::futex::Once::call symtab,unwind
+0x5cb0 399 std::sys::sync::rwlock::futex::RwLock::read_contended symtab,unwind
+0x5e40 215 std::sys::sync::rwlock::futex::RwLock::wake_writer_or_readers symtab,unwind
+0x5f20 188 std::sys::thread_local::native::lazy::Storage<T,D>::initialize symtab,unwind
+0x5fdc 39 alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle symtab,unwind
+0x6003 48 core::panicking::assert_failed symtab,unwind
+0x6040 151 alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle symtab,unwind
+0x60d7 20 alloc::raw_vec::handle_error symtab,unwind
+0x60eb 19 alloc::alloc::handle_alloc_error symtab,unwind
+0x6100 10 core::num::from_str_radix_panic symtab,unwind
+0x6110 83 core::cell::panic_already_borrowed symtab,unwind
+0x6170 25 core::option::unwrap_failed symtab,unwind
+0x6190 91 core::option::expect_failed symtab,unwind
+0x61f0 32 core::panicking::panic_fmt symtab,unwind
+0x6210 69 core::panicking::panic_nounwind_fmt symtab,unwind
+0x6260 60 core::panicking::panic symtab,unwind
+0x62a0 66 core::panicking::panic_nounwind symtab,unwind
+0x62f0 69 core::panicking::panic_nounwind_nobacktrace symtab,unwind
+0x6335 92 core::panicking::panic_bounds_check symtab,unwind
+0x6391 20 core::panicking::panic_cannot_unwind symtab,unwind
+0x63a5 20 core::panicking::panic_in_cleanup symtab,unwind
+0x63b9 329 core::panicking::assert_failed_inner symtab,unwind
+0x6510 118 core::result::unwrap_failed symtab,unwind
+0x6590 59 core::slice::sort::shared::smallsort::panic_on_ord_violation symtab,unwind
+0x65d0 103 core::slice::index::slice_start_index_len_fail symtab,unwind
+0x6640 103 core::slice::index::slice_end_index_len_fail symtab,unwind
+0x66b0 103 core::slice::index::slice_index_order_fail symtab,unwind
+0x6720 55 core::slice::index::slice_end_index_overflow_fail symtab,unwind
+0x6760 103 core::slice::<impl [T]>::copy_from_slice::len_mismatch_fail symtab,unwind
+0x67d0 55 core::str::traits::str_index_overflow_fail symtab,unwind
+0x6810 10 core::str::slice_error_fail symtab,unwind
+0x6820 55 core::panicking::panic_const::panic_const_div_by_zero symtab,unwind
+0x6860 55 core::panicking::panic_const::panic_const_rem_by_zero symtab,unwind
+0x68a0 38 _start symtab,entry,unwind
+0x68d0 48 deregister_tm_clones symtab
+0x6900 64 register_tm_clones symtab
+0x6940 64 __do_global_dtors_aux symtab
+0x6980 16 frame_dummy symtab
+0x6990 13 std::rt::lang_start::{{closure}} symtab,unwind
+0x69a0 5 std::sys::backtrace::__rust_begin_short_backtrace symtab,unwind
+0x69b0 13 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x69c0 99 rust_probe::main symtab,unwind
+0x6a30 39 main symtab,unwind,call
+0x6a60 5 __rust_alloc symtab,unwind
+0x6a70 5 __rust_dealloc symtab,unwind
+0x6a80 5 __rust_realloc symtab,unwind
+0x6a90 5 __rust_alloc_zeroed symtab,unwind
+0x6aa0 5 __rust_alloc_error_handler symtab,unwind
+0x6ab0 26 <T as core::any::Any>::type_id symtab,unwind
+0x6ad0 26 <T as core::any::Any>::type_id symtab,unwind
+0x6af0 26 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x6b10 39 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x6b40 24 <&T as core::fmt::Display>::fmt symtab,unwind
+0x6b60 124 <&T as core::fmt::Display>::fmt symtab,unwind
+0x6be0 404 core::fmt::Write::write_char symtab,unwind
+0x6d80 246 core::fmt::Write::write_char symtab,unwind
+0x6e80 261 core::fmt::Write::write_char symtab,unwind
+0x6f90 21 core::fmt::Write::write_fmt symtab,unwind
+0x6fb0 21 core::fmt::Write::write_fmt symtab,unwind
+0x6fd0 21 core::fmt::Write::write_fmt symtab,unwind
+0x6ff0 21 core::fmt::Write::write_fmt symtab,unwind
+0x7010 130 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x70a0 73 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x70f0 129 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x7180 17 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x71a0 10 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x71b0 30 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x71d0 17 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x71f0 10 core::ops::function::FnOnce::call_once{{vtable.shim}} symtab,unwind
+0x7200 21 core::ptr::drop_in_place<alloc::sync::Arc<std::sync::mutex::Mutex<alloc::vec::Vec<u8>>>> symtab,unwind
+0x7220 201 core::ptr::drop_in_place<alloc::collections::btree::map::BTreeMap<u64,gimli::read::abbrev::Abbreviation>> symtab,unwind
+0x72f0 136 core::ptr::drop_in_place<alloc::vec::Vec<std::backtrace_rs::symbolize::gimli::parse_running_mmaps::MapsEntry>> symtab,unwind
+0x7380 305 core::ptr::drop_in_place<addr2line::Context<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>> symtab,unwind
+0x74c0 242 core::ptr::drop_in_place<addr2line::ResUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>> symtab,unwind
+0x75c0 74 core::ptr::drop_in_place<addr2line::SupUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>> symtab,unwind
+0x7610 91 core::ptr::drop_in_place<gimli::read::dwarf::Dwarf<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>> symtab,unwind
+0x7670 74 core::ptr::drop_in_place<gimli::read::dwarf::Unit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>,usize>> symtab,unwind
+0x76c0 198 core::ptr::drop_in_place<alloc::vec::Vec<addr2line::ResUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>>> symtab,unwind
+0x7790 245 core::ptr::drop_in_place<alloc::vec::Vec<addr2line::SupUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>>> symtab,unwind
+0x7890 190 core::ptr::drop_in_place<alloc::boxed::Box<[addr2line::ResUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>]>> symtab,unwind
+0x7950 237 core::ptr::drop_in_place<alloc::boxed::Box<[addr2line::SupUnit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>]>> symtab,unwind
+0x7a40 91 core::ptr::drop_in_place<alloc::sync::ArcInner<gimli::read::dwarf::Dwarf<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>>> symtab,unwind
+0x7aa0 50 core::ptr::drop_in_place<core::result::Result<addr2line::FrameIter<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>,gimli::read::Error>> symtab,unwind
+0x7ae0 59 core::ptr::drop_in_place<std::sync::reentrant_lock::ReentrantLockGuard<core::cell::RefCell<std::io::buffered::linewriter::LineWriter<std::io::stdio::StdoutRaw>>>> symtab,unwind
+0x7b20 153 core::ptr::drop_in_place<core::option::Option<gimli::read::line::IncompleteLineProgram<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>,usize>>> symtab,unwind
+0x7bc0 229 core::ptr::drop_in_place<core::result::Result<addr2line::function::Functions<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>,gimli::read::Error>> symtab,unwind
+0x7cb0 36 core::ptr::drop_in_place<std::sys::thread_local::native::lazy::State<core::cell::Cell<core::option::Option<alloc::sync::Arc<std::sync::mutex::Mutex<alloc::vec::Vec<u8>>>>>,()>> symtab,unwind
+0x7ce0 100 core::ptr::drop_in_place<(gimli::read::UnitOffset,addr2line::lazy::LazyCell<core::result::Result<addr2line::function::Function<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>,gimli::read::Error>>)> symtab,unwind
+0x7d50 188 core::ptr::drop_in_place<alloc::vec::Vec<(gimli::read::UnitOffset,addr2line::lazy::LazyCell<core::result::Result<addr2line::function::Function<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>,gimli::read::Error>>)>> symtab,unwind
+0x7e10 144 core::ptr::drop_in_place<gimli::read::line::LineRows<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>,gimli::read::line::IncompleteLineProgram<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>,usize>,usize>> symtab,unwind
+0x7ea0 115 core::ptr::drop_in_place<<alloc::collections::btree::map::IntoIter<K,V,A> as core::ops::drop::Drop>::drop::DropGuard<u64,core::result::Result<alloc::sync::Arc<gimli::read::abbrev::Abbreviations>,gimli::read::Error>,alloc::alloc::Global>> symtab,unwind
+0x7f20 120 core::ptr::drop_in_place<(alloc::sync::Arc<gimli::read::dwarf::Dwarf<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>>,gimli::read::dwarf::Unit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>,usize>)> symtab,unwind
+0x7fa0 175 core::ptr::drop_in_place<alloc::boxed::Box<[(gimli::read::UnitOffset,addr2line::lazy::LazyCell<core::result::Result<addr2line::function::Function<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>,gimli::read::Error>>)]>> symtab,unwind
+0x8050 165 core::ptr::drop_in_place<core::result::Result<core::option::Option<alloc::boxed::Box<(alloc::sync::Arc<gimli::read::dwarf::Dwarf<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>>>,gimli::read::dwarf::Unit<gimli::read::endian_slice::EndianSlice<gimli::endianity::LittleEndian>,usize>)>>,gimli::read::Error>> symtab,unwind
+0x8100 30 core::ptr::drop_in_place<alloc::string::String> symtab,unwind
+0x8120 164 core::ptr::drop_in_place<std::io::error::Error> symtab,unwind
+0x81d0 97 core::ptr::drop_in_place<std::io::stdio::StdinLock> symtab,unwind
+0x8240 145 core::ptr::drop_in_place<gimli::read::abbrev::Abbreviations> symtab,unwind
+0x82e0 221 core::ptr::drop_in_place<gimli::read::abbrev::AbbreviationsCache> symtab,unwind
+0x83c0 140 core::ptr::drop_in_place<alloc::vec::Vec<alloc::string::String>> symtab,unwind
+0x8450 73 core::ptr::drop_in_place<std::backtrace_rs::symbolize::gimli::Library> symtab,unwind
+0x84a0 169 core::ptr::drop_in_place<std::backtrace_rs::symbolize::gimli::Mapping> symtab,unwind
+0x8550 144 core::ptr::drop_in_place<alloc::vec::Vec<addr2line::LineSequence>> symtab,unwind
+0x85e0 26 core::ptr::drop_in_place<core::option::Option<std::thread::Thread>> symtab,unwind
+0x8600 221 core::ptr::drop_in_place<std::backtrace_rs::symbolize::gimli::stash::Stash> symtab,unwind
+0x86e0 130 core::ptr::drop_in_place<alloc::boxed::Box<[alloc::string::String]>> symtab,unwind
+0x8770 38 core::ptr::drop_in_place<std::panicking::begin_panic_handler::FormatStringPayload> symtab,unwind
+0x87a0 18 core::ptr::drop_in_place<core::result::Result<(),std::io::error::Error>> symtab,unwind
+0x87c0 35 core::ptr::drop_in_place<std::sync::rwlock::RwLockReadGuard<std::panicking::Hook>> symtab,unwind
+0x87f0 146 core::ptr::drop_in_place<alloc::sync::ArcInner<gimli::read::abbrev::Abbreviations>> symtab,unwind
+0x8890 249 core::ptr::drop_in_place<core::result::Result<addr2line::Lines,gimli::read::Error>> symtab,unwind
+0x8990 23 core::ptr::drop_in_place<std::io::Write::write_fmt::Adapter<alloc::vec::Vec<u8>>> symtab,unwind
+0x89b0 84 core::ptr::drop_in_place<std::io::buffered::bufwriter::BufWriter<W>::flush_buf::BufGuard> symtab,unwind
+0x8a10 242 core::ptr::drop_in_place<std::io::buffered::linewriter::LineWriter<std::io::stdio::StdoutRaw>> symtab,unwind
+0x8b10 148 core::str::validations::next_code_point symtab,unwind
+0x8bb0 287 core::str::<impl str>::split_once symtab,unwind
+0x8cd0 384 core::str::<impl str>::trim_start_matches symtab,unwind
+0x8e50 8 core::panic::PanicPayload::as_str symtab,unwind
+0x8e60 179 core::slice::sort::shared::pivot::median3_rec symtab,unwind
+0x8f20 179 core::slice::sort::shared::pivot::median3_rec symtab,unwind
+0x8fe0 172 core::slice::sort::shared::pivot::median3_rec symtab,unwind
+0x9090 178 core::slice::sort::shared::pivot::median3_rec symtab,unwind
+0x9150 175 core::slice::sort::shared::pivot::median3_rec symtab,unwind
+0x9200 259 core::slice::sort::shared::pivot::median3_rec symtab,unwind
+0x9310 368 core::slice::sort::shared::smallsort::sort4_stable symtab,unwind
+0x9480 886 core::slice::sort::shared::smallsort::sort8_stable symtab,unwind
+0x9800 1383 core::slice::sort::shared::smallsort::small_sort_general symtab,unwind
+0x9d70 329 core::slice::sort::stable::driftsort_main symtab,unwind
+0x9ec0 309 core::slice::sort::stable::driftsort_main symtab,unwind
+0xa000 309 core::slice::sort::stable::driftsort_main symtab,unwind
+0xa140 309 core::slice::sort::stable::driftsort_main symtab,unwind
+0xa280 337 core::slice::sort::stable::driftsort_main symtab,unwind
+0xa3e0 1767 core::slice::sort::stable::drift::sort symtab,unwind
+0xaad0 1701 core::slice::sort::stable::drift::sort symtab,unwind
+0xb180 1755 core::slice::sort::stable::drift::sort symtab,unwind
+0xb860 1717 core::slice::sort::stable::drift::sort symtab,unwind
+0xbf20 1701 core::slice::sort::stable::drift::sort symtab,unwind
+0xc5d0 2541 core::slice::sort::stable::quicksort::quicksort symtab,unwind
+0xcfc0 2627 core::slice::sort::stable::quicksort::quicksort symtab,unwind
+0xda10 2468 core::slice::sort::stable::quicksort::quicksort symtab,unwind
+0xe3c0 2778 core::slice::sort::stable::quicksort::quicksort symtab,unwind
+0xeea0 2601 core::slice::sort::stable::quicksort::quicksort symtab,unwind
+0xf8d0 230 core::slice::sort::unstable::ipnsort symtab,unwind
+0xf9c0 262 core::slice::sort::unstable::heapsort::heapsort symtab,unwind
+0xfad0 1107 core::slice::sort::unstable::quicksort::quicksort symtab,unwind
+0xff30 14 <*mut T as core::fmt::Debug>::fmt symtab,unwind
+0xff40 21 <&mut T as core::fmt::Display>::fmt symtab,unwind
+0xff60 2290 <&str as core::str::pattern::Pattern>::is_contained_in symtab,unwind
+0x10860 293 <alloc::string::String as core::fmt::Write>::write_char symtab,unwind
+0x10990 103 <alloc::string::String as core::fmt::Write>::write_str symtab,unwind
+0x10a00 1030 alloc::collections::btree::map::IntoIter<K,V,A>::dying_next symtab,unwind
+0x10e10 1030 alloc::collections::btree::map::IntoIter<K,V,A>::dying_next symtab,unwind
+0x11220 78 alloc::sync::Arc<T,A>::drop_slow symtab,unwind
+0x11270 190 alloc::sync::Arc<T,A>::drop_slow symtab,unwind
+0x11330 87 alloc::sync::Arc<T,A>::drop_slow symtab,unwind
+0x11390 143 alloc::sync::Arc<T,A>::drop_slow symtab,unwind
+0x11420 118 alloc::raw_vec::finish_grow symtab,unwind
+0x114a0 195 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11570 193 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11640 208 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11710 199 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x117e0 192 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x118a0 193 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11970 156 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11a10 199 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11ae0 199 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11bb0 192 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11c70 198 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11d40 195 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11e10 198 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11ee0 192 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x11fa0 645 gimli::read::line::parse_file_v5 symtab,unwind
+0x12230 934 gimli::read::line::FileEntryFormat::parse symtab,unwind
+0x125e0 2595 gimli::read::line::parse_attribute symtab,unwind
+0x13010 225 gimli::read::line::parse_directory_v5 symtab,unwind
+0x13100 590 gimli::read::line::FileEntry<R,Offset>::parse symtab,unwind
+0x13350 5200 gimli::read::unit::parse_attribute symtab,unwind
+0x147a0 1382 gimli::read::unit::skip_attributes symtab,unwind
+0x14d10 1467 gimli::read::unit::Attribute<R>::value symtab,unwind
+0x152d0 819 gimli::read::unit::EntriesCursor<R>::next_entry symtab,unwind
+0x15610 96 gimli::read::unit::AttributeValue<R,Offset>::udata_value symtab,unwind
+0x15670 1509 gimli::read::unit::DebugInfoUnitHeadersIter<R>::next symtab,unwind
+0x15c60 9869 gimli::read::dwarf::Unit<R>::new symtab,unwind
+0x182f0 494 gimli::read::dwarf::Dwarf<R>::attr_string symtab,unwind
+0x184e0 2454 gimli::read::index::UnitIndex<R>::parse symtab,unwind
+0x18e80 174 gimli::read::reader::Reader::read_offset symtab,unwind
+0x18f30 175 gimli::read::reader::Reader::read_uleb128 symtab,unwind
+0x18fe0 264 gimli::read::reader::Reader::read_sized_offset symtab,unwind
+0x190f0 658 gimli::read::aranges::ArangeHeader<R,Offset>::parse symtab,unwind
+0x19390 3834 gimli::read::rnglists::RngListIter<R>::next symtab,unwind
+0x1a290 25 <alloc::string::String as core::fmt::Display>::fmt symtab,unwind
+0x1a2b0 522 <core::str::pattern::CharSearcher as core::str::pattern::Searcher>::next_match symtab,unwind
+0x1a4c0 85 <gimli::read::unit::AttributeValue<R,Offset> as core::clone::Clone>::clone symtab,unwind
+0x1a520 1397 <gimli::read::line::LineProgramHeader<R,Offset> as core::clone::Clone>::clone symtab,unwind
+0x1aaa0 1152 addr2line::render_file symtab,unwind
+0x1af20 339 addr2line::Context<R>::find_unit symtab,unwind
+0x1b080 1334 addr2line::ResUnit<R>::find_function_or_location symtab,unwind
+0x1b5c0 7202 addr2line::ResUnit<R>::find_function_or_location::{{closure}} symtab,unwind
+0x1d1f0 1359 addr2line::LoopingLookup<T,L,F>::new_lookup symtab,unwind
+0x1d740 6655 addr2line::Lines::parse symtab,unwind
+0x1f140 1050 addr2line::function::name_entry symtab,unwind
+0x1f560 5149 addr2line::function::Function<R>::parse_children symtab,unwind
+0x20980 420 addr2line::function::name_attr symtab,unwind
+0x20b30 2347 std::rt::lang_start_internal symtab,unwind
+0x21460 52 std::thread::Thread::name symtab,unwind
+0x214a0 528 std::env::current_dir symtab,unwind
+0x216b0 344 std::env::_var_os symtab,unwind
+0x21810 440 std::env::current_exe symtab,unwind
+0x219d0 31 <std::ffi::os_str::Display as core::fmt::Debug>::fmt symtab,unwind
+0x219f0 385 std::fs::buffer_capacity_required symtab,unwind
+0x21b80 245 <&std::fs::File as std::io::Read>::read_to_string symtab,unwind
+0x21c80 512 std::fs::OpenOptions::_open symtab,unwind
+0x21e80 671 std::io::buffered::bufwriter::BufWriter<W>::flush_buf symtab,unwind
+0x22120 626 <std::io::error::Error as core::fmt::Display>::fmt symtab,unwind
+0x223a0 611 <&std::io::stdio::Stdout as std::io::Write>::write_fmt symtab,unwind
+0x22610 642 <std::io::stdio::StdoutLock as std::io::Write>::write_all symtab,unwind
+0x228a0 174 std::io::stdio::try_set_output_capture symtab,unwind
+0x22950 552 std::io::stdio::print_to_buffer_if_capture_used symtab,unwind
+0x22b80 232 std::io::stdio::_print symtab,unwind
+0x22c70 736 std::io::default_read_to_end symtab,unwind
+0x22f50 259 std::io::default_read_to_end::small_probe_read symtab,unwind
+0x23060 303 std::io::Write::write_fmt symtab,unwind
+0x23190 303 std::io::Write::write_fmt symtab,unwind
+0x232c0 103 <std::io::Write::write_fmt::Adapter<T> as core::fmt::Write>::write_str symtab,unwind
+0x23330 228 <std::io::Write::write_fmt::Adapter<T> as core::fmt::Write>::write_str symtab,unwind
+0x23420 80 <std::io::Write::write_fmt::Adapter<T> as core::fmt::Write>::write_str symtab,unwind
+0x23470 198 std::panic::get_backtrace_style symtab,unwind
+0x23540 333 std::path::Components::len_before_body symtab,unwind
+0x23690 1362 std::path::Components::as_path symtab,unwind
+0x23bf0 227 std::path::Components::parse_next_component_back symtab,unwind
+0x23ce0 888 <std::path::Components as core::iter::traits::iterator::Iterator>::next symtab,unwind
+0x24060 876 <std::path::Components as core::iter::traits::double_ended::DoubleEndedIterator>::next_back symtab,unwind
+0x243d0 654 <std::path::Components as core::cmp::PartialEq>::eq symtab,unwind
+0x24660 288 std::path::PathBuf::push symtab,unwind
+0x24780 726 std::path::PathBuf::_set_extension symtab,unwind
+0x24a60 746 std::path::Path::_strip_prefix symtab,unwind
+0x24d50 225 std::path::Path::is_file symtab,unwind
+0x24e40 225 std::path::Path::is_dir symtab,unwind
+0x24f30 624 std::sync::once::Once::call_once::{{closure}} symtab,unwind
+0x251a0 73 std::sync::once::Once::call_once_force::{{closure}} symtab,unwind
+0x251f0 129 std::sync::once::Once::call_once_force::{{closure}} symtab,unwind
+0x25280 99 std::sys::backtrace::lock symtab,unwind
+0x252f0 88 std::sys::backtrace::BacktraceLock::print symtab,unwind
+0x25350 639 <std::sys::backtrace::BacktraceLock::print::DisplayBacktrace as core::fmt::Display>::fmt symtab,unwind
+0x255d0 31 std::sys::backtrace::_print_fmt::{{closure}} symtab,unwind
+0x255f0 297 std::sys::backtrace::_print_fmt::{{closure}} symtab,unwind
+0x25720 676 std::sys::backtrace::_print_fmt::{{closure}}::{{closure}} symtab,unwind
+0x259d0 9 std::sys::backtrace::__rust_end_short_backtrace symtab,unwind
+0x259e0 260 std::sys::backtrace::output_filename symtab,unwind
+0x25af0 342 std::alloc::default_alloc_error_hook symtab,unwind
+0x25c50 93 __rdl_alloc symtab,unwind
+0x25cb0 11 __rdl_dealloc symtab,unwind
+0x25cc0 167 __rdl_realloc symtab,unwind
+0x25d70 140 __rdl_alloc_zeroed symtab,unwind
+0x25e00 193 __rust_drop_panic symtab,unwind
+0x25ed0 193 __rust_foreign_exception symtab,unwind
+0x25f91 640 std::panicking::default_hook symtab,unwind
+0x26211 353 std::panicking::default_hook::{{closure}} symtab,unwind
+0x26380 72 std::panicking::panic_count::increase symtab,unwind
+0x263d0 28 rust_begin_unwind symtab,unwind
+0x263f0 298 <std::panicking::begin_panic_handler::FormatStringPayload as core::panic::PanicPayload>::take_box symtab,unwind
+0x26520 169 <std::panicking::begin_panic_handler::FormatStringPayload as core::panic::PanicPayload>::get symtab,unwind
+0x265d0 89 <std::panicking::begin_panic_handler::FormatStringPayload as core::fmt::Display>::fmt symtab,unwind
+0x26630 80 <std::panicking::begin_panic_handler::StaticStrPayload as core::panic::PanicPayload>::take_box symtab,unwind
+0x26680 16 <std::panicking::begin_panic_handler::StaticStrPayload as core::panic::PanicPayload>::get symtab,unwind
+0x26690 13 <std::panicking::begin_panic_handler::StaticStrPayload as core::panic::PanicPayload>::as_str symtab,unwind
+0x266a0 24 <std::panicking::begin_panic_handler::StaticStrPayload as core::fmt::Display>::fmt symtab,unwind
+0x266c0 210 std::panicking::begin_panic_handler::{{closure}} symtab,unwind
+0x267a0 131 std::panicking::payload_as_str symtab,unwind
+0x26823 620 std::panicking::rust_panic_with_hook symtab,unwind
+0x26a90 111 rust_panic symtab,unwind
+0x26b00 207 std::backtrace_rs::symbolize::Symbol::name symtab,unwind
+0x26bd0 214 <std::backtrace_rs::symbolize::SymbolName as core::fmt::Display>::fmt symtab,unwind
+0x26cb0 1777 std::backtrace_rs::print::BacktraceFrameFmt::print_raw_with_column symtab,unwind
+0x273b0 190 <std::path::Component as core::cmp::PartialEq>::eq symtab,unwind
+0x27470 53 <std::path::StripPrefixError as core::fmt::Debug>::fmt symtab,unwind
+0x274b0 23 std::sys::pal::unix::args::imp::ARGV_INIT_ARRAY::init_wrapper symtab,unwind
+0x274d0 334 std::sys::pal::unix::fs::File::open_c symtab,unwind
+0x27620 474 std::sys::pal::unix::fs::readlink::{{closure}} symtab,unwind
+0x27800 328 std::sys::pal::unix::fs::stat symtab,unwind
+0x27950 216 std::sys::pal::unix::fs::stat::{{closure}} symtab,unwind
+0x27a30 335 std::sys::pal::unix::fs::canonicalize symtab,unwind
+0x27b80 338 std::sys::pal::unix::os::getenv::{{closure}} symtab,unwind
+0x27ce0 482 std::sys::pal::unix::stack_overflow::imp::signal_handler symtab,unwind
+0x27ed0 897 std::sys::pal::unix::stack_overflow::imp::make_handler symtab,unwind
+0x28260 179 std::sys::pal::unix::decode_error_kind symtab,unwind
+0x28320 10 std::sys::pal::unix::abort_internal symtab,unwind
+0x28330 692 std::sys::pal::unix::fs::try_statx symtab,unwind
+0x285f0 17 std::sys::personality::gcc::find_eh_action::{{closure}} symtab,unwind
+0x28610 17 std::sys::personality::gcc::find_eh_action::{{closure}} symtab,unwind
+0x28630 1558 rust_eh_personality symtab,unwind
+0x28c50 425 std::sys::exit_guard::unique_thread_exit symtab,unwind
+0x28e00 212 <std::sys::os_str::bytes::Slice as core::fmt::Display>::fmt symtab,unwind
+0x28ee0 126 std::sys::os_str::bytes::Slice::to_owned symtab,unwind
+0x28f60 68 std::sys::thread_local::native::lazy::destroy symtab,unwind
+0x28fb0 261 std::sys::thread_local::destructors::linux_like::register symtab,unwind
+0x290c0 260 std::sys::thread_local::guard::key::enable symtab,unwind
+0x291d0 326 std::sys::thread_local::guard::key::enable::run symtab,unwind
+0x29320 33 std::alloc::rust_oom symtab,unwind
+0x29350 19 __rg_oom symtab,unwind
+0x29370 54 std::backtrace_rs::backtrace::libunwind::trace::trace_fn symtab,unwind
+0x293b0 247 std::backtrace_rs::symbolize::gimli::stash::Stash::allocate symtab,unwind
+0x294b0 13212 std::backtrace_rs::symbolize::gimli::Context::new symtab,unwind
+0x2c850 675 std::backtrace_rs::symbolize::gimli::mmap symtab,unwind
+0x2cb00 15219 std::backtrace_rs::symbolize::gimli::resolve symtab,unwind
+0x30680 3065 std::backtrace_rs::symbolize::gimli::elf::<impl std::backtrace_rs::symbolize::gimli::Mapping>::new_debug symtab,unwind
+0x31280 1039 std::backtrace_rs::symbolize::gimli::elf::<impl std::backtrace_rs::symbolize::gimli::Mapping>::load_dwarf_package symtab,unwind
+0x31690 1809 std::backtrace_rs::symbolize::gimli::elf::Object::parse symtab,unwind
+0x31db0 926 std::backtrace_rs::symbolize::gimli::elf::Object::section symtab,unwind
+0x32150 180 std::backtrace_rs::symbolize::gimli::elf::Object::search_symtab symtab,unwind
+0x32210 374 std::backtrace_rs::symbolize::gimli::elf::Object::build_id symtab,unwind
+0x32390 204 std::backtrace_rs::symbolize::gimli::elf::decompress_zlib symtab,unwind
+0x32460 777 std::backtrace_rs::symbolize::gimli::elf::locate_build_id symtab,unwind
+0x32770 2825 std::backtrace_rs::symbolize::gimli::libs_dl_iterate_phdr::callback symtab,unwind
+0x33280 1702 <std::backtrace_rs::symbolize::gimli::parse_running_mmaps::MapsEntry as core::str::traits::FromStr>::from_str symtab,unwind
+0x33930 191 <std::backtrace_rs::symbolize::gimli::parse_running_mmaps::MapsEntry as core::str::traits::FromStr>::from_str::{{closure}} symtab,unwind
+0x339f0 105 core::ptr::drop_in_place<panic_unwind::imp::Exception> symtab,unwind
+0x33a60 141 core::ptr::drop_in_place<alloc::boxed::Box<panic_unwind::imp::Exception>> symtab,unwind
+0x33af0 82 __rust_panic_cleanup symtab,unwind
+0x33b50 165 __rust_start_panic symtab,unwind
+0x33c00 24 panic_unwind::imp::panic::exception_cleanup symtab,unwind
+0x33c20 78 <&[u8] as object::read::read_ref::ReadRef>::read_bytes_at_until symtab,unwind
+0x33c70 470 memchr::memchr::x86::sse2::memchr symtab,unwind
+0x33e46 55 core::ptr::drop_in_place<alloc::string::String> symtab,unwind
+0x33e7d 58 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x33eb7 267 <addr2line::LocationRangeUnitIter as core::iter::traits::iterator::Iterator>::next symtab,unwind
+0x33fc2 400 addr2line::path_push symtab,unwind
+0x34152 132 addr2line::has_windows_root symtab,unwind
+0x341d6 39 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x341fd 40 core::ptr::drop_in_place<gimli::read::abbrev::Attributes> symtab,unwind
+0x34225 131 alloc::collections::btree::map::BTreeMap<K,V,A>::get symtab,unwind
+0x342a8 179 alloc::collections::btree::map::BTreeMap<K,V,A>::entry symtab,unwind
+0x3435b 196 alloc::collections::btree::map::entry::VacantEntry<K,V,A>::insert symtab,unwind
+0x3441f 137 alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf>::push_with_handle symtab,unwind
+0x344a8 176 alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Internal>::push symtab,unwind
+0x34558 387 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,NodeType>,alloc::collections::btree::node::marker::KV>::split_leaf_data symtab,unwind
+0x346db 156 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf>,alloc::collections::btree::node::marker::KV>::split symtab,unwind
+0x34777 263 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf>,alloc::collections::btree::node::marker::Edge>::insert_fit symtab,unwind
+0x3487e 732 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf>,alloc::collections::btree::node::marker::Edge>::insert_recursing symtab,unwind
+0x34b5a 379 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Leaf>,alloc::collections::btree::node::marker::Edge>::insert symtab,unwind
+0x34cd5 405 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Internal>,alloc::collections::btree::node::marker::KV>::split symtab,unwind
+0x34e6a 335 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Internal>,alloc::collections::btree::node::marker::Edge>::insert_fit symtab,unwind
+0x34fb9 416 alloc::collections::btree::node::Handle<alloc::collections::btree::node::NodeRef<alloc::collections::btree::node::marker::Mut,K,V,alloc::collections::btree::node::marker::Internal>,alloc::collections::btree::node::marker::Edge>::insert symtab,unwind
+0x35159 52 alloc::boxed::Box<T,A>::new_uninit_in symtab,unwind
+0x3518d 52 alloc::boxed::Box<T,A>::new_uninit_in symtab,unwind
+0x351c1 120 alloc::raw_vec::finish_grow symtab,unwind
+0x35239 58 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x35273 58 alloc::raw_vec::RawVec<T,A>::grow_one symtab,unwind
+0x352ad 239 alloc::raw_vec::RawVecInner<A>::grow_amortized symtab,unwind
+0x3539c 177 alloc::raw_vec::RawVecInner<A>::try_allocate_in symtab,unwind
+0x3544d 6 <alloc::vec::Vec<T,A> as core::ops::drop::Drop>::drop symtab,unwind
+0x35453 34 <[A] as core::slice::cmp::SlicePartialEq<B>>::equal symtab,unwind
+0x35475 30 <alloc::raw_vec::RawVec<T,A> as core::ops::drop::Drop>::drop symtab,unwind
+0x35493 286 gimli::read::abbrev::Abbreviations::insert symtab,unwind
+0x355b1 118 gimli::read::abbrev::Abbreviation::new symtab,unwind
+0x35627 318 gimli::read::abbrev::Attributes::push symtab,unwind
+0x35765 61 <gimli::read::abbrev::Attributes as core::ops::deref::Deref>::deref symtab,unwind
+0x357b0 1046 <core::iter::sources::from_fn::FromFn<F> as core::iter::traits::iterator::Iterator>::next symtab,unwind
+0x35bd0 39 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x35c00 24 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x35c20 48 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x35c50 77 <&T as core::fmt::Display>::fmt symtab,unwind
+0x35ca0 26 <() as core::fmt::Debug>::fmt symtab,unwind
+0x35cc0 217 core::fmt::Write::write_char symtab,unwind
+0x35da0 21 core::fmt::Write::write_fmt symtab,unwind
+0x35dc0 494 core::char::methods::<impl char>::escape_debug_ext symtab,unwind
+0x35fb0 116 <&mut T as core::fmt::Debug>::fmt symtab,unwind
+0x36030 26 <core::fmt::Error as core::fmt::Debug>::fmt symtab,unwind
+0x36050 70 <core::num::error::ParseIntError as core::fmt::Debug>::fmt symtab,unwind
+0x360a0 973 <core::str::pattern::StrSearcher as core::str::pattern::Searcher>::next symtab,unwind
+0x36470 27 <core::str::iter::Chars as core::iter::traits::iterator::Iterator>::count symtab,unwind
+0x36490 522 <core::str::pattern::CharSearcher as core::str::pattern::Searcher>::next_match symtab,unwind
+0x366a0 2779 <rustc_demangle::legacy::Demangle as core::fmt::Display>::fmt symtab,unwind
+0x37180 1477 <rustc_demangle::v0::Ident as core::fmt::Display>::fmt symtab,unwind
+0x37750 389 rustc_demangle::v0::HexNibbles::try_parse_uint symtab,unwind
+0x378e0 164 rustc_demangle::v0::Parser::hex_nibbles symtab,unwind
+0x37990 187 rustc_demangle::v0::Parser::integer_62 symtab,unwind
+0x37a50 228 rustc_demangle::v0::Parser::disambiguator symtab,unwind
+0x37b40 89 rustc_demangle::v0::Parser::namespace symtab,unwind
+0x37ba0 475 rustc_demangle::v0::Parser::ident symtab,unwind
+0x37d80 86 rustc_demangle::v0::Printer::skipping_printing symtab,unwind
+0x37de0 413 rustc_demangle::v0::Printer::print_backref symtab,unwind
+0x37f80 432 rustc_demangle::v0::Printer::print_backref symtab,unwind
+0x38130 432 rustc_demangle::v0::Printer::print_backref symtab,unwind
+0x382e0 342 rustc_demangle::v0::Printer::print_quoted_escaped_chars symtab,unwind
+0x38440 249 rustc_demangle::v0::Printer::print_lifetime_from_index symtab,unwind
+0x38540 590 rustc_demangle::v0::Printer::in_binder symtab,unwind
+0x38790 844 rustc_demangle::v0::Printer::in_binder symtab,unwind
+0x38ae0 154 rustc_demangle::v0::Printer::print_sep_list symtab,unwind
+0x38b80 169 rustc_demangle::v0::Printer::print_sep_list symtab,unwind
+0x38c30 159 rustc_demangle::v0::Printer::print_sep_list symtab,unwind
+0x38cd0 681 rustc_demangle::v0::Printer::print_sep_list symtab,unwind
+0x38f80 164 rustc_demangle::v0::Printer::print_sep_list symtab,unwind
+0x39030 1824 rustc_demangle::v0::Printer::print_path symtab,unwind
+0x39750 309 rustc_demangle::v0::Printer::print_generic_arg symtab,unwind
+0x39890 1284 rustc_demangle::v0::Printer::print_type symtab,unwind
+0x39da0 1288 rustc_demangle::v0::Printer::print_type::{{closure}} symtab,unwind
+0x3a2b0 607 rustc_demangle::v0::Printer::print_path_maybe_open_generics symtab,unwind
+0x3a510 516 rustc_demangle::v0::Printer::print_dyn_trait symtab,unwind
+0x3a720 1671 rustc_demangle::v0::Printer::print_const symtab,unwind
+0x3adb0 505 rustc_demangle::v0::Printer::print_const_uint symtab,unwind
+0x3afb0 736 rustc_demangle::v0::Printer::print_const_str_literal symtab,unwind
+0x3b290 3124 rustc_demangle::demangle symtab,unwind
+0x3bed0 78 rustc_demangle::try_demangle symtab,unwind
+0x3bf20 43 <rustc_demangle::SizeLimitedFmtAdapter<F> as core::fmt::Write>::write_str symtab,unwind
+0x3bf50 478 <rustc_demangle::Demangle as core::fmt::Display>::fmt symtab,unwind
+0x3c130 26 <rustc_demangle::SizeLimitExhausted as core::fmt::Debug>::fmt symtab,unwind
+0x3c150 1094 miniz_oxide::inflate::core::init_tree symtab,unwind
+0x3c5a0 1211 miniz_oxide::inflate::core::transfer symtab,unwind
+0x3ca60 475 miniz_oxide::inflate::core::apply_match symtab,unwind
+0x3cc40 8711 miniz_oxide::inflate::core::decompress symtab,unwind
+0x3ee50 974 adler::Adler32::write_slice symtab,unwind
+0x3f220 26 <core::alloc::layout::LayoutError as core::fmt::Debug>::fmt symtab,unwind
+0x3f240 59 alloc::raw_vec::capacity_overflow symtab,unwind
+0x3f280 118 alloc::raw_vec::finish_grow symtab,unwind
+0x3f300 6 <alloc::collections::btree::mem::replace::PanicGuard as core::ops::drop::Drop>::drop symtab,unwind
+0x3f310 305 <&str as alloc::ffi::c_str::CString::new::SpecNewImpl>::spec_new_impl symtab,unwind
+0x3f450 295 alloc::ffi::c_str::CString::_from_vec_unchecked symtab,unwind
+0x3f580 574 alloc::string::String::from_utf8_lossy symtab,unwind
+0x3f7c0 186 alloc::string::String::try_reserve symtab,unwind
+0x3f880 160 <alloc::string::String as core::convert::From<alloc::borrow::Cow<str>>>::from symtab,unwind
+0x3f920 105 alloc::sync::arcinner_layout_for_value_layout symtab,unwind
+0x3f990 83 core::num::from_str_radix_panic_rt symtab,unwind
+0x3f9f0 75 <core::ops::range::Range<Idx> as core::fmt::Debug>::fmt symtab,unwind
+0x3fa40 31 <core::cell::BorrowMutError as core::fmt::Debug>::fmt symtab,unwind
+0x3fa60 546 core::char::methods::<impl char>::escape_debug_ext symtab,unwind
+0x3fc90 283 core::ffi::c_str::CStr::from_bytes_with_nul symtab,unwind
+0x3fdb0 615 <core::fmt::builders::PadAdapter as core::fmt::Write>::write_str symtab,unwind
+0x40020 95 <core::fmt::builders::PadAdapter as core::fmt::Write>::write_char symtab,unwind
+0x40080 431 core::fmt::builders::DebugStruct::field symtab,unwind
+0x40230 326 core::fmt::builders::DebugTuple::field symtab,unwind
+0x40380 320 core::fmt::builders::DebugSet::entry symtab,unwind
+0x404c0 53 core::fmt::builders::DebugList::finish symtab,unwind
+0x40500 21 core::fmt::Write::write_fmt symtab,unwind
+0x40520 22 <core::fmt::Arguments as core::fmt::Display>::fmt symtab,unwind
+0x40540 539 core::fmt::write symtab,unwind
+0x40760 1339 core::fmt::Formatter::pad_integral symtab,unwind
+0x40ca0 84 core::fmt::Formatter::pad_integral::write_prefix symtab,unwind
+0x40d00 1111 core::fmt::Formatter::pad symtab,unwind
+0x41160 22 core::fmt::Formatter::write_str symtab,unwind
+0x41180 173 core::fmt::Formatter::debug_struct_field1_finish symtab,unwind
+0x41230 198 core::fmt::Formatter::debug_tuple_field1_finish symtab,unwind
+0x41300 56 core::fmt::Formatter::debug_list symtab,unwind
+0x41340 22 <core::fmt::Formatter as core::fmt::Write>::write_char symtab,unwind
+0x41360 897 <str as core::fmt::Debug>::fmt symtab,unwind
+0x416f0 23 <str as core::fmt::Display>::fmt symtab,unwind
+0x41710 146 <char as core::fmt::Debug>::fmt symtab,unwind
+0x417b0 213 <char as core::fmt::Display>::fmt symtab,unwind
+0x41890 216 core::fmt::pointer_fmt_inner symtab,unwind
+0x41970 234 core::slice::memchr::memchr_aligned symtab,unwind
+0x41a60 289 core::slice::memchr::memrchr symtab,unwind
+0x41b90 42 core::slice::sort::stable::drift::sqrt_approx symtab,unwind
+0x41bc0 520 core::str::converts::from_utf8 symtab,unwind
+0x41dd0 1490 core::str::count::do_count_chars symtab,unwind
+0x423b0 198 core::str::count::char_count_general_case symtab,unwind
+0x42480 1350 core::str::pattern::StrSearcher::new symtab,unwind
+0x429d0 1211 <core::str::lossy::Debug as core::fmt::Debug>::fmt symtab,unwind
+0x42e90 436 <core::str::lossy::Utf8Chunks as core::iter::traits::iterator::Iterator>::next symtab,unwind
+0x43050 1056 core::str::slice_error_fail_rt symtab,unwind
+0x43470 281 core::unicode::printable::check symtab,unwind
+0x43590 305 core::unicode::printable::is_printable symtab,unwind
+0x436d0 221 core::num::<impl core::str::traits::FromStr for usize>::from_str symtab,unwind
+0x437b0 476 core::num::<impl u32>::from_str_radix symtab,unwind
+0x43990 467 core::num::<impl u64>::from_str_radix symtab,unwind
+0x43b70 61 core::num::<impl usize>::from_str_radix symtab,unwind
+0x43bb0 147 core::fmt::num::<impl core::fmt::LowerHex for i8>::fmt symtab,unwind
+0x43c50 147 core::fmt::num::<impl core::fmt::UpperHex for i8>::fmt symtab,unwind
+0x43cf0 148 core::fmt::num::<impl core::fmt::LowerHex for u32>::fmt symtab,unwind
+0x43d90 148 core::fmt::num::<impl core::fmt::UpperHex for i32>::fmt symtab,unwind
+0x43e30 151 core::fmt::num::<impl core::fmt::LowerHex for u64>::fmt symtab,unwind
+0x43ed0 151 core::fmt::num::<impl core::fmt::UpperHex for usize>::fmt symtab,unwind
+0x43f70 536 core::fmt::num::<impl core::fmt::Debug for usize>::fmt symtab,unwind
+0x44190 138 core::fmt::num::imp::<impl core::fmt::Display for u8>::fmt symtab,unwind
+0x44220 549 core::fmt::num::imp::<impl core::fmt::Display for i32>::fmt symtab,unwind
+0x44450 272 core::fmt::num::imp::<impl core::fmt::Display for u32>::fmt symtab,unwind
+0x44560 282 core::fmt::num::imp::<impl core::fmt::Display for u64>::fmt symtab,unwind
+0x44680 21 <&T as core::fmt::Debug>::fmt symtab,unwind
+0x446a0 24 <&T as core::fmt::Display>::fmt symtab,unwind
+0x446c0 23 core::unicode::unicode_data::cc::lookup symtab,unwind
+0x446e0 353 core::unicode::unicode_data::grapheme_extend::lookup_slow symtab,unwind
+0x44850 203 __udivti3 symtab,unwind
+0x4491c 13 _fini symtab
+/* vlk prelude */
+#include <stdint.h>
+
+uint64_t stdio___print();
+void imp__fmt_44220();
+/* end vlk prelude */
+
+== 0x69c0 rust_probe::main
+-- decompile
+/* vlk pseudo-C: rust_probe::main @ 0x69c0 */
+/* ref: 0x525f0 .data.rel.ro */
+int64_t rust_probe__main(void) {
+    uint32_t local_0; /* [sp-44] */
+    _Alignas(16) struct __attribute__((packed)) { uint32_t *f_0; int64_t f_8; } local_1; /* [sp-40] */
+    _Alignas(16) struct __attribute__((packed)) { int64_t f_0; int64_t f_8; int64_t *f_10; int64_t f_18; int64_t f_20; uint8_t gap_28[0x8]; } local_2; /* [sp-30] */
+
+    local_0 = 3;
+    local_1 = (__typeof__(local_1)){ &local_0, (uintptr_t)imp__fmt_44220 };
+    local_2.f_0 = 0x525f0;
+    local_2.f_8 = 2;
+    local_2.f_20 = 0;
+    local_2.f_10 = (int64_t *)(&local_1.f_0);
+    local_2.f_18 = 1;
+    return stdio___print(&local_2.f_0);
+}
+-- signature
+int64_t ()
+-- references
+0x525f0 .data.rel.ro
+-- ir
+fn rust_probe::main @ 0x69c0 (size 99)
+  blk0 @ 0x69c0:
+    store32(#0x3, (rsp + #0xffffffffffffffbc))
+    store64((rsp + #0xffffffffffffffbc), (rsp + #0xffffffffffffffc0))
+    store64(#0x44220, (rsp + #0xffffffffffffffc8))
+    store64(#0x525f0, (rsp + #0xffffffffffffffd0))
+    store64(#0x2, (rsp + #0xffffffffffffffd8))
+    store64(#0x0, (rsp + #0xfffffffffffffff0))
+    store64((rsp + #0xffffffffffffffc0), (rsp + #0xffffffffffffffe0))
+    store64(#0x1, (rsp + #0xffffffffffffffe8))
+    v1:rax, rdx, xmm0, xmm1 = call 0x22b80((rsp + #0xffffffffffffffd0))
+    ret v1
+-- card
+{"addr":"0x69c0","approxTokens":198,"blocks":1,"hardReasons":[],"name":"rust_probe::main","nameSources":["symtab","unwind"],"section":".text","simplification":{"dispatcherStatesRemoved":0,"mbaExpressionsSimplified":0,"predicatesRemoved":0,"simplified":false},"size":99,"unsupported":0}
